@@ -1,8 +1,8 @@
 {
-  "updated_pt": "3:42 PM",
-  "updated_iso": "2026-12-26T15:42:52-08:00",
-  "farm_ph": 4.49,
-  "farm_ph_text": "4.49 PH",
+  "updated_pt": "3:47 PM",
+  "updated_iso": "2026-12-26T15:47:29-08:00",
+  "farm_ph": 4.58,
+  "farm_ph_text": "4.58 PH",
   "rigs_online": 4,
   "rigs_status": "4/4",
   "farm_max_c": 78,
@@ -20,8 +20,8 @@
   "wildcat_pv_w_num": 5127,
   "printroom_v": 51.6,
   "printroom_v_num": 51.6,
-  "Farm": "4 4.5PH $54 38PRL-\nY0:78° 79/142 W+P+",
-  "summary_line": "4 4.5PH $54 38PRL-\nY0:78° 79/142 W+P+",
+  "Farm": "4 4.6PH $54 38PRL-\nY0:78° 79/142 W+P+",
+  "summary_line": "4 4.6PH $54 38PRL-\nY0:78° 79/142 W+P+",
   "temps_line": "Y78° PR74° W1:77° W2:74°",
   "volts_line": "W1:56.0V W2:55.7V PR:51.6V",
   "daily_usd": 53.7,
@@ -35,13 +35,93 @@
   "farm_power_kw": 6.53,
   "wildcat_batt_kw": 4.8,
   "slot_earnings": "$54/d",
-  "slot_rigs": "4/4 4.5P",
+  "slot_rigs": "4/4 4.6P",
   "slot_yurt": "Y78°",
   "slot_solar": "5.1kW",
   "slot_batt": "55.7V",
   "slot_pr_v": "51.6V",
   "slot_prl": "$1.44",
   "solar_line": "PV 5.1kW (79.0kWh) | W55.7V PR51.6V",
-  "rigs_line": "4/4 4.5PH | Y78° P74° W77°/74°",
-  "earnings_line": "$54/d (38 PRL @ $1.44)"
+  "rigs_line": "4/4 4.6PH | Y78° P74° W77°/74°",
+  "earnings_line": "$54/d (38 PRL @ $1.44)",
+  "rigs": {
+    "yurt": {
+      "max_c": 78,
+      "hot_gpu": 0,
+      "intake_c": 36,
+      "pl_text": "215–250W",
+      "power_limits_w": [
+        215,
+        250,
+        215,
+        250,
+        230,
+        220,
+        215
+      ],
+      "gpus": 7,
+      "online": true
+    },
+    "printroom": {
+      "max_c": 74,
+      "hot_gpu": 2,
+      "intake_c": 19,
+      "pl_text": "250W",
+      "power_limits_w": [
+        250,
+        250,
+        250,
+        250
+      ],
+      "gpus": 4,
+      "online": true
+    },
+    "wildcat1": {
+      "max_c": 77,
+      "hot_gpu": 1,
+      "intake_c": null,
+      "pl_text": "250W",
+      "power_limits_w": [
+        250,
+        250,
+        250,
+        250,
+        250,
+        250
+      ],
+      "gpus": 6,
+      "online": true
+    },
+    "wildcat2": {
+      "max_c": 74,
+      "hot_gpu": 0,
+      "intake_c": 26,
+      "pl_text": "250W",
+      "power_limits_w": [
+        250,
+        250,
+        250,
+        250,
+        250,
+        250,
+        250
+      ],
+      "gpus": 7,
+      "online": true
+    }
+  },
+  "prl_sell_target": 1.59,
+  "prl_change_24h_pct": -2.4,
+  "btc_price_usd": 49273,
+  "wildcat1_pv_kw": 3.6,
+  "wildcat1_pv_today_kwh": 49.4,
+  "wildcat2_pv_kw": 1.5,
+  "wildcat2_pv_today_kwh": 29.6,
+  "net_power_kw": -1.4,
+  "weather_now_f": 58,
+  "weather_hi_f": 58,
+  "weather_lo_f": 39,
+  "weather_sky_pct": 2,
+  "weather_short": "Sunny",
+  "weather_is_day": true
 }
