@@ -2187,6 +2187,49 @@ function rigMiningPowerPct(key, r) {
   return Math.max(0, Math.min(100, 100 * got / (250 * n)));
 }
 
+
+// One symbol per rig, tile order: Yurt, Print Room, Wildcat 1, Wildcat 2.
+//   ☀️ active, normal full power (including temperature trims and the Wildcat
+//      solar boost/taper at 250/220/190W)
+//   🍃 active in eco mode: the rig's typical card limit is at the 160W eco level
+//   💤 miner stopped on purpose (weather power save, manual hold, or low-voltage
+//      protection) while the machine itself stays powered
+//   ☁️ machine powered down on purpose (power_off)
+//   ⚠️ off unexpectedly, reported online but not hashing, or status unknown
+function rigStatusSymbols(data) {
+  const keys = ["yurt", "printroom", "wildcat1", "wildcat2"];
+  const rigs = (data && data.rigs) || {};
+  const intentional = Array.isArray(data && data.intentional_stopped_rigs) ? data.intentional_stopped_rigs : [];
+  const unexpected = Array.isArray(data && data.unexpected_offline_rigs) ? data.unexpected_offline_rigs : [];
+  return keys.map(key => {
+    const r = rigs[key] || {};
+    const hr = num(r.hashrate_ph);
+    const offline = r.online === false || (r.online !== true && ((hr != null && hr <= 0) || intentional.indexOf(key) >= 0 || unexpected.indexOf(key) >= 0));
+    const silent = r.online === true && hr != null && hr <= 0.01;
+    if (offline || silent) {
+      const isIntentional = !silent && r.stop_kind !== "unexpected" && unexpected.indexOf(key) < 0 && (r.stop_kind === "intentional" || intentional.indexOf(key) >= 0 || r.power_off === true || r.manual_hold === true);
+      if (!isIntentional) return "⚠️";
+      if (r.power_off === true) return "☁️";
+      return "💤";
+    }
+    if (r.online !== true && !(hr != null && hr > 0.01)) return "⚠️";
+    return rigEcoActive(r) ? "🍃" : "☀️";
+  });
+}
+
+function rigEcoActive(r) {
+  const limits = (Array.isArray(r && r.power_limits_w) ? r.power_limits_w : [])
+    .map(num).filter(x => x != null && x > 0).sort((a, b) => a - b);
+  if (limits.length) {
+    const median = limits[Math.floor(limits.length / 2)];
+    // 160W cloudy/eco profile. 190W and 220W taper steps stay full-power sun.
+    return median <= 175;
+  }
+  const nums = String((r && r.pl_text) || "").match(/\d+/g);
+  if (nums && nums.length) return Math.max.apply(null, nums.map(Number)) <= 175;
+  return false;
+}
+
 function miningPowerPct(data) {
 const rigs = (data && data.rigs) || {};
 const defs = { yurt: 7, printroom: 4, wildcat1: 6, wildcat2: 7 };
@@ -2496,28 +2539,20 @@ if (!data) {
   hdr.layoutHorizontally();
   hdr.centerAlignContent();
 
-  // Green leaf replaces the bolt only while storm power-saving is actually applied
-  // (reduced limits held ahead of the storms, or the full power-save shutdown).
-  // A storm forecast alone does not set eco_mode.
-  const ecoOn = data.eco_mode === true;
-  const title = hdr.addText((ecoOn ? "🍃" : "⚡") + " FARM");
+  // Top-left: FARM, then one status symbol per rig in the rig-tile order
+  // (Yurt, Print Room, Wildcat 1, Wildcat 2). This replaces the single eco/bolt
+  // symbol and the rig-count pill. The bottom-right eco leaf is unchanged.
+  const title = hdr.addText("FARM");
   title.font = Font.boldSystemFont(14);
   title.textColor = Color.white();
   title.lineLimit = 1;
   title.minimumScaleFactor = 0.8;
 
-  hdr.addSpacer(2);
-
-  const allOn = rigsOnline === 4;
-  const pill = hdr.addStack();
-  pill.backgroundColor = allOn ? new Color("#1B4332") : new Color("#5C1A1B");
-  pill.cornerRadius = 6;
-  pill.setPadding(2, 2, 2, 2);
-  const pillTxt = pill.addText(allOn ? "4/4" : (data.rigs_status || (rigsOnline + "/4")));
-  pillTxt.font = Font.boldSystemFont(10.5);
-  pillTxt.textColor = allOn ? C.greenBright : new Color("#FF7B72");
-  pillTxt.lineLimit = 1;
-  pillTxt.minimumScaleFactor = 0.7;
+  hdr.addSpacer(3);
+  const rigSyms = hdr.addText(rigStatusSymbols(data).join(""));
+  rigSyms.font = Font.systemFont(12);
+  rigSyms.lineLimit = 1;
+  rigSyms.minimumScaleFactor = 0.6;
 
   hdr.addSpacer(2);
   const farmEffPower = num(data.farm_power_kw);
