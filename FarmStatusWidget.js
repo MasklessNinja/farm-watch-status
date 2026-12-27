@@ -562,6 +562,25 @@ function makeCard(parent, pad = 7, bg = C.card) {
   return card;
 }
 
+// Battery charge % from the latest shunt calibration, carried forward by the feed.
+// Power Station is the capacity-weighted average of its shunted sub-banks.
+function bankSocText(v) {
+  const p = num(v);
+  if (p == null) return null;
+  return Math.round(Math.max(0, Math.min(100, p))) + "%";
+}
+
+function addBankSocText(row, value) {
+  const txt = bankSocText(value);
+  row.addSpacer();
+  if (!txt) return;
+  const t = row.addText(txt);
+  t.font = Font.boldSystemFont(15);
+  t.textColor = C.bright;
+  t.lineLimit = 1;
+  t.minimumScaleFactor = 0.7;
+}
+
 function line(card, text, font, color, align = "left") {
   const row = card.addStack();
   row.layoutHorizontally();
@@ -2923,8 +2942,19 @@ if (!data) {
   wCut.minimumScaleFactor = 0.65;
   cW.addSpacer(2);
   const wv = num(data.wildcat_v);
-  line(cW, (wv != null ? wv.toFixed(1) + "V" : "n/a") + (trends.w ? " " + trends.w : ""),
-    Font.boldSystemFont(26), voltColor(wv, 50.5, 49.5));
+  // Charge % sits at the right of the voltage line: the label line is already
+  // full when the right side shows "Not full today" or a cutoff countdown.
+  {
+    const wVoltRow = cW.addStack();
+    wVoltRow.layoutHorizontally();
+    wVoltRow.centerAlignContent();
+    const wVoltT = wVoltRow.addText((wv != null ? wv.toFixed(1) + "V" : "n/a") + (trends.w ? " " + trends.w : ""));
+    wVoltT.font = Font.boldSystemFont(26);
+    wVoltT.textColor = voltColor(wv, 50.5, 49.5);
+    wVoltT.lineLimit = 1;
+    wVoltT.minimumScaleFactor = 0.5;
+    addBankSocText(wVoltRow, data.wildcat_soc_est_pct);
+  }
   cW.addSpacer(2);
   const wcPvToday = num(data.wildcat_pv_today_kwh);
   const w1Kwh = num((rigs.wildcat1 || {}).daily_kwh);
@@ -2971,8 +3001,17 @@ if (!data) {
   prCut.minimumScaleFactor = 0.65;
   cP.addSpacer(2);
   const pv = num(data.printroom_v);
-  line(cP, (pv != null ? pv.toFixed(1) + "V" : "n/a") + (trends.p ? " " + trends.p : ""),
-    Font.boldSystemFont(26), voltColor(pv, 49.5, 48.5));
+  {
+    const pVoltRow = cP.addStack();
+    pVoltRow.layoutHorizontally();
+    pVoltRow.centerAlignContent();
+    const pVoltT = pVoltRow.addText((pv != null ? pv.toFixed(1) + "V" : "n/a") + (trends.p ? " " + trends.p : ""));
+    pVoltT.font = Font.boldSystemFont(26);
+    pVoltT.textColor = voltColor(pv, 49.5, 48.5);
+    pVoltT.lineLimit = 1;
+    pVoltT.minimumScaleFactor = 0.5;
+    addBankSocText(pVoltRow, data.printroom_soc_est_pct);
+  }
   cP.addSpacer(2);
   const prRig = rigs.printroom || {};
   const prKwh = num(prRig.daily_kwh);
@@ -3203,6 +3242,18 @@ if (!data) {
       minedT.textColor = C.green;
       minedT.lineLimit = 1;
       minedT.minimumScaleFactor = 0.75;
+      // Hot Water Shed (Yurt) charge %, right after the mined amount.
+      if (r.key === "yurt") {
+        const ySocTxt = bankSocText(data.yurt_soc_est_pct);
+        if (ySocTxt) {
+          botR.addSpacer(2);
+          const ySocT = botR.addText(ySocTxt);
+          ySocT.font = Font.boldSystemFont(9);
+          ySocT.textColor = C.blue;
+          ySocT.lineLimit = 1;
+          ySocT.minimumScaleFactor = 0.7;
+        }
+      }
       botR.addSpacer();
       // Per-rig mining power %, centered on the mined line so line 2 can show the full power limit.
       if (rigPct != null) {
