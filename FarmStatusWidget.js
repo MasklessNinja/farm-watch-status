@@ -3448,6 +3448,8 @@ if (!data) {
     balBar.backgroundColor = new Color(C.card);
     balBar.cornerRadius = 8;
     balBar.setPadding(3, 10, 3, 10);
+    // Tapping the balance row (BAL, PRL and QTC balances) opens SafeTrade, same link as the PRL price.
+    balBar.url = SAFETRADE_PEARL_URL;
 
     const balLbl = balBar.addText("BAL");
     balLbl.font = Font.semiboldSystemFont(11);
