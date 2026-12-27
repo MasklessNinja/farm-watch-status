@@ -2603,6 +2603,20 @@ if (!data) {
     const alertTap = dynamicAlertTap(data, alert, srStatus, feedAgeMin, cached);
     if (alertTap) alertBar.url = alertTap.url;
   }
+  // Chat with Oakley: small icon at the right end of the always-visible alert bar.
+  // Opens Oakley's chat in the Grok Bot app. Its own tap target; the rest of the bar
+  // keeps its existing tap. The link is a placeholder in the published copy and is
+  // filled in by the loader on the iPhone.
+  {
+    alertBar.addSpacer(6);
+    const chatSlot = alertBar.addStack();
+    chatSlot.layoutHorizontally();
+    chatSlot.centerAlignContent();
+    const ct = chatSlot.addText("💬");
+    ct.font = Font.systemFont(12);
+    ct.lineLimit = 1;
+    chatSlot.url = "__FARM_P_CHAT_URL__";
+  }
 
   w.addSpacer(3);
 
