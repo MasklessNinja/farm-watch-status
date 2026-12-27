@@ -3186,8 +3186,10 @@ if (!data) {
         let plColor = C.text;
         if (pls.length > 0) {
           const minPl = Math.min(...pls);
-          if (minPl >= 250) plColor = C.green;
-          else if (minPl <= 160) plColor = C.red;
+          // Eco power limits (175W or lower, same test as the 🍃 eco label) use the
+          // eco-mode label green instead of red, so 160W does not look like a problem.
+          if (rigEcoActive(d)) plColor = C.greenBright;
+          else if (minPl >= 250) plColor = C.green;
           else plColor = C.amber;
         }
         const plT = midR.addText(pl);
