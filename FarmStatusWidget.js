@@ -2385,6 +2385,16 @@ function daytimeFullnessColor(data, bankKey, now) {
   return C.muted;
 }
 
+function yurtDaytimeFullnessColor(data) {
+  // Same daytime scale as Wildcat and Print Room, using the calibrated
+  // Water Heater Shed projection: green >= 90% at end of day, yellow 70-89%, red < 70%.
+  const curSoc = num(data.yurt_soc_est_pct);
+  if (curSoc != null && curSoc >= 95) return C.greenBright;
+  const eodSoc = num(data.yurt_eod_soc_pct);
+  if (eodSoc == null) return C.muted;
+  return eodSoc >= 90 ? C.greenBright : (eodSoc >= 70 ? C.amber : C.red);
+}
+
 function parseAvgPl(plText, fallback) {
   const m = String(plText || "").match(/\d+/g);
   if (!m || m.length === 0) return fallback;
@@ -2406,18 +2416,20 @@ function sunriseStatus(data, srInfo) {
   const ph = num(data.printroom_hours_to_cutoff);
   const wRun = wh != null ? Math.max(0, wh - elapsedH) : null;
   const pRun = ph != null ? Math.max(0, ph - elapsedH) : null;
+  const yh = num(data.yurt_hours_to_cutoff);
+  const yRun = yh != null ? Math.max(0, yh - elapsedH) : null;
   const runways = [];
   if (wRun != null) runways.push(wRun);
   if (pRun != null) runways.push(pRun);
   if (runways.length === 0 || srHours == null) {
-    return { text: srInfo.text, color: new Color("#F2CC60"), isRed: false, shortNote: null, fullNote: null, wRun, pRun, srHours };
+    return { text: srInfo.text, color: new Color("#F2CC60"), isRed: false, shortNote: null, fullNote: null, wRun, pRun, yRun, srHours };
   }
   const marginH = Math.min(...runways) - srHours;
   if (marginH >= 1.5) {
-    return { text: srInfo.text, color: C.greenBright, isRed: false, shortNote: null, fullNote: null, wRun, pRun, srHours };
+    return { text: srInfo.text, color: C.greenBright, isRed: false, shortNote: null, fullNote: null, wRun, pRun, yRun, srHours };
   }
   if (marginH >= 0) {
-    return { text: srInfo.text, color: C.amber, isRed: false, shortNote: null, fullNote: null, wRun, pRun, srHours };
+    return { text: srInfo.text, color: C.amber, isRed: false, shortNote: null, fullNote: null, wRun, pRun, yRun, srHours };
   }
 
   // Red: build concrete adjustment note for each bank that will drain before sunrise
@@ -2455,6 +2467,7 @@ function sunriseStatus(data, srInfo) {
     fullNote: fullParts.length ? fullParts.join(" · ") : null,
     wRun,
     pRun,
+    yRun,
     srHours
   };
 }
@@ -3022,6 +3035,7 @@ if (!data) {
         let bankRun = null;
         if (r.key === "wildcat1" || r.key === "wildcat2") bankRun = srStatus.wRun;
         else if (r.key === "printroom") bankRun = srStatus.pRun;
+        else if (r.key === "yurt") bankRun = srStatus.yRun;
         if (bankRun != null) {
           const m = bankRun - srStatus.srHours;
           titleColor = m < 0 ? C.red : (m < 1.5 ? C.amber : C.greenBright);
@@ -3032,6 +3046,8 @@ if (!data) {
           titleColor = daytimeFullnessColor(data, "wildcat", new Date());
         } else if (r.key === "printroom") {
           titleColor = daytimeFullnessColor(data, "printroom", new Date());
+        } else if (r.key === "yurt") {
+          titleColor = yurtDaytimeFullnessColor(data);
         }
       }
       // Offline rigs are always red, day or night.
