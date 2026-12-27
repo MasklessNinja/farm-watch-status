@@ -1,8 +1,8 @@
 {
-  "updated_pt": "3:57 PM",
-  "updated_iso": "2026-12-26T15:57:50-08:00",
-  "farm_ph": 4.85,
-  "farm_ph_text": "4.85 PH",
+  "updated_pt": "4:01 PM",
+  "updated_iso": "2026-12-26T16:01:57-08:00",
+  "farm_ph": 4.82,
+  "farm_ph_text": "4.82 PH",
   "rigs_online": 4,
   "rigs_status": "4/4",
   "farm_max_c": 78,
@@ -20,19 +20,19 @@
   "wildcat_pv_w_num": 5127,
   "printroom_v": 51.6,
   "printroom_v_num": 51.6,
-  "Farm": "4 4.8PH $54 38PRL-\nY0:78° 79/142 W+P+",
-  "summary_line": "4 4.8PH $54 38PRL-\nY0:78° 79/142 W+P+",
+  "Farm": "4 4.8PH $54 38PRL-\nY0:78° 79/141 W+P+",
+  "summary_line": "4 4.8PH $54 38PRL-\nY0:78° 79/141 W+P+",
   "temps_line": "Y78° PR74° W1:77° W2:74°",
   "volts_line": "W1:56.0V W2:55.7V PR:51.6V",
-  "daily_usd": 54.0,
+  "daily_usd": 53.7,
   "prl_24h": 38.1,
   "prl_price": 1.44,
   "prl_price_num": 1.44,
   "prl_sell_signal": false,
   "wildcat_pv_kw": 5.1,
   "wildcat_pv_today_kwh": 79,
-  "farm_used_kwh": 142,
-  "farm_power_kw": 6.53,
+  "farm_used_kwh": 141,
+  "farm_power_kw": 6.58,
   "wildcat_batt_kw": 4.8,
   "slot_earnings": "$54/d",
   "slot_rigs": "4/4 4.8P",
@@ -61,7 +61,8 @@
       ],
       "gpus": 7,
       "online": true,
-      "daily_kwh": 39.2
+      "daily_kwh": 44.39,
+      "daily_kwh_source": "hiveos_metrics"
     },
     "printroom": {
       "max_c": 74,
@@ -76,7 +77,8 @@
       ],
       "gpus": 4,
       "online": true,
-      "daily_kwh": 25.1
+      "daily_kwh": 23.68,
+      "daily_kwh_source": "hiveos_metrics"
     },
     "wildcat1": {
       "max_c": 77,
@@ -93,7 +95,8 @@
       ],
       "gpus": 6,
       "online": true,
-      "daily_kwh": 36.1
+      "daily_kwh": 33.01,
+      "daily_kwh_source": "hiveos_metrics"
     },
     "wildcat2": {
       "max_c": 74,
@@ -111,17 +114,18 @@
       ],
       "gpus": 7,
       "online": true,
-      "daily_kwh": 41.6
+      "daily_kwh": 40.3,
+      "daily_kwh_source": "hiveos_metrics"
     }
   },
   "prl_sell_target": 1.59,
-  "prl_change_24h_pct": -1.9,
-  "btc_price_usd": 49273,
+  "prl_change_24h_pct": -2.4,
+  "btc_price_usd": 49280,
   "wildcat1_pv_kw": 3.6,
   "wildcat1_pv_today_kwh": 49.4,
   "wildcat2_pv_kw": 1.5,
   "wildcat2_pv_today_kwh": 29.6,
-  "net_power_kw": -1.4,
+  "net_power_kw": -1.5,
   "weather_now_f": 58,
   "weather_hi_f": 58,
   "weather_lo_f": 39,
@@ -129,8 +133,8 @@
   "weather_short": "Sunny",
   "weather_is_day": true,
   "sdge_rate_kwh": 0.5106,
-  "sdge_daily_cost_usd": 72.5,
+  "sdge_daily_cost_usd": 72.2,
   "sdge_tier1_rate_kwh": 0.41299,
   "sdge_tier2_rate_kwh": 0.52,
-  "rig_kwh_basis": "estimated share of farm kWh by GPU power limits (day average) + rig overhead"
+  "rig_kwh_basis": "HiveOS worker Stats daily kWh (exact, per rig)"
 }
