@@ -1,6 +1,6 @@
 {
-  "updated_pt": "3:42 PM",
-  "updated_iso": "2026-12-27T15:42:37-08:00",
+  "updated_pt": "3:45 PM",
+  "updated_iso": "2026-12-27T15:45:37-08:00",
   "farm_ph": 3.38,
   "farm_ph_text": "3.38 PH",
   "rigs_online": 3,
@@ -116,7 +116,7 @@
       "hashrate_24h_ph": 0.0,
       "hashrate_24h_avg_ph": 0.72,
       "hashrate_24h_avg_source": "hiveos",
-      "earnings_share": 0.1506,
+      "earnings_share": 0.1505,
       "earnings_basis": "herominers_hashrate_24h",
       "daily_usd": 7.08,
       "prl_24h": 5.3,
@@ -210,8 +210,8 @@
     }
   },
   "prl_sell_target": 1.58,
-  "prl_change_24h_pct": -5.5,
-  "btc_price_usd": 49152,
+  "prl_change_24h_pct": -5.3,
+  "btc_price_usd": 49110,
   "wildcat1_pv_kw": 0.1,
   "wildcat1_pv_today_kwh": 51.5,
   "wildcat2_pv_kw": 1.0,
@@ -238,7 +238,7 @@
   "prl_daily_emission_text": "889k/d",
   "downtime_24h_rig_hours": 4.8,
   "uptime_24h_pct": 95.0,
-  "lost_24h_usd": 2.52,
+  "lost_24h_usd": 2.51,
   "lost_24h_prl": 1.9,
   "steve_stance": "HOLD / DCA",
   "steve_summary": "Hold BTC; DCA $44.5-46.5K; sweep payouts to BTC",
@@ -258,12 +258,12 @@
     "printroom": 99.0
   },
   "power_save_monday_soc_if_no_save": {
-    "wildcat": 98.1,
-    "printroom": 99.2
+    "wildcat": 98.0,
+    "printroom": 99.1
   },
   "power_save_monday_soc_if_reduce_now_160": {
-    "wildcat": 98.1,
-    "printroom": 99.2
+    "wildcat": 98.0,
+    "printroom": 99.1
   },
   "power_save_feasible": true,
   "power_save_phase": "ok",
@@ -286,9 +286,9 @@
     "qtc_symbol": "QTC",
     "noid": 0.00279,
     "pearl_usd_live": 107.5,
-    "qtc_usd_live": 93.33,
+    "qtc_usd_live": 93.25,
     "noid_usd": 0.0005,
-    "total_usd_live": 200.83
+    "total_usd_live": 200.75
   },
   "sats_previous_day": 112090,
   "sats_previous_date": "2026-12-25",
@@ -316,40 +316,40 @@
   "wildcat_hours_to_full": 0.0,
   "wildcat_full_text": "Full",
   "wildcat_full_cal_iso": "2026-12-27T14:35-08:00",
-  "printroom_soc_est_pct": 97.6,
-  "printroom_hours_to_full": null,
-  "printroom_full_text": "Not full today",
+  "printroom_soc_est_pct": 98.2,
+  "printroom_hours_to_full": 0.0,
+  "printroom_full_text": "Full",
   "printroom_full_cal_iso": "2026-12-27T14:35-08:00",
-  "yurt_eod_soc_pct": 97.9,
+  "yurt_eod_soc_pct": 98.0,
   "yurt_hours_to_cutoff": 24.1,
-  "yurt_sunrise_soc_pct": 39.1,
+  "yurt_sunrise_soc_pct": 38.9,
   "yurt_full_cal_iso": "2026-12-27T14:34-08:00",
   "yurt_soc_est_pct": 100.0,
   "yurt_hours_to_full": 0.0,
   "yurt_full_text": "Full",
   "charge_model": {
     "v": 1,
-    "built_iso": "2026-12-27T15:42:37-08:00",
+    "built_iso": "2026-12-27T15:45:37-08:00",
     "step_min": 10,
     "full_pct": 98.0,
     "floor_w": 160,
     "step_w": 5,
     "banks": {
       "wildcat": {
-        "soc_pct": 99.96,
+        "soc_pct": 100.0,
         "cap_kwh": 60.0,
         "load_kw": 2.51,
         "cal_iso": "2026-12-27T14:35-08:00",
         "input_kw": [
-          3.842,
-          3.242,
-          2.184,
-          0.72,
-          0.424,
-          0.251,
+          3.769,
+          2.924,
+          1.434,
+          0.67,
+          0.402,
+          0.0,
           0.0
         ],
-        "day_end_iso": "2026-12-27T16:52-08:00",
+        "day_end_iso": "2026-12-27T16:55-08:00",
         "text": "Full",
         "rigs": [
           {
@@ -386,21 +386,21 @@
         ]
       },
       "printroom": {
-        "soc_pct": 97.64,
+        "soc_pct": 98.15,
         "cap_kwh": 90.0,
         "load_kw": 1.7,
         "cal_iso": "2026-12-27T14:35-08:00",
         "input_kw": [
-          2.608,
-          2.201,
-          1.482,
-          0.489,
-          0.288,
-          0.17,
+          2.558,
+          1.985,
+          0.973,
+          0.455,
+          0.273,
+          0.0,
           0.0
         ],
-        "day_end_iso": "2026-12-27T16:52-08:00",
-        "text": "Not full today",
+        "day_end_iso": "2026-12-27T16:55-08:00",
+        "text": "Full",
         "rigs": [
           {
             "key": "printroom",
