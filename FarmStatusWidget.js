@@ -3237,7 +3237,9 @@ if (!data) {
       botR.layoutHorizontally();
       botR.centerAlignContent();
       const mined = num(d.daily_usd);
-      const minedT = botR.addText("Mined " + (mined != null ? "$" + Math.round(mined) : "n/a"));
+      // The Yurt line also carries the battery %, so it drops the word "Mined" to fit "🔋100%".
+      const ySocShown = r.key === "yurt" && !!bankSocText(data.yurt_soc_est_pct);
+      const minedT = botR.addText((ySocShown ? "" : "Mined ") + (mined != null ? "$" + Math.round(mined) : "n/a"));
       minedT.font = Font.semiboldSystemFont(10.5);
       minedT.textColor = C.green;
       minedT.lineLimit = 1;
@@ -3247,7 +3249,7 @@ if (!data) {
         const ySocTxt = bankSocText(data.yurt_soc_est_pct);
         if (ySocTxt) {
           botR.addSpacer(2);
-          const ySocT = botR.addText(ySocTxt);
+          const ySocT = botR.addText("🔋" + ySocTxt);
           ySocT.font = Font.boldSystemFont(9);
           ySocT.textColor = C.blue;
           ySocT.lineLimit = 1;
