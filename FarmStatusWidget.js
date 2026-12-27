@@ -2217,6 +2217,20 @@ function rigStatusSymbols(data) {
   });
 }
 
+// Rig tile label colors, keyed by the header mode symbol.
+//   ☀️ full power: gold
+//   🍃 eco: green
+//   💤 sleeping (miner stopped on purpose, machine still powered): purple
+//   ☁️ powered down on purpose: light blue-gray
+//   ⚠️ unexpected alert: red
+function rigModeLabelColor(symbol) {
+  if (symbol === "🍃") return C.greenBright;
+  if (symbol === "💤") return new Color("#C9A0FF");
+  if (symbol === "☁️") return new Color("#B7C9DC");
+  if (symbol === "⚠️") return C.red;
+  return new Color("#F2CC60");
+}
+
 function rigEcoActive(r) {
   const limits = (Array.isArray(r && r.power_limits_w) ? r.power_limits_w : [])
     .map(num).filter(x => x != null && x > 0).sort((a, b) => a - b);
@@ -3042,6 +3056,9 @@ if (!data) {
     }
   }
 
+  const rigModeList = rigStatusSymbols(data);
+  const rigModeSymbols = { yurt: rigModeList[0], printroom: rigModeList[1], wildcat1: rigModeList[2], wildcat2: rigModeList[3] };
+
   for (let ri = 0; ri < rigRows.length; ri++) {
     if (ri > 0) w.addSpacer(4);
     const tRow = w.addStack();
@@ -3064,30 +3081,8 @@ if (!data) {
       topR.centerAlignContent();
       const nameT = topR.addText(r.name + hot);
       nameT.font = Font.semiboldSystemFont(13);
-      let titleColor = C.muted;
-      if (srStatus && srStatus.srHours != null) {
-        // Nighttime: color by whether each rig's bank makes it through sunrise
-        let bankRun = null;
-        if (r.key === "wildcat1" || r.key === "wildcat2") bankRun = srStatus.wRun;
-        else if (r.key === "printroom") bankRun = srStatus.pRun;
-        else if (r.key === "yurt") bankRun = srStatus.yRun;
-        if (bankRun != null) {
-          const m = bankRun - srStatus.srHours;
-          titleColor = m < 0 ? C.red : (m < 1.5 ? C.amber : C.greenBright);
-        }
-      } else {
-        // Daytime: color by projected end-of-day battery fullness under current conditions
-        if (r.key === "wildcat1" || r.key === "wildcat2") {
-          titleColor = daytimeFullnessColor(data, "wildcat", new Date());
-        } else if (r.key === "printroom") {
-          titleColor = daytimeFullnessColor(data, "printroom", new Date());
-        } else if (r.key === "yurt") {
-          titleColor = yurtDaytimeFullnessColor(data);
-        }
-      }
-      // Offline rigs are always red, day or night.
-      if (d.online === false) titleColor = C.red;
-      nameT.textColor = titleColor;
+      // Label color follows this rig's header mode symbol (same logic as rigStatusSymbols).
+      nameT.textColor = rigModeLabelColor(rigModeSymbols[r.key]);
       nameT.lineLimit = 1;
       nameT.minimumScaleFactor = 0.72;
       topR.addSpacer();
