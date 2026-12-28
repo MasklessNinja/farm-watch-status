@@ -4138,7 +4138,28 @@ if (!data) {
     }
   }
   cSol.addSpacer(2);
-  line(cSol, fixed(data.wildcat_pv_kw, 1, " kW"), Font.boldSystemFont(22), solarKwColor(data, feedAgeMin));
+  // Solar kW with live radiance %: current Wildcat solar vs a full-sun (100% clear-sky)
+  // day at the same sun angle (feed solar_radiance_pct; null at night / low sun, hidden).
+  // Same color as the kW figure, so absorption curtailment never turns it red.
+  const radPct = num(data.solar_radiance_pct);
+  if (radPct == null) {
+    line(cSol, fixed(data.wildcat_pv_kw, 1, " kW"), Font.boldSystemFont(22), solarKwColor(data, feedAgeMin));
+  } else {
+    const solRow = cSol.addStack();
+    solRow.layoutHorizontally();
+    solRow.centerAlignContent();
+    const solKwT = solRow.addText(fixed(data.wildcat_pv_kw, 1, " kW"));
+    solKwT.font = Font.boldSystemFont(22);
+    solKwT.textColor = solarKwColor(data, feedAgeMin);
+    solKwT.lineLimit = 1;
+    solKwT.minimumScaleFactor = 0.6;
+    const solPctT = solRow.addText(" · " + Math.round(radPct) + "%");
+    solPctT.font = Font.semiboldSystemFont(14);
+    solPctT.textColor = solarKwColor(data, feedAgeMin);
+    solPctT.lineLimit = 1;
+    solPctT.minimumScaleFactor = 0.6;
+    solRow.addSpacer();
+  }
   cSol.addSpacer(2);
   const w1pv = num(data.wildcat1_pv_kw);
   const w2pv = num(data.wildcat2_pv_kw);
