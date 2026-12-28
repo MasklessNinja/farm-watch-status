@@ -2827,22 +2827,29 @@ if (!data) {
     mpT.minimumScaleFactor = 0.7;
   }
 
-  // Average of each rig's current hashrate as a percentage of its historical high.
+  // Card-weighted average of each rig's current hashrate as a percentage of its historical high.
+  // Weights are card counts: Yurt 7, Print Room 4, Wildcat 1 6, Wildcat 2 7 (24 cards).
   // Offline or stopped rigs count as 0%, matching the mining power percentage.
-  const headerHashPcts = [];
+  // All four rigs stay included. Per-rig percentages are unchanged.
+  const headerHashWeights = { yurt: 7, printroom: 4, wildcat1: 6, wildcat2: 7 };
+  let headerHashWeighted = 0;
+  let headerHashWeight = 0;
   for (const key of Object.keys(RIG_HASHRATE_HIGH_PH)) {
     const r = ((data && data.rigs) || {})[key] || {};
     const high = rigHashrateHighPh(key, r);
     const current = num(r.hashrate_ph);
     if (high == null || high <= 0) continue;
+    const cards = headerHashWeights[key] || 0;
+    if (cards <= 0) continue;
     if (r.online === false || (current != null && current <= 0)) {
-      headerHashPcts.push(0);
+      headerHashWeight += cards;
     } else if (current != null) {
-      headerHashPcts.push(Math.min(999, 100 * current / high));
+      headerHashWeighted += Math.min(999, 100 * current / high) * cards;
+      headerHashWeight += cards;
     }
   }
-  if (headerHashPcts.length) {
-    const avgHashPct = headerHashPcts.reduce((a, b) => a + b, 0) / headerHashPcts.length;
+  if (headerHashWeight > 0) {
+    const avgHashPct = headerHashWeighted / headerHashWeight;
     hdr.addSpacer(3);
     const ahT = hdr.addText(Math.round(avgHashPct) + "%");
     ahT.font = Font.semiboldSystemFont(10.5);
