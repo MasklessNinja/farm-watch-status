@@ -290,6 +290,10 @@ function urlKindIs(kind) {
   }
 }
 
+function returnToHomeScreen() {
+  try { Safari.open("shortcuts://run-shortcut?name=Go%20Home"); } catch (e) {}
+}
+
 // Basic refresh (footer ↻): newest published feed + public prices. No AI credits.
 async function basicRefreshMain() {
   const before = readCachedFeed();
@@ -338,7 +342,11 @@ async function basicRefreshMain() {
   lines.push("Rig hashrates, temperatures and battery voltages come from the published feed. For fresh readings of everything, use the AI button.");
   writeRefreshStatus({ checked_ms: checkedMs, text: note, ok: !failed, changed: changed, mode: "feed" });
   reloadFarmWidgets();
-  await alertSay(failed ? "Refresh failed" : "Refreshed " + checked, lines.join("\n"));
+  if (failed) {
+    await alertSay("Refresh failed", lines.join("\n"));
+  } else {
+    returnToHomeScreen();
+  }
 }
 
 // Full refresh (footer AI button): asks Oakley, through the saved alert webhook, to
@@ -349,7 +357,10 @@ async function fullRefreshMain() {
   c.message = "Ask Oakley to check EG4 voltages, solar and transfer load, HiveOS hashrates, temperatures, power, Print Room voltage, prices and charging estimates, then publish the latest feed?\n\nThis uses AI credits. Miners are not changed.";
   c.addAction("Check everything");
   c.addCancelAction("Cancel");
-  if ((await c.presentAlert()) !== 0) return;
+  if ((await c.presentAlert()) !== 0) {
+    returnToHomeScreen();
+    return;
+  }
   if (!alertWebhookConfigured()) {
     await alertSay("Not sent", "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.");
     const s = new Alert();
@@ -382,7 +393,7 @@ async function fullRefreshMain() {
   writeRefreshStatus({ checked_ms: checkedMs, text: ok ? "AI✓" + checked.replace(/\s?[AP]M$/, "") : "AI✕" + checked.replace(/\s?[AP]M$/, ""), ok: ok, changed: false, mode: "full" });
   reloadFarmWidgets();
   if (ok) {
-    await alertSay("Full refresh requested " + checked, "Oakley is checking everything and will publish the latest feed. The widget updates when the new feed is published; tap ↻ to load it sooner.");
+    returnToHomeScreen();
   } else {
     await alertSay("Full refresh not sent", "The webhook returned " + (code || "no response") + ". Nothing was requested.");
   }
@@ -396,7 +407,10 @@ async function shuntCameraCheckMain() {
   c.message = "Ask Oakley to check the Nest shunt cameras and update the widget with those battery readings?\n\nThis uses AI credits. Miners are not changed.";
   c.addAction("Check cameras");
   c.addCancelAction("Cancel");
-  if ((await c.presentAlert()) !== 0) return;
+  if ((await c.presentAlert()) !== 0) {
+    returnToHomeScreen();
+    return;
+  }
   if (!alertWebhookConfigured()) {
     await alertSay("Not sent", "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.");
     const s = new Alert();
@@ -423,7 +437,7 @@ async function shuntCameraCheckMain() {
   const checked = refreshClockPt(Date.now());
   const ok = code >= 200 && code < 300;
   if (ok) {
-    await alertSay("Shunt camera check requested " + checked, "Oakley is checking the Nest shunt cameras and will publish the battery readings. The widget updates when the new feed is published; tap ↻ to load it sooner.");
+    returnToHomeScreen();
   } else {
     await alertSay("Shunt camera check not sent", "The webhook returned " + (code || "no response") + ". Nothing was requested.");
   }
