@@ -2998,6 +2998,14 @@ function rigHashrateHighPh(key, r) {
 // Per-rig mining power %: same rule as miningPowerPct, for one rig.
 // Sum of per-card power limits (each capped at 250W) / (rig card count x 250W).
 // A rig that is offline, stopped, or at zero hashrate counts as 0%.
+// True when Print Room is powered down with its storm tally showing (title stays clean).
+function stormDownEarlyFlag(key, d) {
+  if (key !== "printroom") return false;
+  const storm = num(d && d.storm_lost_usd);
+  const down = d && (d.online === false || (d.online === true && num(d.hashrate_ph) != null && num(d.hashrate_ph) <= 0.01));
+  return storm != null && storm > 0 && !!down;
+}
+
 function rigMiningPowerPct(key, r) {
   const defs = { yurt: 7, printroom: 4, wildcat1: 6, wildcat2: 7 };
   r = r || {};
@@ -4097,9 +4105,22 @@ if (!data) {
       nameT.textColor = rigModeLabelColor(rigModeSymbols[r.key]);
       nameT.lineLimit = 1;
       nameT.minimumScaleFactor = 0.72;
+      // Mining power % (card limits vs 250W) sits right after the rig title (Dec 28, 2026).
+      // Hidden for Print Room while it is powered down, so PRINT G2 stays clean.
+      const titlePct = rigMiningPowerPct(r.key, d);
+      if (titlePct != null && !stormDownEarlyFlag(r.key, d)) {
+        topR.addSpacer(3);
+        const tpT = topR.addText(Math.round(titlePct) + "%");
+        tpT.font = Font.semiboldSystemFont(9);
+        tpT.textColor = C.muted;
+        tpT.lineLimit = 1;
+        tpT.minimumScaleFactor = 0.7;
+      }
       topR.addSpacer();
       const thPerW = rigThPerW[r.key];
       if (thPerW != null) {
+        // Keep a gap between the title percentage and the efficiency label.
+        if (titlePct != null && !stormDownEarlyFlag(r.key, d)) topR.addSpacer(4);
         const isBestEff = bestThPerW != null && Math.abs(thPerW - bestThPerW) < 0.005;
         const effT = topR.addText(thPerW.toFixed(2) + " TH/W");
         effT.font = isBestEff ? Font.semiboldSystemFont(10) : Font.mediumSystemFont(10);
@@ -4256,40 +4277,20 @@ if (!data) {
       minedT.lineLimit = 1;
       minedT.minimumScaleFactor = 0.75;
       botR.addSpacer();
-      // Per-rig mining power %, centered on the mined line so line 2 can show the full power limit.
-      // While this rig is shut down, that slot shows the estimated $ lost since the shutdown
-      // (feed field shutdown_lost_usd) instead of the 0% mining-power figure.
-      const lostUsd = num(d.shutdown_lost_usd);
-      const rigDown = d.online === false || (d.online === true && num(d.hashrate_ph) != null && num(d.hashrate_ph) <= 0.01);
-      // Print Room storm tally: cumulative estimated revenue lost since the Dec 27 1:39 PM PT
-      // storm shutdown. Kept visible while the rig is off and after it comes back.
-      const stormUsd = r.key === "printroom" ? num(d.storm_lost_usd) : null;
-      if (stormDown) {
-        // While powered down the tally is on the power/fan line, so do not repeat it here.
-      } else if (stormUsd != null && stormUsd > 0) {
-        // Rig is running again: keep the final storm total on the bottom line.
-        const stormTxt = "-$" + stormUsd.toFixed(2);
-        const lostT = botR.addText(stormTxt);
-        lostT.font = Font.semiboldSystemFont(9.5);
-        lostT.textColor = C.amber;
-        lostT.lineLimit = 1;
-        lostT.minimumScaleFactor = 0.6;
-        botR.addSpacer();
-      } else if (rigDown && lostUsd != null) {
-        const lostT = botR.addText("-$" + lostUsd.toFixed(2));
-        lostT.font = Font.semiboldSystemFont(9.5);
-        lostT.textColor = C.amber;
-        lostT.lineLimit = 1;
-        lostT.minimumScaleFactor = 0.7;
-        botR.addSpacer();
-      } else if (rigPct != null) {
-        const rpT = botR.addText(Math.round(rigPct) + "%");
-        rpT.font = Font.semiboldSystemFont(9.5);
-        rpT.textColor = rigPct >= 95 ? C.greenBright : (rigPct >= 60 ? C.text : C.amber);
-        rpT.lineLimit = 1;
-        rpT.minimumScaleFactor = 0.7;
-        botR.addSpacer();
+      // Bottom-middle slot: this rig's own 24h lost dollars (feed lost_24h_usd / lost_24h_cause),
+      // computed with the same baseline and math as the 24H DOWN bar. Green for eco / heat /
+      // intentional loss, red for an unintentional outage. The mining power % moved next to
+      // the rig title.
+      const rigLost = num(d.lost_24h_usd);
+      if (rigLost != null) {
+        const rigCause = String(d.lost_24h_cause || "");
+        const rlT = botR.addText(rigLost < 0.05 ? "$0" : "−$" + rigLost.toFixed(2));
+        rlT.font = Font.semiboldSystemFont(9.5);
+        rlT.textColor = rigLost < 0.05 ? C.muted : (rigCause === "outage" ? new Color("#FF6B63") : new Color("#52D681"));
+        rlT.lineLimit = 1;
+        rlT.minimumScaleFactor = 0.7;
       }
+      botR.addSpacer();
       const dk = num(d.daily_kwh);
       const sc = num(d.sdge_daily_cost_usd);
       const kwhTxt = dk != null ? (dk >= 10 ? Math.round(dk) : dk.toFixed(1)) + "kWh" : "n/a";
@@ -4512,12 +4513,12 @@ function downtime24hCause(data) {
   downBar.centerAlignContent();
   downBar.backgroundColor = new Color(C.card);
   downBar.cornerRadius = 8;
-  downBar.setPadding(3, 10, 3, 10);
+  downBar.setPadding(3, 6, 3, 6);
 
   const downLbl = downBar.addText("24H DOWN");
-  downLbl.font = Font.semiboldSystemFont(11);
+  downLbl.font = Font.semiboldSystemFont(10.5);
   downLbl.textColor = C.muted;
-  downBar.addSpacer(6);
+  downBar.addSpacer(4);
 
   const dtH = num(data.downtime_24h_rig_hours);
   const upPct = num(data.uptime_24h_pct);
@@ -4537,10 +4538,10 @@ function downtime24hCause(data) {
     }
   }
   const dtT = downBar.addText(dtTxt);
-  dtT.font = Font.semiboldSystemFont(12);
+  dtT.font = Font.semiboldSystemFont(11);
   dtT.textColor = dtColor;
   dtT.lineLimit = 1;
-  dtT.minimumScaleFactor = 0.72;
+  dtT.minimumScaleFactor = 0.6;
 
   downBar.addSpacer();
 
@@ -4551,7 +4552,7 @@ function downtime24hCause(data) {
   if ((lostCause === "eco" || lostCause === "outage") && typeof DrawContext === "function") {
     try {
       const li = downBar.addImage(lostCauseIcon(lostCause));
-      li.imageSize = lostCause === "outage" ? new Size(33, 17) : new Size(35, 16);
+      li.imageSize = lostCause === "outage" ? new Size(32, 16) : new Size(34, 16);
       li.imageOpacity = 1;
       lostIconShown = true;
       downBar.addSpacer(3);
@@ -4561,7 +4562,7 @@ function downtime24hCause(data) {
   const lostTxt = lostUsd == null ? lostWord + "n/a" :
     (lostUsd < 0.05 ? lostWord + "$0" : lostWord + "~$" + lostUsd.toFixed(2) + (lostPrl != null && lostPrl > 0 ? " · " + lostPrl.toFixed(1) + " PRL" : ""));
   const lostT = downBar.addText(lostTxt);
-  lostT.font = Font.semiboldSystemFont(12);
+  lostT.font = Font.semiboldSystemFont(11);
   lostT.textColor = lostUsd == null ? C.muted : (lostUsd < 0.05 ? C.green : (lostUsd <= 8 ? C.amber : C.red));
   lostT.lineLimit = 1;
   lostT.minimumScaleFactor = 0.72;
