@@ -2822,7 +2822,12 @@ if (!data) {
     hdr.addSpacer(2);
     const mpT = hdr.addText(Math.round(miningPct) + "%");
     mpT.font = Font.semiboldSystemFont(10.5);
-    mpT.textColor = miningPct >= 95 ? C.greenBright : (miningPct >= 60 ? C.text : C.amber);
+    // Eco power-saving mode uses the same green as the eco leaves, including when
+    // this percentage would otherwise be amber. Same condition as the bottom-right
+    // eco leaf: feed eco_mode, and the power-save readout starts with the bolt.
+    const psForEco = powerSaveDisplay(data);
+    const ecoPowerShown = data.eco_mode === true && String(psForEco.text || "").indexOf("⚡") === 0;
+    mpT.textColor = ecoPowerShown ? C.greenBright : (miningPct >= 95 ? C.greenBright : (miningPct >= 60 ? C.text : C.amber));
     mpT.lineLimit = 1;
     mpT.minimumScaleFactor = 0.7;
   }
