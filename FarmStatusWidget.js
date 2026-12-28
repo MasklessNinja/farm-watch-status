@@ -1297,6 +1297,66 @@ function addCameraIcon(row, size) {
   return t;
 }
 
+// Solar kWh harvested today, drawn inside a sun symbol (__FARM_P_OWNER__, Dec 28 2026).
+// Warm golden-amber sun: 8 short rays around a bright gold disc, with the harvested
+// kWh as a bold dark number centered in the disc so it stays readable at widget scale.
+// Retina-scale DrawContext image, same approach as the "Lost" leaf badge.
+function solarHarvestSunIcon(kwh) {
+  const dc = new DrawContext();
+  const S = 96;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const cx = S / 2, cy = S / 2;
+  const circle = (x, y, r) => {
+    const k = 0.5523 * r;
+    const p = new Path();
+    p.move(new Point(x + r, y));
+    p.addCurve(new Point(x, y + r), new Point(x + r, y + k), new Point(x + k, y + r));
+    p.addCurve(new Point(x - r, y), new Point(x - k, y + r), new Point(x - r, y + k));
+    p.addCurve(new Point(x, y - r), new Point(x - r, y - k), new Point(x - k, y - r));
+    p.addCurve(new Point(x + r, y), new Point(x + k, y - r), new Point(x + r, y - k));
+    p.closeSubpath();
+    return p;
+  };
+  // Short radiating rays: rounded-tip spikes from the disc edge out to the rim.
+  const rays = new Path();
+  const n = 8, rIn = 30, rOut = 47, halfW = 4.6;
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i) / n;
+    const ux = Math.cos(a), uy = Math.sin(a);
+    const px = -uy, py = ux;
+    const tipR = rOut - 3;
+    rays.move(new Point(cx + ux * rIn + px * halfW, cy + uy * rIn + py * halfW));
+    rays.addLine(new Point(cx + ux * tipR + px * halfW * 0.8, cy + uy * tipR + py * halfW * 0.8));
+    rays.addLine(new Point(cx + ux * rOut, cy + uy * rOut));
+    rays.addLine(new Point(cx + ux * tipR - px * halfW * 0.8, cy + uy * tipR - py * halfW * 0.8));
+    rays.addLine(new Point(cx + ux * rIn - px * halfW, cy + uy * rIn - py * halfW));
+    rays.closeSubpath();
+  }
+  dc.setFillColor(new Color("#FFB020"));
+  dc.addPath(rays);
+  dc.fillPath();
+  // Bright warm gold disc with a slightly deeper amber rim.
+  const disc = circle(cx, cy, 34);
+  dc.setFillColor(new Color("#FFD23F"));
+  dc.addPath(disc);
+  dc.fillPath();
+  dc.setStrokeColor(new Color("#F0A000"));
+  dc.setLineWidth(3);
+  dc.addPath(circle(cx, cy, 33));
+  dc.strokePath();
+  const txt = String(Math.round(kwh));
+  const fs = txt.length >= 3 ? 34 : 44;
+  dc.setFont(Font.boldSystemFont(fs));
+  dc.setTextColor(new Color("#2B1A00"));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(txt, new Rect(cx - 34, cy - fs * 0.62, 68, fs * 1.3));
+  return dc.getImage();
+}
+
+const SUN_KWH_PT = 17;
+
 function addPickaxeIcon(row, size) {
   if (typeof DrawContext === "function") {
     try {
@@ -4394,16 +4454,23 @@ if (!data) {
     foot.layoutHorizontally();
     foot.centerAlignContent();
     if (opts.pvToday != null) {
-      const pvT = foot.addText("☀" + Math.round(opts.pvToday));
-      pvT.font = Font.semiboldSystemFont(10);
-      pvT.textColor = C.amber;
-      pvT.lineLimit = 1;
-      pvT.minimumScaleFactor = 0.7;
-      const slashT = foot.addText("/");
-      slashT.font = Font.mediumSystemFont(10);
-      slashT.textColor = C.text;
-      slashT.lineLimit = 1;
-      foot.addSpacer(1);
+      let sunShown = false;
+      if (typeof DrawContext === "function") {
+        try {
+          const sun = foot.addImage(solarHarvestSunIcon(opts.pvToday));
+          sun.imageSize = new Size(SUN_KWH_PT, SUN_KWH_PT);
+          sun.imageOpacity = 1;
+          sunShown = true;
+        } catch (e) { sunShown = false; }
+      }
+      if (!sunShown) {
+        const pvT = foot.addText("☀" + Math.round(opts.pvToday));
+        pvT.font = Font.semiboldSystemFont(10);
+        pvT.textColor = C.amber;
+        pvT.lineLimit = 1;
+        pvT.minimumScaleFactor = 0.7;
+      }
+      foot.addSpacer(2);
     }
     addPickaxeIcon(foot, 15);
     foot.addSpacer(1);
