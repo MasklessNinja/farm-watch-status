@@ -4065,7 +4065,21 @@ if (!data) {
       // (feed field shutdown_lost_usd) instead of the 0% mining-power figure.
       const lostUsd = num(d.shutdown_lost_usd);
       const rigDown = d.online === false || (d.online === true && num(d.hashrate_ph) != null && num(d.hashrate_ph) <= 0.01);
-      if (rigDown && lostUsd != null) {
+      // Print Room storm tally: cumulative estimated revenue lost since the Dec 27 1:39 PM PT
+      // storm shutdown. Kept visible while the rig is off and after it comes back.
+      const stormUsd = r.key === "printroom" ? num(d.storm_lost_usd) : null;
+      if (stormUsd != null && stormUsd > 0) {
+        // Dollars only: "Mined $n", the loss, and kWh cost share this line, and
+        // "-$2.59 · 2.0 PRL" does not fit beside them on the narrower iPhone 13 Pro tile.
+        // The PRL amount is published as storm_lost_prl.
+        const stormTxt = "-$" + stormUsd.toFixed(2);
+        const lostT = botR.addText(stormTxt);
+        lostT.font = Font.semiboldSystemFont(9.5);
+        lostT.textColor = C.amber;
+        lostT.lineLimit = 1;
+        lostT.minimumScaleFactor = 0.6;
+        botR.addSpacer();
+      } else if (rigDown && lostUsd != null) {
         const lostT = botR.addText("-$" + lostUsd.toFixed(2));
         lostT.font = Font.semiboldSystemFont(9.5);
         lostT.textColor = C.amber;
