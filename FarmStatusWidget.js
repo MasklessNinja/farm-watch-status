@@ -594,28 +594,27 @@ function pickaxeIcon(size, color) {
   dc.setFillColor(c);
   dc.setStrokeColor(c);
   const P = (x, y) => new Point(x * S, y * S);
-  // Straight diagonal handle, from the lower left up into the middle of the head.
+  // Thin straight handle, diagonal from the lower left up into the center of the head.
   const handle = new Path();
-  handle.move(P(0.36, 0.93));
-  handle.addLine(P(0.47, 0.98));
-  handle.addLine(P(0.66, 0.26));
-  handle.addLine(P(0.55, 0.21));
+  handle.move(P(0.22, 0.94));
+  handle.addLine(P(0.30, 0.98));
+  handle.addLine(P(0.62, 0.24));
+  handle.addLine(P(0.54, 0.19));
   handle.closeSubpath();
   dc.addPath(handle);
   dc.fillPath();
-  // Curved head: pointed pick on the left, flat chisel on the right.
+  // Long crescent head, deeply curved, tapering to a sharp point at both ends.
   const head = new Path();
-  head.move(P(0.02, 0.28));
-  head.addLine(P(0.16, 0.18));
-  head.addCurve(P(0.64, 0.13), P(0.30, 0.12), P(0.48, 0.11));
-  head.addLine(P(0.84, 0.16));
-  head.addLine(P(0.95, 0.13));
-  head.addLine(P(0.98, 0.32));
-  head.addLine(P(0.86, 0.33));
-  head.addLine(P(0.64, 0.28));
-  head.addCurve(P(0.20, 0.34), P(0.48, 0.26), P(0.32, 0.28));
-  head.addLine(P(0.08, 0.40));
-  head.addCurve(P(0.02, 0.28), P(0.03, 0.37), P(0.01, 0.33));
+  head.move(P(0.03, 0.46));
+  head.addCurve(P(0.38, 0.03), P(0.02, 0.22), P(0.16, 0.06));
+  head.addCurve(P(0.93, 0.32), P(0.60, 0.00), P(0.82, 0.12));
+  head.addCurve(P(0.90, 0.76), P(1.00, 0.46), P(0.99, 0.62));
+  head.addLine(P(0.83, 0.62));
+  head.addCurve(P(0.80, 0.32), P(0.88, 0.52), P(0.87, 0.42));
+  head.addCurve(P(0.40, 0.14), P(0.70, 0.18), P(0.54, 0.12));
+  head.addCurve(P(0.13, 0.44), P(0.26, 0.16), P(0.16, 0.28));
+  head.addLine(P(0.06, 0.56));
+  head.addCurve(P(0.03, 0.46), P(0.03, 0.53), P(0.03, 0.49));
   head.closeSubpath();
   dc.addPath(head);
   dc.fillPath();
