@@ -615,6 +615,60 @@ function pickaxeIcon(size, color) {
   return dc.getImage();
 }
 
+// Eco mode symbol: one green leaf, drawn as an image. Replaces the 🍃 emoji, which
+// renders as two falling leaves. Internal marker only; it is never shown as text.
+const SINGLE_LEAF = "singleleaf";
+
+function singleLeafIcon() {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const c = new Color("#52D681");
+  dc.setFillColor(c);
+  dc.setStrokeColor(c);
+  const P = (x, y) => new Point(x / 64 * S, y / 64 * S);
+  // One leaf, tip toward the upper right, base toward the lower left.
+  const leaf = new Path();
+  leaf.move(P(14, 52));
+  leaf.addCurve(P(46, 10), P(10, 34), P(18, 16));
+  leaf.addCurve(P(22, 54), P(50, 28), P(42, 48));
+  leaf.addCurve(P(14, 52), P(18, 55), P(15, 54));
+  leaf.closeSubpath();
+  dc.addPath(leaf);
+  dc.fillPath();
+  // Short stem continuing out of the base.
+  dc.setLineWidth(4);
+  const stem = new Path();
+  stem.move(P(12, 58));
+  stem.addLine(P(18, 50));
+  dc.addPath(stem);
+  dc.strokePath();
+  // Center vein, cut in the dark card color so the leaf reads as one leaf.
+  dc.setStrokeColor(new Color("#0D1117"));
+  dc.setLineWidth(3);
+  const vein = new Path();
+  vein.move(P(17, 53));
+  vein.addCurve(P(45, 13), P(23, 41), P(33, 27));
+  dc.addPath(vein);
+  dc.strokePath();
+  return dc.getImage();
+}
+
+function addSingleLeafIcon(row, size) {
+  if (typeof DrawContext !== "function") {
+    const t = row.addText("\uD83C\uDF31");
+    t.font = Font.systemFont(size);
+    t.lineLimit = 1;
+    return t;
+  }
+  const img = row.addImage(singleLeafIcon());
+  img.imageSize = new Size(size, size);
+  img.imageOpacity = 1;
+  return img;
+}
+
 // Yurt heat mode symbol: three orange wavy vertical lines (rising heat), drawn as an
 // image. Replaces the fire emoji, which looked like a problem. Internal marker only;
 // it is never shown as text.
@@ -2328,7 +2382,7 @@ function rigStatusSymbols(data) {
     // Yurt heat mode (feed flag yurt_heat_mode, from yurt_heat_mode.json) replaces
     // the running sun/leaf only. Offline and stopped symbols above stay as they are.
     if (key === "yurt" && data && data.yurt_heat_mode === true) return HEAT_WAVES;
-    return rigEcoActive(r) ? "🍃" : "☀️";
+    return rigEcoActive(r) ? SINGLE_LEAF : "☀️";
   });
 }
 
@@ -2340,7 +2394,7 @@ function rigStatusSymbols(data) {
 //   ⚠️ unexpected alert: red
 //   heat waves (drawn) Yurt heat mode while the Yurt is running: orange #FF9F43
 function rigModeLabelColor(symbol) {
-  if (symbol === "🍃") return C.greenBright;
+  if (symbol === SINGLE_LEAF) return C.greenBright;
   if (symbol === "💤") return new Color("#C9A0FF");
   if (symbol === "☁️") return new Color("#B7C9DC");
   if (symbol === "⚠️") return C.red;
@@ -2683,7 +2737,7 @@ if (!data) {
   // Header rig symbols stay one text run, except the drawn Yurt heat-waves icon,
   // which is inserted in its place (Yurt is first) without adding a row.
   const rigSymList = rigStatusSymbols(data);
-  if (rigSymList.indexOf(HEAT_WAVES) >= 0) {
+  if (rigSymList.indexOf(HEAT_WAVES) >= 0 || rigSymList.indexOf(SINGLE_LEAF) >= 0) {
     let buf = [];
     const flushSyms = () => {
       if (!buf.length) return;
@@ -2697,6 +2751,9 @@ if (!data) {
       if (s === HEAT_WAVES) {
         flushSyms();
         addHeatWavesIcon(hdr, 15);
+      } else if (s === SINGLE_LEAF) {
+        flushSyms();
+        addSingleLeafIcon(hdr, 15);
       } else {
         buf.push(s);
       }
@@ -3267,6 +3324,9 @@ if (!data) {
       if (modeSym === HEAT_WAVES) {
         addHeatWavesIcon(topR, 13);
         topR.addSpacer(1);
+      } else if (modeSym === SINGLE_LEAF) {
+        addSingleLeafIcon(topR, 13);
+        topR.addSpacer(1);
       } else if (modeSym) {
         const symT = topR.addText(modeSym);
         symT.font = Font.systemFont(10);
@@ -3773,14 +3833,20 @@ if (!data) {
   const ps = powerSaveDisplay(data);
   // Same green leaf as the header while eco mode is active; otherwise keep the usual symbol.
   let psShown = ps.text;
+  let psLeaf = false;
   if (data.eco_mode === true && psShown.indexOf("⚡") === 0) {
-    psShown = "🍃" + psShown.slice(1).replace(/^️/, "");
+    psShown = psShown.slice(1).replace(/^️/, "").replace(/^️/, "");
+    psLeaf = true;
   }
   const saveStack = foot.addStack();
   saveStack.layoutHorizontally();
   saveStack.centerAlignContent();
   // Tap only this countdown, including "Save NOW", to confirm power save.
   saveStack.url = powerSaveTapUrl(ps.text);
+  if (psLeaf) {
+    addSingleLeafIcon(saveStack, 14);
+    saveStack.addSpacer(2);
+  }
   const tgt = saveStack.addText(psShown);
   tgt.font = Font.semiboldSystemFont(12);
   tgt.textColor = ps.color;
