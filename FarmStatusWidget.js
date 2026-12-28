@@ -2972,6 +2972,7 @@ if (!data) {
     wcPvT.minimumScaleFactor = 0.7;
   }
   const wcRestTxt = (wcPvToday != null ? "/" : "") +
+    "⛏️" +
     (wcKwh != null ? wcKwh.toFixed(1) + " kWh" : "n/a") +
     (wIn != null ? " · In " + Math.round(wIn) + "°C" : "");
   const wcRestT = wcFoot.addText(wcRestTxt);
