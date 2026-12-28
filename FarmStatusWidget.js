@@ -1169,6 +1169,55 @@ function cameraIcon(color, lensColor) {
   return dc.getImage();
 }
 
+
+// Power Transfer button symbol (__FARM_P_OWNER__, Dec 28 2026): a lightning bolt with a small
+// right-pointing transfer arrow, drawn as an image in the button's state color.
+// Green = good time to turn Power Transfer on, red = turn it off, slate = standby.
+function powerTransferIcon(hex) {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const P = (x, y) => new Point(x * S, y * S);
+  const poly = (pts) => {
+    const p = new Path();
+    pts.forEach((pt, i) => { if (i === 0) p.move(P(pt[0], pt[1])); else p.addLine(P(pt[0], pt[1])); });
+    p.closeSubpath();
+    return p;
+  };
+  dc.setFillColor(new Color(hex));
+  // Lightning bolt, leaning right, occupying the left/center of the icon.
+  dc.addPath(poly([
+    [0.50, 0.04], [0.16, 0.56], [0.38, 0.56], [0.30, 0.96],
+    [0.66, 0.40], [0.44, 0.40], [0.56, 0.04],
+  ]));
+  dc.fillPath();
+  // Transfer arrow to the right, lower right corner.
+  dc.addPath(poly([
+    [0.62, 0.70], [0.80, 0.70], [0.80, 0.60], [0.98, 0.78],
+    [0.80, 0.96], [0.80, 0.86], [0.62, 0.86],
+  ]));
+  dc.fillPath();
+  return dc.getImage();
+}
+
+function addPowerTransferIcon(row, size, hex) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(powerTransferIcon(hex));
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("\u21c4");
+  t.font = Font.boldSystemFont(size);
+  t.textColor = new Color(hex);
+  t.lineLimit = 1;
+  return t;
+}
+
 function addCameraIcon(row, size) {
   if (typeof DrawContext === "function") {
     try {
@@ -5217,6 +5266,27 @@ function energyWeatherCountdown(data) {
     camSlot.cornerRadius = 7;
     addCameraIcon(camSlot, 15);
     camSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&kind=" + SHUNT_CAMERA_KIND;
+  }
+
+  foot.addSpacer(3);
+
+  // Power Transfer: opens the Smart Life app (Tuya) so the Power Transfer plug can be
+  // switched. Color is the recommendation from feed power_transfer.state:
+  // green = good time to turn it on, red = should be off, slate = standby.
+  // Opens the app only; no AI credits.
+  {
+    const pt = (data.power_transfer && typeof data.power_transfer === "object") ? data.power_transfer : {};
+    const ptState = pt.state === "on" || pt.state === "off" ? pt.state : "neutral";
+    const ptFg = ptState === "on" ? "#3DDC6E" : (ptState === "off" ? "#FF5A52" : "#8B949E");
+    const ptBg = ptState === "on" ? "#123D22" : (ptState === "off" ? "#4A1717" : "#262C36");
+    const xferSlot = foot.addStack();
+    xferSlot.layoutHorizontally();
+    xferSlot.centerAlignContent();
+    xferSlot.setPadding(2, 5, 2, 5);
+    xferSlot.backgroundColor = new Color(ptBg);
+    xferSlot.cornerRadius = 7;
+    addPowerTransferIcon(xferSlot, 16, ptFg);
+    xferSlot.url = "smartlife://";
   }
 
   foot.addSpacer(3);
