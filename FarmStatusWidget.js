@@ -627,9 +627,9 @@ function singleLeafIcon() {
   dc.respectScreenScale = true;
   const c = new Color("#52D681");
   dc.setFillColor(c);
-  dc.setStrokeColor(c);
   const P = (x, y) => new Point(x / 64 * S, y / 64 * S);
   // One leaf, tip toward the upper right, base toward the lower left.
+  // Filled only, same drawing calls as the pickaxe icons.
   const leaf = new Path();
   leaf.move(P(14, 52));
   leaf.addCurve(P(46, 10), P(10, 34), P(18, 16));
@@ -638,35 +638,48 @@ function singleLeafIcon() {
   leaf.closeSubpath();
   dc.addPath(leaf);
   dc.fillPath();
-  // Short stem continuing out of the base.
-  dc.setLineWidth(4);
+  // Short stem as a filled sliver, so the icon does not depend on strokePath.
   const stem = new Path();
-  stem.move(P(12, 58));
-  stem.addLine(P(18, 50));
+  stem.move(P(11, 59));
+  stem.addLine(P(15, 55));
+  stem.addLine(P(19, 49));
+  stem.addLine(P(16, 47));
+  stem.addLine(P(12, 53));
+  stem.closeSubpath();
   dc.addPath(stem);
-  dc.strokePath();
-  // Center vein, cut in the dark card color so the leaf reads as one leaf.
-  dc.setStrokeColor(new Color("#0D1117"));
-  dc.setLineWidth(3);
+  dc.fillPath();
+  // Center vein as a thin filled strip in the dark background color.
+  dc.setFillColor(new Color("#0D1117"));
   const vein = new Path();
-  vein.move(P(17, 53));
-  vein.addCurve(P(45, 13), P(23, 41), P(33, 27));
+  const pts = [];
+  for (let k = 0; k <= 16; k++) {
+    const t = k / 16;
+    const x = 17 + (45 - 17) * t;
+    const y = 53 + (13 - 53) * t;
+    pts.push([x, y]);
+  }
+  vein.move(P(pts[0][0] - 1.1, pts[0][1]));
+  for (let i = 1; i < pts.length; i++) vein.addLine(P(pts[i][0] - 1.1, pts[i][1]));
+  for (let i = pts.length - 1; i >= 0; i--) vein.addLine(P(pts[i][0] + 1.1, pts[i][1]));
+  vein.closeSubpath();
   dc.addPath(vein);
-  dc.strokePath();
+  dc.fillPath();
   return dc.getImage();
 }
 
 function addSingleLeafIcon(row, size) {
-  if (typeof DrawContext !== "function") {
-    const t = row.addText("\uD83C\uDF31");
-    t.font = Font.systemFont(size);
-    t.lineLimit = 1;
-    return t;
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(singleLeafIcon());
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
   }
-  const img = row.addImage(singleLeafIcon());
-  img.imageSize = new Size(size, size);
-  img.imageOpacity = 1;
-  return img;
+  const t = row.addText("\uD83C\uDF31");
+  t.font = Font.systemFont(size);
+  t.lineLimit = 1;
+  return t;
 }
 
 // Yurt heat mode symbol: three orange wavy vertical lines (rising heat), drawn as an
@@ -680,39 +693,54 @@ function heatWavesIcon() {
   dc.size = new Size(S, S);
   dc.opaque = false;
   dc.respectScreenScale = true;
-  const c = new Color("#FF9F43");
-  dc.setStrokeColor(c);
-  dc.setLineWidth(7);
-  // Three vertical sine waves, one full period, like rising heat.
+  dc.setFillColor(new Color("#FF9F43"));
+  // Three vertical sine waves, drawn as filled ribbons so the icon uses fillPath,
+  // the same call the pickaxe icons already use on the phone.
   for (const x of [0.24, 0.50, 0.76]) {
-    const p = new Path();
     const steps = 28;
+    const left = [];
+    const right = [];
+    const amp = 0.07;
+    const half = 0.055;
+    const y0 = 0.12;
+    const y1 = 0.88;
     for (let k = 0; k <= steps; k++) {
       const t = k / steps;
-      const y = (0.12 + 0.76 * t) * S;
-      const xx = (x + 0.07 * Math.sin(2 * Math.PI * t)) * S;
-      if (k === 0) p.move(new Point(xx, y));
-      else p.addLine(new Point(xx, y));
+      const y = y0 + (y1 - y0) * t;
+      const xx = x + amp * Math.sin(2 * Math.PI * t);
+      const dx = amp * 2 * Math.PI * Math.cos(2 * Math.PI * t);
+      const dy = y1 - y0;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = dy / len;
+      const ny = -dx / len;
+      left.push([xx + nx * half, y + ny * half]);
+      right.push([xx - nx * half, y - ny * half]);
     }
+    const p = new Path();
+    p.move(new Point(left[0][0] * S, left[0][1] * S));
+    for (let i = 1; i < left.length; i++) p.addLine(new Point(left[i][0] * S, left[i][1] * S));
+    for (let i = right.length - 1; i >= 0; i--) p.addLine(new Point(right[i][0] * S, right[i][1] * S));
+    p.closeSubpath();
     dc.addPath(p);
-    dc.strokePath();
+    dc.fillPath();
   }
   return dc.getImage();
 }
 
 function addHeatWavesIcon(row, size) {
-  if (typeof DrawContext !== "function") {
-    // Fallback only if drawing is unavailable: wavy lines, tinted heat orange.
-    const t = row.addText("\u224B");
-    t.font = Font.boldSystemFont(size);
-    t.textColor = new Color("#FF9F43");
-    t.lineLimit = 1;
-    return t;
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(heatWavesIcon());
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
   }
-  const img = row.addImage(heatWavesIcon());
-  img.imageSize = new Size(size, size);
-  img.imageOpacity = 1;
-  return img;
+  const t = row.addText("\u224B");
+  t.font = Font.boldSystemFont(size);
+  t.textColor = new Color("#FF9F43");
+  t.lineLimit = 1;
+  return t;
 }
 
 function addPickaxeIcon(row, size) {
