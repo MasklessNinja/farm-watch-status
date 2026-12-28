@@ -3947,11 +3947,35 @@ if (!data) {
         effT.minimumScaleFactor = 0.7;
         topR.addSpacer(3);
       }
-      const tempT = topR.addText(temp != null ? Math.round(temp) + "°" : "n/a");
-      tempT.font = Font.boldSystemFont(18);
-      tempT.textColor = tempColor(temp);
-      tempT.lineLimit = 1;
-      tempT.minimumScaleFactor = 0.7;
+      // Print Room storm tally. While the rig is powered down, the stale temperature
+      // is replaced by the offline time, and the inactive power/fan readings are
+      // replaced by the cumulative storm loss in dollars and PRL.
+      const stormUsdEarly = r.key === "printroom" ? num(d.storm_lost_usd) : null;
+      const stormPrlEarly = r.key === "printroom" ? num(d.storm_lost_prl) : null;
+      const rigDownEarly = d.online === false || (d.online === true && num(d.hashrate_ph) != null && num(d.hashrate_ph) <= 0.01);
+      const stormDown = stormUsdEarly != null && stormUsdEarly > 0 && rigDownEarly;
+      const rstEarly = num(d.restarts_24h);
+      const downHEarly = num(d.downtime_24h_h);
+      const downTxtEarly = downHEarly == null ? "" : (downHEarly < 0.05 ? " 0h" : " " + downHEarly.toFixed(1) + "h");
+      if (stormDown) {
+        let rstColorEarly = C.muted;
+        if (rstEarly != null || downHEarly != null) {
+          if ((rstEarly != null && rstEarly > 4) || (downHEarly != null && downHEarly >= 4)) rstColorEarly = C.red;
+          else if ((rstEarly != null && rstEarly > 2) || (downHEarly != null && downHEarly >= 2)) rstColorEarly = C.amber;
+          else if ((rstEarly == null || rstEarly === 0) && (downHEarly == null || downHEarly < 0.05)) rstColorEarly = C.green;
+        }
+        const offT = topR.addText("↻" + (rstEarly != null ? Math.round(rstEarly) : "—") + downTxtEarly);
+        offT.font = Font.semiboldSystemFont(10.5);
+        offT.textColor = rstColorEarly;
+        offT.lineLimit = 1;
+        offT.minimumScaleFactor = 0.7;
+      } else {
+        const tempT = topR.addText(temp != null ? Math.round(temp) + "°" : "n/a");
+        tempT.font = Font.boldSystemFont(18);
+        tempT.textColor = tempColor(temp);
+        tempT.lineLimit = 1;
+        tempT.minimumScaleFactor = 0.7;
+      }
       tile.addSpacer(1);
 
       // Line 2: current hashrate, 24h average beside it, colored power limit on right
@@ -4027,6 +4051,14 @@ if (!data) {
       const pwrR = tile.addStack();
       pwrR.layoutHorizontally();
       pwrR.centerAlignContent();
+      if (stormDown) {
+        const prlBit = stormPrlEarly != null ? " · " + stormPrlEarly.toFixed(2) + " PRL" : "";
+        const pwrT = pwrR.addText("Storm loss −$" + stormUsdEarly.toFixed(2) + prlBit);
+        pwrT.font = Font.semiboldSystemFont(10.5);
+        pwrT.textColor = C.amber;
+        pwrT.lineLimit = 1;
+        pwrT.minimumScaleFactor = 0.62;
+      } else {
       const pwrT = pwrR.addText((pw != null ? Math.round(pw) + "W" : "n/a") + "🌀" + fanTxt + fanRange);
       pwrT.font = Font.semiboldSystemFont(10.5);
       pwrT.textColor = C.blue;
@@ -4042,11 +4074,14 @@ if (!data) {
         else if ((rst != null && rst > 2) || (downH != null && downH >= 2)) rstColor = C.amber;
         else if ((rst == null || rst === 0) && (downH == null || downH < 0.05)) rstColor = C.green;
       }
+      if (!stormDown) {
       const rstT = pwrR.addText("↻" + (rst != null ? Math.round(rst) : "—") + downTxt);
       rstT.font = Font.semiboldSystemFont(10.5);
       rstT.textColor = rstColor;
       rstT.lineLimit = 1;
       rstT.minimumScaleFactor = 0.55;
+      }
+      }
       tile.addSpacer(1);
 
       // Line 4: Mined $/day on left, daily kWh & SDG&E cost on right
@@ -4068,10 +4103,10 @@ if (!data) {
       // Print Room storm tally: cumulative estimated revenue lost since the Dec 27 1:39 PM PT
       // storm shutdown. Kept visible while the rig is off and after it comes back.
       const stormUsd = r.key === "printroom" ? num(d.storm_lost_usd) : null;
-      if (stormUsd != null && stormUsd > 0) {
-        // Dollars only: "Mined $n", the loss, and kWh cost share this line, and
-        // "-$2.59 · 2.0 PRL" does not fit beside them on the narrower iPhone 13 Pro tile.
-        // The PRL amount is published as storm_lost_prl.
+      if (stormDown) {
+        // While powered down the tally is on the power/fan line, so do not repeat it here.
+      } else if (stormUsd != null && stormUsd > 0) {
+        // Rig is running again: keep the final storm total on the bottom line.
         const stormTxt = "-$" + stormUsd.toFixed(2);
         const lostT = botR.addText(stormTxt);
         lostT.font = Font.semiboldSystemFont(9.5);
@@ -4339,6 +4374,64 @@ if (!data) {
     w.addSpacer(3);
   }
 
+
+function ptYmd(date) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+}
+function daysBetweenYmd(a, b) {
+  const da = Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10));
+  const db = Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10));
+  return Math.round((db - da) / 86400000);
+}
+function currentLooksCloudy(data) {
+  const sl = String(data.weather_short || "").toLowerCase();
+  if (/partly|mostly sunny|mostly clear/.test(sl)) return false;
+  if (/rain|shower|thunder|drizzle|storm|overcast|cloud/.test(sl)) return true;
+  const skyNow = num(data.weather_sky_pct);
+  return skyNow != null && skyNow >= 70 && !/sunny|clear/.test(sl);
+}
+// Days until the next cloudy stretch that matters for energy saving, and days
+// until the sunny (clear) day that ends that stretch. Uses weather_plan_schedule.
+function energyWeatherCountdown(data) {
+  const dash = "—";
+  const sched = Array.isArray(data.weather_plan_schedule) ? data.weather_plan_schedule.filter(d => d && d.date) : [];
+  if (!sched.length) return { cloud: dash, sun: dash };
+  const today = ptYmd(new Date());
+  const rows = sched.slice().sort((a, b) => a.date < b.date ? -1 : (a.date > b.date ? 1 : 0));
+  const future = rows.filter(d => d.date >= today);
+  const todayRow = rows.find(d => d.date === today) || null;
+  let inClouds = false;
+  if (todayRow) inClouds = todayRow.class === "cloudy";
+  else {
+    const next = future[0];
+    if (next && next.class === "cloudy" && currentLooksCloudy(data)) inClouds = true;
+  }
+  let cloudStart = null;
+  let cloudDays = null;
+  if (inClouds) {
+    cloudStart = today;
+    cloudDays = 0;
+  } else {
+    const firstCloud = future.find(d => d.class === "cloudy");
+    if (firstCloud) {
+      cloudStart = firstCloud.date;
+      cloudDays = Math.max(0, daysBetweenYmd(today, firstCloud.date));
+    }
+  }
+  let sunDays = null;
+  if (cloudStart) {
+    const sun = rows.find(d => d.date > cloudStart && d.class === "clear");
+    if (sun) sunDays = Math.max(0, daysBetweenYmd(today, sun.date));
+  } else if ((todayRow && todayRow.class === "clear") || (!todayRow && /clear|sunny/.test(String(data.weather_short || "").toLowerCase()) && !/partly|mostly|cloud/.test(String(data.weather_short || "").toLowerCase()))) {
+    sunDays = 0;
+  } else {
+    const sun = future.find(d => d.class === "clear");
+    if (sun) sunDays = Math.max(0, daysBetweenYmd(today, sun.date));
+  }
+  const fmt = (n) => n == null ? dash : (String(n) + "d");
+  return { cloud: fmt(cloudDays), sun: fmt(sunDays) };
+}
+
 // ---------- Footer: weather & power-save countdown ----------
   // Single footer row: weather (tap opens Apple Weather) | refresh buttons | power-save countdown.
   // The widget is full top to bottom, so no second row. Horizontal padding and gaps are
@@ -4371,14 +4464,10 @@ if (!data) {
   else if (data.weather_is_day === false) icon = "🌙";
   else if (sl.includes("sunny") || sl.includes("clear")) icon = "☀️";
 
-  // Compact wording so the weather fits beside both refresh buttons and the countdown:
-  // "☀️ 55° Sunny · H60°/L42° · 2% sky" (H = today's high, L = today's low, high first).
-  let wx = icon + " " + (nowF != null ? Math.round(nowF) + "°" : "n/a");
-  if (short) wx += " " + short;
-  if (hiF != null || loF != null) {
-    wx += " · H" + (hiF != null ? Math.round(hiF) + "°" : "?") + "/L" + (loF != null ? Math.round(loF) + "°" : "?");
-  }
-  if (sky != null) wx += " · " + Math.round(sky) + "% sky";
+  // Bottom-left weather: days until the upcoming cloudy stretch, and days until
+  // the sunny day that ends it. Cloud and sun symbols only, no extra words.
+  const wxCount = energyWeatherCountdown(data);
+  let wx = "☁️ " + wxCount.cloud + "  ☀️ " + wxCount.sun;
 
   const wxT = wxRow.addText(wx);
   wxT.font = Font.systemFont(12);
