@@ -191,6 +191,7 @@ async function fetchManualRefreshFeed() {
 
 const FULL_REFRESH_KIND = "full_refresh";
 const SHUNT_CAMERA_KIND = "shunt_camera_check";
+const POWER_TRANSFER_KIND = "power_transfer";
 const refreshStatusPath = fm.joinPath(fm.documentsDirectory(), "farm_refresh_status.json");
 const publicPricePath = fm.joinPath(fm.documentsDirectory(), "farm_public_prices.json");
 
@@ -396,6 +397,69 @@ async function fullRefreshMain() {
     returnToHomeScreen();
   } else {
     await alertSay("Full refresh not sent", "The webhook returned " + (code || "no response") + ". Nothing was requested.");
+  }
+}
+
+
+// Power Transfer footer button: confirm the live switch state, then optionally
+// ask Oakley to turn the Smart Life Power Transfer switch on or off.
+async function powerTransferActionMain() {
+  let data = null;
+  try { data = await fetchLiveFeed(); } catch (e) { data = null; }
+  if (!data) {
+    try { data = readCachedFeed(); } catch (e) { data = null; }
+  }
+  const pt = (data && data.power_transfer && typeof data.power_transfer === "object") ? data.power_transfer : {};
+  const isOn = pt.is_on === true ? true : (pt.is_on === false ? false : null);
+  const statusLine = isOn === true ? "Power Transfer is currently ON" : (isOn === false ? "Power Transfer is currently OFF" : "Power Transfer switch state is unknown");
+  const reason = pt.reason ? String(pt.reason) : "No recommendation is available yet.";
+  const a = new Alert();
+  a.title = "Power Transfer";
+  a.message = statusLine + ".\n\n" + reason;
+  const choices = [];
+  if (isOn === false || isOn === null) {
+    a.addAction("Turn ON Power Transfer");
+    choices.push("on");
+  }
+  if (isOn === true || isOn === null) {
+    a.addAction("Turn OFF Power Transfer");
+    choices.push("off");
+  }
+  a.addAction("Open Smart Life app");
+  choices.push("app");
+  a.addCancelAction("Cancel");
+  const pick = await a.presentAlert();
+  if (pick < 0 || pick >= choices.length) {
+    returnToHomeScreen();
+    return;
+  }
+  const chosen = choices[pick];
+  if (chosen === "app") {
+    try { Safari.open("smartlife://"); } catch (e) {}
+    return;
+  }
+  if (!alertWebhookConfigured()) {
+    await alertSay("Not sent", "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.");
+    return;
+  }
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = {
+    source: "farm-widget-alert-bar",
+    v: 1,
+    kind: "tuya_power_transfer",
+    action: "tuya_power_transfer",
+    switch: "power_transfer",
+    target_state: chosen,
+    confirmed_by___FARM_P_OWNER_LC__: true,
+    tapped_iso: new Date().toISOString(),
+    nonce: nonce,
+  };
+  let code = 0;
+  try { code = await alertPostWebhook(payload); } catch (e) { code = 0; }
+  if (code >= 200 && code < 300) {
+    returnToHomeScreen();
+  } else {
+    await alertSay("Not sent", "The webhook returned " + (code || "no response") + ". Power Transfer was not changed.");
   }
 }
 
@@ -3297,13 +3361,16 @@ const ALERT_LAUNCH_PARAMS = alertLaunchParams();
 const URL_REFRESH = urlKindIs(REFRESH_ACTION_ID);
 const URL_FULL_REFRESH = urlKindIs(FULL_REFRESH_KIND);
 const URL_SHUNT_CAMERA = urlKindIs(SHUNT_CAMERA_KIND);
-const ALERT_LAUNCHED = !config.runsInWidget && !!(ALERT_LAUNCH_PARAMS.kind) && !URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA;
+const URL_POWER_TRANSFER = urlKindIs(POWER_TRANSFER_KIND);
+const ALERT_LAUNCHED = !config.runsInWidget && !!(ALERT_LAUNCH_PARAMS.kind) && !URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_POWER_TRANSFER;
 if (URL_REFRESH) {
   await basicRefreshMain();
 } else if (URL_FULL_REFRESH) {
   await fullRefreshMain();
 } else if (URL_SHUNT_CAMERA) {
   await shuntCameraCheckMain();
+} else if (URL_POWER_TRANSFER) {
+  await powerTransferActionMain();
 }
 if (ALERT_LAUNCHED) {
   await alertActionMain(ALERT_LAUNCH_PARAMS);
@@ -3312,7 +3379,7 @@ if (ALERT_LAUNCHED) {
   try { previewParam = String(args.widgetParameter || "").trim().toLowerCase(); } catch (e) {}
   if (previewParam === "test") await alertPreviewMain();
 }
-if (!URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA) {
+if (!URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_POWER_TRANSFER) {
 const loadedFeed = await loadData();
 const { cached, refreshSoon } = loadedFeed;
 const data = smartenAlertBar(applyPublicPrices(clearRecoveredOfflineAlert(loadedFeed.data)));
@@ -5291,15 +5358,14 @@ function energyWeatherCountdown(data) {
 
   foot.addSpacer(3);
 
-  // Power Transfer: opens the Smart Life app (Tuya) so the Power Transfer plug can be
-  // switched. Color is the recommendation from feed power_transfer.state:
-  // green = good time to turn it on, red = should be off, slate = standby.
-  // Opens the app only; no AI credits.
+  // Power Transfer: opens a confirmation in this script. Color is the recommendation
+  // from feed power_transfer.state: green = good time to run it, red = should be off,
+  // slate = standby. Older feeds used "on"/"off" for the same colors.
   {
     const pt = (data.power_transfer && typeof data.power_transfer === "object") ? data.power_transfer : {};
-    const ptState = pt.state === "on" || pt.state === "off" ? pt.state : "neutral";
-    const ptFg = ptState === "on" ? "#3DDC6E" : (ptState === "off" ? "#FF5A52" : "#8B949E");
-    const ptBg = ptState === "on" ? "#123D22" : (ptState === "off" ? "#4A1717" : "#262C36");
+    const ptState = (pt.state === "green" || pt.state === "on") ? "green" : ((pt.state === "red" || pt.state === "off") ? "red" : "neutral");
+    const ptFg = ptState === "green" ? "#3DDC6E" : (ptState === "red" ? "#FF5A52" : "#8B949E");
+    const ptBg = ptState === "green" ? "#123D22" : (ptState === "red" ? "#4A1717" : "#262C36");
     const xferSlot = foot.addStack();
     xferSlot.layoutHorizontally();
     xferSlot.centerAlignContent();
@@ -5307,7 +5373,7 @@ function energyWeatherCountdown(data) {
     xferSlot.backgroundColor = new Color(ptBg);
     xferSlot.cornerRadius = 7;
     addPowerTransferIcon(xferSlot, 16, ptFg);
-    xferSlot.url = "smartlife://";
+    xferSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&kind=" + POWER_TRANSFER_KIND;
   }
 
   foot.addSpacer(3);
