@@ -1,4 +1,4776 @@
-[... earlier output omitted: 4773 lines, 207338 characters dropped from the start ...]
+// Farm Status — Large iPhone Home Screen Widget (Scriptable)
+// Reads the same farm_status.json feed as the Apple Watch.
+const FEED_URL = "https://raw.githubusercontent.com/__FARM_P_GH_USER__/farm-watch-status/main/farm_status.json";
+// Same public file via the GitHub contents API, requested as raw JSON. Cache-Control max-age=60.
+const FEED_BACKUP_URL = "https://api.github.com/repos/__FARM_P_GH_USER__/farm-watch-status/contents/farm_status.json?ref=main";
+const FEED_BACKUP_ACCEPT = "application/vnd.github.raw+json";
+// First attempt gets 8s so a slow cellular connection can still finish; retry and backup are 6s.
+const FEED_TIMEOUTS_S = [8, 6, 6];
+
+const fm = FileManager.local();
+const cachePath = fm.joinPath(fm.documentsDirectory(), "farm_status_cache.json");
+
+function isFarmFeed(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+  if (data.message && data.updated_iso == null && data.updated_pt == null && data.rigs == null) return false;
+  const hasStamp = typeof data.updated_iso === "string" || typeof data.updated_pt === "string";
+  const hasFarm = data.rigs != null && typeof data.rigs === "object";
+  return hasStamp && hasFarm;
+}
+
+async function fetchFeedOnce(url, timeoutS, accept) {
+  const req = new Request(url + (url.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now());
+  req.timeoutInterval = timeoutS;
+  req.headers = { "Cache-Control": "no-cache", "Accept": accept || "application/json" };
+  const data = await req.loadJSON();
+  const status = req.response && req.response.statusCode;
+  if (status != null && (status < 200 || status >= 300)) {
+    const err = new Error("feed http " + status);
+    err.status = Number(status);
+    throw err;
+  }
+  if (!isFarmFeed(data)) throw new Error("bad feed");
+  return data;
+}
+
+// Live download only: primary, one retry, then the backup address. Never reads the cache.
+async function fetchLiveFeed() {
+  const attempts = [
+    { url: FEED_URL, accept: "application/json" },
+    { url: FEED_URL, accept: "application/json" },
+    { url: FEED_BACKUP_URL, accept: FEED_BACKUP_ACCEPT },
+  ];
+  let lastErr = null;
+  for (let i = 0; i < attempts.length; i++) {
+    try {
+      return await fetchFeedOnce(attempts[i].url, FEED_TIMEOUTS_S[i], attempts[i].accept);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("feed unavailable");
+}
+
+function feedUpdatedMs(data) {
+  if (!data || typeof data.updated_iso !== "string") return null;
+  const ms = Date.parse(data.updated_iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function readCachedFeed() {
+  if (!fm.fileExists(cachePath)) return null;
+  try {
+    const cachedData = JSON.parse(fm.readString(cachePath));
+    return isFarmFeed(cachedData) ? cachedData : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function cachedIsNewer(cachedData, liveData) {
+  const cachedMs = feedUpdatedMs(cachedData);
+  const liveMs = feedUpdatedMs(liveData);
+  return cachedMs != null && liveMs != null && cachedMs > liveMs;
+}
+
+// Manual refresh (footer ↻ button). Scriptable 1.8 widget buttons/stack actions run the
+// script inside the widget and expose the action id as args.widgetAction.id; the older
+// fallback link scriptable:///run/<script>?v=1&kind=refresh_feed opens the app instead.
+const REFRESH_ACTION_ID = "refresh_feed";
+
+function widgetActionId() {
+  try {
+    const a = (typeof args !== "undefined" && args) ? args.widgetAction : null;
+    if (!a) return "";
+    if (typeof a === "string") return a;
+    return typeof a.id === "string" ? a.id : "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function urlRefreshRequested() {
+  try {
+    return !config.runsInWidget && !!ALERT_LAUNCH_PARAMS && ALERT_LAUNCH_PARAMS.kind === REFRESH_ACTION_ID;
+  } catch (e) {
+    return false;
+  }
+}
+
+const MANUAL_REFRESH = widgetActionId() === REFRESH_ACTION_ID;
+
+// Automatic refreshes use the same newer-of-API-and-raw choice as the blue button,
+// but the unauthenticated GitHub API allows only 60 requests per hour per IP.
+// Keep automatic API reads to at most 30 per rolling hour, and pause them for
+// 15 minutes after GitHub answers 403 or 429. The raw feed and the saved copy
+// remain the fallback.
+const FEED_API_BUDGET_PATH = fm.joinPath(fm.documentsDirectory(), "farm_feed_api_budget.json");
+const FEED_API_AUTO_PER_HOUR = 30;
+const FEED_API_BACKOFF_MS = 15 * 60 * 1000;
+
+function feedApiBudgetState() {
+  const st = readJsonFile(FEED_API_BUDGET_PATH);
+  return st && typeof st === "object" ? st : {};
+}
+
+function automaticApiAllowed(nowMs) {
+  const now = nowMs == null ? Date.now() : nowMs;
+  const st = feedApiBudgetState();
+  if (Number(st.blocked_until) > now) return false;
+  const calls = Array.isArray(st.calls) ? st.calls.filter(t => now - Number(t) < 3600000 && Number(t) <= now + 60000) : [];
+  return calls.length < FEED_API_AUTO_PER_HOUR;
+}
+
+function noteAutomaticApiCall(rateLimited) {
+  try {
+    const now = Date.now();
+    const st = feedApiBudgetState();
+    const calls = Array.isArray(st.calls) ? st.calls.filter(t => now - Number(t) < 3600000) : [];
+    calls.push(now);
+    const next = { calls: calls };
+    if (rateLimited) next.blocked_until = now + FEED_API_BACKOFF_MS;
+    else if (Number(st.blocked_until) > now) next.blocked_until = Number(st.blocked_until);
+    fm.writeString(FEED_API_BUDGET_PATH, JSON.stringify(next));
+  } catch (e) {}
+}
+
+function newerFeed(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  const am = feedUpdatedMs(a);
+  const bm = feedUpdatedMs(b);
+  if (bm != null && (am == null || bm > am)) return b;
+  return a;
+}
+
+function rejectedRateLimited(result) {
+  if (!result || result.status !== "rejected") return false;
+  const code = result.reason && Number(result.reason.status);
+  return code === 403 || code === 429;
+}
+
+// Automatic refresh: ask the contents API and the raw address together and keep
+// the newer copy, so a CDN-cached raw file cannot hide a newer publish.
+// If the API is skipped or fails, use the raw copy, then the normal live chain.
+async function fetchAutomaticFeed() {
+  const useApi = automaticApiAllowed();
+  const jobs = [fetchFeedOnce(FEED_URL, 8, "application/json")];
+  if (useApi) jobs.push(fetchFeedOnce(FEED_BACKUP_URL, 8, FEED_BACKUP_ACCEPT));
+  const settled = await Promise.allSettled(jobs);
+  const raw = settled[0].status === "fulfilled" ? settled[0].value : null;
+  let api = null;
+  if (useApi) {
+    const apiResult = settled[1];
+    api = apiResult && apiResult.status === "fulfilled" ? apiResult.value : null;
+    noteAutomaticApiCall(rejectedRateLimited(apiResult));
+  }
+  const best = newerFeed(api, raw);
+  if (best) return best;
+  return await fetchLiveFeed();
+}
+
+// Manual refresh asks both the GitHub contents API (Cache-Control max-age=60) and the
+// raw address (cache-busted) and keeps whichever copy is newer, so a CDN-cached raw
+// file cannot hide a newer publish. Falls back to the normal live chain if both fail.
+async function fetchManualRefreshFeed() {
+  const settled = await Promise.allSettled([
+    fetchFeedOnce(FEED_BACKUP_URL, 8, FEED_BACKUP_ACCEPT),
+    fetchFeedOnce(FEED_URL, 8, "application/json"),
+  ]);
+  let best = null;
+  for (const r of settled) {
+    if (r.status !== "fulfilled" || !r.value) continue;
+    if (!best) { best = r.value; continue; }
+    const ms = feedUpdatedMs(r.value);
+    const bestMs = feedUpdatedMs(best);
+    if (ms != null && (bestMs == null || ms > bestMs)) best = r.value;
+  }
+  if (best) return best;
+  return await fetchLiveFeed();
+}
+
+const FULL_REFRESH_KIND = "full_refresh";
+const SHUNT_CAMERA_KIND = "shunt_camera_check";
+const POWER_TRANSFER_KIND = "power_transfer";
+const refreshStatusPath = fm.joinPath(fm.documentsDirectory(), "farm_refresh_status.json");
+const publicPricePath = fm.joinPath(fm.documentsDirectory(), "farm_public_prices.json");
+
+function refreshClockPt(ms) {
+  try {
+    return new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" });
+  } catch (e) {
+    return "";
+  }
+}
+
+function readJsonFile(path) {
+  try {
+    if (!fm.fileExists(path)) return null;
+    return JSON.parse(fm.readString(path));
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeRefreshStatus(st) {
+  try { fm.writeString(refreshStatusPath, JSON.stringify(st)); } catch (e) {}
+}
+
+// Short footer note about the last manual refresh, shown for 30 minutes.
+// Header mark for the last manual refresh. The feed time stays; the check time is
+// dropped so the mark fits: "✓", "✓new", "✕", "AI✓", "AI✕".
+function compactRefreshMark(text) {
+  const s = String(text || "");
+  if (s.indexOf("AI✕") === 0 || s.indexOf("AI×") === 0) return "AI✕";
+  if (s.indexOf("AI✓") === 0) return "AI✓";
+  if (s.indexOf("✕") === 0 || s.indexOf("×") === 0) return "✕";
+  if (s.indexOf("✓") === 0) return /\bnew\b/.test(s) ? "✓new" : "✓";
+  return s;
+}
+
+function refreshStatusNote(nowMs) {
+  const st = readJsonFile(refreshStatusPath);
+  if (!st || !st.checked_ms || !st.text) return null;
+  const age = (nowMs == null ? Date.now() : nowMs) - st.checked_ms;
+  if (age < -60000 || age > 30 * 60000) return null;
+  return { text: String(st.text), color: st.ok === false ? C.red : (st.changed ? C.greenBright : C.blue) };
+}
+
+function reloadFarmWidgets() {
+  try {
+    if (typeof Widget !== "undefined" && Widget && typeof Widget.reloadTimelines === "function") {
+      Widget.reloadTimelines(alertThisScriptName());
+    } else if (typeof Widget !== "undefined" && Widget && typeof Widget.reloadAll === "function") {
+      Widget.reloadAll();
+    }
+  } catch (e) {}
+}
+
+// Public prices that need no login and no AI: Coinbase BTC spot and CoinGecko Pearl.
+// SafeTrade's public ticker blocks scripted requests (Cloudflare), so CoinGecko is the
+// Pearl price source here. HiveOS stays the source for per-rig hashrates; nothing here
+// touches hashrates, temperatures, voltages or rig state.
+async function fetchPublicPrices() {
+  const out = { fetched: Date.now(), btc: null, prl: null };
+  try {
+    const req = new Request("https://api.coinbase.com/v2/prices/BTC-USD/spot?t=" + Date.now());
+    req.timeoutInterval = 6;
+    const j = await req.loadJSON();
+    const v = Number(j && j.data && j.data.amount);
+    if (Number.isFinite(v) && v > 0) out.btc = Math.round(v);
+  } catch (e) {}
+  try {
+    const req = new Request("https://api.coingecko.com/api/v3/simple/price?ids=pearl-2&vs_currencies=usd&t=" + Date.now());
+    req.timeoutInterval = 6;
+    const j = await req.loadJSON();
+    const v = Number(j && j["pearl-2"] && j["pearl-2"].usd);
+    if (Number.isFinite(v) && v > 0) out.prl = v;
+  } catch (e) {}
+  return out;
+}
+
+// Overlay public prices only while they are newer than the published feed.
+function applyPublicPrices(data) {
+  if (!data) return data;
+  const o = readJsonFile(publicPricePath);
+  if (!o || !o.fetched) return data;
+  const feedMs = feedUpdatedMs(data);
+  if (feedMs != null && o.fetched <= feedMs) return data;
+  if (Date.now() - o.fetched > 60 * 60000) return data;
+  const copy = Object.assign({}, data);
+  if (o.btc != null) copy.btc_price_usd = o.btc;
+  if (o.prl != null) { copy.prl_price = o.prl; copy.prl_price_num = o.prl; }
+  return copy;
+}
+
+function urlKindIs(kind) {
+  try {
+    return !config.runsInWidget && !!ALERT_LAUNCH_PARAMS && ALERT_LAUNCH_PARAMS.kind === kind;
+  } catch (e) {
+    return false;
+  }
+}
+
+function returnToHomeScreen() {
+  try { Safari.open("shortcuts://run-shortcut?name=Go%20Home"); } catch (e) {}
+}
+
+// Basic refresh (footer ↻): newest published feed + public prices. No AI credits.
+async function basicRefreshMain() {
+  const before = readCachedFeed();
+  const beforeMs = feedUpdatedMs(before);
+  const checkedMs = Date.now();
+  const checked = refreshClockPt(checkedMs);
+  let fresh = null;
+  try { fresh = await fetchManualRefreshFeed(); } catch (e) { fresh = null; }
+  let shown = before;
+  let failed = false;
+  let changed = false;
+  if (fresh) {
+    if (cachedIsNewer(before, fresh)) {
+      shown = before;
+    } else {
+      try { fm.writeString(cachePath, JSON.stringify(fresh)); } catch (e) {}
+      shown = fresh;
+      const freshMs = feedUpdatedMs(fresh);
+      changed = beforeMs != null && freshMs != null && freshMs > beforeMs;
+    }
+  } else {
+    failed = true;
+  }
+  const prices = await fetchPublicPrices();
+  if (prices.btc != null || prices.prl != null) {
+    try { fm.writeString(publicPricePath, JSON.stringify(prices)); } catch (e) {}
+  }
+  const feedPt = shown && shown.updated_pt ? String(shown.updated_pt) : "?";
+  const lines = [];
+  let note;
+  if (failed) {
+    lines.push("Could not download the farm feed. Showing the saved copy from " + feedPt + ".");
+    note = "✕" + checked.replace(/\s?[AP]M$/, "");
+  } else if (changed) {
+    lines.push("New farm data: feed updated from " + (before.updated_pt || "?") + " to " + feedPt + ".");
+    note = "✓" + checked.replace(/\s?[AP]M$/, "") + " new";
+  } else {
+    lines.push("No newer farm data published. Latest feed is from " + feedPt + ".");
+    note = "✓" + checked.replace(/\s?[AP]M$/, "");
+  }
+  const priceBits = [];
+  if (prices.prl != null) priceBits.push("PRL $" + prices.prl.toFixed(2) + " (CoinGecko)");
+  if (prices.btc != null) priceBits.push("BTC $" + Math.round(prices.btc).toLocaleString("en-US") + " (Coinbase)");
+  lines.push(priceBits.length ? "Live prices: " + priceBits.join(", ") + "." : "Live prices could not be loaded.");
+  lines.push("");
+  lines.push("Rig hashrates, temperatures and battery voltages come from the published feed. For fresh readings of everything, use the AI button.");
+  writeRefreshStatus({ checked_ms: checkedMs, text: note, ok: !failed, changed: changed, mode: "feed" });
+  reloadFarmWidgets();
+  if (failed) {
+    await alertSay("Refresh failed", lines.join("\n"));
+  } else {
+    returnToHomeScreen();
+  }
+}
+
+// Full refresh (footer AI button): asks Oakley, through the saved alert webhook, to
+// check every source and publish a new feed. Read-only: no miner changes.
+async function fullRefreshMain() {
+  const c = new Alert();
+  c.title = "Full refresh (uses AI credits)";
+  c.message = "Ask Oakley to check EG4 voltages, solar and transfer load, HiveOS hashrates, temperatures, power, Print Room voltage, prices and charging estimates, then publish the latest feed?\n\nThis uses AI credits. Miners are not changed.";
+  c.addAction("Check everything");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) {
+    returnToHomeScreen();
+    return;
+  }
+  if (!alertWebhookConfigured()) {
+    await alertSay("Not sent", "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.");
+    const s = new Alert();
+    s.title = "Webhook not saved";
+    s.message = "Set it up now?";
+    s.addAction("Set up");
+    s.addCancelAction("Cancel");
+    if ((await s.presentAlert()) === 0) await alertWebhookSetup(false);
+    return;
+  }
+  const cachedFeed = readCachedFeed();
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = {
+    source: "farm-widget-refresh",
+    v: 1,
+    kind: "full_refresh",
+    action: "refresh_feed_readonly",
+    read_only: true,
+    change_miners: false,
+    requested: ["eg4_voltages", "solar", "transfer_eps_load", "hiveos_hashrates", "temperatures", "power", "printroom_voltage", "prices", "charging_estimates"],
+    feed_updated_iso: cachedFeed && cachedFeed.updated_iso ? cachedFeed.updated_iso : null,
+    tapped_iso: new Date().toISOString(),
+    nonce: nonce,
+  };
+  let code = 0;
+  try { code = await alertPostWebhook(payload); } catch (e) { code = 0; }
+  const checkedMs = Date.now();
+  const checked = refreshClockPt(checkedMs);
+  const ok = code >= 200 && code < 300;
+  writeRefreshStatus({ checked_ms: checkedMs, text: ok ? "AI✓" + checked.replace(/\s?[AP]M$/, "") : "AI✕" + checked.replace(/\s?[AP]M$/, ""), ok: ok, changed: false, mode: "full" });
+  reloadFarmWidgets();
+  if (ok) {
+    returnToHomeScreen();
+  } else {
+    await alertSay("Full refresh not sent", "The webhook returned " + (code || "no response") + ". Nothing was requested.");
+  }
+}
+
+
+// Power Transfer footer button: confirm the live switch state, then optionally
+// ask Oakley to turn the Smart Life Power Transfer switch on or off.
+async function powerTransferActionMain() {
+  let data = null;
+  try { data = await fetchLiveFeed(); } catch (e) { data = null; }
+  if (!data) {
+    try { data = readCachedFeed(); } catch (e) { data = null; }
+  }
+  const pt = (data && data.power_transfer && typeof data.power_transfer === "object") ? data.power_transfer : {};
+  const isOn = pt.is_on === true ? true : (pt.is_on === false ? false : null);
+  const statusLine = isOn === true ? "Power Transfer is currently ON" : (isOn === false ? "Power Transfer is currently OFF" : "Power Transfer switch state is unknown");
+  const reason = pt.reason ? String(pt.reason) : "No recommendation is available yet.";
+  const a = new Alert();
+  a.title = "Power Transfer";
+  a.message = statusLine + ".\n\n" + reason;
+  const choices = [];
+  if (isOn === false || isOn === null) {
+    a.addAction("Turn ON Power Transfer");
+    choices.push("on");
+  }
+  if (isOn === true || isOn === null) {
+    a.addAction("Turn OFF Power Transfer");
+    choices.push("off");
+  }
+  a.addAction("Open Smart Life app");
+  choices.push("app");
+  a.addCancelAction("Cancel");
+  const pick = await a.presentAlert();
+  if (pick < 0 || pick >= choices.length) {
+    returnToHomeScreen();
+    return;
+  }
+  const chosen = choices[pick];
+  if (chosen === "app") {
+    try { Safari.open("smartlife://"); } catch (e) {}
+    return;
+  }
+  if (!alertWebhookConfigured()) {
+    await alertSay("Not sent", "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.");
+    return;
+  }
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = {
+    source: "farm-widget-alert-bar",
+    v: 1,
+    kind: "tuya_power_transfer",
+    action: "tuya_power_transfer",
+    switch: "power_transfer",
+    target_state: chosen,
+    confirmed_by___FARM_P_OWNER_LC__: true,
+    tapped_iso: new Date().toISOString(),
+    nonce: nonce,
+  };
+  let code = 0;
+  try { code = await alertPostWebhook(payload); } catch (e) { code = 0; }
+  if (code >= 200 && code < 300) {
+    returnToHomeScreen();
+  } else {
+    await alertSay("Not sent", "The webhook returned " + (code || "no response") + ". Power Transfer was not changed.");
+  }
+}
+
+// Shunt camera check (footer camera button): asks Oakley, through the saved alert webhook,
+// to read the Nest shunt cameras and publish the battery readings. Read-only: no miner changes.
+async function shuntCameraCheckMain() {
+  const c = new Alert();
+  c.title = "Check shunt cameras (uses AI credits)";
+  c.message = "Ask Oakley to check the Nest shunt cameras and update the widget with those battery readings?\n\nThis uses AI credits. Miners are not changed.";
+  c.addAction("Check cameras");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) {
+    returnToHomeScreen();
+    return;
+  }
+  if (!alertWebhookConfigured()) {
+    await alertSay("Not sent", "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.");
+    const s = new Alert();
+    s.title = "Webhook not saved";
+    s.message = "Set it up now?";
+    s.addAction("Set up");
+    s.addCancelAction("Cancel");
+    if ((await s.presentAlert()) === 0) await alertWebhookSetup(false);
+    return;
+  }
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = {
+    source: "farm-widget-refresh",
+    v: 1,
+    kind: "shunt_camera_check",
+    action: "check_shunt_cameras_readonly",
+    read_only: true,
+    change_miners: false,
+    tapped_iso: new Date().toISOString(),
+    nonce: nonce,
+  };
+  let code = 0;
+  try { code = await alertPostWebhook(payload); } catch (e) { code = 0; }
+  const checked = refreshClockPt(Date.now());
+  const ok = code >= 200 && code < 300;
+  if (ok) {
+    returnToHomeScreen();
+  } else {
+    await alertSay("Shunt camera check not sent", "The webhook returned " + (code || "no response") + ". Nothing was requested.");
+  }
+}
+
+async function loadData() {
+  try {
+    const data = MANUAL_REFRESH ? await fetchManualRefreshFeed() : await fetchAutomaticFeed();
+    const cachedData = readCachedFeed();
+    if (cachedIsNewer(cachedData, data)) {
+      // The saved copy is newer than what the download returned, so it is the newest
+      // data available. Do not label it "Cached".
+      return { data: cachedData, cached: false, refreshSoon: false };
+    }
+    try { fm.writeString(cachePath, JSON.stringify(data)); } catch (e) {}
+    return { data, cached: false, refreshSoon: false };
+  } catch (e) {
+    if (fm.fileExists(cachePath)) {
+      try {
+        const cachedData = JSON.parse(fm.readString(cachePath));
+        if (isFarmFeed(cachedData)) return { data: cachedData, cached: true, refreshSoon: true };
+      } catch (e2) {}
+    }
+    return { data: null, cached: false, refreshSoon: true };
+  }
+}
+
+function parseTrends(farmStr) {
+  const s = farmStr || "";
+  const w = (s.match(/W([+-])/) || [])[1] || "";
+  const p = (s.match(/P([+-])/) || [])[1] || "";
+  const prl = (s.match(/PRL([+-])/) || [])[1] || "";
+  return { w, p, prl };
+}
+
+const C = {
+  muted: new Color("#8B949E"),
+  dim: new Color("#6E7681"),
+  text: new Color("#C9D1D9"),
+  bright: new Color("#E6EDF3"),
+  green: new Color("#3FB950"),
+  greenBright: new Color("#52D681"),
+  amber: new Color("#FFB020"),
+  red: new Color("#FF6B6B"),
+  blue: new Color("#58A6FF"),
+  card: "#161B22",
+};
+
+function tempColor(c) {
+  if (c == null) return C.muted;
+  if (c >= 82) return C.red;
+  if (c >= 80) return C.amber;
+  return C.green;
+}
+
+function voltColor(v, warn, crit) {
+  if (v == null) return C.muted;
+  if (v <= crit) return C.red;
+  if (v <= warn) return C.amber;
+  return C.green;
+}
+
+async function loadPrlVolume() {
+  const path = fm.joinPath(fm.documentsDirectory(), "prl_coingecko_volume_trend_cache.json");
+  let prev = null;
+  try {
+    if (fm.fileExists(path)) prev = JSON.parse(fm.readString(path));
+  } catch (e) {}
+  const age = prev && prev.fetched ? Date.now() - prev.fetched : Infinity;
+  const valid = prev && num(prev.volume) != null && age >= 0;
+  if (valid && age < 15 * 60000) return prev;
+  try {
+    const req = new Request("https://api.coingecko.com/api/v3/coins/pearl-2/market_chart?vs_currency=usd&days=2");
+    req.timeoutInterval = 8;
+    const result = await req.loadJSON();
+    const pts = (result && Array.isArray(result.total_volumes) ? result.total_volumes : [])
+      .filter(p => Array.isArray(p) && num(p[0]) != null && num(p[1]) != null && num(p[1]) >= 0)
+      .sort((x, y) => x[0] - y[0]);
+    if (pts.length) {
+      const last = pts[pts.length - 1];
+      const target = last[0] - 24 * 3600000;
+      let closest = null;
+      for (const p of pts) {
+        if (!closest || Math.abs(p[0] - target) < Math.abs(closest[0] - target)) closest = p;
+      }
+      let change = null;
+      if (closest && Math.abs(closest[0] - target) <= 2 * 3600000 && closest[1] > 0) {
+        change = (last[1] - closest[1]) / closest[1] * 100;
+      }
+      const out = { volume: Number(last[1]), change: change, fetched: Date.now() };
+      try { fm.writeString(path, JSON.stringify(out)); } catch (e) {}
+      return out;
+    }
+  } catch (e) {}
+  if (valid && age < 2 * 3600000) return prev;
+  try {
+    const req = new Request("https://api.coingecko.com/api/v3/simple/price?ids=pearl-2&vs_currencies=usd&include_24hr_vol=true");
+    req.timeoutInterval = 5;
+    const result = await req.loadJSON();
+    const v = result && result["pearl-2"] ? num(result["pearl-2"].usd_24h_vol) : null;
+    if (v != null && v >= 0) return { volume: v, change: null };
+  } catch (e) {}
+  return null;
+}
+
+let poolShareData = null;
+async function loadPrlSliceTrend() {
+  const path = fm.joinPath(fm.documentsDirectory(), "prl_slice_trend_cache.json");
+  let prev = null;
+  try {
+    if (fm.fileExists(path)) prev = JSON.parse(fm.readString(path));
+  } catch (e) {}
+  const age = prev && prev.fetched ? Date.now() - prev.fetched : Infinity;
+  const valid = prev && num(prev.change) != null && age >= 0;
+  const poolValid = prev && num(prev.poolHashrate) != null && age >= 0;
+  if (valid && poolValid && prev.shareCountsVersion === 1 && age < 10 * 60000) {
+    poolShareData = { hashrate: num(prev.poolHashrate), acceptedPct: num(prev.acceptedPct), fetched: prev.fetched };
+    return num(prev.change);
+  }
+  async function get(url) {
+    const req = new Request(url);
+    req.timeoutInterval = 8;
+    return await req.loadJSON();
+  }
+  try {
+    const results = await Promise.all([
+      get("https://pearl.herominers.com/api/stats"),
+      get("https://pearl.herominers.com/api/stats_address?address=__FARM_P_POOL_ADDR__")
+    ]);
+    const network = results[0].charts.network_hashrate;
+    const farm = results[1].charts.hashrate;
+    const now = Date.now() / 1000;
+    const pool = results[1].stats || {};
+    const poolHr = num(pool.hashrate_1h) ?? num(pool.hashrate);
+    // HeroMiners chart buckets: [time, hashrate, workers, valid, stale, invalid, ...].
+    let accepted = 0, submitted = 0;
+    if (Array.isArray(farm)) {
+      for (const p of farm) {
+        if (!Array.isArray(p) || num(p[0]) == null) continue;
+        if (p[0] < now - 24 * 3600 || p[0] > now + 600) continue;
+        const good = num(p[3]), stale = num(p[4]), invalid = num(p[5]);
+        if (good == null || stale == null || invalid == null || good < 0 || stale < 0 || invalid < 0) continue;
+        accepted += good;
+        submitted += good + stale + invalid;
+      }
+    }
+    const acceptedPct = submitted > 0 ? accepted / submitted * 100 : null;
+    if (poolHr != null && poolHr >= 0) {
+      poolShareData = { hashrate: poolHr, acceptedPct: acceptedPct, fetched: Date.now() };
+    }
+    function average(arr, fromH, toH) {
+      if (!Array.isArray(arr)) return null;
+      const vals = arr.filter(p => Array.isArray(p) && num(p[0]) != null &&
+        num(p[1]) != null && num(p[1]) >= 0 &&
+        p[0] >= now - fromH * 3600 && p[0] < now - toH * 3600)
+        .map(p => Number(p[1]));
+      return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    }
+    function share(fromH, toH) {
+      const f = average(farm, fromH, toH);
+      const n = average(network, fromH, toH);
+      return f != null && n != null && n > 0 ? f / n : null;
+    }
+    const recent = share(1, -0.1);
+    const earlier = share(24.5, 23);
+    const change = recent != null && earlier != null && earlier > 0
+      ? (recent - earlier) / earlier * 100 : null;
+    if (change != null || poolShareData) {
+      try {
+        fm.writeString(path, JSON.stringify({
+          change: change,
+          poolHashrate: poolShareData ? poolShareData.hashrate : null,
+          acceptedPct: poolShareData ? poolShareData.acceptedPct : null,
+          shareCountsVersion: 1,
+          fetched: Date.now()
+        }));
+      } catch (e) {}
+      return change;
+    }
+  } catch (e) {}
+  if (!poolShareData && poolValid && age < 30 * 60000) {
+    poolShareData = { hashrate: num(prev.poolHashrate), acceptedPct: num(prev.acceptedPct), fetched: prev.fetched };
+  }
+  return valid && age < 2 * 3600000 ? num(prev.change) : null;
+}
+
+async function loadQuantusSellSignal() {
+  const path = fm.joinPath(fm.documentsDirectory(), "quantus_sell_signal_cache.json");
+  let prev = null;
+  try {
+    if (fm.fileExists(path)) prev = JSON.parse(fm.readString(path));
+  } catch (e) {}
+  const age = prev && prev.fetched ? Date.now() - prev.fetched : Infinity;
+  if (prev && age >= 0 && age < 15 * 60000) return prev.sell === true;
+  try {
+    const req = new Request("https://api.coingecko.com/api/v3/coins/quantus/market_chart?vs_currency=usd&days=14");
+    req.timeoutInterval = 8;
+    const result = await req.loadJSON();
+    const cutoff = Date.now() - 14 * 86400000;
+    const pts = (result && Array.isArray(result.prices) ? result.prices : [])
+      .filter(p => Array.isArray(p) && num(p[0]) != null && p[0] >= cutoff &&
+        num(p[1]) != null && p[1] > 0)
+      .sort((a, b) => a[0] - b[0]);
+    if (pts.length >= 10 && Date.now() - pts[pts.length - 1][0] < 3 * 3600000) {
+      const vals = pts.map(p => Number(p[1]));
+      const latest = vals[vals.length - 1];
+      const sorted = vals.slice().sort((a, b) => a - b);
+      const p75 = sorted[Math.floor(sorted.length * 0.75)];
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const good = latest >= p75 || latest >= avg * 1.05;
+      try { fm.writeString(path, JSON.stringify({ sell: good, fetched: Date.now() })); } catch (e) {}
+      return good;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function num(v) {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  return isFinite(n) ? n : null;
+}
+
+function fixed(v, d, suffix = "") {
+  const n = num(v);
+  return n == null ? "n/a" : n.toFixed(d) + suffix;
+}
+
+function commas(v) {
+  const n = num(v);
+  if (n == null) return "n/a";
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+function signed(v, d, suffix = "") {
+  const n = num(v);
+  if (n == null) return "n/a";
+  return (n > 0 ? "+" : "") + n.toFixed(d) + suffix;
+}
+
+// A vertical card. The inner horizontal spacer makes every card in a
+// horizontal row stretch to the same width, so the row fills edge to edge.
+function makeCard(parent, pad = 7, bg = C.card) {
+  const card = parent.addStack();
+  card.layoutVertically();
+  card.backgroundColor = new Color(bg);
+  card.cornerRadius = 12;
+  card.setPadding(pad, pad, pad, pad);
+  const fill = card.addStack();
+  fill.layoutHorizontally();
+  fill.addSpacer();
+  return card;
+}
+
+// Battery charge % from the latest shunt calibration, carried forward by the feed.
+// Power Station is the capacity-weighted average of its shunted sub-banks.
+function bankSocText(v) {
+  const p = num(v);
+  if (p == null) return null;
+  return Math.round(Math.max(0, Math.min(100, p))) + "%";
+}
+
+function bankCardWidthImage() {
+  const dc = new DrawContext();
+  dc.size = new Size(86, 1);
+  dc.opaque = false;
+  dc.respectScreenScale = false;
+  return dc.getImage();
+}
+
+// Battery % color on the three larger battery cards (__FARM_P_OWNER__, Dec 27 2026 11:02 PM PT):
+// whether that bank lasts until morning (the next sunrise) at its 30-minute average rate.
+// Green: lasts until sunrise at the current rate (or is charging/steady).
+// Yellow: would run out before sunrise, but lowering that bank's mining power limits
+//         down to the 160W floor would make it last.
+// Red: even at 160W it would run out first; a rig stop or other load conservation is needed.
+// Runway is *_hours_to_empty (SOC x capacity / 30-min average discharge), less the feed age.
+// Power-limit savings: each online rig's draw scales with its per-card limit down to 160W
+// (Yurt draw is on the AC side, so its battery-side saving uses the 1.125 inverter factor).
+// Rigs already at or below 160W, or off, save nothing. Unknown data keeps the plain color.
+const BANK_MORNING_RIGS = { wildcat: ["wildcat1", "wildcat2"], printroom: ["printroom"], yurt: ["yurt"] };
+const BANK_MORNING_FLOOR_W = 160;
+const YURT_INVERTER_MULT = 1.125;
+
+function bankFloorSavingsKw(data, bankKey) {
+  const rigs = (data && data.rigs) || {};
+  let saved = 0;
+  for (const key of (BANK_MORNING_RIGS[bankKey] || [])) {
+    const r = rigs[key] || {};
+    if (r.online === false || r.power_off === true) continue;
+    const kw = num(r.power_kw) ?? (num(r.power_w) != null ? num(r.power_w) / 1000 : null);
+    if (kw == null || kw <= 0) continue;
+    let limits = (Array.isArray(r.power_limits_w) ? r.power_limits_w : []).map(num).filter(v => v != null && v > 0);
+    if (!limits.length) {
+      const pl = parseAvgPl(r.pl_text, null);
+      if (pl != null) limits = [pl];
+    }
+    if (!limits.length) continue;
+    const remain = limits.reduce((a, pl) => a + Math.min(1, BANK_MORNING_FLOOR_W / pl), 0) / limits.length;
+    saved += kw * (1 - remain);
+  }
+  if (bankKey === "yurt") saved *= YURT_INVERTER_MULT;
+  return saved;
+}
+
+function bankMorningLevel(data, bankKey, now) {
+  if (!data) return null;
+  const dir = String(data[bankKey + "_batt_direction"] || "");
+  const rate = num(data[bankKey + "_batt_rate_kw"]);
+  if (!dir && rate == null) return null;
+  if (dir ? dir !== "discharging" : rate >= -0.05) return "green";
+  let runway = num(data[bankKey + "_hours_to_empty"]);
+  if (runway == null) return null;
+  const ageMin = feedAgeMinutes(data);
+  if (ageMin != null) runway -= Math.min(3, ageMin / 60);
+  const sr = nextSunriseInfo(now || new Date());
+  if (!sr || sr.hours == null) return null;
+  if (runway >= sr.hours) return "green";
+  const discharge = rate != null ? -rate : null;
+  if (discharge == null || discharge <= 0) return "red";
+  const saved = bankFloorSavingsKw(data, bankKey);
+  if (saved <= 0.01) return "red";
+  const reduced = discharge - saved;
+  if (reduced <= 0.05) return "yellow";
+  const floorRunway = Math.max(0, runway) * discharge / reduced;
+  return floorRunway >= sr.hours ? "yellow" : "red";
+}
+
+function bankMorningColor(data, bankKey, now) {
+  const lvl = bankMorningLevel(data, bankKey, now);
+  if (lvl === "green") return C.greenBright;
+  if (lvl === "yellow") return C.amber;
+  if (lvl === "red") return C.red;
+  return null;
+}
+
+// Battery card labels WILDCAT / PRINT / YURT colored by operating mode (__FARM_P_OWNER__, Dec 27 2026).
+// Same mode symbols and colors as the rig tile labels (rigStatusSymbols + rigModeLabelColor):
+// standard/full power gold, eco green, sleeping purple, powered down light blue-gray,
+// unexpected off red, Yurt heat mode orange.
+// Wildcat powers two rigs: use the running rigs' mode (eco if either running rig is in eco),
+// and show off only when both Wildcat rigs are off (unexpected red if either stopped unexpectedly,
+// else sleeping if either is still powered, else powered down).
+function bankModeLabelColor(data, bankKey) {
+  const syms = rigStatusSymbols(data);
+  const byKey = { yurt: syms[0], printroom: syms[1], wildcat1: syms[2], wildcat2: syms[3] };
+  if (bankKey !== "wildcat") return rigModeLabelColor(byKey[bankKey]);
+  const pair = [byKey.wildcat1, byKey.wildcat2];
+  const running = pair.filter(x => x === "☀️" || x === SINGLE_LEAF);
+  if (running.length) return rigModeLabelColor(running.indexOf(SINGLE_LEAF) >= 0 ? SINGLE_LEAF : "☀️");
+  if (pair.indexOf("⚠️") >= 0) return rigModeLabelColor("⚠️");
+  if (pair.indexOf("💤") >= 0) return rigModeLabelColor("💤");
+  return rigModeLabelColor("☁️");
+}
+
+// Grok logo (the current Grok app icon mark: white slashed ring on a black rounded
+// square), traced from the Grok icon on Wikimedia Commons, File:Grok-icon.svg.
+// Replaces the chat bubble next to the usage percentage (__FARM_P_OWNER__, Dec 27 2026).
+// Curves are pre-flattened to line segments; coordinates are fractions of the icon box.
+const GROK_LOGO_PATHS = [[[0.4165,0.5977],[0.766,0.2461],[0.766,0.2465],[0.867,0.1454],[0.8665,0.1461],[0.8659,0.1469],[0.8654,0.1477],[0.8648,0.1484],[0.8643,0.1492],[0.8637,0.1499],[0.8632,0.1507],[0.8627,0.1514],[0.8621,0.1522],[0.8616,0.153],[0.8398,0.1832],[0.8205,0.211],[0.8039,0.2371],[0.7902,0.2624],[0.7795,0.2876],[0.772,0.3135],[0.7679,0.3408],[0.7673,0.3705],[0.7704,0.4033],[0.7774,0.4399],[0.7773,0.4397],[0.7822,0.4664],[0.7845,0.4934],[0.7842,0.5206],[0.7811,0.5478],[0.7754,0.5746],[0.7668,0.601],[0.7555,0.6266],[0.7413,0.6514],[0.7242,0.675],[0.7042,0.6972],[0.6756,0.7222],[0.6442,0.7428],[0.6105,0.7588],[0.575,0.77],[0.5382,0.7762],[0.5005,0.7773],[0.4624,0.7731],[0.4244,0.7633],[0.387,0.7478],[0.3506,0.7264],[0.4335,0.6879],[0.4565,0.6956],[0.4797,0.7007],[0.5029,0.7031],[0.5261,0.7029],[0.5489,0.7],[0.5713,0.6945],[0.593,0.6862],[0.6138,0.6752],[0.6336,0.6614],[0.6522,0.6449],[0.6687,0.6262],[0.6825,0.6061],[0.6935,0.5849],[0.7018,0.5628],[0.7074,0.54],[0.7103,0.5169],[0.7105,0.4937],[0.708,0.4705],[0.703,0.4478],[0.6953,0.4257],[0.6932,0.4219],[0.6906,0.4187],[0.6875,0.4161],[0.684,0.4143],[0.6802,0.413],[0.6763,0.4125],[0.6722,0.4126],[0.6682,0.4135],[0.6642,0.4151],[0.6605,0.4173],[0.4165,0.5977],[0.4165,0.5977]],[[0.3661,0.6415],[0.366,0.6416],[0.133,0.85],[0.1375,0.844],[0.1423,0.8379],[0.1472,0.832],[0.1522,0.826],[0.1574,0.8202],[0.1627,0.8143],[0.168,0.8085],[0.1735,0.8027],[0.1789,0.7969],[0.1844,0.7911],[0.1998,0.7748],[0.2147,0.7584],[0.2285,0.7418],[0.2409,0.7248],[0.2513,0.7072],[0.2592,0.689],[0.2641,0.67],[0.2655,0.6501],[0.263,0.6291],[0.256,0.607],[0.2454,0.576],[0.2387,0.5443],[0.2359,0.5122],[0.2367,0.4802],[0.2413,0.4486],[0.2494,0.4177],[0.261,0.3878],[0.276,0.3594],[0.2944,0.3328],[0.316,0.3083],[0.3413,0.286],[0.3685,0.2672],[0.3972,0.2521],[0.4273,0.2406],[0.4582,0.2328],[0.4897,0.2286],[0.5214,0.228],[0.5529,0.2311],[0.584,0.2378],[0.6143,0.2483],[0.6208,0.2508],[0.6271,0.2535],[0.6332,0.2564],[0.6391,0.2594],[0.6449,0.2625],[0.6504,0.2657],[0.6557,0.269],[0.6608,0.2723],[0.6656,0.2755],[0.6702,0.2788],[0.5875,0.3171],[0.5641,0.309],[0.5403,0.304],[0.5163,0.302],[0.4926,0.3029],[0.4692,0.3065],[0.4465,0.3127],[0.4248,0.3213],[0.4044,0.3323],[0.3855,0.3454],[0.3683,0.3606],[0.3482,0.384],[0.3319,0.41],[0.3196,0.438],[0.3115,0.4675],[0.3079,0.4978],[0.309,0.5284],[0.3152,0.5586],[0.3266,0.5879],[0.3435,0.6158],[0.3661,0.6415],[0.3661,0.6415]]];
+
+function grokLogoIcon() {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const bg = new Path();
+  const r = 0.226 * S;
+  const W = S;
+  const H = 509.641 / 512 * S;
+  const steps = 6;
+  const corner = (cx, cy, a0) => {
+    for (let k = 0; k <= steps; k++) {
+      const a = a0 + (Math.PI / 2) * (k / steps);
+      bg.addLine(new Point(cx + r * Math.cos(a), cy + r * Math.sin(a)));
+    }
+  };
+  bg.move(new Point(r, 0));
+  bg.addLine(new Point(W - r, 0));
+  corner(W - r, r, -Math.PI / 2);
+  bg.addLine(new Point(W, H - r));
+  corner(W - r, H - r, 0);
+  bg.addLine(new Point(r, H));
+  corner(r, H - r, Math.PI / 2);
+  bg.addLine(new Point(0, r));
+  corner(r, r, Math.PI);
+  bg.closeSubpath();
+  dc.addPath(bg);
+  dc.setFillColor(new Color("#0A0A0A"));
+  dc.fillPath();
+  dc.setFillColor(Color.white());
+  for (const sub of GROK_LOGO_PATHS) {
+    const p = new Path();
+    p.move(new Point(sub[0][0] * S, sub[0][1] * S));
+    for (let k = 1; k < sub.length; k++) p.addLine(new Point(sub[k][0] * S, sub[k][1] * S));
+    p.closeSubpath();
+    dc.addPath(p);
+    dc.fillPath();
+  }
+  return dc.getImage();
+}
+
+function addGrokLogoIcon(row, size) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(grokLogoIcon());
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("\uD83D\uDCAC");
+  t.font = Font.systemFont(12);
+  t.lineLimit = 1;
+  return t;
+}
+
+// Battery percentage drawn as a number inside a horizontal battery symbol (like the
+// iOS battery percentage icon). Outline, nub and a translucent level bar use the
+// make-it-to-morning color; the bare number sits on top in bold white.
+function batteryPctIcon(pct, color) {
+  const dc = new DrawContext();
+  const W = 120, H = 56;
+  dc.size = new Size(W, H);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const c = color || C.bright;
+  const hex = c && c.hex ? c.hex : null;
+  const rr = (path, x, y, w, h, r, rev) => {
+    const k = 0.5523 * r;
+    if (!rev) {
+      path.move(new Point(x + r, y));
+      path.addLine(new Point(x + w - r, y));
+      path.addCurve(new Point(x + w, y + r), new Point(x + w - r + k, y), new Point(x + w, y + r - k));
+      path.addLine(new Point(x + w, y + h - r));
+      path.addCurve(new Point(x + w - r, y + h), new Point(x + w, y + h - r + k), new Point(x + w - r + k, y + h));
+      path.addLine(new Point(x + r, y + h));
+      path.addCurve(new Point(x, y + h - r), new Point(x + r - k, y + h), new Point(x, y + h - r + k));
+      path.addLine(new Point(x, y + r));
+      path.addCurve(new Point(x + r, y), new Point(x, y + r - k), new Point(x + r - k, y));
+    } else {
+      path.move(new Point(x + r, y));
+      path.addCurve(new Point(x, y + r), new Point(x + r - k, y), new Point(x, y + r - k));
+      path.addLine(new Point(x, y + h - r));
+      path.addCurve(new Point(x + r, y + h), new Point(x, y + h - r + k), new Point(x + r - k, y + h));
+      path.addLine(new Point(x + w - r, y + h));
+      path.addCurve(new Point(x + w, y + h - r), new Point(x + w - r + k, y + h), new Point(x + w, y + h - r + k));
+      path.addLine(new Point(x + w, y + r));
+      path.addCurve(new Point(x + w - r, y), new Point(x + w, y + r - k), new Point(x + w - r + k, y));
+      path.addLine(new Point(x + r, y));
+    }
+    path.closeSubpath();
+  };
+  // Body outline as a filled ring (outer clockwise, inner counter-clockwise).
+  const bx = 2, by = 3, bw = 104, bh = 50, br = 13, t = 5;
+  dc.setFillColor(c);
+  const ring = new Path();
+  rr(ring, bx, by, bw, bh, br, false);
+  rr(ring, bx + t, by + t, bw - 2 * t, bh - 2 * t, br - t, true);
+  dc.addPath(ring);
+  dc.fillPath();
+  // Terminal nub.
+  const nub = new Path();
+  rr(nub, bx + bw + 3, 19, 9, 18, 4, false);
+  dc.addPath(nub);
+  dc.fillPath();
+  // Translucent level bar inside the body.
+  const p = Math.max(0, Math.min(100, pct));
+  const ix = bx + t + 3, iy = by + t + 3, iw = bw - 2 * t - 6, ih = bh - 2 * t - 6;
+  const fw = iw * p / 100;
+  if (fw >= 1) {
+    dc.setFillColor(hex ? new Color(hex, 0.42) : c);
+    const bar = new Path();
+    rr(bar, ix, iy, fw, ih, Math.min(6, fw / 2), false);
+    dc.addPath(bar);
+    dc.fillPath();
+  }
+  // Bare number, bold white, centered in the body.
+  const txt = String(Math.round(p));
+  const fs = txt.length >= 3 ? 31 : 36;
+  dc.setFont(Font.boldSystemFont(fs));
+  dc.setTextColor(Color.white());
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(txt, new Rect(bx, by + bh / 2 - fs * 0.62, bw, fs * 1.3));
+  return dc.getImage();
+}
+
+function addBankSocText(row, value, size, color) {
+  const txt = bankSocText(value);
+  row.addSpacer();
+  if (!txt) return;
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(batteryPctIcon(num(value), color));
+      img.imageSize = new Size(34, 16);
+      img.imageOpacity = 1;
+      return;
+    } catch (e) {}
+  }
+  const t = row.addText(txt);
+  t.font = Font.boldSystemFont(size || 15);
+  t.textColor = color || C.bright;
+  t.lineLimit = 1;
+  t.minimumScaleFactor = 0.7;
+}
+
+
+// Bright pickaxe icon drawn as an image. The ⛏️ emoji renders on the iPhone as a tiny,
+// faint gray glyph, so the Wildcat and Print Room mining-kWh lines use this instead.
+function pickaxeIcon(size, color) {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const c = color || new Color("#FFD60A");
+  dc.setFillColor(c);
+  dc.setStrokeColor(c);
+  const P = (x, y) => new Point(x * S, y * S);
+  // Straight handle from the lower left up to the upper right, into the middle of the head.
+  const handle = new Path();
+  handle.move(P(0.09, 0.87));
+  handle.addLine(P(0.15, 0.93));
+  handle.addLine(P(0.73, 0.35));
+  handle.addLine(P(0.67, 0.29));
+  handle.closeSubpath();
+  dc.addPath(handle);
+  dc.fillPath();
+  // Long, gently curved head perpendicular to the handle, thickest in the middle,
+  // tapering to sharp points toward the upper left and the lower right.
+  const headPts = [[0.339,0.115],[0.386,0.108],[0.427,0.108],[0.464,0.111],[0.5,0.116],[0.534,0.123],[0.566,0.131],[0.596,0.141],[0.625,0.152],[0.653,0.165],[0.68,0.179],[0.704,0.194],[0.728,0.211],[0.75,0.229],[0.771,0.249],[0.791,0.27],[0.809,0.292],[0.826,0.316],[0.841,0.34],[0.855,0.367],[0.868,0.395],[0.879,0.424],[0.889,0.454],[0.897,0.486],[0.904,0.52],[0.909,0.556],[0.912,0.593],[0.912,0.634],[0.905,0.681],[0.889,0.656],[0.875,0.63],[0.862,0.603],[0.848,0.576],[0.834,0.55],[0.819,0.524],[0.804,0.499],[0.788,0.474],[0.772,0.45],[0.755,0.427],[0.737,0.404],[0.718,0.383],[0.699,0.361],[0.679,0.341],[0.659,0.321],[0.637,0.302],[0.616,0.283],[0.593,0.265],[0.57,0.248],[0.546,0.232],[0.521,0.216],[0.496,0.201],[0.47,0.186],[0.444,0.172],[0.417,0.158],[0.39,0.145],[0.364,0.131]];
+  const head = new Path();
+  head.move(P(headPts[0][0], headPts[0][1]));
+  for (let i = 1; i < headPts.length; i++) head.addLine(P(headPts[i][0], headPts[i][1]));
+  head.closeSubpath();
+  dc.addPath(head);
+  dc.fillPath();
+  return dc.getImage();
+}
+
+// Eco mode symbol: one green leaf, drawn as an image. Replaces the 🍃 emoji, which
+// renders as two falling leaves. Internal marker only; it is never shown as text.
+const SINGLE_LEAF = "singleleaf";
+
+function singleLeafIcon() {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const c = new Color("#52D681");
+  dc.setFillColor(c);
+  const P = (x, y) => new Point(x / 64 * S, y / 64 * S);
+  // One leaf, tip toward the upper right, base toward the lower left.
+  // Filled only, same drawing calls as the pickaxe icons.
+  const leaf = new Path();
+  leaf.move(P(14, 52));
+  leaf.addCurve(P(46, 10), P(10, 34), P(18, 16));
+  leaf.addCurve(P(22, 54), P(50, 28), P(42, 48));
+  leaf.addCurve(P(14, 52), P(18, 55), P(15, 54));
+  leaf.closeSubpath();
+  dc.addPath(leaf);
+  dc.fillPath();
+  // Short stem as a filled sliver, so the icon does not depend on strokePath.
+  const stem = new Path();
+  stem.move(P(11, 59));
+  stem.addLine(P(15, 55));
+  stem.addLine(P(19, 49));
+  stem.addLine(P(16, 47));
+  stem.addLine(P(12, 53));
+  stem.closeSubpath();
+  dc.addPath(stem);
+  dc.fillPath();
+  // Center vein as a thin filled strip in the dark background color.
+  dc.setFillColor(new Color("#0D1117"));
+  const vein = new Path();
+  const pts = [];
+  for (let k = 0; k <= 16; k++) {
+    const t = k / 16;
+    const x = 17 + (45 - 17) * t;
+    const y = 53 + (13 - 53) * t;
+    pts.push([x, y]);
+  }
+  vein.move(P(pts[0][0] - 1.1, pts[0][1]));
+  for (let i = 1; i < pts.length; i++) vein.addLine(P(pts[i][0] - 1.1, pts[i][1]));
+  for (let i = pts.length - 1; i >= 0; i--) vein.addLine(P(pts[i][0] + 1.1, pts[i][1]));
+  vein.closeSubpath();
+  dc.addPath(vein);
+  dc.fillPath();
+  return dc.getImage();
+}
+
+function addSingleLeafIcon(row, size) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(singleLeafIcon());
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("\uD83C\uDF31");
+  t.font = Font.systemFont(size);
+  t.lineLimit = 1;
+  return t;
+}
+
+// Yurt heat mode symbol: three orange wavy vertical lines (rising heat), drawn as an
+// image. Replaces the fire emoji, which looked like a problem. Internal marker only;
+// it is never shown as text.
+const HEAT_WAVES = "heatwaves";
+
+function heatWavesIcon() {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  dc.setFillColor(new Color("#FF9F43"));
+  // Three vertical sine waves, drawn as filled ribbons so the icon uses fillPath,
+  // the same call the pickaxe icons already use on the phone.
+  for (const x of [0.24, 0.50, 0.76]) {
+    const steps = 28;
+    const left = [];
+    const right = [];
+    const amp = 0.07;
+    const half = 0.055;
+    const y0 = 0.12;
+    const y1 = 0.88;
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps;
+      const y = y0 + (y1 - y0) * t;
+      const xx = x + amp * Math.sin(2 * Math.PI * t);
+      const dx = amp * 2 * Math.PI * Math.cos(2 * Math.PI * t);
+      const dy = y1 - y0;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = dy / len;
+      const ny = -dx / len;
+      left.push([xx + nx * half, y + ny * half]);
+      right.push([xx - nx * half, y - ny * half]);
+    }
+    const p = new Path();
+    p.move(new Point(left[0][0] * S, left[0][1] * S));
+    for (let i = 1; i < left.length; i++) p.addLine(new Point(left[i][0] * S, left[i][1] * S));
+    for (let i = right.length - 1; i >= 0; i--) p.addLine(new Point(right[i][0] * S, right[i][1] * S));
+    p.closeSubpath();
+    dc.addPath(p);
+    dc.fillPath();
+  }
+  return dc.getImage();
+}
+
+function addHeatWavesIcon(row, size) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(heatWavesIcon());
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("\u224B");
+  t.font = Font.boldSystemFont(size);
+  t.textColor = new Color("#FF9F43");
+  t.lineLimit = 1;
+  return t;
+}
+
+// Shunt camera button symbol: a small camera (body, top hump, round lens), drawn as an
+// image with filled paths, the same calls the pickaxe, leaf and heat-wave icons use.
+function cameraIcon(color, lensColor) {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const c = color || new Color("#7FE3D4");
+  const lens = lensColor || new Color("#143A3A");
+  const P = (x, y) => new Point(x * S, y * S);
+  dc.setFillColor(c);
+  // Top hump (viewfinder housing), slightly narrower at the top.
+  const hump = new Path();
+  hump.move(P(0.33, 0.31));
+  hump.addLine(P(0.38, 0.19));
+  hump.addLine(P(0.62, 0.19));
+  hump.addLine(P(0.67, 0.31));
+  hump.closeSubpath();
+  dc.addPath(hump);
+  dc.fillPath();
+  // Body: rounded rectangle.
+  const x0 = 0.06, x1 = 0.94, y0 = 0.28, y1 = 0.86, r = 0.09;
+  const body = new Path();
+  const arc = (cx, cy, a0, a1) => {
+    for (let k = 0; k <= 6; k++) {
+      const a = a0 + (a1 - a0) * k / 6;
+      const pt = P(cx + r * Math.cos(a), cy + r * Math.sin(a));
+      if (k === 0 && cx === x0 + r && cy === y0 + r) body.move(pt); else body.addLine(pt);
+    }
+  };
+  arc(x0 + r, y0 + r, Math.PI, 1.5 * Math.PI);
+  arc(x1 - r, y0 + r, 1.5 * Math.PI, 2 * Math.PI);
+  arc(x1 - r, y1 - r, 0, 0.5 * Math.PI);
+  arc(x0 + r, y1 - r, 0.5 * Math.PI, Math.PI);
+  body.closeSubpath();
+  dc.addPath(body);
+  dc.fillPath();
+  // Lens: outer ring in the button color, inner disc in the camera color.
+  const circle = (cx, cy, rad) => {
+    const p = new Path();
+    for (let k = 0; k <= 32; k++) {
+      const a = 2 * Math.PI * k / 32;
+      const pt = P(cx + rad * Math.cos(a), cy + rad * Math.sin(a));
+      if (k === 0) p.move(pt); else p.addLine(pt);
+    }
+    p.closeSubpath();
+    return p;
+  };
+  dc.setFillColor(lens);
+  dc.addPath(circle(0.50, 0.575, 0.215));
+  dc.fillPath();
+  dc.setFillColor(c);
+  dc.addPath(circle(0.50, 0.575, 0.115));
+  dc.fillPath();
+  // Small flash dot near the upper right of the body.
+  dc.setFillColor(lens);
+  dc.addPath(circle(0.82, 0.39, 0.04));
+  dc.fillPath();
+  return dc.getImage();
+}
+
+
+// Power Transfer button symbol (__FARM_P_OWNER__, Dec 28 2026): a lightning bolt with a small
+// right-pointing transfer arrow, drawn as an image in the button's state color.
+// Green = good time to turn Power Transfer on, red = turn it off, slate = standby.
+function powerTransferIcon(hex) {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const P = (x, y) => new Point(x * S, y * S);
+  const poly = (pts) => {
+    const p = new Path();
+    pts.forEach((pt, i) => { if (i === 0) p.move(P(pt[0], pt[1])); else p.addLine(P(pt[0], pt[1])); });
+    p.closeSubpath();
+    return p;
+  };
+  dc.setFillColor(new Color(hex));
+  // Lightning bolt, leaning right, occupying the left/center of the icon.
+  dc.addPath(poly([
+    [0.50, 0.04], [0.16, 0.56], [0.38, 0.56], [0.30, 0.96],
+    [0.66, 0.40], [0.44, 0.40], [0.56, 0.04],
+  ]));
+  dc.fillPath();
+  // Transfer arrow to the right, lower right corner.
+  dc.addPath(poly([
+    [0.62, 0.70], [0.80, 0.70], [0.80, 0.60], [0.98, 0.78],
+    [0.80, 0.96], [0.80, 0.86], [0.62, 0.86],
+  ]));
+  dc.fillPath();
+  return dc.getImage();
+}
+
+function addPowerTransferIcon(row, size, hex) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(powerTransferIcon(hex));
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("\u21c4");
+  t.font = Font.boldSystemFont(size);
+  t.textColor = new Color(hex);
+  t.lineLimit = 1;
+  return t;
+}
+
+// Live Smart Life switch symbols (__FARM_P_OWNER__, Dec 28 2026). Shown only while the switch is ON.
+// Power Transfer active: a glowing emerald bolt with a bright cyan arrow.
+// dir "out" = Wildcat sending (bolt then arrow pointing right),
+// dir "in"  = Print Room / Power Station receiving (arrow pointing right into the bolt).
+function powerTransferActiveIcon(dir) {
+  const dc = new DrawContext();
+  const S = 72;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const P = (x, y) => new Point(x * S, y * S);
+  const poly = (pts) => {
+    const p = new Path();
+    pts.forEach((pt, i) => { if (i === 0) p.move(P(pt[0], pt[1])); else p.addLine(P(pt[0], pt[1])); });
+    p.closeSubpath();
+    return p;
+  };
+  const xf = (pts, sx, sy, dx, dy) => pts.map(p => [p[0] * sx + dx, p[1] * sy + dy]);
+  const BOLT = [[0.50, 0.02], [0.10, 0.56], [0.36, 0.56], [0.27, 0.98], [0.70, 0.40], [0.44, 0.40], [0.58, 0.02]];
+  const arrow = (x0, x1, cy, shaft, head) => {
+    const hx = x1 - head;
+    return [[x0, cy - shaft / 2], [hx, cy - shaft / 2], [hx, cy - shaft * 1.3], [x1, cy],
+      [hx, cy + shaft * 1.3], [hx, cy + shaft / 2], [x0, cy + shaft / 2]];
+  };
+  const out = dir !== "in";
+  const bolt = out ? xf(BOLT, 0.98, 0.96, -0.07, 0.02) : xf(BOLT, 0.98, 0.96, 0.27, 0.02);
+  const arr = out ? arrow(0.66, 1.0, 0.52, 0.18, 0.19) : arrow(0.0, 0.34, 0.52, 0.18, 0.19);
+  // Soft cyan glow behind the bolt.
+  dc.setFillColor(new Color("#00E5FF", 0.32));
+  dc.addPath(poly(xf(bolt, 1.12, 1.06, out ? -0.03 : -0.07, -0.03)));
+  dc.fillPath();
+  dc.setFillColor(new Color("#35FFC0"));
+  dc.addPath(poly(bolt));
+  dc.fillPath();
+  dc.setFillColor(new Color("#62F4FF"));
+  dc.addPath(poly(arr));
+  dc.fillPath();
+  return dc.getImage();
+}
+
+function addPowerTransferActiveIcon(row, size, dir) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(powerTransferActiveIcon(dir));
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("\u21c4");
+  t.font = Font.boldSystemFont(size);
+  t.textColor = new Color("#35FFC0");
+  t.lineLimit = 1;
+  return t;
+}
+
+// H2O Heater active: a bright sky-blue water droplet with a warm orange heat glow
+// behind it and two small orange steam wisps beside it. Distinct from the Yurt's
+// orange heat-waves symbol.
+function h2oHeaterOnIcon() {
+  const dc = new DrawContext();
+  const S = 72;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const P = (x, y) => new Point(x * S, y * S);
+  const glow = new Path();
+  for (let k = 0; k <= 32; k++) {
+    const a = 2 * Math.PI * k / 32;
+    const pt = P(0.40 + 0.39 * Math.cos(a), 0.62 + 0.37 * Math.sin(a));
+    if (k === 0) glow.move(pt); else glow.addLine(pt);
+  }
+  glow.closeSubpath();
+  dc.setFillColor(new Color("#FF7A2F", 0.42));
+  dc.addPath(glow);
+  dc.fillPath();
+  const drop = new Path();
+  drop.move(P(0.38, 0.03));
+  drop.addCurve(P(0.66, 0.58), P(0.44, 0.22), P(0.66, 0.40));
+  drop.addCurve(P(0.38, 0.95), P(0.66, 0.80), P(0.54, 0.95));
+  drop.addCurve(P(0.10, 0.58), P(0.22, 0.95), P(0.10, 0.80));
+  drop.addCurve(P(0.38, 0.03), P(0.10, 0.40), P(0.32, 0.22));
+  drop.closeSubpath();
+  dc.setFillColor(new Color("#3CC8FF"));
+  dc.addPath(drop);
+  dc.fillPath();
+  const hl = new Path();
+  hl.move(P(0.24, 0.50));
+  hl.addCurve(P(0.22, 0.70), P(0.20, 0.56), P(0.19, 0.64));
+  dc.setStrokeColor(new Color("#D8F6FF"));
+  dc.setLineWidth(4.5);
+  dc.addPath(hl);
+  dc.strokePath();
+  dc.setStrokeColor(new Color("#FFA24A"));
+  dc.setLineWidth(5.5);
+  for (const x of [0.77, 0.93]) {
+    const wv = new Path();
+    wv.move(P(x, 0.62));
+    wv.addCurve(P(x, 0.20), P(x - 0.07, 0.49), P(x + 0.07, 0.35));
+    dc.addPath(wv);
+    dc.strokePath();
+  }
+  return dc.getImage();
+}
+
+function addH2oHeaterOnIcon(row, size) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(h2oHeaterOnIcon());
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("\uD83D\uDCA7");
+  t.font = Font.systemFont(size);
+  t.lineLimit = 1;
+  return t;
+}
+
+function addCameraIcon(row, size) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(cameraIcon());
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("📷");
+  t.font = Font.systemFont(size);
+  t.lineLimit = 1;
+  return t;
+}
+
+// Solar kWh harvested today, drawn inside a sun symbol (__FARM_P_OWNER__, Dec 28 2026).
+// Warm golden-amber sun: 8 short rays around a bright gold disc, with the harvested
+// kWh as a bold dark number centered in the disc so it stays readable at widget scale.
+// Retina-scale DrawContext image, same approach as the "Lost" leaf badge.
+function solarHarvestSunIcon(kwh) {
+  const dc = new DrawContext();
+  const S = 96;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const cx = S / 2, cy = S / 2;
+  const circle = (x, y, r) => {
+    const k = 0.5523 * r;
+    const p = new Path();
+    p.move(new Point(x + r, y));
+    p.addCurve(new Point(x, y + r), new Point(x + r, y + k), new Point(x + k, y + r));
+    p.addCurve(new Point(x - r, y), new Point(x - k, y + r), new Point(x - r, y + k));
+    p.addCurve(new Point(x, y - r), new Point(x - r, y - k), new Point(x - k, y - r));
+    p.addCurve(new Point(x + r, y), new Point(x + k, y - r), new Point(x + r, y - k));
+    p.closeSubpath();
+    return p;
+  };
+  // Short radiating rays: rounded-tip spikes from the disc edge out to the rim.
+  const rays = new Path();
+  const n = 8, rIn = 30, rOut = 47, halfW = 4.6;
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i) / n;
+    const ux = Math.cos(a), uy = Math.sin(a);
+    const px = -uy, py = ux;
+    const tipR = rOut - 3;
+    rays.move(new Point(cx + ux * rIn + px * halfW, cy + uy * rIn + py * halfW));
+    rays.addLine(new Point(cx + ux * tipR + px * halfW * 0.8, cy + uy * tipR + py * halfW * 0.8));
+    rays.addLine(new Point(cx + ux * rOut, cy + uy * rOut));
+    rays.addLine(new Point(cx + ux * tipR - px * halfW * 0.8, cy + uy * tipR - py * halfW * 0.8));
+    rays.addLine(new Point(cx + ux * rIn - px * halfW, cy + uy * rIn - py * halfW));
+    rays.closeSubpath();
+  }
+  dc.setFillColor(new Color("#FFB020"));
+  dc.addPath(rays);
+  dc.fillPath();
+  // Bright warm gold disc with a slightly deeper amber rim.
+  const disc = circle(cx, cy, 34);
+  dc.setFillColor(new Color("#FFD23F"));
+  dc.addPath(disc);
+  dc.fillPath();
+  dc.setStrokeColor(new Color("#F0A000"));
+  dc.setLineWidth(3);
+  dc.addPath(circle(cx, cy, 33));
+  dc.strokePath();
+  const txt = String(Math.round(kwh));
+  const fs = txt.length >= 3 ? 34 : 44;
+  dc.setFont(Font.boldSystemFont(fs));
+  dc.setTextColor(new Color("#2B1A00"));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(txt, new Rect(cx - 34, cy - fs * 0.62, 68, fs * 1.3));
+  return dc.getImage();
+}
+
+const SUN_KWH_PT = 17;
+const XFER_ACTIVE_PT = 11;
+const H2O_ON_PT = 13;
+
+function addPickaxeIcon(row, size) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(pickaxeIcon(size));
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("⛏️");
+  t.font = Font.mediumSystemFont(12.5);
+  t.textColor = new Color("#FFD60A");
+  return t;
+}
+
+function line(card, text, font, color, align = "left") {
+  const row = card.addStack();
+  row.layoutHorizontally();
+  row.centerAlignContent();
+  if (align === "center") row.addSpacer();
+  const t = row.addText(String(text));
+  t.font = font;
+  t.textColor = color;
+  t.lineLimit = 1;
+  t.minimumScaleFactor = 0.5;
+  if (align === "center" || align === "left") row.addSpacer();
+  return t;
+}
+
+function label(card, text, align = "left") {
+  return line(card, text, Font.semiboldSystemFont(10), C.muted, align);
+}
+
+
+function feedAgeMinutes(data) {
+  if (!data || !data.updated_iso) return null;
+  const t = new Date(data.updated_iso).getTime();
+  if (!isFinite(t)) return null;
+  return Math.max(0, (Date.now() - t) / 60000);
+}
+
+function alertRank(level) {
+  if (level === "crit") return 3;
+  if (level === "warn") return 2;
+  if (level === "info") return 1;
+  return 0;
+}
+
+// ---------- Alert-bar action + webhook setup (same script, runs in the app) ----------
+// Tapping the alert bar opens THIS script through scriptable:///run/<this script>?kind=sunrise_trim...
+// Secrets (webhook URL + key) live only in the iOS Keychain.
+const ALERT_KC_URL = "farm_alert_webhook_url";
+const ALERT_KC_KEY = "farm_alert_webhook_key";
+const ALERT_PL_FLOOR_W = 160;      // __FARM_P_OWNER__'s lowest normal per-card limit (Cloudy profile)
+const ALERT_PL_MAX_W = 250;        // sunny baseline
+const ALERT_MAX_FEED_AGE_MIN = 45; // same threshold as the widget's stale warning
+
+function alertThisScriptName() {
+  try {
+    const n = Script.name();
+    if (n && String(n).trim()) return String(n);
+  } catch (e) {}
+  return "Farm Status";
+}
+
+function alertLaunchParams() {
+  try {
+    if (typeof args !== "undefined" && args && args.queryParameters) return args.queryParameters;
+  } catch (e) {}
+  return {};
+}
+
+function alertKcGet(k) {
+  try { return Keychain.contains(k) ? Keychain.get(k) : null; } catch (e) { return null; }
+}
+
+function alertWebhookConfigured() {
+  const u = alertKcGet(ALERT_KC_URL), k = alertKcGet(ALERT_KC_KEY);
+  return !!(u && k && /^https:\/\//.test(u));
+}
+
+// Same computation the widget uses for the red sunrise note, from the LIVE feed.
+function alertLiveSunriseTrim(data, nowMs) {
+  const pvNowKw = num(data.wildcat_pv_kw) ?? 0;
+  if (!(data.weather_is_day === false && pvNowKw <= 0.05)) return { active: false, reason: "it is daytime now" };
+  const srInfo = nextSunriseInfo(new Date(nowMs));
+  if (!srInfo) return { active: false, reason: "no sunrise time" };
+  const st = sunriseStatus(data, srInfo);
+  if (!st || !st.isRed || !st.fullNote) return { active: false, reason: "the banks now make it to sunrise" };
+  let wc = (st.fullNote.match(/Trim Wildcat to (\d+)W\/card/) || [])[1];
+  let pr = (st.fullNote.match(/Trim Print Room to (\d+)W\/card/) || [])[1];
+  if (!wc && !pr) return { active: false, reason: "nothing to trim" };
+  const rigs = data.rigs || {};
+  let wcCur = null, prCur = null;
+  const w1 = rigs.wildcat1 || {}, w2 = rigs.wildcat2 || {};
+  const prRig = rigs.printroom || {};
+  // Only running rigs can be trimmed. A stopped rig is left stopped.
+  if (wc && w1.online === false && w2.online === false) wc = null;
+  if (pr && prRig.online === false) pr = null;
+  if (!wc && !pr) return { active: false, reason: "the rigs named in the trim are stopped" };
+  if (wc) {
+    const pls = [];
+    if (w1.online === true) pls.push(parseAvgPl(w1.pl_text, 220));
+    if (w2.online === true) pls.push(parseAvgPl(w2.pl_text, 220));
+    if (pls.length) wcCur = Math.round(pls.reduce((a, b) => a + b, 0) / pls.length);
+  }
+  if (pr) prCur = Math.round(parseAvgPl(prRig.pl_text, 250));
+  const noteParts = [];
+  if (wc) noteParts.push("Trim Wildcat to " + wc + "W/card");
+  if (pr) noteParts.push("Trim Print Room to " + pr + "W/card");
+  return {
+    active: true, srHours: srInfo.hours, note: noteParts.join(" · ") + " to make sunrise",
+    wc: wc ? Number(wc) : null, pr: pr ? Number(pr) : null, wcCur, prCur,
+  };
+}
+
+// What the routine would actually set: never below the 160W floor; if a rig is
+// already at or below the floor it is left unchanged.
+function alertAppliedW(target, cur) {
+  if (target == null) return null;
+  if (target >= ALERT_PL_FLOOR_W) return target;
+  if (cur != null && cur <= ALERT_PL_FLOOR_W) return cur;
+  return ALERT_PL_FLOOR_W;
+}
+
+// Decide what to do with a tap, using only the live feed (the widget snapshot may be
+// old because iOS refreshes widgets late). Returns { ok, reason, plan }.
+function alertEvaluateTap(params, data, nowMs) {
+  if (!params || params.v !== "1" || params.kind !== "sunrise_trim") {
+    return { ok: false, reason: "This tap did not carry a recognized suggestion." };
+  }
+  if (!data || typeof data !== "object") return { ok: false, reason: "The farm feed could not be loaded, so nothing was sent." };
+  const age = feedAgeMinutes(data);
+  if (age == null || age > ALERT_MAX_FEED_AGE_MIN) {
+    return { ok: false, reason: "The farm feed is stale" + (age != null ? " (" + Math.round(age) + " min old)" : "") + ", so nothing was sent." };
+  }
+  if (!alertLevelAllowsSunriseTrim(data)) {
+    return { ok: false, reason: "The alert bar now shows a different alert (" + String(data.alert_text || data.alert_level) + "), so the trim suggestion is no longer current. Nothing was sent." };
+  }
+  const live = alertLiveSunriseTrim(data, nowMs);
+  if (!live.active) {
+    return { ok: false, reason: "The sunrise trim suggestion is no longer current (" + live.reason + "). Nothing was sent." };
+  }
+  const shownWc = num(params.wc), shownPr = num(params.pr);
+  const plan = {
+    wc: live.wc, pr: live.pr, wcCur: live.wcCur, prCur: live.prCur,
+    wcApply: alertAppliedW(live.wc, live.wcCur), prApply: alertAppliedW(live.pr, live.prCur),
+    note: live.note, srHours: live.srHours,
+    shownWc, shownPr,
+    changed: (live.wc ?? null) !== (shownWc ?? null) || (live.pr ?? null) !== (shownPr ?? null),
+  };
+  return { ok: true, plan };
+}
+
+function alertConfirmText(plan) {
+  const lines = [];
+  const row = (name, cur, target, apply) => {
+    let s = name + ": " + (cur != null ? cur + "W" : "?") + " → " + apply + "W per card";
+    if (target != null && apply !== target) {
+      s += " (suggested " + target + "W is below the " + ALERT_PL_FLOOR_W + "W floor" +
+        (apply === cur ? "; already at " + cur + "W, no change" : "") + ")";
+    }
+    return s;
+  };
+  if (plan.wc != null) lines.push(row("Wildcat (W1 + W2)", plan.wcCur, plan.wc, plan.wcApply));
+  if (plan.pr != null) lines.push(row("Print Room", plan.prCur, plan.pr, plan.prApply));
+  if (plan.changed) {
+    const shown = [plan.shownWc != null ? "Wildcat " + plan.shownWc + "W" : null, plan.shownPr != null ? "Print Room " + plan.shownPr + "W" : null].filter(Boolean).join(", ");
+    lines.push("");
+    lines.push("Updated from the live feed" + (shown ? " (the widget showed " + shown + ")" : "") + ".");
+  }
+  lines.push("");
+  lines.push("Send this to Oakley to apply?");
+  return lines.join("\n");
+}
+
+function alertBuildPayload(plan, data, nowMs, nonce) {
+  return {
+    source: "farm-widget-alert-bar",
+    v: 1,
+    kind: "sunrise_trim",
+    wildcat_target_w: plan.wc,
+    printroom_target_w: plan.pr,
+    wildcat_apply_w: plan.wcApply,
+    printroom_apply_w: plan.prApply,
+    wildcat_current_w: plan.wcCur,
+    printroom_current_w: plan.prCur,
+    suggestion: plan.note,
+    hours_to_sunrise: plan.srHours != null ? Number(plan.srHours.toFixed(2)) : null,
+    feed_updated_iso: data.updated_iso || null,
+    tapped_iso: new Date(nowMs).toISOString(),
+    nonce: nonce,
+  };
+}
+
+async function alertSay(title, msg) {
+  const a = new Alert();
+  a.title = title;
+  a.message = msg || "";
+  a.addAction("OK");
+  await a.presentAlert();
+}
+
+async function alertPostWebhook(payload) {
+  const post = new Request(alertKcGet(ALERT_KC_URL));
+  post.method = "POST";
+  post.timeoutInterval = 20;
+  post.headers = { "Authorization": "Bearer " + alertKcGet(ALERT_KC_KEY), "Content-Type": "application/json" };
+  post.body = JSON.stringify(payload);
+  await post.loadString();
+  return post.response ? post.response.statusCode : 0;
+}
+
+// Webhook setup / management. Secrets go straight into the Keychain.
+async function alertWebhookSetup(manage) {
+  const have = alertWebhookConfigured();
+  let pick = 0;
+  if (manage && have) {
+    const m = new Alert();
+    m.title = "Alert bar webhook";
+    m.message = "A webhook is saved on this phone.";
+    m.addAction("Replace webhook");
+    m.addDestructiveAction("Remove webhook");
+    m.addAction("Send test ping");
+    m.addCancelAction("Cancel");
+    pick = await m.presentAlert();
+    if (pick === -1) return;
+  }
+  if (pick === 0) {
+    const a = new Alert();
+    a.title = "Alert bar webhook";
+    a.message = "Paste the routine's \"POST to\" URL and its key (Routine page → Webhook). They are stored only in this phone's Keychain.";
+    a.addTextField("https://…", have ? (alertKcGet(ALERT_KC_URL) || "") : "");
+    a.addSecureTextField("key", "");
+    a.addAction("Save");
+    a.addCancelAction("Cancel");
+    if ((await a.presentAlert()) !== 0) return;
+    const url = String(a.textFieldValue(0) || "").trim();
+    const key = String(a.textFieldValue(1) || "").trim().replace(/^Authorization:\s*Bearer\s*/i, "");
+    if (!/^https:\/\/\S+$/.test(url) || key.length < 8) {
+      await alertSay("Not saved", "Need an https URL and the key.");
+      return;
+    }
+    Keychain.set(ALERT_KC_URL, url);
+    Keychain.set(ALERT_KC_KEY, key);
+    await alertSay("Saved", "Tapping the alert bar can now send confirmed suggestions to Oakley.");
+  } else if (pick === 1) {
+    if (Keychain.contains(ALERT_KC_URL)) Keychain.remove(ALERT_KC_URL);
+    if (Keychain.contains(ALERT_KC_KEY)) Keychain.remove(ALERT_KC_KEY);
+    await alertSay("Removed", "Webhook details deleted from this phone.");
+  } else if (pick === 2) {
+    let msg;
+    try {
+      const code = await alertPostWebhook({ source: "farm-widget-alert-bar", v: 1, kind: "test", tapped_iso: new Date().toISOString() });
+      msg = "HTTP " + code + (code >= 200 && code < 300 ? " — webhook reached." : " — not accepted.");
+    } catch (e) { msg = "Failed: " + (e && e.message ? e.message : e); }
+    await alertSay("Test ping", msg);
+  }
+}
+
+// Manual run in the app, after the normal preview.
+async function alertManualSetupPrompt() {
+  if (!alertWebhookConfigured()) {
+    // Ask once; after "Later" stay quiet on manual runs (tapping the alert bar still offers setup).
+    const flag = fm.joinPath(fm.documentsDirectory(), "farm_alert_setup_later.txt");
+    try { if (fm.fileExists(flag)) return; } catch (e) {}
+    const a = new Alert();
+    a.title = "Set up alert-bar actions?";
+    a.message = "To let a tap on the alert bar send the sunrise trim suggestion to Oakley, save the webhook URL and key once.";
+    a.addAction("Set up now");
+    a.addCancelAction("Later");
+    if ((await a.presentAlert()) === 0) await alertWebhookSetup(false);
+    else { try { fm.writeString(flag, "later"); } catch (e) {} }
+    return;
+  }
+  // Already configured: offer replace / remove / test only when this script's widget
+  // Parameter is set to "setup". Otherwise the preview stays exactly as before.
+  let p = "";
+  try { p = String(args.widgetParameter || "").trim().toLowerCase(); } catch (e) {}
+  if (p === "setup") await alertWebhookSetup(true);
+}
+
+function powerSaveTapUrl(shownText) {
+  const q = ["v=1", "kind=power_save", "shown=" + encodeURIComponent(String(shownText || ""))];
+  return "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&");
+}
+
+function powerSaveConfirmText() {
+  return [
+    "Start power save?",
+    "",
+    "Stop these miners with HiveOS Stop miner:",
+    "• 170HX-01 WILDCAT",
+    "• 170HX-02 WILDCAT",
+    "• 170-HX PRINT ROOM",
+    "",
+    "170HX YURT keeps running.",
+    "The machines stay powered on. Only the miners stop.",
+    "",
+    "Send this to Oakley?"
+  ].join("\n");
+}
+
+function powerSaveBuildPayload(params, data, nowMs, nonce) {
+  return {
+    source: "farm-widget-alert-bar",
+    v: 1,
+    kind: "power_save",
+    action: "stop_miners_except_yurt",
+    stop_rigs: ["170HX-01 WILDCAT", "170HX-02 WILDCAT", "170-HX PRINT ROOM"],
+    keep_running: ["170HX YURT"],
+    stop_method: "Stop miner",
+    power_off: false,
+    hold_until___FARM_P_OWNER_LC___clears: true,
+    shown_text: params && params.shown ? String(params.shown) : null,
+    feed_updated_iso: data && data.updated_iso ? data.updated_iso : null,
+    tapped_iso: new Date(nowMs).toISOString(),
+    nonce: nonce,
+  };
+}
+
+// Opened from the bottom-right power-save countdown, including "Save NOW".
+// Independent of the sunrise trim recommendation and of the alert bar.
+
+function reduceLimitText(limits) {
+  if (!limits || !limits.length) return "?";
+  const lo = Math.min.apply(null, limits), hi = Math.max.apply(null, limits);
+  return lo === hi ? lo + "W" : limits.join("/") + "W";
+}
+
+function weatherPlanTimePt(iso) {
+  const ms = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(ms)) return null;
+  try {
+    return new Date(ms).toLocaleString("en-US", {
+      timeZone: "America/Los_Angeles",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }) + " PT";
+  } catch (e) {
+    return null;
+  }
+}
+
+function isWeather14d(data) {
+  return !!(data && String(data.power_save_goal || "") === "weather_14d");
+}
+
+function reducePowerMondayConfirm(data) {
+  const ceiling = num(data.power_save_reduce_ceiling_w) || 160;
+  const lines = [];
+  const weather = isWeather14d(data);
+  if (weather) {
+    lines.push("Apply the power settings planned for the next 14 days of weather.");
+    lines.push("No miner is stopped by this tap.");
+  } else {
+    lines.push("Lower power so the batteries can charge toward full by Monday sunset.");
+    lines.push("This does not stop any miner.");
+  }
+  lines.push("");
+  const rigs = Array.isArray(data.power_save_reduce_rigs) ? data.power_save_reduce_rigs : [];
+  for (const r of rigs) {
+    if (r.online === false) {
+      lines.push((r.name || r.key) + ": not mining, left as is");
+      continue;
+    }
+    lines.push((r.name || r.key) + ": " + reduceLimitText(r.current_limits_w) + " → " + reduceLimitText(r.target_limits_w) + " per card");
+  }
+  lines.push("");
+  if (weather) {
+    lines.push("Planned setting now: " + ceiling + "W, not below 160W.");
+    lines.push("170HX YURT stays in heat mode.");
+    const hold = weatherPlanTimePt(data.power_save_reduce_hold_until_iso);
+    if (hold) lines.push("These settings hold until " + hold + ".");
+    else lines.push("These settings hold until the next planned change.");
+    lines.push("Later adjustments will follow the forecast and shunt readings.");
+    const stopAt = weatherPlanTimePt(data.weather_plan_future_stop_iso);
+    if (stopAt) {
+      lines.push("");
+      lines.push("The plan expects a later stop around " + stopAt + ". Stopping still requires a separate tap.");
+    }
+    lines.push("");
+    lines.push("Send these settings to Oakley?");
+  } else {
+    lines.push("Smallest reduction planned now: ceiling " + ceiling + "W, not below 160W.");
+    lines.push("170HX YURT is not changed.");
+    lines.push("The lower limits hold until Monday sunset. Temperature tuning may lower a hot card but will not raise these cards above the new limits before then.");
+    lines.push("");
+    lines.push("When the farm is committed to power save, this same button will instead ask to stop both Wildcats and Print Room.");
+    lines.push("");
+    lines.push("Send this power reduction to Oakley?");
+  }
+  return lines.join("\n");
+}
+
+async function reducePowerMondayMain(params, data) {
+  const c = new Alert();
+  c.title = isWeather14d(data) ? "Apply 14-day weather settings?" : "Lower power to charge for Monday?";
+  c.message = reducePowerMondayConfirm(data);
+  c.addAction("Send to Oakley");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) {
+    if (isWeather14d(data)) returnToHomeScreen();
+    return;
+  }
+  if (!alertWebhookConfigured()) {
+    const s = new Alert();
+    s.title = "Webhook not set up";
+    s.message = "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.";
+    s.addAction("Set up now");
+    s.addCancelAction("Cancel");
+    if ((await s.presentAlert()) === 0) await alertWebhookSetup(false);
+    return;
+  }
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = {
+    source: "farm-widget-alert-bar",
+    v: 1,
+    kind: "reduce_power_monday",
+    action: "lower_power_limits_for_monday_full",
+    ceiling_w: num(data.power_save_reduce_ceiling_w) || 160,
+    floor_w: 160,
+    core_offset: 220,
+    rigs: Array.isArray(data.power_save_reduce_rigs) ? data.power_save_reduce_rigs : [],
+    never_change_rig_ids: [__FARM_P_RIG_YURT__],
+    stop_miners: false,
+    hold_until_iso: data.power_save_reduce_hold_until_iso || data.power_save_goal_iso || null,
+    goal: data.power_save_goal,
+    shown_text: params && params.shown ? String(params.shown) : null,
+    feed_updated_iso: data.updated_iso || null,
+    tapped_iso: new Date().toISOString(),
+    confirmed_by___FARM_P_OWNER_LC__: true,
+    nonce: nonce,
+  };
+  try {
+    const code = await alertPostWebhook(payload);
+    if (code >= 200 && code < 300) {
+      if (isWeather14d(data)) {
+        const hold = weatherPlanTimePt(data.power_save_reduce_hold_until_iso);
+        const stopAt = weatherPlanTimePt(data.weather_plan_future_stop_iso);
+        let sent = "Oakley will apply the power settings planned for the next 14 days of weather.";
+        if (hold) sent += " These settings hold until " + hold + ".";
+        sent += " Later adjustments will follow the forecast and shunt readings.";
+        if (stopAt) sent += " The plan expects a later stop around " + stopAt + ". Stopping still requires a separate tap.";
+        sent += " No miner is stopped by this tap, and 170HX YURT stays in heat mode.";
+        await alertSay("Sent to Oakley", sent);
+        returnToHomeScreen();
+      } else {
+        await alertSay("Sent to Oakley", "Oakley will lower power limits on the Wildcat and Print Room rigs so the batteries can charge. No miner will be stopped, and 170HX YURT stays unchanged.");
+      }
+    } else {
+      await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was applied.");
+    }
+  } catch (e) {
+    await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
+  }
+}
+
+// ---------- Bottom-right forecast button: OK label and forecast menu ----------
+// __FARM_P_OWNER__, Dec 28 2026: show "OK" when the current power settings already match the
+// upcoming weather forecast and no forecast stop is due right now. Tapping opens a
+// menu with the forecast status, applying the forecast power settings, and stopping
+// rigs completely when the forecast calls for it or __FARM_P_OWNER__ chooses to. Every stop has
+// its own confirmation naming the rigs and the method.
+// __FARM_P_OWNER__, Dec 28 2026 later: Reduced Idle Power Consumption is enabled, and both Wildcat
+// rigs should use HiveOS Stop miner so they stay powered on and can be restarted remotely
+// each morning. Wildcat 1 defaults to Stop miner. A separate optional entry can still
+// fully shut down Wildcat 1 (0 W, manual power-on) if __FARM_P_OWNER__ wants that for several days.
+// Never power off Wildcat 2 or Print Room. The Yurt is never offered.
+const FORECAST_STOP_CHOICES = [
+  { key: "wildcat1", short: "W1", name: "170HX-01 WILDCAT", id: __FARM_P_RIG_W1__, method: "Stop miner" },
+  { key: "wildcat2", short: "W2", name: "170HX-02 WILDCAT", id: __FARM_P_RIG_W2__, method: "Stop miner" },
+  { key: "printroom", short: "PR", name: "170-HX PRINT ROOM", id: __FARM_P_RIG_PRINT__, method: "Stop miner" },
+];
+const FORECAST_ALLOW_SHUTDOWN_RIG_IDS = [__FARM_P_RIG_W1__];
+
+function forecastStopMethod(rig) {
+  // Shutdown only when this choice explicitly asks for the optional Wildcat 1 full shutdown.
+  if (rig && rig.method === "Shutdown" && Number(rig.id) === __FARM_P_RIG_W1__) return "Shutdown";
+  return "Stop miner";
+}
+
+function forecastStopVerb(rig) {
+  return forecastStopMethod(rig) === "Shutdown" ? "Shut down" : "Stop miner on";
+}
+
+function forecastStopPhrase(rigs) {
+  return rigs.map(r => forecastStopVerb(r) + " " + r.name).join(" and ");
+}
+
+function forecastStopShortLabel(rigs) {
+  return rigs.map(r => (forecastStopMethod(r) === "Shutdown" ? "Shut " : "Stop ") + r.short).join(" + ");
+}
+
+function forecastRigMining(data, key) {
+  const r = ((data && data.rigs) || {})[key];
+  if (!r || typeof r !== "object") return false;
+  return r.online !== false && r.power_off !== true;
+}
+
+function forecastSettingsMatch(data) {
+  if (data && typeof data.power_save_settings_match === "boolean") return data.power_save_settings_match;
+  const rigs = Array.isArray(data && data.power_save_reduce_rigs) ? data.power_save_reduce_rigs : [];
+  if (!rigs.length) return false;
+  for (const r of rigs) {
+    if (r.online === false) continue;
+    const a = Array.isArray(r.current_limits_w) ? r.current_limits_w : [];
+    const b = Array.isArray(r.target_limits_w) ? r.target_limits_w : [];
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (Number(a[i]) !== Number(b[i])) return false;
+  }
+  return true;
+}
+
+function forecastStopRigs(data) {
+  const listed = Array.isArray(data && data.weather_plan_stop_rigs) ? data.weather_plan_stop_rigs : null;
+  const out = [];
+  if (listed) {
+    for (const r of listed) {
+      const known = FORECAST_STOP_CHOICES.find(c => c.key === r.key);
+      if (known && forecastRigMining(data, known.key)) out.push(known);
+    }
+    return out;
+  }
+  return out;
+}
+
+function forecastStopDueNow(data) {
+  if (data && data.power_save_stop_now === true) return forecastStopRigs(data).length > 0;
+  if (data && data.power_save_stop_now === false) return false;
+  const iso = data && (data.weather_plan_stop_from_iso || data.weather_plan_future_stop_iso);
+  const ms = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(ms) && ms <= Date.now() && forecastStopRigs(data).length > 0;
+}
+
+// Label without the bolt, or null to leave the existing label alone.
+function forecastButtonLabel(data) {
+  if (!isWeather14d(data)) return null;
+  if (String(data.power_save_phase || "") === "shutdown") return null;
+  if (typeof data.power_save_button_text === "string" && data.power_save_button_text) return data.power_save_button_text;
+  const match = forecastSettingsMatch(data);
+  const due = forecastStopDueNow(data);
+  if (due) {
+    const shorts = forecastStopRigs(data).map(r => r.short).join("+");
+    return (match ? "Stop " : "Save+Stop ") + shorts;
+  }
+  if (match) return "OK";
+  return String(data.weather_plan_action_text || data.weather_plan_text || data.power_save_text || "Hold 160W");
+}
+
+function forecastMenuStatus(data) {
+  const lines = [];
+  const match = forecastSettingsMatch(data);
+  const ceiling = num(data.power_save_reduce_ceiling_w) || 160;
+  lines.push(match
+    ? "Current power settings already match the forecast (" + ceiling + "W planned now)."
+    : "The forecast calls for a power change now (" + ceiling + "W planned).");
+  const rigs = Array.isArray(data.power_save_reduce_rigs) ? data.power_save_reduce_rigs : [];
+  for (const r of rigs) {
+    if (r.online === false) {
+      lines.push((r.name || r.key) + ": not mining, left as is");
+      continue;
+    }
+    lines.push((r.name || r.key) + ": " + reduceLimitText(r.current_limits_w) + (forecastLimitsEqual(r) ? "" : " → " + reduceLimitText(r.target_limits_w)) + " per card");
+  }
+  const hold = weatherPlanTimePt(data.power_save_reduce_hold_until_iso);
+  if (hold) lines.push("Planned settings hold until " + hold + ".");
+  const stopRigs = forecastStopRigs(data);
+  const stopAt = weatherPlanTimePt(data.weather_plan_stop_from_iso || data.weather_plan_future_stop_iso);
+  const stopUntil = weatherPlanTimePt(data.weather_plan_stop_until_iso);
+  if (stopRigs.length && stopAt) {
+    const names = forecastStopPhrase(stopRigs);
+    const overnight = String(data.weather_plan_stop_option || "") === "both_wildcats_daytime_only" ? " overnight" : "";
+    if (forecastStopDueNow(data)) lines.push("The forecast recommends: " + names + overnight + ", now" + (stopUntil ? ", until " + stopUntil : "") + ".");
+    else lines.push("The forecast recommends: " + names + overnight + ", from " + stopAt + (stopUntil ? " until " + stopUntil : "") + ".");
+    lines.push("Stop miner only. Both Wildcat rigs stay powered on and can be restarted remotely. Wildcat 2 and Print Room are never powered off.");
+    lines.push("Stopping is never automatic.");
+  } else if (stopAt && !stopRigs.length) {
+    lines.push("The rigs the forecast recommends stopping are already stopped.");
+  }
+  const res = data.weather_plan_wildcat_reserve;
+  if (res && num(res.wildcat_reserve_pct) != null) {
+    lines.push("Wildcat reserve floor: " + Math.round(res.wildcat_reserve_pct) + "% (" + res.reserve_kwh + " kWh), including " + res.transfer_reserve_pct + "% kept for transfers to the Power Station.");
+  }
+  lines.push("170HX YURT stays in heat mode.");
+  return lines.join("\n");
+}
+
+function forecastLimitsEqual(r) {
+  const a = Array.isArray(r.current_limits_w) ? r.current_limits_w : [];
+  const b = Array.isArray(r.target_limits_w) ? r.target_limits_w : [];
+  return a.length === b.length && a.every((v, i) => Number(v) === Number(b[i]));
+}
+
+async function forecastStopConfirmAndSend(params, data, rigs, fromForecast) {
+  if (!rigs.length) {
+    await alertSay("Nothing to stop", "Those rigs are not mining right now. Nothing was sent.");
+    return;
+  }
+  const c = new Alert();
+  const anyShutdown = rigs.some(r => forecastStopMethod(r) === "Shutdown");
+  const anyStopMiner = rigs.some(r => forecastStopMethod(r) !== "Shutdown");
+  c.title = forecastStopPhrase(rigs) + "?";
+  const methodLines = [];
+  if (anyShutdown) methodLines.push("170HX-01 WILDCAT: optional HiveOS Shutdown. It powers off completely (~0 W) and needs a manual power-on later.");
+  if (anyStopMiner) methodLines.push("HiveOS Stop miner only for " + rigs.filter(r => forecastStopMethod(r) !== "Shutdown").map(r => r.name).join(" and ") + ". The machines stay powered on, so they can be restarted remotely. Wildcat 2 and Print Room are never powered off.");
+  c.message = [
+    "Oakley will:",
+    ...rigs.map(r => "• " + forecastStopVerb(r) + " " + r.name),
+    "",
+    ...methodLines,
+    "170HX YURT keeps running in heat mode.",
+    fromForecast ? "This matches the 14-day weather forecast recommendation." : "You chose these rigs.",
+    "Nothing restarts automatically.",
+    "",
+    "Send this to Oakley?",
+  ].join("\n");
+  c.addDestructiveAction(anyShutdown && !anyStopMiner ? "Shut down" : (anyShutdown ? "Shut down / Stop miner" : "Stop miner"));
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) {
+    returnToHomeScreen();
+    return;
+  }
+  if (!alertWebhookConfigured()) {
+    await alertSay("Not sent", "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.");
+    return;
+  }
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = {
+    source: "farm-widget-alert-bar",
+    v: 1,
+    kind: "forecast_stop_miners",
+    action: "stop_miner_forecast_rigs",
+    stop_method: (anyShutdown && anyStopMiner) ? "per_rig" : (anyShutdown ? "Shutdown" : "Stop miner"),
+    power_off: false,
+    stop_rigs: rigs.map(r => r.name),
+    stop_rig_keys: rigs.map(r => r.key),
+    stop_rig_ids: rigs.map(r => r.id),
+    stop_methods: rigs.map(r => forecastStopMethod(r)),
+    stop_rig_methods: rigs.reduce((acc, r) => { acc[String(r.id)] = forecastStopMethod(r); return acc; }, {}),
+    shutdown_rig_ids: rigs.filter(r => forecastStopMethod(r) === "Shutdown").map(r => r.id),
+    stop_miner_rig_ids: rigs.filter(r => forecastStopMethod(r) !== "Shutdown").map(r => r.id),
+    allow_shutdown_rig_ids: FORECAST_ALLOW_SHUTDOWN_RIG_IDS.slice(),
+    never_power_off_rig_ids: [__FARM_P_RIG_W2__, __FARM_P_RIG_PRINT__, __FARM_P_RIG_YURT__],
+    keep_running: ["170HX YURT"],
+    never_stop_rig_ids: [__FARM_P_RIG_YURT__],
+    forecast_recommended: !!fromForecast,
+    forecast_option: data.weather_plan_stop_option || null,
+    forecast_stop_from_iso: data.weather_plan_stop_from_iso || data.weather_plan_future_stop_iso || null,
+    forecast_stop_until_iso: data.weather_plan_stop_until_iso || null,
+    goal: data.power_save_goal || null,
+    shown_text: params && params.shown ? String(params.shown) : null,
+    feed_updated_iso: data.updated_iso || null,
+    tapped_iso: new Date().toISOString(),
+    confirmed_by___FARM_P_OWNER_LC__: true,
+    nonce: nonce,
+  };
+  try {
+    const code = await alertPostWebhook(payload);
+    if (code >= 200 && code < 300) {
+      await alertSay("Sent to Oakley", "Oakley will " + forecastStopPhrase(rigs).replace(/^Shut down/, "shut down").replace(/^Stop miner on/, "stop miner on") + ". 170HX YURT keeps running.");
+      returnToHomeScreen();
+    } else {
+      await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was applied.");
+    }
+  } catch (e) {
+    await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
+  }
+}
+
+async function forecastChooseRigsToStop(params, data) {
+  const mining = FORECAST_STOP_CHOICES.filter(r => forecastRigMining(data, r.key));
+  if (!mining.length) {
+    await alertSay("Nothing to stop", "No Wildcat or Print Room rig is mining right now. Nothing was sent.");
+    returnToHomeScreen();
+    return;
+  }
+  const sheet = new Alert();
+  sheet.title = "Choose rigs to stop";
+  sheet.message = "Stop miner only by default, so both Wildcat rigs stay powered on and can be restarted remotely. Wildcat 2 and Print Room are never powered off. An optional full shutdown of Wildcat 1 is listed last. You will confirm the exact rigs next. 170HX YURT is not offered because it heats the yurt.";
+  const options = mining.map(r => [r]);
+  if (mining.some(r => r.key === "wildcat1") && mining.some(r => r.key === "wildcat2")) {
+    options.push(mining.filter(r => r.key === "wildcat1" || r.key === "wildcat2"));
+  }
+  for (const o of options) {
+    if (o.length > 1) sheet.addAction("Stop miner on W1 + W2");
+    else sheet.addAction("Stop miner on " + o[0].short + " (" + o[0].name + ")");
+  }
+  const w1 = mining.find(r => r.key === "wildcat1");
+  if (w1) options.push([{ key: w1.key, short: w1.short, name: w1.name, id: w1.id, method: "Shutdown" }]);
+  if (w1) sheet.addDestructiveAction("Shut down W1 (0W, manual power-on)");
+  sheet.addCancelAction("Cancel");
+  const pick = await sheet.presentSheet();
+  if (pick < 0 || pick >= options.length) {
+    returnToHomeScreen();
+    return;
+  }
+  await forecastStopConfirmAndSend(params, data, options[pick], false);
+}
+
+async function forecastPowerMenuMain(params, data) {
+  const sheet = new Alert();
+  sheet.title = "Forecast power settings";
+  sheet.message = forecastMenuStatus(data);
+  const actions = [];
+  if (!forecastSettingsMatch(data)) actions.push("apply");
+  const stopRigs = forecastStopRigs(data);
+  if (stopRigs.length) actions.push("forecast_stop");
+  actions.push("choose_stop");
+  for (const a of actions) {
+    if (a === "apply") sheet.addAction("Apply forecast power settings");
+    else if (a === "forecast_stop") {
+      const overnight = String(data.weather_plan_stop_option || "") === "both_wildcats_daytime_only" ? " overnight" : "";
+      const shorts = stopRigs.map(r => r.short).join(" + ");
+      sheet.addDestructiveAction("Stop " + shorts + overnight + " now (forecast)");
+    } else sheet.addAction("Choose rigs to stop…");
+  }
+  sheet.addCancelAction("Cancel");
+  const pick = await sheet.presentSheet();
+  if (pick < 0 || pick >= actions.length) {
+    returnToHomeScreen();
+    return;
+  }
+  const chosen = actions[pick];
+  if (chosen === "apply") {
+    await reducePowerMondayMain(params, data);
+    return;
+  }
+  if (chosen === "forecast_stop") {
+    await forecastStopConfirmAndSend(params, data, stopRigs, true);
+    return;
+  }
+  await forecastChooseRigsToStop(params, data);
+}
+
+async function powerSaveActionMain(params) {
+  if (!params || params.v !== "1" || params.kind !== "power_save") {
+    await alertSay("Nothing to apply", "This tap did not carry a recognized power-save request. Nothing was sent.");
+    return;
+  }
+
+  let data = null;
+  try { data = await fetchLiveFeed(); } catch (e) { data = null; }
+  if (!data || typeof data !== "object") {
+    await alertSay("Nothing to apply", "The live farm feed could not be loaded, so nothing was sent.");
+    return;
+  }
+  const phase = String(data.power_save_phase || "");
+  if (phase === "ok" || String(data.power_save_text || "") === "Full Mon OK") {
+    await alertSay("No change needed", "Both batteries are projected to be full by Monday sunset without lowering power or stopping miners. Nothing was sent.");
+    return;
+  }
+  if (isWeather14d(data) && phase !== "shutdown") {
+    await forecastPowerMenuMain(params, data);
+    return;
+  }
+  if (phase === "reduce" || String(data.power_save_tap_action || "") === "reduce_power") {
+    await reducePowerMondayMain(params, data);
+    return;
+  }
+
+  const c = new Alert();
+  c.title = "Start power save?";
+  c.message = powerSaveConfirmText();
+  c.addAction("Send to Oakley");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) return;
+
+  if (!alertWebhookConfigured()) {
+    const s = new Alert();
+    s.title = "Webhook not set up";
+    s.message = "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.";
+    s.addAction("Set up now");
+    s.addCancelAction("Cancel");
+    if ((await s.presentAlert()) === 0) await alertWebhookSetup(false);
+    return;
+  }
+
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = powerSaveBuildPayload(params, data, Date.now(), nonce);
+  try {
+    const code = await alertPostWebhook(payload);
+    if (code >= 200 && code < 300) {
+      await alertSay("Sent to Oakley", "Oakley will stop the miners on 170HX-01 WILDCAT, 170HX-02 WILDCAT, and 170-HX PRINT ROOM with Stop miner, and leave 170HX YURT running. You'll get a message with the result.");
+    } else if (code === 401 || code === 403) {
+      const r = new Alert();
+      r.title = "Not sent";
+      r.message = "The webhook rejected the key (HTTP " + code + "). Nothing was applied.";
+      r.addAction("Replace webhook");
+      r.addCancelAction("OK");
+      if ((await r.presentAlert()) === 0) await alertWebhookSetup(false);
+    } else {
+      await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was applied.");
+    }
+  } catch (e) {
+    await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
+  }
+}
+
+// ---------- Alert-bar restart of offline/stopped miners ----------
+// When the alert bar shows one or more rigs offline, tapping ONLY that bar opens
+// this script, reloads the live feed, names the offline rigs, and after __FARM_P_OWNER__
+// confirms sends kind "restart_miners" to the same webhook. Nothing is sent on
+// cancel, a stale/cached feed, no offline rig, or a missing webhook.
+const RESTART_RIGS = [
+  { key: "yurt", short: "YURT", name: "170HX YURT", id: __FARM_P_RIG_YURT__ },
+  { key: "printroom", short: "PRINT", name: "170-HX PRINT ROOM", id: __FARM_P_RIG_PRINT__ },
+  { key: "wildcat1", short: "W1", name: "170HX-01 WILDCAT", id: __FARM_P_RIG_W1__ },
+  { key: "wildcat2", short: "W2", name: "170HX-02 WILDCAT", id: __FARM_P_RIG_W2__ },
+];
+
+function restartOfflineRigs(data) {
+  const rigs = data && data.rigs && typeof data.rigs === "object" ? data.rigs : {};
+  const out = [];
+  for (const r of RESTART_RIGS) {
+    const d = rigs[r.key];
+    if (d && typeof d === "object" && d.online === false && !rigIntentionalOff(data, r.key)) out.push(r);
+  }
+  return out;
+}
+
+function restartBarShowsOffline(alert) {
+  const t = String(alert && alert.text || "");
+  return /\boffline\b/i.test(t) || /\bstopped\b/i.test(t);
+}
+
+function restartTapAction(data, alert, feedAgeMin, cached) {
+  if (!data || cached) return null;
+  if (feedAgeMin == null || feedAgeMin > ALERT_MAX_FEED_AGE_MIN) return null;
+  if (!restartBarShowsOffline(alert)) return null;
+  const offline = restartOfflineRigs(data);
+  if (!offline.length) return null;
+  const q = [
+    "v=1",
+    "kind=restart_miners",
+    "rigs=" + encodeURIComponent(offline.map(r => r.key).join(",")),
+    "shown=" + encodeURIComponent(String(alert.text || "")),
+    "feed=" + encodeURIComponent(String(data.updated_iso || "")),
+  ];
+  return { url: "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&") };
+}
+
+function restartShownKeys(params) {
+  const raw = params && params.rigs ? String(params.rigs) : "";
+  return raw.split(",").map(s => s.trim()).filter(Boolean);
+}
+
+function restartEvaluateTap(params, data, nowMs) {
+  if (!params || params.v !== "1" || params.kind !== "restart_miners") {
+    return { ok: false, reason: "This tap did not carry a recognized restart request. Nothing was sent." };
+  }
+  if (!data || typeof data !== "object") {
+    return { ok: false, reason: "The live farm feed could not be loaded, so nothing was sent." };
+  }
+  const age = feedAgeMinutes(data);
+  if (age == null || age > ALERT_MAX_FEED_AGE_MIN) {
+    return { ok: false, reason: "The farm feed is stale" + (age != null ? " (" + Math.round(age) + " min old)" : "") + ", so nothing was sent." };
+  }
+  const offline = restartOfflineRigs(data);
+  if (!offline.length) {
+    return { ok: false, reason: "No rig is offline on the live feed now, so nothing was sent." };
+  }
+  const shown = restartShownKeys(params);
+  const liveKeys = offline.map(r => r.key);
+  const changed = shown.length > 0 && (shown.slice().sort().join(",") !== liveKeys.slice().sort().join(","));
+  return { ok: true, offline, shown, changed };
+}
+
+function restartConfirmText(res) {
+  const lines = ["Restart stopped miners?", ""];
+  lines.push(res.offline.length === 1 ? "This rig is offline on the live feed:" : "These rigs are offline on the live feed:");
+  for (const r of res.offline) lines.push("• " + r.name);
+  lines.push("");
+  lines.push("Oakley will check battery voltage first, then start only these stopped miners.");
+  lines.push("Rigs that are already running stay as they are.");
+  lines.push("Power limits are not changed.");
+  if (res.changed) {
+    lines.push("");
+    lines.push("The offline rigs changed since the widget was drawn, so this list is from the live feed.");
+  }
+  lines.push("");
+  lines.push("Send this to Oakley?");
+  return lines.join("\n");
+}
+
+function restartBuildPayload(res, params, data, nowMs, nonce) {
+  return {
+    source: "farm-widget-alert-bar",
+    v: 1,
+    kind: "restart_miners",
+    action: "start_stopped_miners",
+    start_rigs: res.offline.map(r => r.name),
+    start_rig_keys: res.offline.map(r => r.key),
+    start_rig_ids: res.offline.map(r => r.id),
+    start_method: "Start miner",
+    power_off: false,
+    confirmed_by___FARM_P_OWNER_LC__: true,
+    shown_text: params && params.shown ? String(params.shown) : null,
+    shown_rig_keys: restartShownKeys(params),
+    feed_updated_iso: data && data.updated_iso ? data.updated_iso : null,
+    tapped_iso: new Date(nowMs).toISOString(),
+    nonce: nonce,
+  };
+}
+
+async function restartActionMain(params) {
+  if (!params || params.v !== "1" || params.kind !== "restart_miners") {
+    await alertSay("Nothing to restart", "This tap did not carry a recognized restart request. Nothing was sent.");
+    return;
+  }
+
+  let data = null;
+  try { data = await fetchLiveFeed(); } catch (e) { data = null; }
+
+  if (data && cachedIsNewer(readCachedFeed(), data)) {
+    await alertSay("Nothing to restart", "The live farm feed is older than the copy already saved on this phone, so nothing was sent.");
+    return;
+  }
+
+  const res = restartEvaluateTap(params, data, Date.now());
+  if (!res.ok) { await alertSay("Nothing to restart", res.reason); return; }
+
+  const c = new Alert();
+  c.title = "Restart stopped miners?";
+  c.message = restartConfirmText(res);
+  c.addAction("Send to Oakley");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) return;
+
+  if (!alertWebhookConfigured()) {
+    const s = new Alert();
+    s.title = "Webhook not set up";
+    s.message = "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.";
+    s.addAction("Set up now");
+    s.addCancelAction("Cancel");
+    if ((await s.presentAlert()) === 0) await alertWebhookSetup(false);
+    return;
+  }
+
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = restartBuildPayload(res, params, data, Date.now(), nonce);
+  const names = res.offline.map(r => r.name).join(", ");
+  try {
+    const code = await alertPostWebhook(payload);
+    if (code >= 200 && code < 300) {
+      await alertSay("Sent to Oakley", "Oakley will check voltage and start only the stopped miner" + (res.offline.length === 1 ? "" : "s") + ": " + names + ". You'll get a message with the result.");
+    } else if (code === 401 || code === 403) {
+      const r = new Alert();
+      r.title = "Not sent";
+      r.message = "The webhook rejected the key (HTTP " + code + "). Nothing was applied.";
+      r.addAction("Replace webhook");
+      r.addCancelAction("OK");
+      if ((await r.presentAlert()) === 0) await alertWebhookSetup(false);
+    } else {
+      await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was applied.");
+    }
+  } catch (e) {
+    await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
+  }
+}
+
+
+// Daytime preview of both alert-bar actions. Opens with
+// scriptable:///run/<script>?kind=alert_test
+// or by running this script in the app with its Parameter set to "test".
+// Shows simulated confirmations only. Never posts to the webhook.
+async function alertPreviewMain() {
+  let data = null;
+  try { data = await fetchLiveFeed(); } catch (e) { data = null; }
+  const offline = data ? restartOfflineRigs(data) : [];
+  const menu = new Alert();
+  menu.title = "Widget action test";
+  menu.message = "Preview only. Nothing is sent, and no rig is changed.";
+  menu.addAction("Preview power adjustment");
+  menu.addAction("Preview restart miners");
+  menu.addCancelAction("Close");
+  const pick = await menu.presentAlert();
+  if (pick === 0) {
+    const plan = {
+      wc: 185, pr: null, wcCur: 205, prCur: null,
+      wcApply: 185, prApply: null,
+      note: "Trim Wildcat to 185W/card to make sunrise",
+      srHours: 4, shownWc: 185, shownPr: null, changed: false,
+    };
+    const c = new Alert();
+    c.title = "Preview: power adjustment";
+    c.message = "Preview only. This is the overnight power-adjustment confirmation. Nothing will be sent.\n\n" + alertConfirmText(plan).replace("Send this to Oakley to apply?", "A real tap would ask this before sending.") + "\n\nThis adjustment only lowers power on running rigs. It does not restart a stopped rig.";
+    c.addAction("Close preview");
+    await c.presentAlert();
+    return;
+  }
+  if (pick === 1) {
+    const names = offline.length ? offline : [{ name: "170-HX PRINT ROOM" }];
+    const res = { offline: names, changed: false };
+    const c = new Alert();
+    c.title = "Preview: restart miners";
+    c.message = "Preview only. This is the restart confirmation. Nothing will be sent.\n\n" + restartConfirmText(res).replace("Send this to Oakley?", "A real tap would ask this before sending.");
+    c.addAction("Close preview");
+    await c.presentAlert();
+  }
+}
+
+// ---------- Alert bar follows the alert it is showing ----------
+const HOT_CARD_RIGS = {
+  YURT: { key: "yurt", name: "170HX YURT", id: __FARM_P_RIG_YURT__ },
+  PRINT: { key: "printroom", name: "170-HX PRINT ROOM", id: __FARM_P_RIG_PRINT__ },
+  W1: { key: "wildcat1", name: "170HX-01 WILDCAT", id: __FARM_P_RIG_W1__ },
+  W2: { key: "wildcat2", name: "170HX-02 WILDCAT", id: __FARM_P_RIG_W2__ },
+};
+
+function parseHotCardAlert(text) {
+  const t = String(text || "").replace(/^[\u26a0\s]+/, "").trim();
+  const m = t.match(/^(YURT|PRINT|W1|W2)\s+G(\d+)\s+(\d+)\s*°C\b/i);
+  if (!m) return null;
+  const short = m[1].toUpperCase();
+  const rig = HOT_CARD_RIGS[short];
+  if (!rig) return null;
+  return {
+    short: short,
+    key: rig.key,
+    name: rig.name,
+    id: rig.id,
+    gpu: Number(m[2]),
+    temp: Number(m[3]),
+    floorFault: /160W floor/i.test(t),
+    text: t,
+  };
+}
+
+function hotCardTrimW(tempC) {
+  if (tempC >= 85) return 10;
+  if (tempC >= 82) return 5;
+  return 0;
+}
+
+function hotCardPlan(data, shown) {
+  const liveAlert = parseHotCardAlert(data && data.alert_text);
+  if (!liveAlert) return { ok: false, reason: "The alert bar is no longer showing a hot-card warning. Nothing was sent." };
+  if (shown && (shown.short !== liveAlert.short || shown.gpu !== liveAlert.gpu)) {
+    return { ok: false, reason: "The hot-card warning changed to " + liveAlert.text + ". Nothing was sent. Tap the alert bar again." };
+  }
+  const rig = ((data && data.rigs) || {})[liveAlert.key] || {};
+  if (rig.online === false) return { ok: false, reason: liveAlert.name + " is offline, so its power limit was not changed." };
+  const pls = Array.isArray(rig.power_limits_w) ? rig.power_limits_w : [];
+  const cur = num(pls[liveAlert.gpu]);
+  if (cur == null) return { ok: false, reason: "The current power limit for " + liveAlert.short + " GPU " + liveAlert.gpu + " is not in the feed. Nothing was sent." };
+  const trim = hotCardTrimW(liveAlert.temp);
+  if (trim <= 0) return { ok: false, reason: liveAlert.short + " GPU " + liveAlert.gpu + " is " + liveAlert.temp + "°C, below the 82°C trim point. Nothing was sent." };
+  if (cur <= ALERT_PL_FLOOR_W || liveAlert.floorFault) {
+    return {
+      ok: false,
+      fault: true,
+      reason: liveAlert.short + " GPU " + liveAlert.gpu + " is " + liveAlert.temp + "°C at the " + Math.round(cur) + "W floor. A card stuck at 160W and still too hot is a fault (airflow or fan), not a normal trim. Nothing was sent.",
+    };
+  }
+  const target = Math.max(ALERT_PL_FLOOR_W, Math.round(cur) - trim);
+  return { ok: true, card: liveAlert, cur: Math.round(cur), trim: trim, target: target };
+}
+
+function alertExplainUrl(kind, text) {
+  const q = ["v=1", "kind=alert_explain", "topic=" + encodeURIComponent(kind), "shown=" + encodeURIComponent(String(text || ""))];
+  return "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&");
+}
+
+function hotCardTapUrl(card, data) {
+  const q = [
+    "v=1",
+    "kind=hot_card_trim",
+    "rig=" + encodeURIComponent(card.short),
+    "gpu=" + encodeURIComponent(String(card.gpu)),
+    "shown=" + encodeURIComponent(card.text),
+    "feed=" + encodeURIComponent(String((data && data.updated_iso) || "")),
+  ];
+  return "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&");
+}
+
+function dynamicAlertTap(data, alert, srStatus, feedAgeMin, cached) {
+  const existing = alertTapAction(data, alert, srStatus, feedAgeMin, cached) || restartTapAction(data, alert, feedAgeMin, cached);
+  if (existing) return existing;
+  if (!data || cached) return null;
+  const text = String((alert && alert.text) || "");
+  const bare = text.replace(/^[\u26a0\u2713\s]+/, "").trim();
+  if (!bare || /^all clear$/i.test(bare)) return null;
+  if (feedAgeMin == null || feedAgeMin > ALERT_MAX_FEED_AGE_MIN) {
+    return { url: alertExplainUrl("stale", bare) };
+  }
+  // HiveOS reporting alert: leave the bar on the widget-wide HiveOS tap. Never a restart.
+  if (/hiveos issue/i.test(bare)) return null;
+  const hot = parseHotCardAlert(bare);
+  if (hot) return { url: hotCardTapUrl(hot, data) };
+  if (/near .*cut/i.test(bare) || /\b\d+\.\d+V\b/.test(bare)) return { url: alertExplainUrl("voltage", bare) };
+  if (/power save/i.test(bare)) return { url: alertExplainUrl("powersave", bare) };
+  if (/sell zone/i.test(bare) || /PRL/i.test(bare)) return { url: alertExplainUrl("sell", bare) };
+  if (/stale/i.test(bare)) return { url: alertExplainUrl("stale", bare) };
+  return { url: alertExplainUrl("other", bare) };
+}
+
+function alertExplainMessage(topic, shown, data) {
+  const live = data && data.alert_text ? String(data.alert_text) : shown;
+  if (topic === "stale") {
+    return "The farm feed is stale, so the alert bar does not send a miner action. " + (live ? "Shown: " + live + "." : "");
+  }
+  if (topic === "voltage") {
+    return (live || shown || "Battery voltage alert") + "\n\nThis is a low-voltage warning. Tapping it does not stop or restart a miner. Print Room cutoff is 47.5V, measured as the lowest in-use PSU input. Wildcat cutoff stays 49.0V.";
+  }
+  if (topic === "powersave") {
+    return (live || shown || "Power save") + "\n\nPower save is indicated here. Starting or ending it stays on the power-save countdown, which asks for confirmation. This alert does not change miners by itself.";
+  }
+  if (topic === "sell") {
+    return (live || shown || "PRL sell zone") + "\n\nPearl is in the sell zone. This alert does not sell anything. Review the PRL price before deciding.";
+  }
+  return (live || shown || "Alert") + "\n\nThis alert has no automatic miner action. Nothing was sent.";
+}
+
+async function alertExplainMain(params) {
+  let data = null;
+  try { data = await fetchLiveFeed(); } catch (e) { data = null; }
+  const topic = params && params.topic ? String(params.topic) : "other";
+  const shown = params && params.shown ? String(params.shown) : "";
+  await alertSay("Alert", alertExplainMessage(topic, shown, data));
+}
+
+async function hotCardActionMain(params) {
+  if (!params || params.v !== "1" || params.kind !== "hot_card_trim") {
+    await alertSay("Nothing to change", "This tap did not carry a recognized hot-card request. Nothing was sent.");
+    return;
+  }
+  let data = null;
+  try { data = await fetchLiveFeed(); } catch (e) { data = null; }
+  if (!data || typeof data !== "object") {
+    await alertSay("Nothing to change", "The live farm feed could not be loaded, so nothing was sent.");
+    return;
+  }
+  if (cachedIsNewer(readCachedFeed(), data)) {
+    await alertSay("Nothing to change", "The live farm feed is older than the copy already saved on this phone, so nothing was sent.");
+    return;
+  }
+  const age = feedAgeMinutes(data);
+  if (age == null || age > ALERT_MAX_FEED_AGE_MIN) {
+    await alertSay("Nothing to change", "The farm feed is stale" + (age != null ? " (" + Math.round(age) + " min old)" : "") + ", so nothing was sent.");
+    return;
+  }
+  const shown = parseHotCardAlert(params.shown || ((params.rig || "") + " G" + (params.gpu || "") + " 0°C"));
+  const plan = hotCardPlan(data, shown && params.rig ? { short: String(params.rig).toUpperCase(), gpu: Number(params.gpu) } : shown);
+  if (!plan.ok) {
+    await alertSay(plan.fault ? "Hot card at 160W floor" : "Nothing to change", plan.reason);
+    return;
+  }
+  const c = new Alert();
+  c.title = "Lower " + plan.card.short + " GPU " + plan.card.gpu + "?";
+  c.message = [
+    plan.card.name + " GPU " + plan.card.gpu + " is " + plan.card.temp + "°C.",
+    "",
+    "Power limit: " + plan.cur + "W → " + plan.target + "W",
+    "Trim " + plan.trim + "W (" + (plan.card.temp >= 85 ? "10W at 85°C or hotter" : "5W at 82°C or hotter") + ").",
+    "Floor 160W. Only this GPU is changed.",
+    "",
+    "Send this to Oakley to apply?",
+  ].join("\n");
+  c.addAction("Send to Oakley");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) return;
+  if (!alertWebhookConfigured()) {
+    const s = new Alert();
+    s.title = "Webhook not set up";
+    s.message = "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.";
+    s.addAction("Set up now");
+    s.addCancelAction("Cancel");
+    if ((await s.presentAlert()) === 0) await alertWebhookSetup(false);
+    return;
+  }
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = {
+    source: "farm-widget-alert-bar",
+    v: 1,
+    kind: "hot_card_trim",
+    action: "lower_gpu_power_limit",
+    rig_key: plan.card.key,
+    rig_name: plan.card.name,
+    rig_id: plan.card.id,
+    gpu_index: plan.card.gpu,
+    gpu_temp_c: plan.card.temp,
+    current_pl_w: plan.cur,
+    trim_w: plan.trim,
+    target_pl_w: plan.target,
+    floor_w: 160,
+    core_offset: 220,
+    confirmed_by___FARM_P_OWNER_LC__: true,
+    shown_text: params.shown ? String(params.shown) : plan.card.text,
+    feed_updated_iso: data.updated_iso || null,
+    tapped_iso: new Date().toISOString(),
+    nonce: nonce,
+  };
+  try {
+    const code = await alertPostWebhook(payload);
+    if (code >= 200 && code < 300) {
+      await alertSay("Sent to Oakley", "Oakley will lower " + plan.card.name + " GPU " + plan.card.gpu + " from " + plan.cur + "W to " + plan.target + "W if it is still hot. You'll get a message with the result.");
+    } else if (code === 401 || code === 403) {
+      const r = new Alert();
+      r.title = "Not sent";
+      r.message = "The webhook rejected the key (HTTP " + code + "). Nothing was applied.";
+      r.addAction("Replace webhook");
+      r.addCancelAction("OK");
+      if ((await r.presentAlert()) === 0) await alertWebhookSetup(false);
+    } else {
+      await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was applied.");
+    }
+  } catch (e) {
+    await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
+  }
+}
+
+// ---------- "Not full today" tap: lower power so a bank can reach full today ----------
+// Tapping a daytime "Not full today" label on the Wildcat or Print battery card
+// opens this script with kind=charge_to_full&bank=wildcat|printroom. The script
+// reloads the live feed, reruns the daytime charge model published in
+// charge_model, and finds the smallest per-card power-limit reduction that lets
+// that bank reach full before sunset. After __FARM_P_OWNER__ confirms, it posts kind
+// "charge_to_full" to the same webhook. It never stops, starts, or reboots a
+// miner, never raises a limit, and never touches 170HX YURT.
+const CHARGE_BANKS = {
+  wildcat: {
+    label: "Wildcat",
+    rigs: [
+      { key: "wildcat1", name: "170HX-01 WILDCAT", id: __FARM_P_RIG_W1__ },
+      { key: "wildcat2", name: "170HX-02 WILDCAT", id: __FARM_P_RIG_W2__ },
+    ],
+  },
+  printroom: {
+    label: "Print",
+    rigs: [{ key: "printroom", name: "170-HX PRINT ROOM", id: __FARM_P_RIG_PRINT__ }],
+  },
+};
+const CHARGE_STEP_W = 5;
+const CHARGE_FARM_MIN_PH = 4.0;
+
+function chargeTapUrl(bank, data) {
+  const q = [
+    "v=1",
+    "kind=charge_to_full",
+    "bank=" + encodeURIComponent(bank),
+    "shown=" + encodeURIComponent(String((data && data[bank + "_full_text"]) || "")),
+    "feed=" + encodeURIComponent(String((data && data.updated_iso) || "")),
+  ];
+  return "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&");
+}
+
+function chargeRigLimits(data, key) {
+  const rig = ((data && data.rigs) || {})[key] || {};
+  const arr = Array.isArray(rig.power_limits_w) ? rig.power_limits_w : [];
+  return arr.map(v => num(v)).filter(v => v != null && v > 0).map(v => Math.round(v));
+}
+
+// Lower cards above the ceiling down to it. Cards already at or below the
+// ceiling (thermal trims) keep their lower limit. Nothing goes below 160W,
+// and a card already at or below 160W is left as it is.
+function chargeApplyCeiling(limits, ceiling) {
+  return limits.map(w => {
+    if (w <= ALERT_PL_FLOOR_W) return w;
+    if (w <= ceiling) return w;
+    return Math.max(ALERT_PL_FLOOR_W, ceiling);
+  });
+}
+
+function chargeSum(a) { return a.reduce((s, v) => s + v, 0); }
+
+// Peak projected charge (%) before the sun goes down, for a bank load.
+function chargePeakSoc(bank, loadKw) {
+  const soc = num(bank.soc_pct);
+  const cap = num(bank.cap_kwh);
+  const inputs = Array.isArray(bank.input_kw) ? bank.input_kw : [];
+  const stepH = (num(bank.step_min) || 10) / 60;
+  if (soc == null || !cap || !inputs.length) return null;
+  let acc = 0, best = 0;
+  for (const inp of inputs) {
+    acc += ((num(inp) || 0) - loadKw) * stepH;
+    if (acc > best) best = acc;
+  }
+  return soc + best / cap * 100;
+}
+
+function chargeFmtPct(p) {
+  if (p == null) return "?";
+  return Math.round(Math.min(100, p)) + "%";
+}
+
+function chargeFmtLimits(limits) {
+  if (!limits || !limits.length) return "?";
+  const lo = Math.min.apply(null, limits), hi = Math.max.apply(null, limits);
+  return lo === hi ? lo + "W" : limits.join("/") + "W";
+}
+
+// Plan from the live feed. Returns { ok, reason } or a plan.
+function chargePlan(data, bankKey, nowMs) {
+  const spec = CHARGE_BANKS[bankKey];
+  if (!spec) return { ok: false, reason: "This tap did not name a battery bank. Nothing was sent." };
+  if (data.weather_is_day !== true) return { ok: false, reason: "It is no longer daytime, so the daytime full-charge estimate does not apply. Nothing was sent." };
+  const text = String(data[bankKey + "_full_text"] || "");
+  if (text !== "Not full today") {
+    return { ok: false, reason: spec.label + " now shows \"" + (text || "no estimate") + "\" instead of \"Not full today\". Nothing was sent." };
+  }
+  const model = data.charge_model;
+  const bank = model && model.banks ? model.banks[bankKey] : null;
+  if (!bank || !Array.isArray(bank.input_kw) || !bank.input_kw.length || num(bank.soc_pct) == null || num(bank.load_kw) == null) {
+    return { ok: false, reason: "The live feed does not include the daytime charge model for " + spec.label + ". Nothing was sent." };
+  }
+  const fullPct = num(model.full_pct) || 98;
+  const load = num(bank.load_kw);
+  const rigsNow = data.rigs || {};
+  const rigs = [];
+  for (const r of spec.rigs) {
+    const d = rigsNow[r.key] || {};
+    const limits = chargeRigLimits(data, r.key);
+    const online = d.online === true;
+    const sum = chargeSum(limits);
+    let kw = num(d.power_kw);
+    if (kw == null || kw <= 0) kw = sum * 1.08 / 1000;
+    rigs.push({ key: r.key, name: r.name, id: r.id, online, limits, sum, kw, hr: num(d.hashrate_ph) });
+  }
+  const running = rigs.filter(r => r.online && r.limits.length);
+  if (!running.length) {
+    return { ok: false, reason: spec.rigs.map(r => r.name).join(" and ") + " is not mining, so there is no power limit to lower. Nothing was sent. Stopped miners are not started from here." };
+  }
+  const canLower = running.some(r => r.limits.some(w => w > ALERT_PL_FLOOR_W));
+  const peakNow = chargePeakSoc(bank, load);
+
+  const evaluate = (ceiling) => {
+    let savedKw = 0, hrDrop = 0;
+    const out = rigs.map(r => {
+      const target = (r.online && r.limits.length) ? chargeApplyCeiling(r.limits, ceiling) : r.limits.slice();
+      const newSum = chargeSum(target);
+      if (r.online && r.sum > 0 && newSum < r.sum) {
+        savedKw += r.kw * (r.sum - newSum) / r.sum;
+        if (r.hr != null) hrDrop += r.hr * (r.sum - newSum) / r.sum;
+      }
+      return { key: r.key, name: r.name, id: r.id, online: r.online, current: r.limits.slice(), target, changed: chargeSum(target) !== r.sum || target.some((w, i) => w !== r.limits[i]) };
+    });
+    const peak = chargePeakSoc(bank, Math.max(0, load - savedKw));
+    return { ceiling, rigs: out, savedKw, hrDrop, peak };
+  };
+
+  const maxLimit = Math.max.apply(null, running.map(r => Math.max.apply(null, r.limits)));
+  let chosen = null;
+  for (let c = Math.floor((maxLimit - 1) / CHARGE_STEP_W) * CHARGE_STEP_W; c >= ALERT_PL_FLOOR_W; c -= CHARGE_STEP_W) {
+    const ev = evaluate(c);
+    if (ev.savedKw <= 0.001) continue;
+    if (ev.peak != null && ev.peak >= fullPct) { chosen = ev; break; }
+  }
+  const floorEval = evaluate(ALERT_PL_FLOOR_W);
+  const reachesFull = !!chosen;
+  const pick = chosen || floorEval;
+  const farmNow = num(data.farm_ph);
+  const farmAfter = farmNow != null ? farmNow - pick.hrDrop : null;
+  return {
+    ok: true,
+    bank: bankKey,
+    label: spec.label,
+    reachesFull,
+    canLower,
+    nothingToLower: !reachesFull && floorEval.savedKw <= 0.001,
+    fullPct,
+    socNow: num(bank.soc_pct),
+    peakNow,
+    peakAfter: pick.peak,
+    peakAtFloor: floorEval.peak,
+    ceiling: pick.ceiling,
+    rigs: pick.rigs,
+    savedKw: pick.savedKw,
+    farmNow,
+    farmAfter,
+    below4: farmAfter != null && farmAfter < CHARGE_FARM_MIN_PH,
+    dayEndIso: bank.day_end_iso || null,
+    canLowerAny: canLower,
+  };
+}
+
+function chargeSunsetText(iso) {
+  const ms = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(ms)) return "sunset";
+  try {
+    return "about " + new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" }) + " PT";
+  } catch (e) { return "sunset"; }
+}
+
+function chargeConfirmText(plan) {
+  const lines = [];
+  lines.push(plan.label + " is estimated at " + chargeFmtPct(plan.socNow) + " now and projected to peak near " +
+    chargeFmtPct(plan.peakNow) + " before sunset at the current power limits.");
+  lines.push("");
+  if (plan.reachesFull) {
+    lines.push("Smallest reduction that reaches full today:");
+  } else {
+    lines.push("Even at the 160W floor, " + plan.label + " is projected to peak near " + chargeFmtPct(plan.peakAtFloor) +
+      ", not full. Lowering to 160W would still help it charge more.");
+  }
+  for (const r of plan.rigs) {
+    if (!r.online) { lines.push(r.name + ": not mining, left as is"); continue; }
+    if (!r.changed) { lines.push(r.name + ": " + chargeFmtLimits(r.current) + " per card, no change"); continue; }
+    lines.push(r.name + ": " + chargeFmtLimits(r.current) + " → " + chargeFmtLimits(r.target) + " per card");
+  }
+  lines.push("Projected peak: " + chargeFmtPct(plan.peakAfter) + (plan.reachesFull ? " (full)" : " (not full)"));
+  if (plan.farmAfter != null) {
+    lines.push("Farm hashrate: about " + plan.farmNow.toFixed(2) + " → " + plan.farmAfter.toFixed(2) + " PH" +
+      (plan.below4 ? " — below 4 PH" : ""));
+  }
+  lines.push("");
+  lines.push("Only power limits are lowered. No miner is stopped or started, and 170HX YURT is not changed. The lower limits hold until " +
+    chargeSunsetText(plan.dayEndIso) + "; temperature tuning can still trim a hot card but will not raise these cards above the new limits before then.");
+  lines.push("");
+  lines.push(plan.reachesFull ? "Send this to Oakley to apply?" : "Apply the 160W floor anyway?");
+  return lines.join("\n");
+}
+
+function chargeBuildPayload(plan, data, nowMs, nonce) {
+  return {
+    source: "farm-widget-alert-bar",
+    v: 1,
+    kind: "charge_to_full",
+    action: "lower_power_limits_to_charge",
+    bank: plan.bank,
+    reaches_full: plan.reachesFull,
+    accept_below_full: !plan.reachesFull,
+    ceiling_w: plan.ceiling,
+    rigs: plan.rigs.filter(r => r.online).map(r => ({
+      rig_key: r.key, rig_name: r.name, rig_id: r.id,
+      current_limits_w: r.current, target_limits_w: r.target,
+    })),
+    never_change_rig_ids: [__FARM_P_RIG_YURT__],
+    soc_now_pct: plan.socNow != null ? Number(plan.socNow.toFixed(1)) : null,
+    projected_peak_now_pct: plan.peakNow != null ? Number(Math.min(100, plan.peakNow).toFixed(1)) : null,
+    projected_peak_after_pct: plan.peakAfter != null ? Number(Math.min(100, plan.peakAfter).toFixed(1)) : null,
+    projected_peak_at_floor_pct: plan.peakAtFloor != null ? Number(Math.min(100, plan.peakAtFloor).toFixed(1)) : null,
+    full_threshold_pct: plan.fullPct,
+    farm_ph_now: plan.farmNow,
+    farm_ph_after: plan.farmAfter != null ? Number(plan.farmAfter.toFixed(2)) : null,
+    farm_below_4ph: plan.below4,
+    floor_w: 160,
+    core_offset: 220,
+    hold_until_iso: plan.dayEndIso,
+    confirmed_by___FARM_P_OWNER_LC__: true,
+    feed_updated_iso: data.updated_iso || null,
+    tapped_iso: new Date(nowMs).toISOString(),
+    nonce: nonce,
+  };
+}
+
+async function chargeActionMain(params) {
+  if (!params || params.v !== "1" || params.kind !== "charge_to_full" || !CHARGE_BANKS[params.bank]) {
+    await alertSay("Nothing to change", "This tap did not carry a recognized battery request. Nothing was sent.");
+    return;
+  }
+  let data = null;
+  try { data = await fetchLiveFeed(); } catch (e) { data = null; }
+  if (!data || typeof data !== "object") {
+    await alertSay("Nothing to change", "The live farm feed could not be loaded, so nothing was sent.");
+    return;
+  }
+  if (cachedIsNewer(readCachedFeed(), data)) {
+    await alertSay("Nothing to change", "The live farm feed is older than the copy already saved on this phone, so nothing was sent.");
+    return;
+  }
+  const age = feedAgeMinutes(data);
+  if (age == null || age > ALERT_MAX_FEED_AGE_MIN) {
+    await alertSay("Nothing to change", "The farm feed is stale" + (age != null ? " (" + Math.round(age) + " min old)" : "") + ", so nothing was sent.");
+    return;
+  }
+  const plan = chargePlan(data, String(params.bank), Date.now());
+  if (!plan.ok) { await alertSay("Nothing to change", plan.reason); return; }
+  if (plan.nothingToLower || !plan.rigs.some(r => r.changed)) {
+    await alertSay("Already at 160W", plan.label + " cannot reach full today, and its rigs are already at the 160W floor (projected peak " +
+      chargeFmtPct(plan.peakAtFloor) + "). Nothing was sent.");
+    return;
+  }
+  const c = new Alert();
+  c.title = plan.reachesFull ? "Charge " + plan.label + " to full today?" : plan.label + " cannot reach full today";
+  c.message = chargeConfirmText(plan);
+  c.addAction(plan.reachesFull ? "Send to Oakley" : "Apply 160W");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) return;
+  if (!alertWebhookConfigured()) {
+    const s = new Alert();
+    s.title = "Webhook not set up";
+    s.message = "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.";
+    s.addAction("Set up now");
+    s.addCancelAction("Cancel");
+    if ((await s.presentAlert()) === 0) await alertWebhookSetup(false);
+    return;
+  }
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = chargeBuildPayload(plan, data, Date.now(), nonce);
+  try {
+    const code = await alertPostWebhook(payload);
+    if (code >= 200 && code < 300) {
+      const changed = plan.rigs.filter(r => r.changed).map(r => r.name + " " + chargeFmtLimits(r.current) + " → " + chargeFmtLimits(r.target)).join(", ");
+      await alertSay("Sent to Oakley", "Oakley will re-check " + plan.label + " and apply: " + changed + " per card. You'll get a message with the result.");
+    } else if (code === 401 || code === 403) {
+      const r = new Alert();
+      r.title = "Not sent";
+      r.message = "The webhook rejected the key (HTTP " + code + "). Nothing was applied.";
+      r.addAction("Replace webhook");
+      r.addCancelAction("OK");
+      if ((await r.presentAlert()) === 0) await alertWebhookSetup(false);
+    } else {
+      await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was applied.");
+    }
+  } catch (e) {
+    await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
+  }
+}
+
+// Miner update symbol (feed fields from build_watch_status.py / miner_update_check.py).
+// Shown only when miner_update_available is true and a newer version is named.
+function minerUpdateInfo(d) {
+  if (!d || d.miner_update_available !== true) return null;
+  const v = typeof d.miner_update_version === "string" ? d.miner_update_version.trim() : "";
+  if (!/^\d+(\.\d+)+$/.test(v)) return null;
+  return {
+    version: v,
+    name: (typeof d.miner_update_name === "string" && d.miner_update_name.trim()) || "OneZeroMiner",
+    installed: typeof d.miner_installed_version === "string" ? d.miner_installed_version.trim() : "",
+    summary: typeof d.miner_update_summary === "string" ? d.miner_update_summary.trim() : "",
+    notes: typeof d.miner_update_notes === "string" ? d.miner_update_notes.trim() : "",
+    url: typeof d.miner_update_url === "string" ? d.miner_update_url.trim() : "",
+  };
+}
+
+function minerUpdateTapUrl(info) {
+  const q = ["v=1", "kind=miner_update", "ver=" + encodeURIComponent(info.version)];
+  return "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&");
+}
+
+async function minerUpdateInfoMain(params) {
+  let d = null;
+  try { d = (await loadData()).data; } catch (e) { d = null; }
+  const info = minerUpdateInfo(d) || {
+    version: String((params && params.ver) || ""), name: "OneZeroMiner", installed: "", summary: "", notes: "", url: "",
+  };
+  const a = new Alert();
+  a.title = "⬆ Miner update: " + info.name + " " + info.version;
+  const lines = [];
+  if (info.installed) lines.push("Installed on the rigs: " + info.name + " " + info.installed);
+  lines.push("Available in HiveOS as a custom miner package.");
+  if (info.summary) lines.push("Why it matters for the CMP 170HX Pearl rigs: " + info.summary);
+  if (info.notes) lines.push("", "Release notes:", info.notes);
+  lines.push("", "Nothing is installed automatically.");
+  a.message = lines.join("\n");
+  const releaseUrl = /^https:\/\/github\.com\/OneZeroMiner\/onezerominer\/releases\//.test(info.url)
+    ? info.url : "https://github.com/OneZeroMiner/onezerominer/releases";
+  a.addAction("Release notes");
+  a.addAction("Open HiveOS");
+  a.addCancelAction("Close");
+  const pick = await a.presentAlert();
+  if (pick === 0) Safari.openInApp(releaseUrl, false);
+  else if (pick === 1) Safari.openInApp("https://the.hiveos.farm/farms/__FARM_P_HIVE_FARM__/", false);
+}
+
+// Opened from the alert bar.
+async function alertActionMain(params) {
+  if (params.kind === "setup") { await alertWebhookSetup(true); return; }
+  if (params.kind === "power_save") { await powerSaveActionMain(params); return; }
+  if (params.kind === "restart_miners") { await restartActionMain(params); return; }
+  if (params.kind === "hot_card_trim") { await hotCardActionMain(params); return; }
+  if (params.kind === "charge_to_full") { await chargeActionMain(params); return; }
+  if (params.kind === "alert_explain") { await alertExplainMain(params); return; }
+  if (params.kind === "alert_test") { await alertPreviewMain(); return; }
+  if (params.kind === "miner_update") { await minerUpdateInfoMain(params); return; }
+
+  let data = null;
+  try {
+    data = await fetchLiveFeed();
+  } catch (e) { data = null; }
+
+  // A live download older than the local cache is not safe to act on.
+  // The local cache itself is never used to authorize the action.
+  if (data && cachedIsNewer(readCachedFeed(), data)) {
+    await alertSay("Nothing to apply", "The live farm feed is older than the copy already saved on this phone, so nothing was sent.");
+    return;
+  }
+
+  const res = alertEvaluateTap(params, data, Date.now());
+  if (!res.ok) { await alertSay("Nothing to apply", res.reason); return; }
+
+  if (!alertWebhookConfigured()) {
+    const s = new Alert();
+    s.title = "Webhook not set up";
+    s.message = "Save the webhook URL and key once so taps can reach Oakley.";
+    s.addAction("Set up now");
+    s.addCancelAction("Cancel");
+    if ((await s.presentAlert()) !== 0) return;
+    await alertWebhookSetup(false);
+    if (!alertWebhookConfigured()) return;
+  }
+
+  const c = new Alert();
+  c.title = "Apply suggested change?";
+  c.message = alertConfirmText(res.plan);
+  c.addAction("Send to Oakley");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) return;
+
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = alertBuildPayload(res.plan, data, Date.now(), nonce);
+  try {
+    const code = await alertPostWebhook(payload);
+    if (code >= 200 && code < 300) {
+      const applied = [
+        res.plan.wc != null ? "Wildcat " + res.plan.wcApply + "W" : null,
+        res.plan.pr != null ? "Print Room " + res.plan.prApply + "W" : null,
+      ].filter(Boolean).join(", ");
+      await alertSay("Sent to Oakley", "Oakley will re-check the farm and apply: " + applied + " per card. You'll get a message with the result.");
+    } else if (code === 401 || code === 403) {
+      const r = new Alert();
+      r.title = "Not sent";
+      r.message = "The webhook rejected the key (HTTP " + code + "). Nothing was applied.";
+      r.addAction("Replace webhook");
+      r.addCancelAction("OK");
+      if ((await r.presentAlert()) === 0) await alertWebhookSetup(false);
+    } else {
+      await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was applied. If the key changed, replace it by running this script with its Parameter set to \"setup\".");
+    }
+  } catch (e) {
+    await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
+  }
+}
+
+
+// An offline/stopped-rig alert must not hide the overnight power-adjustment recommendation.
+// Other alerts (temps, voltages, stale feed text) still take priority over the trim.
+function alertIsOfflineAlert(data) {
+  const t = String(data && data.alert_text || "");
+  if (/\boffline\b/i.test(t) || /\bstopped\b/i.test(t) || /rigs online/i.test(t)) return true;
+  return false;
+}
+
+function alertLevelAllowsSunriseTrim(data) {
+  if (String(data && data.alert_level || "none") === "none") return true;
+  return alertIsOfflineAlert(data);
+}
+
+// Overnight trim that can be shown beside an offline alert. Stopped rigs are removed
+// from the recommendation so the adjustment only lowers running rigs.
+function overnightTrimForDisplay(data, srStatus) {
+  if (!srStatus || !srStatus.isRed || !srStatus.fullNote) return null;
+  if (!alertLevelAllowsSunriseTrim(data)) return null;
+  const rigs = data.rigs || {};
+  const w1 = rigs.wildcat1 || {}, w2 = rigs.wildcat2 || {};
+  const prRig = rigs.printroom || {};
+  let wc = (srStatus.fullNote.match(/Trim Wildcat to (\d+)W\/card/) || [])[1] || null;
+  let pr = (srStatus.fullNote.match(/Trim Print Room to (\d+)W\/card/) || [])[1] || null;
+  if (wc && w1.online === false && w2.online === false) wc = null;
+  if (pr && prRig.online === false) pr = null;
+  if (!wc && !pr) return null;
+  const fullParts = [];
+  const shortParts = [];
+  if (wc) {
+    const piece = (srStatus.fullNote.split(" · ").find(x => x.indexOf("Trim Wildcat") === 0)) || ("Trim Wildcat to " + wc + "W/card to make sunrise");
+    fullParts.push(piece);
+    shortParts.push("WC → " + wc + "W");
+  }
+  if (pr) {
+    const piece = (srStatus.fullNote.split(" · ").find(x => x.indexOf("Trim Print Room") === 0)) || ("Trim Print Room to " + pr + "W/card to make sunrise");
+    fullParts.push(piece);
+    shortParts.push("PR → " + pr + "W");
+  }
+  return {
+    wc: wc ? Number(wc) : null,
+    pr: pr ? Number(pr) : null,
+    fullNote: fullParts.join(" · "),
+    shortNote: shortParts.join(" · "),
+  };
+}
+
+function sunriseTrimTapUrl(data, trim) {
+  const q = ["v=1", "kind=sunrise_trim"];
+  if (trim.wc != null) q.push("wc=" + trim.wc);
+  if (trim.pr != null) q.push("pr=" + trim.pr);
+  q.push("feed=" + encodeURIComponent(String(data.updated_iso || "")));
+  q.push("shown=" + encodeURIComponent(String(trim.fullNote || "")));
+  return "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&");
+}
+
+// ---------- Alert-bar tap action ----------
+// When the alert bar shows the nighttime red sunrise trim recommendation, tapping
+// ONLY that bar runs THIS script in the Scriptable app (alert-bar action flow below),
+// which re-checks the live feed, asks __FARM_P_OWNER__ to confirm, and sends the request to
+// Oakley. Every other alert (All clear, stale feed, offline rigs, temps, voltages,
+// sell zone, ...) keeps the widget-wide tap target (HiveOS), except an offline/stopped
+// rig alert, which uses restartTapAction below. No secrets in this file.
+
+function alertTapAction(data, alert, srStatus, feedAgeMin, cached) {
+  if (!data || cached) return null;                       // cached copy: never actionable
+  if (feedAgeMin == null || feedAgeMin > 45) return null;  // stale or unknown age
+  if (String(data.alert_level || "none") !== "none") return null;
+  if (!srStatus || !srStatus.isRed || !srStatus.fullNote) return null;
+  if (String(alert.text || "").indexOf(srStatus.fullNote) < 0) return null; // bar must show the suggestion
+  const wc = (srStatus.fullNote.match(/Trim Wildcat to (\d+)W\/card/) || [])[1];
+  const pr = (srStatus.fullNote.match(/Trim Print Room to (\d+)W\/card/) || [])[1];
+  if (!wc && !pr) return null;
+  const q = ["v=1", "kind=sunrise_trim"];
+  if (wc) q.push("wc=" + wc);
+  if (pr) q.push("pr=" + pr);
+  q.push("feed=" + encodeURIComponent(String(data.updated_iso || "")));
+  q.push("shown=" + encodeURIComponent(String(srStatus.fullNote)));
+  return {
+    url: "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&"),
+    wc: wc ? Number(wc) : null,
+    pr: pr ? Number(pr) : null,
+  };
+}
+
+// Always-visible alert bar. Feed staleness (>90m crit, >45m warn) overrides the
+// feed alert when it is at least as severe.
+// Weekly Grok usage percent for the alert bar, e.g. "26%". Returns null (hide) when
+// there is no usable value, or when the reset time has passed since the reading.
+function grokUsageText(data) {
+  if (!data || typeof data !== "object") return null;
+  const pct = num(data.grok_usage_pct);
+  if (pct == null || !Number.isFinite(pct) || pct < 0) return null;
+  const resetMs = Date.parse(String(data.grok_usage_reset_iso || ""));
+  if (Number.isFinite(resetMs) && Date.now() >= resetMs) {
+    const obsMs = Date.parse(String(data.grok_usage_observed_iso || ""));
+    // A reading taken after the reset belongs to the new week; otherwise it is stale.
+    if (!Number.isFinite(obsMs) || obsMs < resetMs) return null;
+  }
+  return Math.round(pct) + "%";
+}
+
+function alertDisplay(data, ageMin) {
+  let level = String(data.alert_level || "none");
+  let text = String(data.alert_text || "");
+  if (!text) {
+    level = "none";
+    text = "All clear";
+  }
+  if (ageMin != null && ageMin > 45) {
+    const staleLevel = ageMin > 90 ? "crit" : "warn";
+    if (alertRank(staleLevel) >= alertRank(level)) {
+      level = staleLevel;
+      text = "Feed stale (" + Math.round(ageMin) + "m)";
+    }
+  }
+  if (level === "crit") return { text: "\u26a0 " + text, color: new Color("#FF7B72"), bg: "#5C1A1B" };
+  if (level === "warn") return { text: "\u26a0 " + text, color: C.amber, bg: "#4A3410" };
+  if (level === "info") return { text: text, color: C.greenBright, bg: "#1B4332" };
+  return { text: "\u2713 All clear", color: new Color("#3FB950"), bg: "#12261A" };
+}
+
+
+// ---------- Farm hashrate color by rig status ----------
+// Red: any rig offline unexpectedly, the farm is not responding, or the feed is stale (>45 min).
+// Yellow: one or more rigs stopped on purpose (power save, manual hold, protective
+//         low-voltage stop) and none offline unexpectedly.
+// Green: every rig online and responding.
+// Rig state comes from the per-rig online flags (HiveOS), so a rig that is back
+// online clears red/yellow on the next refresh even if rigs_online lags.
+const FARM_RIG_KEYS = ["yurt", "printroom", "wildcat1", "wildcat2"];
+const FARM_STALE_MIN = 45;
+
+function farmRigOfflineState(data) {
+  const rigs = data && data.rigs && typeof data.rigs === "object" ? data.rigs : null;
+  const intentional = Array.isArray(data && data.intentional_stopped_rigs) ? data.intentional_stopped_rigs : null;
+  const unexpectedList = Array.isArray(data && data.unexpected_offline_rigs) ? data.unexpected_offline_rigs : null;
+  let offline = 0, unexpected = 0, intentionalCount = 0, missing = false, onlineNotHashing = false;
+  if (!rigs) return { missing: true, offline: 0, unexpected: 0, intentional: 0, onlineNotHashing: false };
+  for (const key of FARM_RIG_KEYS) {
+    const d = rigs[key];
+    if (!d || typeof d !== "object" || typeof d.online !== "boolean") { missing = true; continue; }
+    if (d.online) {
+      const hr = num(d.hashrate_ph);
+      if (hr != null && hr <= 0) onlineNotHashing = true;
+      continue;
+    }
+    offline++;
+    let kind = d.stop_kind;
+    if (kind == null && intentional && intentional.indexOf(key) >= 0) kind = "intentional";
+    if (kind == null && unexpectedList && unexpectedList.indexOf(key) >= 0) kind = "unexpected";
+    // Unknown reason for an offline rig is treated as unexpected.
+    if (kind === "intentional") intentionalCount++;
+    else unexpected++;
+  }
+  return { missing, offline, unexpected, intentional: intentionalCount, onlineNotHashing };
+}
+
+function anyRigOffline(data) {
+  const s = farmRigOfflineState(data);
+  return s.offline > 0;
+}
+
+function farmHashrateStatus(data, feedAgeMin) {
+  if (!data || typeof data !== "object") return "red";
+  if (feedAgeMin == null || feedAgeMin > FARM_STALE_MIN) return "red";
+  const s = farmRigOfflineState(data);
+  if (s.missing || s.unexpected > 0 || s.onlineNotHashing) return "red";
+  const farmPh = num(data.farm_ph);
+  if (farmPh == null) return "red";
+  const rigs = data.rigs || {};
+  const anyOnline = FARM_RIG_KEYS.some(k => rigs[k] && rigs[k].online === true);
+  if (anyOnline && farmPh <= 0) return "red";
+  if (s.intentional > 0) return "yellow";
+  return "green";
+}
+
+function farmHashrateColor(data, feedAgeMin) {
+  const st = farmHashrateStatus(data, feedAgeMin);
+  if (st === "green") return C.greenBright;
+  if (st === "yellow") return C.amber;
+  return C.red;
+}
+
+// ---------- Solar kW color vs expected production ----------
+// Feed fields solar_color: green (>=80% of expected), yellow (50-80%), red (<50%),
+// neutral (night / dawn / dusk). Falls back to neutral gold if the field is absent.
+function solarKwColor(data, feedAgeMin) {
+  const neutral = new Color("#F2CC60");
+  if (!data) return neutral;
+  const c = String(data.solar_color || "").toLowerCase();
+  if (c === "green") return C.greenBright;
+  if (c === "yellow") return C.amber;
+  if (c === "red") return C.red;
+  return neutral;
+}
+
+// ---------- Daytime time-to-full vs nighttime cutoff countdown ----------
+function batterySlotDisplay(data, bankKey, nightRun) {
+  const isDay = data && data.weather_is_day === true;
+  if (isDay) {
+    const text = data[bankKey + "_full_text"];
+    const hours = num(data[bankKey + "_hours_to_full"]);
+    if (text) {
+      let color = C.blue;
+      if (String(text) === "Full") color = C.greenBright;
+      else if (/not full|not charging|no soc/i.test(String(text))) color = C.amber;
+      else if (hours != null && hours > 6) color = C.amber;
+      return { text: String(text), color: color, estimated: true };
+    }
+    return { text: "", color: C.dim, estimated: false };
+  }
+  // Night: keep the runtime-to-cutoff countdown, but never the "49V cut"/"48V cut" placeholder.
+  if (!nightRun || !nightRun.estimated) return { text: "", color: C.dim, estimated: false };
+  return nightRun;
+}
+
+// Drop an offline/stopped alert that the per-rig flags no longer support
+// (rig came back online but the alert text was computed from a lagging count).
+function clearRecoveredOfflineAlert(data) {
+  if (!data || typeof data !== "object") return data;
+  const text = String(data.alert_text || "");
+  const looksOffline = /\boffline\b/i.test(text) || /\bstopped\b/i.test(text) || /rigs online/i.test(text);
+  if (!looksOffline) return data;
+  const s = farmRigOfflineState(data);
+  if (s.missing || s.offline > 0) return data;
+  const rigs = data.rigs || {};
+  const allOnline = FARM_RIG_KEYS.every(k => rigs[k] && rigs[k].online === true);
+  if (!allOnline) return data;
+  data.alert_text = "All clear";
+  data.alert_level = "none";
+  return data;
+}
+
+
+// ---------- Smarter alert bar (Dec 28, 2026) ----------
+// __FARM_P_OWNER__: rigs still submitting shares on HeroMiners must not be shown as offline even if
+// HiveOS reports them offline; rigs off on purpose (Print Room manual hold) stay out of the
+// alert bar; a HiveOS reporting problem shows as a HiveOS alert instead.
+// The feed builder applies the HeroMiners check. This is the widget-side guard so an older
+// or lagging feed can never put an intentionally stopped rig, or a rig confirmed mining via
+// HeroMiners, into the alert bar as "offline".
+const ALERT_RIG_SHORT_W = { yurt: "YURT", printroom: "PRINT", wildcat1: "W1", wildcat2: "W2" };
+
+function rigIntentionalOff(data, key) {
+  const rigs = (data && data.rigs) || {};
+  const d = rigs[key] || {};
+  if (d.online !== false) return false;
+  const intentional = Array.isArray(data && data.intentional_stopped_rigs) ? data.intentional_stopped_rigs : [];
+  const unexpected = Array.isArray(data && data.unexpected_offline_rigs) ? data.unexpected_offline_rigs : [];
+  if (d.stop_kind === "unexpected" || unexpected.indexOf(key) >= 0) return false;
+  return d.stop_kind === "intentional" || intentional.indexOf(key) >= 0 || d.power_off === true || d.manual_hold === true;
+}
+
+function hiveosIssueRigKeys(data) {
+  const rigs = (data && data.rigs) || {};
+  const listed = Array.isArray(data && data.hiveos_issue_rigs) ? data.hiveos_issue_rigs : [];
+  return FARM_RIG_KEYS.filter(k => {
+    const d = rigs[k] || {};
+    return d.online === true && (d.hiveos_issue === true || d.hiveos_offline_mining === true || listed.indexOf(k) >= 0);
+  });
+}
+
+function hiveosIssueAlertText(keys) {
+  return "HiveOS issue: " + keys.map(k => ALERT_RIG_SHORT_W[k] || k).join(", ") + " still mining";
+}
+
+function smartenAlertBar(data) {
+  if (!data || typeof data !== "object") return data;
+  const text = String(data.alert_text || "");
+  const looksOffline = /\boffline\b/i.test(text) || /\bstopped\b/i.test(text) || /rigs online/i.test(text);
+  if (!looksOffline) return data;
+  const rigs = data.rigs || {};
+  const hive = hiveosIssueRigKeys(data);
+  const shortToKey = { YURT: "yurt", PRINT: "printroom", "PRINT ROOM": "printroom", W1: "wildcat1", W2: "wildcat2" };
+  const parts = text.split(/\s+\u00b7\s+/).map(x => x.trim()).filter(Boolean);
+  const kept = [];
+  let dropped = false;
+  let namedUnexpected = false;
+  for (const part of parts) {
+    const m = part.match(/^(YURT|PRINT ROOM|PRINT|W1|W2)\b.*\b(offline|stopped)\b/i);
+    if (!m) {
+      if (/rigs online/i.test(part)) {
+        // Count-based offline alert: keep only if some rig is unexpectedly offline.
+        const anyUnexpected = FARM_RIG_KEYS.some(k => (rigs[k] || {}).online === false && !rigIntentionalOff(data, k));
+        if (!anyUnexpected) { dropped = true; continue; }
+      }
+      kept.push(part);
+      continue;
+    }
+    const key = shortToKey[m[1].toUpperCase()];
+    if (rigIntentionalOff(data, key) || hive.indexOf(key) >= 0 || (rigs[key] || {}).online === true) {
+      dropped = true;
+      continue;
+    }
+    namedUnexpected = true;
+    kept.push(part);
+  }
+  if (!dropped) return data;
+  if (kept.length) {
+    data.alert_text = kept.join(" \u00b7 ");
+    if (!namedUnexpected && !kept.some(p => /\boffline\b|\bstopped\b/i.test(p))) {
+      // Only non-offline pieces remain.
+    }
+    return data;
+  }
+  if (hive.length) {
+    data.alert_text = hiveosIssueAlertText(hive);
+    data.alert_level = "warn";
+    return data;
+  }
+  data.alert_text = "All clear";
+  data.alert_level = "none";
+  return data;
+}
+
+// Battery bank 30-min averaged rate for the three battery cards (Dec 27, 2026).
+// Feed sign convention: *_batt_rate_kw positive = charging, negative = discharging.
+// Display: "↓" discharging, "↑" charging, then watts, then time to empty or full.
+// Missing data shows "rate n/a" instead of a guess.
+function bankRateDisplay(data, bankKey) {
+  const rate = num(data ? data[bankKey + "_batt_rate_kw"] : null);
+  const dir = String((data && data[bankKey + "_batt_direction"]) || "");
+  if (rate == null || !dir) return { text: "rate n/a", color: C.dim, estimated: false, dir: "" };
+  // __FARM_P_OWNER__ asked for the rate in wattage (W), Dec 27 2026 9:52 PM PT.
+  const mag = Math.round(Math.abs(rate) * 1000) + "W";
+  const fmtH = (h) => (h < 10 ? h.toFixed(1) : String(Math.round(h))) + "h";
+  let arrow = "";
+  let color = C.muted;
+  let time = "";
+  if (dir === "charging") {
+    arrow = "↑";
+    color = C.greenBright;
+    const t = String(data[bankKey + "_rate_time_text"] || "");
+    const h = num(data[bankKey + "_rate_hours_to_full"]);
+    if (t === "Full" || (h != null && h <= 0)) time = "Full";
+    else if (/not full/i.test(t)) time = "n/full";
+    else if (h != null) time = fmtH(h);
+    else time = "—";
+  } else if (dir === "discharging") {
+    arrow = "↓";
+    color = C.blue;
+    const h = num(data[bankKey + "_hours_to_empty"]);
+    time = h != null ? fmtH(h) : "—";
+    if (h != null && h <= 1.5) color = C.red;
+    else if (h != null && h <= 3) color = C.amber;
+  } else {
+    time = "steady";
+  }
+  return { text: arrow + mag + (time ? " " + time : ""), color: color, estimated: true, dir: dir };
+}
+
+
+function printTrendDisplay(data, trend) {
+  if (trend !== "+") return trend;
+  const pr = (data && data.rigs && data.rigs.printroom) || {};
+  const off = pr.power_off === true || pr.online === false;
+  const discharging = String((data && data.printroom_batt_direction) || "") === "discharging";
+  if (off || discharging) return "";
+  return trend;
+}
+
+// Top-right cutoff slot: "~5.2h to 49V" while discharging, else "49V cut".
+function runtimeDisplay(hours, etaText, cutLabel) {
+  const h = num(hours);
+  if (h == null) return { text: cutLabel + " cut", color: C.dim, estimated: false };
+  let text = etaText ? String(etaText) : "~" + h.toFixed(1) + "h to " + cutLabel;
+  let color = C.blue;
+  if (h <= 1.5) color = C.red;
+  else if (h <= 3) color = C.amber;
+  return { text: text, color: color, estimated: true };
+}
+
+// Power-save countdown for the footer. Returns { text, color }.
+function powerSaveDisplay(data) {
+  const goalText = String(data.power_save_text || "");
+  const phase = String(data.power_save_phase || "");
+  if (phase === "reduce") {
+    const startIso = data.power_save_start_iso || data.power_save_reduce_latest_iso;
+    const start = startIso ? new Date(startIso).getTime() : NaN;
+    if (!isFinite(start)) return { text: "\u26a1 " + (goalText || "Reduce"), color: C.amber };
+    const msLeft = start - Date.now();
+    if (data.power_save_active === true || msLeft <= 0) return { text: "\u26a1 Reduce NOW", color: C.amber };
+    const totalMin = Math.floor(msLeft / 60000);
+    const totalH = Math.floor(totalMin / 60);
+    const d = Math.floor(totalH / 24);
+    const h = totalH % 24;
+    let label;
+    if (d > 0) label = "Reduce " + d + "d " + h + "h";
+    else if (totalH >= 1) label = "Reduce " + totalH + "h";
+    else label = "Reduce " + totalMin + "m";
+    return { text: "\u26a1 " + label, color: msLeft <= 24 * 3600 * 1000 ? C.amber : C.blue };
+  }
+  if (phase !== "reduce" && (data.power_save_feasible === false || /can.t full mon/i.test(goalText))) {
+    // Shutdown phase only: even stopping the three rigs cannot get both banks full by Monday sunset.
+    return { text: "⚡ Save NOW", color: C.red };
+  }
+  if (goalText === "Full Mon OK") {
+    return { text: "⚡ Full Mon OK", color: C.green };
+  }
+  const startIso = data.power_save_start_iso;
+  const reason = String(data.power_save_reason || "");
+  const day = reason ? reason.split(" ")[0] : "";
+  const nowWord = "\u26a1 Save NOW" + (day && day !== "Clear" ? " (" + day + ")" : "");
+  if (!startIso) {
+    if (reason.indexOf("Clear") === 0 || String(data.power_save_text || "").indexOf("Clear") === 0) {
+      return { text: "\u2600\ufe0f Clear 7d+", color: C.green };
+    }
+    // Feed has no power-save data yet (older feed or forecast unavailable).
+    return { text: "\u26a1 Save \u2014", color: C.muted };
+  }
+  const start = new Date(startIso).getTime();
+  if (!isFinite(start)) return { text: "\u26a1 Save \u2014", color: C.muted };
+  const msLeft = start - Date.now();
+  if (data.power_save_active === true || msLeft <= 0) {
+    return { text: nowWord, color: C.amber };
+  }
+  const totalMin = Math.floor(msLeft / 60000);
+  const totalH = Math.floor(totalMin / 60);
+  const d = Math.floor(totalH / 24);
+  const h = totalH % 24;
+  let label;
+  if (d > 0) label = "Save " + d + "d " + h + "h";
+  else if (totalH >= 1) label = "Save " + totalH + "h";
+  else label = "Save " + totalMin + "m";
+  const soon = msLeft <= 24 * 3600 * 1000;
+  return { text: "\u26a1 " + label, color: soon ? C.amber : C.blue };
+}
+
+const prlVolumePromise = loadPrlVolume();
+const quantusSellPromise = loadQuantusSellSignal();
+const prlSliceTrendPromise = loadPrlSliceTrend();
+const ALERT_LAUNCH_PARAMS = alertLaunchParams();
+const URL_REFRESH = urlKindIs(REFRESH_ACTION_ID);
+const URL_FULL_REFRESH = urlKindIs(FULL_REFRESH_KIND);
+const URL_SHUNT_CAMERA = urlKindIs(SHUNT_CAMERA_KIND);
+const URL_POWER_TRANSFER = urlKindIs(POWER_TRANSFER_KIND);
+const ALERT_LAUNCHED = !config.runsInWidget && !!(ALERT_LAUNCH_PARAMS.kind) && !URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_POWER_TRANSFER;
+if (URL_REFRESH) {
+  await basicRefreshMain();
+} else if (URL_FULL_REFRESH) {
+  await fullRefreshMain();
+} else if (URL_SHUNT_CAMERA) {
+  await shuntCameraCheckMain();
+} else if (URL_POWER_TRANSFER) {
+  await powerTransferActionMain();
+}
+if (ALERT_LAUNCHED) {
+  await alertActionMain(ALERT_LAUNCH_PARAMS);
+} else if (!config.runsInWidget) {
+  let previewParam = "";
+  try { previewParam = String(args.widgetParameter || "").trim().toLowerCase(); } catch (e) {}
+  if (previewParam === "test") await alertPreviewMain();
+}
+if (!URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_POWER_TRANSFER) {
+const loadedFeed = await loadData();
+const { cached, refreshSoon } = loadedFeed;
+const data = smartenAlertBar(applyPublicPrices(clearRecoveredOfflineAlert(loadedFeed.data)));
+const prlVolumeData = await prlVolumePromise;
+const prlVolume = prlVolumeData ? num(prlVolumeData.volume) : null;
+const prlVolumeChange = prlVolumeData ? num(prlVolumeData.change) : null;
+const prlSliceChange = await prlSliceTrendPromise;
+const quantusSell = await quantusSellPromise;
+const w = new ListWidget();
+w.setPadding(6, 11, 6, 11);
+w.url = "https://the.hiveos.farm/farms/__FARM_P_HIVE_FARM__/";
+const HIVEOS_FARM_URL = "https://the.hiveos.farm/farms/__FARM_P_HIVE_FARM__/";
+const SAFETRADE_PEARL_URL = "https://safetrade.com/exchange/PEARL-USDT";
+const EG4_MONITOR_URL = "https://monitor.eg4electronics.com";
+// The security-app.eufylife.com/app/open universal link opened a blank screen on the iPhone.
+// No verified iOS link opens the Eufy app on its home or camera screen.
+// Restored the web portal so the tap no longer lands on that blank page.
+// It still says "Please view the video on pc" on iPhone. Use a Shortcut with Open App for the app itself.
+const EUFY_CAMERAS_URL = "shortcuts://run-shortcut?name=Open%20Eufy";
+const TANGEM_WALLET_URL = "tangem://redirect";
+// Per-rig hashrate %: current HiveOS hashrate / that rig's historical high HiveOS hashrate.
+// Highs come from the feed (hashrate_high_ph, maintained by build_watch_status.py);
+// the constants are the highs found in the saved HiveOS history (Oct 16 - Dec 27, 2026).
+const RIG_HASHRATE_HIGH_PH = { yurt: 1.408, printroom: 0.8243, wildcat1: 1.228, wildcat2: 1.431 };
+function rigHashrateHighPh(key, r) {
+  const fed = num(r && r.hashrate_high_ph);
+  if (fed != null && fed > 0) return fed;
+  return RIG_HASHRATE_HIGH_PH[key] || null;
+}
+
+// Per-rig mining power %: same rule as miningPowerPct, for one rig.
+// Sum of per-card power limits (each capped at 250W) / (rig card count x 250W).
+// A rig that is offline, stopped, or at zero hashrate counts as 0%.
+// True when Print Room is powered down with its storm tally showing (title stays clean).
+function stormDownEarlyFlag(key, d) {
+  if (key !== "printroom") return false;
+  const storm = num(d && d.storm_lost_usd);
+  const down = d && (d.online === false || (d.online === true && num(d.hashrate_ph) != null && num(d.hashrate_ph) <= 0.01));
+  return storm != null && storm > 0 && !!down;
+}
+
+function rigMiningPowerPct(key, r) {
+  const defs = { yurt: 7, printroom: 4, wildcat1: 6, wildcat2: 7 };
+  r = r || {};
+  const limits = (Array.isArray(r.power_limits_w) ? r.power_limits_w : [])
+    .map(num).filter(x => x != null && x >= 0);
+  if (!limits.length) return null;
+  const n = Math.max(num(r.gpus) || 0, limits.length, defs[key] || 0);
+  if (n <= 0) return null;
+  const hr = num(r.hashrate_ph);
+  const rigHashing = r.online !== false && (hr == null ? r.online === true : hr > 0.01);
+  let got = 0;
+  if (rigHashing) for (const pl of limits) if (pl > 0) got += Math.min(pl, 250);
+  return Math.max(0, Math.min(100, 100 * got / (250 * n)));
+}
+
+
+// One symbol per rig, tile order: Yurt, Print Room, Wildcat 1, Wildcat 2.
+//   ☀️ active, normal full power (including temperature trims and the Wildcat
+//      solar boost/taper at 250/220/190W)
+//   🍃 active in eco mode: the rig's typical card limit is at the 160W eco level
+//   💤 miner stopped on purpose (weather power save, manual hold, or low-voltage
+//      protection) while the machine itself stays powered
+//   ☁️ machine powered down on purpose (power_off)
+//   ⚠️ off unexpectedly, reported online but not hashing, or status unknown
+function rigStatusSymbols(data) {
+  const keys = ["yurt", "printroom", "wildcat1", "wildcat2"];
+  const rigs = (data && data.rigs) || {};
+  const intentional = Array.isArray(data && data.intentional_stopped_rigs) ? data.intentional_stopped_rigs : [];
+  const unexpected = Array.isArray(data && data.unexpected_offline_rigs) ? data.unexpected_offline_rigs : [];
+  return keys.map(key => {
+    const r = rigs[key] || {};
+    const hr = num(r.hashrate_ph);
+    const offline = r.online === false || (r.online !== true && ((hr != null && hr <= 0) || intentional.indexOf(key) >= 0 || unexpected.indexOf(key) >= 0));
+    const silent = r.online === true && hr != null && hr <= 0.01;
+    if (offline || silent) {
+      const isIntentional = !silent && r.stop_kind !== "unexpected" && unexpected.indexOf(key) < 0 && (r.stop_kind === "intentional" || intentional.indexOf(key) >= 0 || r.power_off === true || r.manual_hold === true);
+      if (!isIntentional) return "⚠️";
+      if (r.power_off === true) return "☁️";
+      return "💤";
+    }
+    if (r.online !== true && !(hr != null && hr > 0.01)) return "⚠️";
+    // Yurt heat mode (feed flag yurt_heat_mode, from yurt_heat_mode.json) replaces
+    // the running sun/leaf only. Offline and stopped symbols above stay as they are.
+    if (key === "yurt" && data && data.yurt_heat_mode === true) return HEAT_WAVES;
+    return rigEcoActive(r) ? SINGLE_LEAF : "☀️";
+  });
+}
+
+// Rig tile label colors, keyed by the header mode symbol.
+//   ☀️ full power: gold
+//   🍃 eco: green
+//   💤 sleeping (miner stopped on purpose, machine still powered): purple
+//   ☁️ powered down on purpose: light blue-gray
+//   ⚠️ unexpected alert: red
+//   heat waves (drawn) Yurt heat mode while the Yurt is running: orange #FF9F43
+function rigModeLabelColor(symbol) {
+  if (symbol === SINGLE_LEAF) return C.greenBright;
+  if (symbol === "💤") return new Color("#C9A0FF");
+  if (symbol === "☁️") return new Color("#B7C9DC");
+  if (symbol === "⚠️") return C.red;
+  if (symbol === HEAT_WAVES) return new Color("#FF9F43");
+  return new Color("#F2CC60");
+}
+
+function rigEcoActive(r) {
+  const limits = (Array.isArray(r && r.power_limits_w) ? r.power_limits_w : [])
+    .map(num).filter(x => x != null && x > 0).sort((a, b) => a - b);
+  if (limits.length) {
+    const median = limits[Math.floor(limits.length / 2)];
+    // 160W cloudy/eco profile. 190W and 220W taper steps stay full-power sun.
+    return median <= 175;
+  }
+  const nums = String((r && r.pl_text) || "").match(/\d+/g);
+  if (nums && nums.length) return Math.max.apply(null, nums.map(Number)) <= 175;
+  return false;
+}
+
+function miningPowerPct(data) {
+const rigs = (data && data.rigs) || {};
+const defs = { yurt: 7, printroom: 4, wildcat1: 6, wildcat2: 7 };
+let got = 0, cards = 0, sawLimits = false;
+for (const key of Object.keys(defs)) {
+  const r = rigs[key] || {};
+  const limits = (Array.isArray(r.power_limits_w) ? r.power_limits_w : [])
+    .map(num).filter(x => x != null && x >= 0);
+  const n = Math.max(num(r.gpus) || 0, limits.length, limits.length ? 0 : defs[key]);
+  cards += n;
+  if (limits.length) sawLimits = true;
+  const hr = num(r.hashrate_ph);
+  const rigHashing = r.online !== false && (hr == null ? r.online === true : hr > 0.01);
+  if (!rigHashing) continue;
+  for (const pl of limits) if (pl > 0) got += Math.min(pl, 250);
+}
+if (!sawLimits || cards <= 0) return null;
+return Math.max(0, Math.min(100, 100 * got / (250 * cards)));
+}
+
+// Apple Weather has no official scheme; weather:// is widely reported to open the built-in Weather app.
+const APPLE_WEATHER_URL = "weather://";
+const CCU_VIDEOS_URL = "https://www.youtube.com/@CryptoCrewUniversity/videos";
+function steveLatestVideoUrl(d) {
+  const u = d && typeof d.steve_latest_video_url === "string" ? d.steve_latest_video_url.trim() : "";
+  return /^https:\/\/(www\.)?youtube\.com\/watch\?v=[\w-]{11}$/.test(u) ? u : CCU_VIDEOS_URL;
+}
+// Compact age of the latest full-length Crypto Crew University video.
+// Computed from steve_latest_video_published on every render, so a cached feed
+// still ages correctly and a newer full-length video resets the age on its own.
+// Missing or unreadable timestamps return "" and the bar stays unchanged.
+function steveVideoAgeText(d, nowMs) {
+  const raw = d && d.steve_latest_video_published;
+  if (typeof raw !== "string" || !raw.trim()) return "";
+  const t = Date.parse(raw.trim());
+  if (!Number.isFinite(t)) return "";
+  const now = nowMs == null ? Date.now() : nowMs;
+  let ms = now - t;
+  if (ms < 0) {
+    if (ms > -2 * 3600 * 1000) ms = 0;
+    else return "";
+  }
+  const mins = Math.floor(ms / 60000);
+  if (mins < 60) return "video <1h ago";
+  const hours = Math.floor(ms / 3600000);
+  if (hours < 24) return "video " + hours + "h ago";
+  const days = Math.floor(ms / 86400000);
+  return "video " + days + "d ago";
+}
+// Steve trade waiting for __FARM_P_OWNER__'s approval (Dec 28, 2026).
+// Amber/gold rounded badge with opposing trade arrows and a compact "OK?".
+function steveTradePending(d) {
+  return !!(d && d.steve_trade_pending_approval === true);
+}
+
+// Steve's chat. The published widget cannot contain an app chat link, so this starts
+// from the existing chat link (a placeholder in the published copy, filled back in by
+// the loader on the iPhone) and swaps in Steve's agent id.
+function steveChatUrl() {
+  const base = "__FARM_P_CHAT_URL__";
+  return base.replace(/id=[0-9a-fA-F-]+/, "id=5333ad17-c223-4b9d-9e03-1cdecc870674");
+}
+
+function steveTradeApprovalIcon() {
+  const dc = new DrawContext();
+  const W = 168, H = 54;
+  dc.size = new Size(W, H);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const gold = new Color("#FFB800");
+  const shape = new Path();
+  const x0 = 3, y0 = 3, x1 = W - 3, y1 = H - 3, r = 16;
+  shape.move(new Point(x0 + r, y0));
+  shape.addLine(new Point(x1 - r, y0));
+  shape.addCurve(new Point(x1, y0 + r), new Point(x1 - r + r * 0.55, y0), new Point(x1, y0 + r - r * 0.55));
+  shape.addLine(new Point(x1, y1 - r));
+  shape.addCurve(new Point(x1 - r, y1), new Point(x1, y1 - r + r * 0.55), new Point(x1 - r + r * 0.55, y1));
+  shape.addLine(new Point(x0 + r, y1));
+  shape.addCurve(new Point(x0, y1 - r), new Point(x0 + r - r * 0.55, y1), new Point(x0, y1 - r + r * 0.55));
+  shape.addLine(new Point(x0, y0 + r));
+  shape.addCurve(new Point(x0 + r, y0), new Point(x0, y0 + r - r * 0.55), new Point(x0 + r - r * 0.55, y0));
+  shape.closeSubpath();
+  dc.setFillColor(new Color("#3A2A00", 0.96));
+  dc.addPath(shape);
+  dc.fillPath();
+  dc.setStrokeColor(gold);
+  dc.setLineWidth(4.5);
+  dc.addPath(shape);
+  dc.strokePath();
+
+  // Opposing trade arrows on the left: top arrow points right, bottom arrow points left.
+  const arrows = new Path();
+  // top shaft
+  arrows.move(new Point(16, 18));
+  arrows.addLine(new Point(46, 18));
+  arrows.addLine(new Point(46, 14));
+  arrows.addLine(new Point(58, 22));
+  arrows.addLine(new Point(46, 30));
+  arrows.addLine(new Point(46, 26));
+  arrows.addLine(new Point(16, 26));
+  arrows.closeSubpath();
+  dc.setFillColor(gold);
+  dc.addPath(arrows);
+  dc.fillPath();
+  const arrows2 = new Path();
+  arrows2.move(new Point(58, 32));
+  arrows2.addLine(new Point(28, 32));
+  arrows2.addLine(new Point(28, 28));
+  arrows2.addLine(new Point(16, 36));
+  arrows2.addLine(new Point(28, 44));
+  arrows2.addLine(new Point(28, 40));
+  arrows2.addLine(new Point(58, 40));
+  arrows2.closeSubpath();
+  dc.setFillColor(new Color("#FFE08A"));
+  dc.addPath(arrows2);
+  dc.fillPath();
+
+  dc.setFont(Font.boldSystemFont(28));
+  dc.setTextColor(Color.white());
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect("OK?", new Rect(62, 8, 96, 40));
+  return dc.getImage();
+}
+
+// While any rig is offline, ask iOS for a sooner refresh (~4 min) so recovery shows quickly.
+const rigOfflineNow = !!(data && anyRigOffline(data));
+w.refreshAfterDate = new Date(Date.now() + (refreshSoon || rigOfflineNow ? (refreshSoon ? 3 : 4) : 10) * 60 * 1000);
+
+function nextSunriseInfo(now) {
+  // Exact NOAA solar sunrise for __FARM_P_PLACE__ (__FARM_P_LAT__°N, __FARM_P_LON__°W)
+  const lat = __FARM_P_LAT__ * Math.PI / 180;
+  const lon = -__FARM_P_LON__;
+  const zenith = 90.833 * Math.PI / 180;
+  function sunriseUtcForDate(d) {
+    const start = Date.UTC(d.getUTCFullYear(), 0, 0);
+    const n = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - start) / 86400000);
+    const lngHour = lon / 15;
+    const t = n + ((6 - lngHour) / 24);
+    const M = (0.9856 * t) - 3.289;
+    let L = M + (1.916 * Math.sin(M * Math.PI / 180)) + (0.020 * Math.sin(2 * M * Math.PI / 180)) + 282.634;
+    L = ((L % 360) + 360) % 360;
+    let RA = Math.atan(0.91764 * Math.tan(L * Math.PI / 180)) * 180 / Math.PI;
+    RA = ((RA % 360) + 360) % 360;
+    const Lquad = Math.floor(L / 90) * 90;
+    const RAquad = Math.floor(RA / 90) * 90;
+    RA = (RA + (Lquad - RAquad)) / 15;
+    const sinDec = 0.39782 * Math.sin(L * Math.PI / 180);
+    const cosDec = Math.cos(Math.asin(sinDec));
+    const cosH = (Math.cos(zenith) - (sinDec * Math.sin(lat))) / (cosDec * Math.cos(lat));
+    if (cosH > 1 || cosH < -1) return null;
+    const H = (360 - (Math.acos(cosH) * 180 / Math.PI)) / 15;
+    const T = H + RA - (0.06571 * t) - 6.622;
+    let UT = ((T - lngHour) % 24 + 24) % 24;
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) + Math.round(UT * 3600000);
+  }
+  const nowMs = now.getTime();
+  // Check today and tomorrow (in UTC) to find the next upcoming sunrise
+  for (let offset = 0; offset <= 2; offset++) {
+    const d = new Date(nowMs + offset * 86400000);
+    const sr = sunriseUtcForDate(d);
+    if (sr != null && sr > nowMs + 60000) {
+      const diffMs = sr - nowMs;
+      const diffMin = Math.round(diffMs / 60000);
+      const h = Math.floor(diffMin / 60);
+      const m = diffMin % 60;
+      return {
+        text: h > 0 ? "☀ in " + h + "h " + m + "m" : "☀ in " + m + "m",
+        hours: diffMs / 3600000
+      };
+    }
+  }
+  return null;
+}
+
+
+function nextSunsetHours(now) {
+  // Exact NOAA solar sunset for __FARM_P_PLACE__ (__FARM_P_LAT__°N, __FARM_P_LON__°W)
+  const lat = __FARM_P_LAT__ * Math.PI / 180;
+  const lon = -__FARM_P_LON__;
+  const zenith = 90.833 * Math.PI / 180;
+  function sunsetUtcForDate(d) {
+    const start = Date.UTC(d.getUTCFullYear(), 0, 0);
+    const n = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - start) / 86400000);
+    const lngHour = lon / 15;
+    const t = n + ((18 - lngHour) / 24);
+    const M = (0.9856 * t) - 3.289;
+    let L = M + (1.916 * Math.sin(M * Math.PI / 180)) + (0.020 * Math.sin(2 * M * Math.PI / 180)) + 282.634;
+    L = ((L % 360) + 360) % 360;
+    let RA = Math.atan(0.91764 * Math.tan(L * Math.PI / 180)) * 180 / Math.PI;
+    RA = ((RA % 360) + 360) % 360;
+    const Lquad = Math.floor(L / 90) * 90;
+    const RAquad = Math.floor(RA / 90) * 90;
+    RA = (RA + (Lquad - RAquad)) / 15;
+    const sinDec = 0.39782 * Math.sin(L * Math.PI / 180);
+    const cosDec = Math.cos(Math.asin(sinDec));
+    const cosH = (Math.cos(zenith) - (sinDec * Math.sin(lat))) / (cosDec * Math.cos(lat));
+    if (cosH > 1 || cosH < -1) return null;
+    const H = (Math.acos(cosH) * 180 / Math.PI) / 15;
+    const T = H + RA - (0.06571 * t) - 6.622;
+    let UT = ((T - lngHour) % 24 + 24) % 24;
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) + Math.round(UT * 3600000);
+  }
+  const nowMs = now.getTime();
+  for (let offset = 0; offset <= 1; offset++) {
+    const d = new Date(nowMs + offset * 86400000);
+    const ss = sunsetUtcForDate(d);
+    if (ss != null && ss > nowMs) {
+      const h = (ss - nowMs) / 3600000;
+      if (h <= 14) return h;
+    }
+  }
+  return 0;
+}
+
+function interpCurve(v, pts) {
+  if (v == null) return null;
+  if (v >= pts[0][0]) return pts[0][1];
+  if (v <= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [vHi, sHi] = pts[i];
+    const [vLo, sLo] = pts[i + 1];
+    if (v <= vHi && v >= vLo) {
+      const frac = (v - vLo) / (vHi - vLo);
+      return sLo + frac * (sHi - sLo);
+    }
+  }
+  return null;
+}
+
+function daytimeFullnessColor(data, bankKey, now) {
+  // Project end-of-day battery fullness (%) from current voltage, live PV / sky cover,
+  // rig draw, and remaining effective solar hours to sunset.
+  // Green: >= 90% projected (tops out / near full)
+  // Yellow: 70-89% projected (partial charge)
+  // Red: < 70% projected (won't recover enough by sunset)
+  const skyPct = num(data.weather_sky_pct);
+  const clearFactor = skyPct != null ? Math.max(0.15, 1 - 0.75 * (skyPct / 100)) : 0.85;
+  const remSunH = Math.max(0, nextSunsetHours(now) - 0.5);
+  const rigs = data.rigs || {};
+  const pvNow = num(data.wildcat_pv_kw);
+
+  if (bankKey === "wildcat") {
+    const wv = num(data.wildcat_v_num) ?? num(data.wildcat_v);
+    if (wv == null) return C.muted;
+    const curSoc = interpCurve(wv, [[54.2, 99], [53.4, 88], [52.8, 74], [52.2, 54], [51.5, 34], [50.0, 14]]);
+    if (curSoc >= 95) return C.greenBright;
+    const w1kw = num((rigs.wildcat1 || {}).power_kw) ?? 1.5;
+    const w2kw = num((rigs.wildcat2 || {}).power_kw) ?? 1.7;
+    const drawKw = ((rigs.wildcat1 || {}).online ? w1kw : 0) + ((rigs.wildcat2 || {}).online ? w2kw : 0) + 0.25;
+    // Clear-sky average Wildcat solar (~8.5 kW across midday); blend with live PV when producing
+    const expectedPv = (pvNow != null && pvNow > 0.5) ? (0.5 * pvNow + 0.5 * (8.5 * clearFactor)) : (8.5 * clearFactor);
+    const netKw = expectedPv - drawKw;
+    const eodSoc = Math.max(0, Math.min(100, curSoc + ((netKw * remSunH) / 60) * 100));
+    return eodSoc >= 90 ? C.greenBright : (eodSoc >= 70 ? C.amber : C.red);
+  }
+
+  if (bankKey === "printroom") {
+    const pv = num(data.printroom_v_num) ?? num(data.printroom_v);
+    if (pv == null) return C.muted;
+    // Print Room PSU voltage reflects ~2.5V cable drop under load
+    const curSoc = interpCurve(pv, [[51.8, 99], [51.0, 86], [50.2, 65], [49.5, 45], [48.5, 20]]);
+    if (curSoc >= 95) return C.greenBright;
+    const prKw = (rigs.printroom || {}).online ? (num((rigs.printroom || {}).power_kw) ?? 1.1) : 0;
+    const drawKw = prKw + 1.7; // Print Room + 36V charger + house/well/animals baseline
+    const expectedPv = 8.5 * clearFactor;
+    const netKw = expectedPv - drawKw;
+    const eodSoc = Math.max(0, Math.min(100, curSoc + ((netKw * remSunH) / 90) * 100));
+    return eodSoc >= 90 ? C.greenBright : (eodSoc >= 70 ? C.amber : C.red);
+  }
+
+  return C.muted;
+}
+
+function yurtDaytimeFullnessColor(data) {
+  // Same daytime scale as Wildcat and Print Room, using the calibrated
+  // Water Heater Shed projection: green >= 90% at end of day, yellow 70-89%, red < 70%.
+  const curSoc = num(data.yurt_soc_est_pct);
+  if (curSoc != null && curSoc >= 95) return C.greenBright;
+  const eodSoc = num(data.yurt_eod_soc_pct);
+  if (eodSoc == null) return C.muted;
+  return eodSoc >= 90 ? C.greenBright : (eodSoc >= 70 ? C.amber : C.red);
+}
+
+function parseAvgPl(plText, fallback) {
+  const m = String(plText || "").match(/\d+/g);
+  if (!m || m.length === 0) return fallback;
+  const vals = m.map(Number).filter(v => isFinite(v) && v >= 100 && v <= 350);
+  if (vals.length === 0) return fallback;
+  return vals.reduce((a, b) => a + b, 0) / vals.length;
+}
+
+function sunriseStatus(data, srInfo) {
+  // Compare shortest active battery runway (adjusted for feed age) against hours to sunrise.
+  // Red: drains before sunrise (< 0h margin) + computes adjustment note to reach sunrise.
+  // Yellow/Amber: little to no margin (0 to < 1.5h buffer for post-sunrise solar ramp).
+  // Green: comfortably makes it past sunrise without shutdown (>= 1.5h margin).
+  if (!srInfo) return null;
+  const srHours = srInfo.hours;
+  const ageMin = feedAgeMinutes(data);
+  const elapsedH = ageMin != null ? Math.min(3, ageMin / 60) : 0;
+  const wh = num(data.wildcat_hours_to_cutoff);
+  const ph = num(data.printroom_hours_to_cutoff);
+  const wRun = wh != null ? Math.max(0, wh - elapsedH) : null;
+  const pRun = ph != null ? Math.max(0, ph - elapsedH) : null;
+  const yh = num(data.yurt_hours_to_cutoff);
+  const yRun = yh != null ? Math.max(0, yh - elapsedH) : null;
+  const runways = [];
+  if (wRun != null) runways.push(wRun);
+  if (pRun != null) runways.push(pRun);
+  if (runways.length === 0 || srHours == null) {
+    return { text: srInfo.text, color: new Color("#F2CC60"), isRed: false, shortNote: null, fullNote: null, wRun, pRun, yRun, srHours };
+  }
+  const marginH = Math.min(...runways) - srHours;
+  if (marginH >= 1.5) {
+    return { text: srInfo.text, color: C.greenBright, isRed: false, shortNote: null, fullNote: null, wRun, pRun, yRun, srHours };
+  }
+  if (marginH >= 0) {
+    return { text: srInfo.text, color: C.amber, isRed: false, shortNote: null, fullNote: null, wRun, pRun, yRun, srHours };
+  }
+
+  // Red: build concrete adjustment note for each bank that will drain before sunrise
+  const rigs = data.rigs || {};
+  const shortParts = [];
+  const fullParts = [];
+
+  if (wRun != null && wRun < srHours) {
+    const w1 = rigs.wildcat1 || {};
+    const w2 = rigs.wildcat2 || {};
+    const pls = [];
+    if (w1.online === true) pls.push(parseAvgPl(w1.pl_text, 220));
+    if (w2.online === true) pls.push(parseAvgPl(w2.pl_text, 220));
+    const curPl = pls.length ? pls.reduce((a, b) => a + b, 0) / pls.length : 220;
+    const rawPl = Math.floor((curPl * (wRun / srHours)) / 5) * 5;
+    const targetPl = Math.max(100, rawPl);
+    shortParts.push("WC → " + targetPl + "W");
+    fullParts.push("Trim Wildcat to " + targetPl + "W/card" + (rawPl < 100 ? " (min)" : "") + " to make sunrise");
+  }
+
+  if (pRun != null && pRun < srHours) {
+    const pr = rigs.printroom || {};
+    const curPl = parseAvgPl(pr.pl_text, 250);
+    const rawPl = Math.floor((curPl * (pRun / srHours)) / 5) * 5;
+    const targetPl = Math.max(100, rawPl);
+    shortParts.push("PR → " + targetPl + "W");
+    fullParts.push("Trim Print Room to " + targetPl + "W/card" + (rawPl < 100 ? " (min)" : "") + " to make sunrise");
+  }
+
+  return {
+    text: srInfo.text,
+    color: C.red,
+    isRed: true,
+    shortNote: shortParts.length ? shortParts.join(" · ") : null,
+    fullNote: fullParts.length ? fullParts.join(" · ") : null,
+    wRun,
+    pRun,
+    yRun,
+    srHours
+  };
+}
+
+if (!ALERT_LAUNCHED) {
+
+const bg = new LinearGradient();
+bg.colors = [new Color("#0D1117"), new Color("#111822")];
+bg.locations = [0, 1];
+w.backgroundGradient = bg;
+
+if (!data) {
+  w.addSpacer();
+  const t = w.addText("Farm Status unavailable");
+  t.textColor = Color.white();
+  t.font = Font.boldSystemFont(16);
+  t.centerAlignText();
+  w.addSpacer();
+} else {
+  const trends = parseTrends(data.Farm);
+  const rigsOnline = num(data.rigs_online) ?? 0;
+  const rigs = data.rigs || {};
+
+  // ---------- Header ----------
+  const hdr = w.addStack();
+  hdr.layoutHorizontally();
+  hdr.centerAlignContent();
+
+  // Top-left: FARM, then one status symbol per rig in the rig-tile order
+  // (Yurt, Print Room, Wildcat 1, Wildcat 2). This replaces the single eco/bolt
+  // symbol and the rig-count pill. The bottom-right eco leaf is unchanged.
+  const title = hdr.addText("FARM");
+  title.font = Font.boldSystemFont(14);
+  title.textColor = Color.white();
+  title.lineLimit = 1;
+  title.minimumScaleFactor = 0.8;
+
+  hdr.addSpacer(2);
+  // Header rig symbols stay one text run, except the drawn Yurt heat-waves icon,
+  // which is inserted in its place (Yurt is first) without adding a row.
+  const rigSymList = rigStatusSymbols(data);
+  if (rigSymList.indexOf(HEAT_WAVES) >= 0 || rigSymList.indexOf(SINGLE_LEAF) >= 0) {
+    let buf = [];
+    const flushSyms = () => {
+      if (!buf.length) return;
+      const t = hdr.addText(buf.join(""));
+      t.font = Font.systemFont(12);
+      t.lineLimit = 1;
+      t.minimumScaleFactor = 0.6;
+      buf = [];
+    };
+    for (const s of rigSymList) {
+      if (s === HEAT_WAVES) {
+        flushSyms();
+        addHeatWavesIcon(hdr, 13);
+      } else if (s === SINGLE_LEAF) {
+        flushSyms();
+        addSingleLeafIcon(hdr, 13);
+      } else {
+        buf.push(s);
+      }
+    }
+    flushSyms();
+  } else {
+    const rigSyms = hdr.addText(rigSymList.join(""));
+    rigSyms.font = Font.systemFont(12);
+    rigSyms.lineLimit = 1;
+    rigSyms.minimumScaleFactor = 0.6;
+  }
+
+  hdr.addSpacer(1);
+  const farmEffPower = num(data.farm_power_kw);
+  const farmEffPool = poolShareData && num(poolShareData.hashrate) != null
+    ? num(poolShareData.hashrate) / 1e15 : null;
+  const farmEff = farmEffPool != null && farmEffPower != null && farmEffPower > 0.01
+    ? farmEffPool / farmEffPower : null;
+  const farmEffReported = num(data.farm_ph);
+  let farmEffColor = C.muted;
+  if (farmEff != null && farmEffReported != null && farmEffReported > 0) {
+    const ratio = farmEffPool / farmEffReported;
+    farmEffColor = ratio >= 0.97 ? C.greenBright : (ratio >= 0.90 ? C.amber : C.red);
+  }
+  const farmEffT = hdr.addText(farmEff != null ? farmEff.toFixed(2) + " TH/W" : "— TH/W");
+  farmEffT.font = Font.semiboldSystemFont(10.5);
+  farmEffT.textColor = farmEffColor;
+  farmEffT.lineLimit = 1;
+  farmEffT.minimumScaleFactor = 0.7;
+
+  // Mining power %: share of full mining power across all four rigs (Yurt, Print Room,
+  // Wildcat 1, Wildcat 2). Each card counts its power limit relative to 250W (capped at 250),
+  // and counts 0 when it is not hashing: the whole rig if it is offline/stopped or its
+  // HiveOS hashrate is 0, or an individual card whose limit is 0. 100% = every card at
+  // 250W and hashing. Denominator is always 24 cards x 250W.
+  const miningPct = miningPowerPct(data);
+  if (miningPct != null) {
+    hdr.addSpacer(1);
+    // Drawn pickaxe marks this top-bar percentage as the rigs' power-limit share.
+    // 12 pt so it reads as the same yellow pickaxe used on the battery cards.
+    addPickaxeIcon(hdr, 12);
+    const mpT = hdr.addText(Math.round(miningPct) + "%");
+    mpT.font = Font.semiboldSystemFont(10.5);
+    // Eco power-saving mode uses the same green as the eco leaves, including when
+    // this percentage would otherwise be amber. Same condition as the bottom-right
+    // eco leaf: feed eco_mode, and the power-save readout starts with the bolt.
+    const psForEco = powerSaveDisplay(data);
+    const ecoPowerShown = data.eco_mode === true && String(psForEco.text || "").indexOf("⚡") === 0;
+    mpT.textColor = ecoPowerShown ? C.greenBright : (miningPct >= 95 ? C.greenBright : (miningPct >= 60 ? C.text : C.amber));
+    mpT.lineLimit = 1;
+    mpT.minimumScaleFactor = 0.7;
+  }
+
+  // Card-weighted average of each rig's current hashrate as a percentage of its historical high.
+  // Weights are card counts: Yurt 7, Print Room 4, Wildcat 1 6, Wildcat 2 7 (24 cards).
+  // Offline or stopped rigs count as 0%, matching the mining power percentage.
+  // All four rigs stay included. Per-rig percentages are unchanged.
+  const headerHashWeights = { yurt: 7, printroom: 4, wildcat1: 6, wildcat2: 7 };
+  let headerHashWeighted = 0;
+  let headerHashWeight = 0;
+  for (const key of Object.keys(RIG_HASHRATE_HIGH_PH)) {
+    const r = ((data && data.rigs) || {})[key] || {};
+    const high = rigHashrateHighPh(key, r);
+    const current = num(r.hashrate_ph);
+    if (high == null || high <= 0) continue;
+    const cards = headerHashWeights[key] || 0;
+    if (cards <= 0) continue;
+    if (r.online === false || (current != null && current <= 0)) {
+      headerHashWeight += cards;
+    } else if (current != null) {
+      headerHashWeighted += Math.min(999, 100 * current / high) * cards;
+      headerHashWeight += cards;
+    }
+  }
+  if (headerHashWeight > 0) {
+    const avgHashPct = headerHashWeighted / headerHashWeight;
+    hdr.addSpacer(2);
+    const ahT = hdr.addText(Math.round(avgHashPct) + "%");
+    ahT.font = Font.semiboldSystemFont(10.5);
+    ahT.textColor = C.blue;
+    ahT.lineLimit = 1;
+    ahT.minimumScaleFactor = 0.7;
+  }
+
+  hdr.addSpacer();
+
+  if (num(data.btc_price_usd) != null) {
+    // Tap only the BTC price to open the Tangem app and stay there (custom scheme tangem://redirect).
+    const btcWrap = hdr.addStack();
+    btcWrap.layoutHorizontally();
+    btcWrap.centerAlignContent();
+    btcWrap.url = TANGEM_WALLET_URL;
+    const btc = btcWrap.addText("BTC $" + commas(data.btc_price_usd));
+    // Header is tight when the refresh mark ("✓new") is showing, and iOS was
+    // clipping the price ("BTC $48,2…"). Smaller type plus a lower scale floor
+    // keeps the full price readable without dropping the refresh mark.
+    btc.font = Font.semiboldSystemFont(9);
+    btc.textColor = new Color("#F2A900");
+    btc.lineLimit = 1;
+    btc.minimumScaleFactor = 0.55;
+    hdr.addSpacer(2);
+  }
+
+  // After a manual refresh, the header time is followed by a short result note for 30 min
+  // (e.g. "9:43 AM ✓10:01", "✓10:01 new", "✕10:01", "AI✓10:01").
+  const refreshNote = refreshStatusNote(Date.now());
+  // With a refresh mark, drop AM/PM from the feed time so "✓new" and "AI✓" still fit.
+  const feedClock = String(data.updated_pt || "");
+  const feedClockShown = feedClock.replace(/\s?[AP]M$/, "");
+  // Keep the refresh mark, but use a thin gap so the BTC price is not clipped.
+  const upd = hdr.addText((cached ? "Cached " : "") + feedClockShown + (refreshNote ? " " + compactRefreshMark(refreshNote.text) : ""));
+  upd.font = Font.systemFont(10);
+  const feedAgeMin = feedAgeMinutes(data);
+  upd.textColor = feedAgeMin != null && feedAgeMin > 90 ? C.red : (feedAgeMin != null && feedAgeMin > 45 ? C.amber : C.muted);
+  if (refreshNote && !(feedAgeMin != null && feedAgeMin > 45)) upd.textColor = refreshNote.color;
+  upd.lineLimit = 1;
+  upd.minimumScaleFactor = 0.6;
+
+  w.addSpacer(3);
+
+  // Precompute nighttime sunrise status so a red shortfall can also surface in the alert bar
+  const pvNowKw = num(data.wildcat_pv_kw) ?? 0;
+  const srInfo = (data.weather_is_day === false && pvNowKw <= 0.05) ? nextSunriseInfo(new Date()) : null;
+  const srStatus = sunriseStatus(data, srInfo);
+
+  // ---------- Alert bar (always visible) ----------
+  let alert = alertDisplay(data, feedAgeMin);
+  const feedStaleForAlert = feedAgeMin != null && feedAgeMin > 45;
+  const trimShown = (!feedStaleForAlert) ? overnightTrimForDisplay(data, srStatus) : null;
+  const offlineShown = restartBarShowsOffline(alert) && restartOfflineRigs(data).length > 0;
+  const bothAlerts = !!(trimShown && offlineShown && String(data.alert_level || "none") !== "none");
+  if (trimShown && !bothAlerts && String(data.alert_level || "none") === "none" && !feedStaleForAlert) {
+    alert = { text: "\u26a0 " + trimShown.fullNote, color: new Color("#FF7B72"), bg: "#5C1A1B" };
+  }
+  const alertBar = w.addStack();
+  alertBar.layoutHorizontally();
+  alertBar.centerAlignContent();
+  alertBar.backgroundColor = new Color(bothAlerts ? "#5C1A1B" : alert.bg);
+  alertBar.cornerRadius = 8;
+  alertBar.setPadding(3, 9, 3, 9);
+  // Miner update: small "⬆" at the left end of the alert bar, only while the feed says a
+  // newer OneZeroMiner release relevant to the CMP 170HX Pearl rigs is available in HiveOS.
+  // Hidden otherwise, so the bar is unchanged. Its own tap shows which update it is.
+  const minerUpd = minerUpdateInfo(data);
+  if (minerUpd) {
+    const muSlot = alertBar.addStack();
+    muSlot.layoutHorizontally();
+    muSlot.centerAlignContent();
+    const muT = muSlot.addText("⬆");
+    muT.font = Font.boldSystemFont(12);
+    muT.textColor = new Color("#58A6FF");
+    muT.lineLimit = 1;
+    muSlot.url = minerUpdateTapUrl(minerUpd);
+    alertBar.addSpacer(6);
+  }
+  if (bothAlerts) {
+    // Same single bar, two separately tappable sides. Compact trim text keeps both readable.
+    const offlineSide = alertBar.addStack();
+    offlineSide.layoutHorizontally();
+    offlineSide.centerAlignContent();
+    const offlineTxt = offlineSide.addText(alert.text);
+    offlineTxt.font = Font.semiboldSystemFont(12);
+    offlineTxt.textColor = alert.color;
+    offlineTxt.lineLimit = 1;
+    offlineTxt.minimumScaleFactor = 0.6;
+    const restartTap = restartTapAction(data, alert, feedAgeMin, cached);
+    if (restartTap) offlineSide.url = restartTap.url;
+    alertBar.addSpacer(8);
+    const trimSide = alertBar.addStack();
+    trimSide.layoutHorizontally();
+    trimSide.centerAlignContent();
+    const trimTxt = trimSide.addText("\u26a0 " + trimShown.shortNote);
+    trimTxt.font = Font.semiboldSystemFont(12);
+    trimTxt.textColor = new Color("#FF7B72");
+    trimTxt.lineLimit = 1;
+    trimTxt.minimumScaleFactor = 0.6;
+    if (!cached && feedAgeMin != null && feedAgeMin <= 45) trimSide.url = sunriseTrimTapUrl(data, trimShown);
+    alertBar.addSpacer();
+  } else {
+    alertBar.addSpacer();
+    const alertTxt = alertBar.addText(alert.text);
+    alertTxt.font = Font.semiboldSystemFont(12);
+    alertTxt.textColor = alert.color;
+    alertTxt.lineLimit = 1;
+    alertTxt.minimumScaleFactor = 0.6;
+    alertBar.addSpacer();
+    const alertTap = dynamicAlertTap(data, alert, srStatus, feedAgeMin, cached);
+    if (alertTap) alertBar.url = alertTap.url;
+  }
+  // Grok weekly usage: compact rounded percent used, immediately left of the chat icon.
+  // Hidden when the feed has no value, or when the weekly reset has passed without a
+  // newer reading. No tap target of its own, so the alert bar keeps its existing tap.
+  const grokUsageShown = grokUsageText(data);
+  if (grokUsageShown) {
+    alertBar.addSpacer(6);
+    const gu = alertBar.addText(grokUsageShown);
+    gu.font = Font.semiboldSystemFont(11);
+    gu.textColor = new Color("#C9D1D9");
+    gu.lineLimit = 1;
+    gu.minimumScaleFactor = 0.8;
+  }
+
+  // Chat with Oakley: small icon at the right end of the always-visible alert bar.
+  // Opens Oakley's chat in the Grok Bot app. Its own tap target; the rest of the bar
+  // keeps its existing tap. The link is a placeholder in the published copy and is
+  // filled in by the loader on the iPhone.
+  {
+    alertBar.addSpacer(grokUsageShown ? 3 : 6);
+    const chatSlot = alertBar.addStack();
+    chatSlot.layoutHorizontally();
+    chatSlot.centerAlignContent();
+    addGrokLogoIcon(chatSlot, 15);
+    chatSlot.url = "__FARM_P_CHAT_URL__";
+  }
+
+  w.addSpacer(3);
+
+// Accepted-shares percentage drawn inside a handshake symbol on the FARM tile
+// (Dec 28, 2026). Two cuffed arms come in from the left and right and clasp in a
+// wide rounded body; the left thumb rests over the top of the clasp and the right
+// hand's fingertips curl under the bottom. Solid health color (same thresholds as
+// the old text: green >= 99%, amber >= 95%, red below, gray when unknown) with a
+// bold dark percentage centered in the clasp. Kept low so the top row keeps its
+// height. Retina-scale DrawContext image.
+function acceptedHandshakeIcon(text, pct) {
+  const dc = new DrawContext();
+  const W = 176, H = 56, DY = 2;
+  dc.size = new Size(W, H);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const fillHex = pct == null ? "#8B949E" : (pct >= 99 ? "#52D681" : (pct >= 95 ? "#FFB020" : "#FF6B6B"));
+  const textHex = pct == null ? "#0D1117" : (pct >= 99 ? "#04140B" : (pct >= 95 ? "#2B1A00" : "#2A0606"));
+  const grooveHex = pct == null ? "#3A4149" : (pct >= 99 ? "#06210F" : (pct >= 95 ? "#5A3A00" : "#5C1414"));
+  const fill = new Color(fillHex);
+  const K = 0.5523;
+  const rrect = (x0, y0, x1, y1, r) => {
+    y0 += DY; y1 += DY;
+    const p = new Path();
+    p.move(new Point(x0 + r, y0));
+    p.addLine(new Point(x1 - r, y0));
+    p.addCurve(new Point(x1, y0 + r), new Point(x1 - r + K * r, y0), new Point(x1, y0 + r - K * r));
+    p.addLine(new Point(x1, y1 - r));
+    p.addCurve(new Point(x1 - r, y1), new Point(x1, y1 - r + K * r), new Point(x1 - r + K * r, y1));
+    p.addLine(new Point(x0 + r, y1));
+    p.addCurve(new Point(x0, y1 - r), new Point(x0 + r - K * r, y1), new Point(x0, y1 - r + K * r));
+    p.addLine(new Point(x0, y0 + r));
+    p.addCurve(new Point(x0 + r, y0), new Point(x0, y0 + r - K * r), new Point(x0 + r - K * r, y0));
+    p.closeSubpath();
+    return p;
+  };
+  const poly = (pts) => {
+    const p = new Path();
+    p.move(new Point(pts[0][0], pts[0][1] + DY));
+    for (let i = 1; i < pts.length; i++) p.addLine(new Point(pts[i][0], pts[i][1] + DY));
+    p.closeSubpath();
+    return p;
+  };
+  const paint = (p) => { dc.setFillColor(fill); dc.addPath(p); dc.fillPath(); };
+  // Left thumb resting over the top of the clasp, angled up toward the right.
+  paint(poly([[64.9, -1.5], [67.9, -2.2], [70.9, -1.3], [73.0, 1.0], [73.7, 4.0], [72.8, 7.0],
+    [70.5, 9.1], [51.1, 19.5], [48.1, 20.2], [45.1, 19.3], [43.0, 17.0], [42.3, 14.0], [43.2, 11.0],
+    [45.5, 8.9]]));
+  // Shirt cuffs at both outer ends.
+  paint(rrect(1, 15, 20, 39, 3));
+  paint(rrect(156, 15, 175, 39, 3));
+  // Wrists widening from the cuffs into the clasped hands.
+  paint(poly([[18, 17], [42, 11], [42, 43], [18, 37]]));
+  paint(poly([[158, 17], [134, 11], [134, 43], [158, 37]]));
+  // Right hand's fingertips curled under the bottom of the clasp.
+  for (const x of [94, 109, 124]) paint(rrect(x - 6.5, 40, x + 6.5, 53.5, 6.5));
+  // Central clasped-hands body, wide enough for the percentage.
+  paint(rrect(36, 8, 140, 47, 12));
+  // Detail lines: gaps between the curled fingertips, the thumb edge, and cuff seams.
+  const detail = (x0, y0, x1, y1, color, wd) => {
+    const p = new Path();
+    p.move(new Point(x0, y0 + DY));
+    p.addLine(new Point(x1, y1 + DY));
+    dc.setStrokeColor(color);
+    dc.setLineWidth(wd);
+    dc.addPath(p);
+    dc.strokePath();
+  };
+  detail(101.5, 45, 101.5, 53, grooveHex, 2.2);
+  detail(116.5, 45, 116.5, 53, grooveHex, 2.2);
+  detail(50, 12, 63, 4, new Color(grooveHex), 2.2);
+  detail(21, 17, 21, 37, grooveHex, 2.4);
+  detail(155, 17, 155, 37, grooveHex, 2.4);
+  const fs = text.length <= 5 ? 26 : (text.length === 6 ? 22.5 : 19);
+  dc.setFont(Font.boldSystemFont(fs));
+  dc.setTextColor(new Color(textHex));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(text, new Rect(88 - 52, 27.5 + DY - fs * 0.62, 104, fs * 1.3));
+  return dc.getImage();
+}
+
+  // ---------- Row 1: Hashrate / Solar / PRL ----------
+  const topRow = w.addStack();
+  topRow.layoutHorizontally();
+  topRow.spacing = 7;
+
+  const cHash = makeCard(topRow, 6);
+  cHash.url = HIVEOS_FARM_URL;
+  const hashTop = cHash.addStack();
+  hashTop.layoutHorizontally();
+  hashTop.centerAlignContent();
+  label(hashTop, "FARM");
+  hashTop.addSpacer();
+
+  const acceptedPct = poolShareData ? num(poolShareData.acceptedPct) : null;
+  // Floor so that any rejected shares prevent displaying 100%.
+  const acceptedText = acceptedPct != null
+    ? (Math.floor(acceptedPct * 100 + 1e-8) / 100).toFixed(2) + "%" : "—";
+  let handshakeShown = false;
+  if (typeof DrawContext === "function" && typeof Size === "function") {
+    try {
+      let hsScreenW = 0;
+      if (typeof Device !== "undefined" && Device && typeof Device.screenSize === "function") {
+        const hsSz = Device.screenSize();
+        const hsW = hsSz && Number(hsSz.width);
+        if (Number.isFinite(hsW) && hsW > 0) hsScreenW = hsW;
+      }
+      // Badge width sized to the FARM tile: ~50 pt of room beside "FARM" at 329 pt.
+      const hsW = hsScreenW >= 428 ? 56 : (hsScreenW >= 393 ? 52 : 49);
+      const hs = hashTop.addImage(acceptedHandshakeIcon(acceptedText, acceptedPct));
+      hs.imageSize = new Size(hsW, Math.round(hsW * 56 / 176 * 10) / 10);
+      handshakeShown = true;
+    } catch (e) { handshakeShown = false; }
+  }
+  if (!handshakeShown) {
+    const acceptedT = hashTop.addText(acceptedText);
+    acceptedT.font = Font.semiboldSystemFont(10);
+    acceptedT.textColor = acceptedPct == null ? C.muted :
+      (acceptedPct >= 99 ? C.greenBright : (acceptedPct >= 95 ? C.amber : C.red));
+    acceptedT.lineLimit = 1;
+    acceptedT.minimumScaleFactor = 0.7;
+  }
+  // The handshake badge is a little taller than the old text; trim the gaps below it
+  // so the FARM tile and the top row keep their height.
+  cHash.addSpacer(handshakeShown ? 0 : 2);
+  const farmPh = num(data.farm_ph);
+  line(cHash, farmPh != null ? farmPh.toFixed(2) + " PH" : "n/a", Font.boldSystemFont(22),
+    farmHashrateColor(data, feedAgeMin));
+  cHash.addSpacer(handshakeShown ? 0 : 2);
+  const usd = num(data.daily_usd) != null ? "$" + Math.round(data.daily_usd) : "n/a";
+  const prlD = num(data.prl_24h) != null ? Math.round(data.prl_24h) + " PRL" : "";
+  line(cHash, usd + "/d" + (prlD ? " · " + prlD : ""), Font.mediumSystemFont(12.5), C.text);
+  cHash.addSpacer(1);
+  const btcUsdHash = num(data.btc_price_usd);
+  const dailyUsdHash = num(data.daily_usd);
+  const satsDay = (dailyUsdHash != null && dailyUsdHash > 0 && btcUsdHash != null && btcUsdHash > 0)
+    ? Math.round((dailyUsdHash / btcUsdHash) * 1e8) : null;
+  if (satsDay != null) {
+    const satsTxt = satsDay >= 1000 ? Math.round(satsDay / 1000) + "k sats/d" : satsDay + " sats/d";
+    const prevSats = num(data.sats_previous_day);
+    let satsColor = C.muted;
+    if (prevSats != null && prevSats > 0) {
+      const satsChange = (satsDay - prevSats) / prevSats * 100;
+      satsColor = satsChange > 2 ? C.greenBright : (satsChange < -2 ? C.red : C.amber);
+    }
+    const projUsdS = num(data.proj_24h_usd);
+    line(cHash, projUsdS != null ? satsTxt + " →$" + Math.round(projUsdS) : satsTxt, Font.semiboldSystemFont(12), satsColor);
+  } else {
+    const projUsdG = num(data.proj_24h_usd);
+    line(cHash, projUsdG != null ? "→$" + Math.round(projUsdG) + " next 24h" : "24 GPUs · 4 rigs", Font.systemFont(12), C.muted);
+  }
+
+  const cSol = makeCard(topRow, 6);
+  cSol.url = EG4_MONITOR_URL;
+  const solTop = cSol.addStack();
+  solTop.layoutHorizontally();
+  solTop.centerAlignContent();
+  const solLbl = solTop.addText("SOLAR");
+  solLbl.font = Font.semiboldSystemFont(10.5);
+  solLbl.textColor = C.muted;
+  solLbl.lineLimit = 1;
+  if (!srStatus) {
+    const ssH = nextSunsetHours(new Date());
+    if (ssH != null && ssH > 0.02) {
+      const ssMin = Math.round(ssH * 60);
+      const sh = Math.floor(ssMin / 60);
+      const sm = ssMin % 60;
+      const ssTxt = sh > 0 ? "☀ " + sh + "h " + sm + "m" : "☀ " + sm + "m";
+      solTop.addSpacer();
+      const ssT = solTop.addText(ssTxt);
+      ssT.font = Font.semiboldSystemFont(10.5);
+      ssT.textColor = new Color("#F2CC60");
+      ssT.lineLimit = 1;
+      ssT.minimumScaleFactor = 0.7;
+    }
+  }
+  cSol.addSpacer(2);
+  // Combined farm solar (__FARM_P_OWNER__, Dec 28 2026): Wildcat exact EG4 PV plus the
+  // shunt/load estimates for Print Room (Power Station) and Yurt (Hot Water Shed).
+  // Radiance % stays Wildcat's exact EG4 reading vs the clear-sky curve, and the
+  // color stays the feed solar_color, so absorption curtailment never turns it red.
+  // Older feeds without the combined fields fall back to Wildcat only.
+  let solScreenW = 0;
+  try {
+    if (typeof Device !== "undefined" && Device && typeof Device.screenSize === "function") {
+      const sz = Device.screenSize();
+      const sw = sz && Number(sz.width);
+      if (Number.isFinite(sw) && sw > 0) solScreenW = sw;
+    }
+  } catch (e) {
+    solScreenW = 0;
+  }
+  const solWide = solScreenW >= 428; // 364 pt large widget
+  const farmPvKw = num(data.farm_pv_kw) != null ? num(data.farm_pv_kw) : num(data.total_pv_kw);
+  const solKwShown = farmPvKw != null ? farmPvKw : num(data.wildcat_pv_kw);
+  const solKwTxt = solKwShown == null ? "n/a" : solKwShown.toFixed(1) + " kW";
+  const radPct = num(data.solar_radiance_pct);
+  {
+    const solRow = cSol.addStack();
+    solRow.layoutHorizontally();
+    solRow.centerAlignContent();
+    // One text for "23.3 kW · 80%" (Dec 28, 2026): as two separate texts, iOS gave the
+    // big kW text too little width and truncated it to "23.3..." even though the tile
+    // had room to the right of the radiance %. A single run gets the whole row width.
+    const solPctTxt = radPct != null ? " · " + Math.round(radPct) + "%" : "";
+    const solKwT = solRow.addText(solKwTxt + solPctTxt);
+    solKwT.font = Font.boldSystemFont(solWide ? 13.5 : 11.5);
+    solKwT.textColor = solarKwColor(data, feedAgeMin);
+    solKwT.lineLimit = 1;
+    solKwT.minimumScaleFactor = 0.65;
+    solRow.addSpacer();
+  }
+  cSol.addSpacer(2);
+  const kw1 = (v) => v == null ? "?" : v.toFixed(1);
+  if (srStatus) {
+    line(cSol, srStatus.text, Font.semiboldSystemFont(12.5), srStatus.color);
+  } else if (farmPvKw != null) {
+    const wcLive = num(data.wildcat_total_pv_w) != null ? num(data.wildcat_total_pv_w) / 1000 : num(data.wildcat_pv_kw);
+    const prLive = num(data.printroom_pv_w) != null ? num(data.printroom_pv_w) / 1000 : num(data.printroom_pv_kw);
+    const yLive = num(data.yurt_pv_w) != null ? num(data.yurt_pv_w) / 1000 : num(data.yurt_pv_kw);
+    // Compact "W·P·Y" live split; kept short so it fits the narrow 329 pt tile.
+    line(cSol, "W" + kw1(wcLive) + "·P" + kw1(prLive) + "·Y" + kw1(yLive),
+      Font.mediumSystemFont(solWide ? 12 : 11), C.text);
+  } else {
+    const w1pv = num(data.wildcat1_pv_kw);
+    const w2pv = num(data.wildcat2_pv_kw);
+    line(cSol, "W1 " + (w1pv != null ? w1pv.toFixed(1) : "?") + " · W2 " + (w2pv != null ? w2pv.toFixed(1) : "?"),
+      Font.mediumSystemFont(12.5), C.text);
+  }
+  cSol.addSpacer(1);
+  if (srStatus && srStatus.isRed && srStatus.shortNote) {
+    line(cSol, srStatus.shortNote, Font.semiboldSystemFont(12), C.amber);
+  } else {
+    const kwhTxt = (v) => v == null ? "?" : (v < 10 ? v.toFixed(1) : String(Math.round(v)));
+    const farmToday = num(data.total_pv_today_kwh) != null ? num(data.total_pv_today_kwh) : num(data.farm_pv_today_kwh);
+    if (farmToday != null) {
+      line(cSol, "☀ " + kwhTxt(farmToday) + " kWh today",
+        Font.systemFont(solWide ? 12 : 11), C.muted);
+    } else {
+      const w1k = num(data.wildcat1_pv_today_kwh);
+      const w2k = num(data.wildcat2_pv_today_kwh);
+      line(cSol, "W1 " + kwhTxt(w1k) + " · W2 " + kwhTxt(w2k) + " kWh",
+        Font.systemFont(12), C.muted);
+    }
+  }
+
+  // Keep the Solar tile at its normal equal share of the top row (Dec 28, 2026).
+  // The smaller single-run kW line would otherwise let this content-sized card
+  // shrink, which clipped the W/P/Y split line. Same equal-width method as the
+  // three battery cards.
+  if (typeof Size === "function") {
+    try {
+      let solWidgetW = 329;
+      if (solScreenW >= 428) solWidgetW = 364;
+      else if (solScreenW >= 393) solWidgetW = 338;
+      cSol.size = new Size(Math.floor((solWidgetW - 22 - 14) / 3), 0);
+    } catch (e) {}
+  }
+
+  const sell = data.prl_sell_signal === true;
+  const cPrl = makeCard(topRow, 6, sell ? "#1B4332" : C.card);
+  cPrl.url = SAFETRADE_PEARL_URL;
+  const prlTop = cPrl.addStack();
+  prlTop.layoutHorizontally();
+  prlTop.centerAlignContent();
+  const prlLbl = prlTop.addText("PRL");
+  prlLbl.font = Font.semiboldSystemFont(10);
+  prlLbl.textColor = C.muted;
+  prlLbl.lineLimit = 1;
+  prlTop.addSpacer();
+  let prlVolTxt = "Vol n/a";
+  if (prlVolume != null) {
+    const vol = prlVolume >= 1000000 ? (prlVolume / 1000000).toFixed(1) + "M" :
+      (prlVolume >= 1000 ? (prlVolume / 1000).toFixed(1) + "K" : Math.round(prlVolume).toString());
+    prlVolTxt = "Vol " + vol;
+  }
+  const prlVolT = prlTop.addText(prlVolTxt);
+  prlVolT.font = Font.semiboldSystemFont(10);
+  prlVolT.textColor = C.muted;
+  if (prlVolumeChange != null) {
+    prlVolT.textColor = prlVolumeChange > 2 ? C.greenBright :
+      (prlVolumeChange < -2 ? C.red : C.amber);
+  }
+  prlVolT.lineLimit = 1;
+  prlVolT.minimumScaleFactor = 0.7;
+  cPrl.addSpacer(2);
+  const chg = num(data.prl_change_24h_pct);
+  const prlPrice = num(data.prl_price);
+  const prlTxt = (prlPrice != null ? "$" + prlPrice.toFixed(2) : "n/a") +
+    (chg != null ? " " + signed(chg, 1, "%") : (trends.prl ? " " + trends.prl : ""));
+  // Green: sell zone. Yellow: within 5% of the sell target. Red: hold.
+  const sellTarget = num(data.prl_sell_target);
+  let prlColor = C.bright;
+  if (prlPrice != null) {
+    if (sell || (sellTarget != null && sellTarget > 0 && prlPrice >= sellTarget)) {
+      prlColor = C.greenBright;
+    } else if (sellTarget != null && sellTarget > 0) {
+      prlColor = prlPrice >= sellTarget * 0.95 ? C.amber : C.red;
+    }
+  }
+  line(cPrl, prlTxt, Font.boldSystemFont(19), prlColor);
+  cPrl.addSpacer(2);
+  const target = num(data.prl_sell_target);
+  line(cPrl, sell ? "★ SELL ZONE" : (target != null ? "Sell ≥ $" + target.toFixed(2) : "Sell zone n/a"),
+    sell ? Font.boldSystemFont(12.5) : Font.mediumSystemFont(12.5),
+    sell ? C.greenBright : C.muted);
+  cPrl.addSpacer(1);
+  const prlHi = num(data.prl_high_24h);
+  const prlLo = num(data.prl_low_24h);
+  line(cPrl, "H " + (prlHi != null ? "$" + prlHi.toFixed(2) : "n/a") + " · L " + (prlLo != null ? "$" + prlLo.toFixed(2) : "n/a"),
+    Font.systemFont(12), C.muted);
+
+  w.addSpacer();
+
+  // ---------- Row 2: Batteries (streamlined for bigger readable text) ----------
+  // Three banks side by side: Wildcat, Print Room (Power Station), and the
+  // Water Heater Shed that powers the Yurt. Same height as the old two-card row:
+  // label + intake, countdown / time to full, voltage + charge %, mining kWh.
+  const battRow = w.addStack();
+  battRow.layoutHorizontally();
+  battRow.spacing = 5;
+  // Large-widget width from the phone's screen width, so the three cards can
+  // be given equal widths. Unknown sizes fall back to the narrow 329 pt widget.
+  let screenW = 0;
+  try {
+    if (typeof Device !== "undefined" && Device && typeof Device.screenSize === "function") {
+      const sz = Device.screenSize();
+      const w = sz && Number(sz.width);
+      if (Number.isFinite(w) && w > 0) screenW = w;
+    }
+  } catch (e) {
+    screenW = 0;
+  }
+  let widgetW = 329;
+  if (screenW >= 428) widgetW = 364;
+  else if (screenW >= 414) widgetW = 360;
+  else if (screenW >= 402) widgetW = 348;
+  else if (screenW >= 393) widgetW = 338;
+  else if (screenW >= 390) widgetW = 329;
+  const bankCardW = Math.floor((widgetW - 22 - 10) / 3);
+
+  function addBankCard(opts) {
+    const card = makeCard(battRow, 4);
+    card.url = EUFY_CAMERAS_URL;
+    if (typeof Size === "function") {
+      try { card.size = new Size(bankCardW, 0); } catch (e) {}
+    }
+    // Invisible bar so all three cards claim the same width even when one
+    // countdown is blank. 86 pt fits three cards on the 329 pt iPhone 13 Pro widget.
+    // A drawing failure must not stop the rest of the widget.
+    if (typeof DrawContext === "function" && typeof Size === "function") {
+      try {
+        const eq = card.addImage(bankCardWidthImage());
+        if (eq) eq.imageSize = new Size(86, 1);
+      } catch (e) {}
+    }
+
+    const top = card.addStack();
+    top.layoutHorizontally();
+    top.centerAlignContent();
+    const lbl = top.addText(opts.label);
+    lbl.font = Font.semiboldSystemFont(10.5);
+    lbl.textColor = opts.labelColor || C.muted;
+    lbl.lineLimit = 1;
+    lbl.minimumScaleFactor = 0.7;
+    // Live switch symbol right after the bank label, only while that switch is ON.
+    if (opts.switchSymbol === "xfer-out" || opts.switchSymbol === "xfer-in") {
+      addPowerTransferActiveIcon(top, XFER_ACTIVE_PT, opts.switchSymbol === "xfer-in" ? "in" : "out");
+    } else if (opts.switchSymbol === "h2o") {
+      top.addSpacer(2);
+      addH2oHeaterOnIcon(top, H2O_ON_PT);
+    }
+    top.addSpacer();
+    if (opts.intake != null) {
+      const inT = top.addText("In " + Math.round(opts.intake) + "°C");
+      inT.font = Font.mediumSystemFont(9.5);
+      inT.textColor = C.text;
+      inT.lineLimit = 1;
+      inT.minimumScaleFactor = 0.6;
+    }
+
+    card.addSpacer(1);
+    const runWrap = card.addStack();
+    runWrap.layoutHorizontally();
+    runWrap.centerAlignContent();
+    const runText = opts.run.text || "";
+    const runT = runWrap.addText(runText || " ");
+    if (opts.chargeBank && data.weather_is_day === true && opts.oldRunText === "Not full today") {
+      runWrap.url = chargeTapUrl(opts.chargeBank, data);
+    }
+    runT.font = opts.run.estimated ? Font.semiboldSystemFont(10.5) : Font.systemFont(10.5);
+    runT.textColor = opts.run.color;
+    runT.lineLimit = 1;
+    runT.minimumScaleFactor = 0.6;
+    runWrap.addSpacer();
+
+    card.addSpacer(1);
+    const voltRow = card.addStack();
+    voltRow.layoutHorizontally();
+    voltRow.centerAlignContent();
+    const vTxt = (opts.volts != null ? opts.volts.toFixed(1) + "V" : "n/a") + (opts.trend ? " " + opts.trend : "");
+    const voltT = voltRow.addText(vTxt);
+    voltT.font = Font.boldSystemFont(16);
+    voltT.textColor = opts.voltColor;
+    voltT.lineLimit = 1;
+    voltT.minimumScaleFactor = 0.55;
+    addBankSocText(voltRow, opts.soc, 12, opts.socColor);
+
+    card.addSpacer(1);
+    const foot = card.addStack();
+    foot.layoutHorizontally();
+    foot.centerAlignContent();
+    if (opts.pvToday != null) {
+      let sunShown = false;
+      if (typeof DrawContext === "function") {
+        try {
+          const sun = foot.addImage(solarHarvestSunIcon(opts.pvToday));
+          sun.imageSize = new Size(SUN_KWH_PT, SUN_KWH_PT);
+          sun.imageOpacity = 1;
+          sunShown = true;
+        } catch (e) { sunShown = false; }
+      }
+      if (!sunShown) {
+        const pvT = foot.addText("☀" + Math.round(opts.pvToday));
+        pvT.font = Font.semiboldSystemFont(10);
+        pvT.textColor = C.amber;
+        pvT.lineLimit = 1;
+        pvT.minimumScaleFactor = 0.7;
+      }
+      foot.addSpacer(2);
+    }
+    addPickaxeIcon(foot, 15);
+    foot.addSpacer(1);
+    const kwhT = foot.addText(opts.kwhText);
+    kwhT.font = Font.mediumSystemFont(10);
+    kwhT.textColor = C.text;
+    kwhT.lineLimit = 1;
+    kwhT.minimumScaleFactor = 0.55;
+    foot.addSpacer();
+    return card;
+  }
+
+  const wRunOld = batterySlotDisplay(data, "wildcat", runtimeDisplay(data.wildcat_hours_to_cutoff, data.wildcat_cutoff_eta_pt, "49V"));
+  const wRun = bankRateDisplay(data, "wildcat");
+  const wv = num(data.wildcat_v_num) ?? num(data.wildcat_v);
+  const wcPvToday = num(data.wildcat_pv_today_kwh);
+  const w1Kwh = num((rigs.wildcat1 || {}).daily_kwh);
+  const w2Kwh = num((rigs.wildcat2 || {}).daily_kwh);
+  const wcKwh = (w1Kwh != null || w2Kwh != null) ? ((w1Kwh ?? 0) + (w2Kwh ?? 0)) : null;
+  const wIn = num((rigs.wildcat2 || {}).intake_c) ?? num((rigs.wildcat1 || {}).intake_c);
+  const swPt = (data.power_transfer && typeof data.power_transfer === "object") ? data.power_transfer : {};
+  const xferLiveOn = swPt.is_on === true;
+  const h2oLiveOn = swPt.h2o_heater_on === true;
+  addBankCard({
+    label: "WILDCAT",
+    switchSymbol: xferLiveOn ? "xfer-out" : null,
+    labelColor: bankModeLabelColor(data, "wildcat"),
+    intake: wIn,
+    run: wRun,
+    oldRunText: wRunOld.text,
+    chargeBank: "wildcat",
+    volts: wv,
+    trend: trends.w,
     voltColor: voltColor(wv, 50.5, 49.5),
     soc: data.wildcat_soc_est_pct,
     socColor: bankMorningColor(data, "wildcat"),
