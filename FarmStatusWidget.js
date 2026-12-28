@@ -1282,6 +1282,126 @@ function addPowerTransferIcon(row, size, hex) {
   return t;
 }
 
+// Live Smart Life switch symbols (__FARM_P_OWNER__, Dec 28 2026). Shown only while the switch is ON.
+// Power Transfer active: a glowing emerald bolt with a bright cyan arrow.
+// dir "out" = Wildcat sending (bolt then arrow pointing right),
+// dir "in"  = Print Room / Power Station receiving (arrow pointing right into the bolt).
+function powerTransferActiveIcon(dir) {
+  const dc = new DrawContext();
+  const S = 72;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const P = (x, y) => new Point(x * S, y * S);
+  const poly = (pts) => {
+    const p = new Path();
+    pts.forEach((pt, i) => { if (i === 0) p.move(P(pt[0], pt[1])); else p.addLine(P(pt[0], pt[1])); });
+    p.closeSubpath();
+    return p;
+  };
+  const xf = (pts, sx, sy, dx, dy) => pts.map(p => [p[0] * sx + dx, p[1] * sy + dy]);
+  const BOLT = [[0.50, 0.02], [0.10, 0.56], [0.36, 0.56], [0.27, 0.98], [0.70, 0.40], [0.44, 0.40], [0.58, 0.02]];
+  const arrow = (x0, x1, cy, shaft, head) => {
+    const hx = x1 - head;
+    return [[x0, cy - shaft / 2], [hx, cy - shaft / 2], [hx, cy - shaft * 1.3], [x1, cy],
+      [hx, cy + shaft * 1.3], [hx, cy + shaft / 2], [x0, cy + shaft / 2]];
+  };
+  const out = dir !== "in";
+  const bolt = out ? xf(BOLT, 0.98, 0.96, -0.07, 0.02) : xf(BOLT, 0.98, 0.96, 0.27, 0.02);
+  const arr = out ? arrow(0.66, 1.0, 0.52, 0.18, 0.19) : arrow(0.0, 0.34, 0.52, 0.18, 0.19);
+  // Soft cyan glow behind the bolt.
+  dc.setFillColor(new Color("#00E5FF", 0.32));
+  dc.addPath(poly(xf(bolt, 1.12, 1.06, out ? -0.03 : -0.07, -0.03)));
+  dc.fillPath();
+  dc.setFillColor(new Color("#35FFC0"));
+  dc.addPath(poly(bolt));
+  dc.fillPath();
+  dc.setFillColor(new Color("#62F4FF"));
+  dc.addPath(poly(arr));
+  dc.fillPath();
+  return dc.getImage();
+}
+
+function addPowerTransferActiveIcon(row, size, dir) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(powerTransferActiveIcon(dir));
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("\u21c4");
+  t.font = Font.boldSystemFont(size);
+  t.textColor = new Color("#35FFC0");
+  t.lineLimit = 1;
+  return t;
+}
+
+// H2O Heater active: a bright sky-blue water droplet with a warm orange heat glow
+// behind it and two small orange steam wisps beside it. Distinct from the Yurt's
+// orange heat-waves symbol.
+function h2oHeaterOnIcon() {
+  const dc = new DrawContext();
+  const S = 72;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const P = (x, y) => new Point(x * S, y * S);
+  const glow = new Path();
+  for (let k = 0; k <= 32; k++) {
+    const a = 2 * Math.PI * k / 32;
+    const pt = P(0.40 + 0.39 * Math.cos(a), 0.62 + 0.37 * Math.sin(a));
+    if (k === 0) glow.move(pt); else glow.addLine(pt);
+  }
+  glow.closeSubpath();
+  dc.setFillColor(new Color("#FF7A2F", 0.42));
+  dc.addPath(glow);
+  dc.fillPath();
+  const drop = new Path();
+  drop.move(P(0.38, 0.03));
+  drop.addCurve(P(0.66, 0.58), P(0.44, 0.22), P(0.66, 0.40));
+  drop.addCurve(P(0.38, 0.95), P(0.66, 0.80), P(0.54, 0.95));
+  drop.addCurve(P(0.10, 0.58), P(0.22, 0.95), P(0.10, 0.80));
+  drop.addCurve(P(0.38, 0.03), P(0.10, 0.40), P(0.32, 0.22));
+  drop.closeSubpath();
+  dc.setFillColor(new Color("#3CC8FF"));
+  dc.addPath(drop);
+  dc.fillPath();
+  const hl = new Path();
+  hl.move(P(0.24, 0.50));
+  hl.addCurve(P(0.22, 0.70), P(0.20, 0.56), P(0.19, 0.64));
+  dc.setStrokeColor(new Color("#D8F6FF"));
+  dc.setLineWidth(4.5);
+  dc.addPath(hl);
+  dc.strokePath();
+  dc.setStrokeColor(new Color("#FFA24A"));
+  dc.setLineWidth(5.5);
+  for (const x of [0.77, 0.93]) {
+    const wv = new Path();
+    wv.move(P(x, 0.62));
+    wv.addCurve(P(x, 0.20), P(x - 0.07, 0.49), P(x + 0.07, 0.35));
+    dc.addPath(wv);
+    dc.strokePath();
+  }
+  return dc.getImage();
+}
+
+function addH2oHeaterOnIcon(row, size) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(h2oHeaterOnIcon());
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("\uD83D\uDCA7");
+  t.font = Font.systemFont(size);
+  t.lineLimit = 1;
+  return t;
+}
+
 function addCameraIcon(row, size) {
   if (typeof DrawContext === "function") {
     try {
@@ -1356,6 +1476,8 @@ function solarHarvestSunIcon(kwh) {
 }
 
 const SUN_KWH_PT = 17;
+const XFER_ACTIVE_PT = 11;
+const H2O_ON_PT = 13;
 
 function addPickaxeIcon(row, size) {
   if (typeof DrawContext === "function") {
@@ -4413,6 +4535,13 @@ if (!data) {
     lbl.textColor = opts.labelColor || C.muted;
     lbl.lineLimit = 1;
     lbl.minimumScaleFactor = 0.7;
+    // Live switch symbol right after the bank label, only while that switch is ON.
+    if (opts.switchSymbol === "xfer-out" || opts.switchSymbol === "xfer-in") {
+      addPowerTransferActiveIcon(top, XFER_ACTIVE_PT, opts.switchSymbol === "xfer-in" ? "in" : "out");
+    } else if (opts.switchSymbol === "h2o") {
+      top.addSpacer(2);
+      addH2oHeaterOnIcon(top, H2O_ON_PT);
+    }
     top.addSpacer();
     if (opts.intake != null) {
       const inT = top.addText("In " + Math.round(opts.intake) + "°C");
@@ -4491,8 +4620,12 @@ if (!data) {
   const w2Kwh = num((rigs.wildcat2 || {}).daily_kwh);
   const wcKwh = (w1Kwh != null || w2Kwh != null) ? ((w1Kwh ?? 0) + (w2Kwh ?? 0)) : null;
   const wIn = num((rigs.wildcat2 || {}).intake_c) ?? num((rigs.wildcat1 || {}).intake_c);
+  const swPt = (data.power_transfer && typeof data.power_transfer === "object") ? data.power_transfer : {};
+  const xferLiveOn = swPt.is_on === true;
+  const h2oLiveOn = swPt.h2o_heater_on === true;
   addBankCard({
     label: "WILDCAT",
+    switchSymbol: xferLiveOn ? "xfer-out" : null,
     labelColor: bankModeLabelColor(data, "wildcat"),
     intake: wIn,
     run: wRun,
@@ -4515,6 +4648,7 @@ if (!data) {
   const prIn = num(prRig.intake_c);
   addBankCard({
     label: "PRINT",
+    switchSymbol: xferLiveOn ? "xfer-in" : null,
     labelColor: bankModeLabelColor(data, "printroom"),
     intake: prIn,
     run: prRun,
@@ -4551,6 +4685,7 @@ if (!data) {
   const yRun = bankRateDisplay(data, "yurt");
   addBankCard({
     label: "YURT",
+    switchSymbol: h2oLiveOn ? "h2o" : null,
     labelColor: bankModeLabelColor(data, "yurt"),
     intake: yIn,
     run: yRun,
@@ -5439,6 +5574,11 @@ function energyWeatherCountdown(data) {
     xferSlot.setPadding(2, 5, 2, 5);
     xferSlot.backgroundColor = new Color(ptBg);
     xferSlot.cornerRadius = 7;
+    // Switch actually ON: bright cyan outline, recommendation color of the icon unchanged.
+    if (pt.is_on === true) {
+      xferSlot.borderWidth = 1.5;
+      xferSlot.borderColor = new Color("#3DF0FF");
+    }
     addPowerTransferIcon(xferSlot, 16, ptFg);
     xferSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&kind=" + POWER_TRANSFER_KIND;
   }
