@@ -4054,25 +4054,11 @@ if (!data) {
       botR.layoutHorizontally();
       botR.centerAlignContent();
       const mined = num(d.daily_usd);
-      // The Yurt line also carries the battery %, so it drops the word "Mined" to fit "🔋100%".
-      const ySocShown = r.key === "yurt" && !!bankSocText(data.yurt_soc_est_pct);
-      const minedT = botR.addText((ySocShown ? "" : "Mined ") + (mined != null ? "$" + Math.round(mined) : "n/a"));
+      const minedT = botR.addText("Mined " + (mined != null ? "$" + Math.round(mined) : "n/a"));
       minedT.font = Font.semiboldSystemFont(10.5);
       minedT.textColor = C.green;
       minedT.lineLimit = 1;
       minedT.minimumScaleFactor = 0.75;
-      // Hot Water Shed (Yurt) charge %, right after the mined amount.
-      if (r.key === "yurt") {
-        const ySocTxt = bankSocText(data.yurt_soc_est_pct);
-        if (ySocTxt) {
-          botR.addSpacer(2);
-          const ySocT = botR.addText("🔋" + ySocTxt);
-          ySocT.font = Font.boldSystemFont(9);
-          ySocT.textColor = bankMorningColor(data, "yurt") || C.blue;
-          ySocT.lineLimit = 1;
-          ySocT.minimumScaleFactor = 0.7;
-        }
-      }
       botR.addSpacer();
       // Per-rig mining power %, centered on the mined line so line 2 can show the full power limit.
       // While this rig is shut down, that slot shows the estimated $ lost since the shutdown
