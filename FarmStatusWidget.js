@@ -2372,6 +2372,21 @@ function alertTapAction(data, alert, srStatus, feedAgeMin, cached) {
 
 // Always-visible alert bar. Feed staleness (>90m crit, >45m warn) overrides the
 // feed alert when it is at least as severe.
+// Weekly Grok usage percent for the alert bar, e.g. "26%". Returns null (hide) when
+// there is no usable value, or when the reset time has passed since the reading.
+function grokUsageText(data) {
+  if (!data || typeof data !== "object") return null;
+  const pct = num(data.grok_usage_pct);
+  if (pct == null || !Number.isFinite(pct) || pct < 0) return null;
+  const resetMs = Date.parse(String(data.grok_usage_reset_iso || ""));
+  if (Number.isFinite(resetMs) && Date.now() >= resetMs) {
+    const obsMs = Date.parse(String(data.grok_usage_observed_iso || ""));
+    // A reading taken after the reset belongs to the new week; otherwise it is stale.
+    if (!Number.isFinite(obsMs) || obsMs < resetMs) return null;
+  }
+  return Math.round(pct) + "%";
+}
+
 function alertDisplay(data, ageMin) {
   let level = String(data.alert_level || "none");
   let text = String(data.alert_text || "");
@@ -3279,12 +3294,25 @@ if (!data) {
     const alertTap = dynamicAlertTap(data, alert, srStatus, feedAgeMin, cached);
     if (alertTap) alertBar.url = alertTap.url;
   }
+  // Grok weekly usage: compact rounded percent used, immediately left of the chat icon.
+  // Hidden when the feed has no value, or when the weekly reset has passed without a
+  // newer reading. No tap target of its own, so the alert bar keeps its existing tap.
+  const grokUsageShown = grokUsageText(data);
+  if (grokUsageShown) {
+    alertBar.addSpacer(6);
+    const gu = alertBar.addText(grokUsageShown);
+    gu.font = Font.semiboldSystemFont(11);
+    gu.textColor = new Color("#C9D1D9");
+    gu.lineLimit = 1;
+    gu.minimumScaleFactor = 0.8;
+  }
+
   // Chat with Oakley: small icon at the right end of the always-visible alert bar.
   // Opens Oakley's chat in the Grok Bot app. Its own tap target; the rest of the bar
   // keeps its existing tap. The link is a placeholder in the published copy and is
   // filled in by the loader on the iPhone.
   {
-    alertBar.addSpacer(6);
+    alertBar.addSpacer(grokUsageShown ? 3 : 6);
     const chatSlot = alertBar.addStack();
     chatSlot.layoutHorizontally();
     chatSlot.centerAlignContent();
