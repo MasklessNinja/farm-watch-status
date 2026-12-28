@@ -694,13 +694,98 @@ function bankCardWidthImage() {
   return dc.getImage();
 }
 
-function addBankSocText(row, value, size) {
+// Battery % color on the three larger battery cards (__FARM_P_OWNER__, Dec 27 2026 11:02 PM PT):
+// whether that bank lasts until morning (the next sunrise) at its 30-minute average rate.
+// Green: lasts until sunrise at the current rate (or is charging/steady).
+// Yellow: would run out before sunrise, but lowering that bank's mining power limits
+//         down to the 160W floor would make it last.
+// Red: even at 160W it would run out first; a rig stop or other load conservation is needed.
+// Runway is *_hours_to_empty (SOC x capacity / 30-min average discharge), less the feed age.
+// Power-limit savings: each online rig's draw scales with its per-card limit down to 160W
+// (Yurt draw is on the AC side, so its battery-side saving uses the 1.125 inverter factor).
+// Rigs already at or below 160W, or off, save nothing. Unknown data keeps the plain color.
+const BANK_MORNING_RIGS = { wildcat: ["wildcat1", "wildcat2"], printroom: ["printroom"], yurt: ["yurt"] };
+const BANK_MORNING_FLOOR_W = 160;
+const YURT_INVERTER_MULT = 1.125;
+
+function bankFloorSavingsKw(data, bankKey) {
+  const rigs = (data && data.rigs) || {};
+  let saved = 0;
+  for (const key of (BANK_MORNING_RIGS[bankKey] || [])) {
+    const r = rigs[key] || {};
+    if (r.online === false || r.power_off === true) continue;
+    const kw = num(r.power_kw) ?? (num(r.power_w) != null ? num(r.power_w) / 1000 : null);
+    if (kw == null || kw <= 0) continue;
+    let limits = (Array.isArray(r.power_limits_w) ? r.power_limits_w : []).map(num).filter(v => v != null && v > 0);
+    if (!limits.length) {
+      const pl = parseAvgPl(r.pl_text, null);
+      if (pl != null) limits = [pl];
+    }
+    if (!limits.length) continue;
+    const remain = limits.reduce((a, pl) => a + Math.min(1, BANK_MORNING_FLOOR_W / pl), 0) / limits.length;
+    saved += kw * (1 - remain);
+  }
+  if (bankKey === "yurt") saved *= YURT_INVERTER_MULT;
+  return saved;
+}
+
+function bankMorningLevel(data, bankKey, now) {
+  if (!data) return null;
+  const dir = String(data[bankKey + "_batt_direction"] || "");
+  const rate = num(data[bankKey + "_batt_rate_kw"]);
+  if (!dir && rate == null) return null;
+  if (dir ? dir !== "discharging" : rate >= -0.05) return "green";
+  let runway = num(data[bankKey + "_hours_to_empty"]);
+  if (runway == null) return null;
+  const ageMin = feedAgeMinutes(data);
+  if (ageMin != null) runway -= Math.min(3, ageMin / 60);
+  const sr = nextSunriseInfo(now || new Date());
+  if (!sr || sr.hours == null) return null;
+  if (runway >= sr.hours) return "green";
+  const discharge = rate != null ? -rate : null;
+  if (discharge == null || discharge <= 0) return "red";
+  const saved = bankFloorSavingsKw(data, bankKey);
+  if (saved <= 0.01) return "red";
+  const reduced = discharge - saved;
+  if (reduced <= 0.05) return "yellow";
+  const floorRunway = Math.max(0, runway) * discharge / reduced;
+  return floorRunway >= sr.hours ? "yellow" : "red";
+}
+
+function bankMorningColor(data, bankKey, now) {
+  const lvl = bankMorningLevel(data, bankKey, now);
+  if (lvl === "green") return C.greenBright;
+  if (lvl === "yellow") return C.amber;
+  if (lvl === "red") return C.red;
+  return null;
+}
+
+// Battery card labels WILDCAT / PRINT / YURT colored by operating mode (__FARM_P_OWNER__, Dec 27 2026).
+// Same mode symbols and colors as the rig tile labels (rigStatusSymbols + rigModeLabelColor):
+// standard/full power gold, eco green, sleeping purple, powered down light blue-gray,
+// unexpected off red, Yurt heat mode orange.
+// Wildcat powers two rigs: use the running rigs' mode (eco if either running rig is in eco),
+// and show off only when both Wildcat rigs are off (unexpected red if either stopped unexpectedly,
+// else sleeping if either is still powered, else powered down).
+function bankModeLabelColor(data, bankKey) {
+  const syms = rigStatusSymbols(data);
+  const byKey = { yurt: syms[0], printroom: syms[1], wildcat1: syms[2], wildcat2: syms[3] };
+  if (bankKey !== "wildcat") return rigModeLabelColor(byKey[bankKey]);
+  const pair = [byKey.wildcat1, byKey.wildcat2];
+  const running = pair.filter(x => x === "☀️" || x === SINGLE_LEAF);
+  if (running.length) return rigModeLabelColor(running.indexOf(SINGLE_LEAF) >= 0 ? SINGLE_LEAF : "☀️");
+  if (pair.indexOf("⚠️") >= 0) return rigModeLabelColor("⚠️");
+  if (pair.indexOf("💤") >= 0) return rigModeLabelColor("💤");
+  return rigModeLabelColor("☁️");
+}
+
+function addBankSocText(row, value, size, color) {
   const txt = bankSocText(value);
   row.addSpacer();
   if (!txt) return;
   const t = row.addText(txt);
   t.font = Font.boldSystemFont(size || 15);
-  t.textColor = C.bright;
+  t.textColor = color || C.bright;
   t.lineLimit = 1;
   t.minimumScaleFactor = 0.7;
 }
@@ -3524,7 +3609,7 @@ if (!data) {
     top.centerAlignContent();
     const lbl = top.addText(opts.label);
     lbl.font = Font.semiboldSystemFont(10.5);
-    lbl.textColor = C.muted;
+    lbl.textColor = opts.labelColor || C.muted;
     lbl.lineLimit = 1;
     lbl.minimumScaleFactor = 0.7;
     top.addSpacer();
@@ -3561,7 +3646,7 @@ if (!data) {
     voltT.textColor = opts.voltColor;
     voltT.lineLimit = 1;
     voltT.minimumScaleFactor = 0.55;
-    addBankSocText(voltRow, opts.soc, 12);
+    addBankSocText(voltRow, opts.soc, 12, opts.socColor);
 
     card.addSpacer(1);
     const foot = card.addStack();
@@ -3600,6 +3685,7 @@ if (!data) {
   const wIn = num((rigs.wildcat2 || {}).intake_c) ?? num((rigs.wildcat1 || {}).intake_c);
   addBankCard({
     label: "WILDCAT",
+    labelColor: bankModeLabelColor(data, "wildcat"),
     intake: wIn,
     run: wRun,
     oldRunText: wRunOld.text,
@@ -3608,6 +3694,7 @@ if (!data) {
     trend: trends.w,
     voltColor: voltColor(wv, 50.5, 49.5),
     soc: data.wildcat_soc_est_pct,
+    socColor: bankMorningColor(data, "wildcat"),
     pvToday: wcPvToday,
     kwhText: wcKwh != null ? wcKwh.toFixed(1) + " kWh" : "n/a"
   });
@@ -3620,6 +3707,7 @@ if (!data) {
   const prIn = num(prRig.intake_c);
   addBankCard({
     label: "PRINT",
+    labelColor: bankModeLabelColor(data, "printroom"),
     intake: prIn,
     run: prRun,
     oldRunText: prRunOld.text,
@@ -3631,6 +3719,7 @@ if (!data) {
     trend: printTrendDisplay(data, trends.p),
     voltColor: voltColor(pv, 49.5, 48.5),
     soc: data.printroom_soc_est_pct,
+    socColor: bankMorningColor(data, "printroom"),
     pvToday: null,
     kwhText: prKwh != null ? prKwh.toFixed(1) + " kWh/24h" : "n/a"
   });
@@ -3654,6 +3743,7 @@ if (!data) {
   const yRun = bankRateDisplay(data, "yurt");
   addBankCard({
     label: "YURT",
+    labelColor: bankModeLabelColor(data, "yurt"),
     intake: yIn,
     run: yRun,
     chargeBank: null,
@@ -3661,6 +3751,7 @@ if (!data) {
     trend: "",
     voltColor: yv == null ? C.muted : (yv < 36 ? C.amber : C.green),
     soc: data.yurt_soc_est_pct,
+    socColor: bankMorningColor(data, "yurt"),
     pvToday: null,
     kwhText: yKwh != null ? yKwh.toFixed(1) + " kWh" : "n/a"
   });
@@ -3916,7 +4007,7 @@ if (!data) {
           botR.addSpacer(2);
           const ySocT = botR.addText("🔋" + ySocTxt);
           ySocT.font = Font.boldSystemFont(9);
-          ySocT.textColor = C.blue;
+          ySocT.textColor = bankMorningColor(data, "yurt") || C.blue;
           ySocT.lineLimit = 1;
           ySocT.minimumScaleFactor = 0.7;
         }
