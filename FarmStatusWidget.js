@@ -4475,13 +4475,13 @@ function acceptedHandshakeIcon(text, pct) {
       const ssMin = Math.round(ssH * 60);
       const sh = Math.floor(ssMin / 60);
       const sm = ssMin % 60;
-      const ssTxt = sh > 0 ? "☀ " + sh + "h " + sm + "m" : "☀ " + sm + "m";
+      const ssTxt = sh > 0 ? "☀ " + sh + "h" + String(sm).padStart(2, "0") + "m" : "☀ " + sm + "m";
       solTop.addSpacer();
       const ssT = solTop.addText(ssTxt);
-      ssT.font = Font.semiboldSystemFont(10.5);
+      ssT.font = Font.semiboldSystemFont(9.5);
       ssT.textColor = new Color("#F2CC60");
       ssT.lineLimit = 1;
-      ssT.minimumScaleFactor = 0.7;
+      ssT.minimumScaleFactor = 0.55;
     }
   }
   cSol.addSpacer(2);
