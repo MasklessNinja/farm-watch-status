@@ -2875,8 +2875,9 @@ if (!data) {
   const miningPct = miningPowerPct(data);
   if (miningPct != null) {
     hdr.addSpacer(1);
-    // Small drawn pickaxe marks this top-bar percentage as the rigs' power-limit share.
-    addPickaxeIcon(hdr, 8);
+    // Drawn pickaxe marks this top-bar percentage as the rigs' power-limit share.
+    // 12 pt so it reads as the same yellow pickaxe used on the battery cards.
+    addPickaxeIcon(hdr, 12);
     const mpT = hdr.addText(Math.round(miningPct) + "%");
     mpT.font = Font.semiboldSystemFont(10.5);
     // Eco power-saving mode uses the same green as the eco leaves, including when
