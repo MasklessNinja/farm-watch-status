@@ -581,6 +581,46 @@ function addBankSocText(row, value) {
   t.minimumScaleFactor = 0.7;
 }
 
+
+// Bright pickaxe icon drawn as an image. The ⛏️ emoji renders on the iPhone as a tiny,
+// faint gray glyph, so the Wildcat and Print Room mining-kWh lines use this instead.
+function pickaxeIcon(size, color) {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const c = color || new Color("#FFD60A");
+  dc.setFillColor(c);
+  dc.setStrokeColor(c);
+  const poly = (pts) => {
+    const path = new Path();
+    path.move(new Point(pts[0][0] * S, pts[0][1] * S));
+    for (let i = 1; i < pts.length; i++) path.addLine(new Point(pts[i][0] * S, pts[i][1] * S));
+    path.closeSubpath();
+    dc.addPath(path);
+    dc.fillPath();
+  };
+  // Handle, diagonal, from the lower left up into the head.
+  poly([[0.10, 0.86], [0.28, 1.00], [0.70, 0.42], [0.52, 0.28]]);
+  // Head crossing the handle, with both ends curving down to points.
+  poly([[0.04, 0.52], [0.16, 0.22], [0.40, 0.12], [0.66, 0.16], [0.90, 0.34], [0.98, 0.58], [0.84, 0.46], [0.66, 0.32], [0.42, 0.28], [0.22, 0.38], [0.12, 0.56]]);
+  return dc.getImage();
+}
+
+function addPickaxeIcon(row, size) {
+  if (typeof DrawContext !== "function") {
+    const t = row.addText("⛏️");
+    t.font = Font.mediumSystemFont(12.5);
+    t.textColor = new Color("#FFD60A");
+    return t;
+  }
+  const img = row.addImage(pickaxeIcon(size));
+  img.imageSize = new Size(size, size);
+  img.imageOpacity = 1;
+  return img;
+}
+
 function line(card, text, font, color, align = "left") {
   const row = card.addStack();
   row.layoutHorizontally();
@@ -2972,9 +3012,16 @@ if (!data) {
     wcPvT.minimumScaleFactor = 0.7;
   }
   const wcRestTxt = (wcPvToday != null ? "/" : "") +
-    "⛏️" +
     (wcKwh != null ? wcKwh.toFixed(1) + " kWh" : "n/a") +
     (wIn != null ? " · In " + Math.round(wIn) + "°C" : "");
+  if (wcPvToday != null) {
+    const wcSlashT = wcFoot.addText("/");
+    wcSlashT.font = Font.mediumSystemFont(12.5);
+    wcSlashT.textColor = C.text;
+    wcSlashT.lineLimit = 1;
+  }
+  addPickaxeIcon(wcFoot, 20);
+  wcFoot.addSpacer(1);
   const wcRestT = wcFoot.addText(wcRestTxt);
   wcRestT.font = Font.mediumSystemFont(12.5);
   wcRestT.textColor = C.text;
@@ -3017,9 +3064,21 @@ if (!data) {
   const prRig = rigs.printroom || {};
   const prKwh = num(prRig.daily_kwh);
   const prIn = num(prRig.intake_c);
-  const prSub = "⛏️" + (prKwh != null ? prKwh.toFixed(1) + " kWh/24h" : "n/a") +
+  const prSub = (prKwh != null ? prKwh.toFixed(1) + " kWh/24h" : "n/a") +
     (prIn != null ? " · In " + Math.round(prIn) + "°C" : "");
-  line(cP, prSub, Font.mediumSystemFont(12.5), C.text);
+  {
+    const prSubRow = cP.addStack();
+    prSubRow.layoutHorizontally();
+    prSubRow.centerAlignContent();
+    addPickaxeIcon(prSubRow, 20);
+    prSubRow.addSpacer(2);
+    const prSubT = prSubRow.addText(prSub);
+    prSubT.font = Font.mediumSystemFont(12.5);
+    prSubT.textColor = C.text;
+    prSubT.lineLimit = 1;
+    prSubT.minimumScaleFactor = 0.5;
+    prSubRow.addSpacer();
+  }
 
   w.addSpacer();
 
