@@ -4327,6 +4327,8 @@ function acceptedHandshakeIcon(text, pct) {
   const fillHex = pct == null ? "#8B949E" : (pct >= 99 ? "#52D681" : (pct >= 95 ? "#FFB020" : "#FF6B6B"));
   const textHex = pct == null ? "#0D1117" : (pct >= 99 ? "#04140B" : (pct >= 95 ? "#2B1A00" : "#2A0606"));
   const grooveHex = pct == null ? "#3A4149" : (pct >= 99 ? "#06210F" : (pct >= 95 ? "#5A3A00" : "#5C1414"));
+  // Scriptable setStrokeColor needs a Color object; a raw hex string throws on iOS.
+  const groove = new Color(grooveHex);
   const fill = new Color(fillHex);
   const K = 0.5523;
   const rrect = (x0, y0, x1, y1, r) => {
@@ -4376,11 +4378,11 @@ function acceptedHandshakeIcon(text, pct) {
     dc.addPath(p);
     dc.strokePath();
   };
-  detail(101.5, 45, 101.5, 53, grooveHex, 2.2);
-  detail(116.5, 45, 116.5, 53, grooveHex, 2.2);
-  detail(50, 12, 63, 4, new Color(grooveHex), 2.2);
-  detail(21, 17, 21, 37, grooveHex, 2.4);
-  detail(155, 17, 155, 37, grooveHex, 2.4);
+  detail(101.5, 45, 101.5, 53, groove, 2.2);
+  detail(116.5, 45, 116.5, 53, groove, 2.2);
+  detail(50, 12, 63, 4, groove, 2.2);
+  detail(21, 17, 21, 37, groove, 2.4);
+  detail(155, 17, 155, 37, groove, 2.4);
   const fs = text.length <= 5 ? 26 : (text.length === 6 ? 22.5 : 19);
   dc.setFont(Font.boldSystemFont(fs));
   dc.setTextColor(new Color(textHex));
