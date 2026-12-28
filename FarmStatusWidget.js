@@ -4528,7 +4528,7 @@ if (!data) {
     voltColor: voltColor(pv, 49.5, 48.5),
     soc: data.printroom_soc_est_pct,
     socColor: bankMorningColor(data, "printroom"),
-    pvToday: null,
+    pvToday: num(data.printroom_pv_today_kwh),
     kwhText: prKwh != null ? prKwh.toFixed(1) + " kWh/24h" : "n/a"
   });
 
@@ -4560,7 +4560,7 @@ if (!data) {
     voltColor: yv == null ? C.muted : (yv < 36 ? C.amber : C.green),
     soc: data.yurt_soc_est_pct,
     socColor: bankMorningColor(data, "yurt"),
-    pvToday: null,
+    pvToday: num(data.yurt_pv_today_kwh),
     kwhText: yKwh != null ? yKwh.toFixed(1) + " kWh" : "n/a"
   });
 
