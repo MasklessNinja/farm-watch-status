@@ -1704,7 +1704,7 @@ function restartOfflineRigs(data) {
   const out = [];
   for (const r of RESTART_RIGS) {
     const d = rigs[r.key];
-    if (d && typeof d === "object" && d.online === false) out.push(r);
+    if (d && typeof d === "object" && d.online === false && !rigIntentionalOff(data, r.key)) out.push(r);
   }
   return out;
 }
@@ -1974,6 +1974,8 @@ function dynamicAlertTap(data, alert, srStatus, feedAgeMin, cached) {
   if (feedAgeMin == null || feedAgeMin > ALERT_MAX_FEED_AGE_MIN) {
     return { url: alertExplainUrl("stale", bare) };
   }
+  // HiveOS reporting alert: leave the bar on the widget-wide HiveOS tap. Never a restart.
+  if (/hiveos issue/i.test(bare)) return null;
   const hot = parseHotCardAlert(bare);
   if (hot) return { url: hotCardTapUrl(hot, data) };
   if (/near .*cut/i.test(bare) || /\b\d+\.\d+V\b/.test(bare)) return { url: alertExplainUrl("voltage", bare) };
@@ -2746,6 +2748,87 @@ function clearRecoveredOfflineAlert(data) {
 }
 
 
+// ---------- Smarter alert bar (Dec 28, 2026) ----------
+// __FARM_P_OWNER__: rigs still submitting shares on HeroMiners must not be shown as offline even if
+// HiveOS reports them offline; rigs off on purpose (Print Room manual hold) stay out of the
+// alert bar; a HiveOS reporting problem shows as a HiveOS alert instead.
+// The feed builder applies the HeroMiners check. This is the widget-side guard so an older
+// or lagging feed can never put an intentionally stopped rig, or a rig confirmed mining via
+// HeroMiners, into the alert bar as "offline".
+const ALERT_RIG_SHORT_W = { yurt: "YURT", printroom: "PRINT", wildcat1: "W1", wildcat2: "W2" };
+
+function rigIntentionalOff(data, key) {
+  const rigs = (data && data.rigs) || {};
+  const d = rigs[key] || {};
+  if (d.online !== false) return false;
+  const intentional = Array.isArray(data && data.intentional_stopped_rigs) ? data.intentional_stopped_rigs : [];
+  const unexpected = Array.isArray(data && data.unexpected_offline_rigs) ? data.unexpected_offline_rigs : [];
+  if (d.stop_kind === "unexpected" || unexpected.indexOf(key) >= 0) return false;
+  return d.stop_kind === "intentional" || intentional.indexOf(key) >= 0 || d.power_off === true || d.manual_hold === true;
+}
+
+function hiveosIssueRigKeys(data) {
+  const rigs = (data && data.rigs) || {};
+  const listed = Array.isArray(data && data.hiveos_issue_rigs) ? data.hiveos_issue_rigs : [];
+  return FARM_RIG_KEYS.filter(k => {
+    const d = rigs[k] || {};
+    return d.online === true && (d.hiveos_issue === true || d.hiveos_offline_mining === true || listed.indexOf(k) >= 0);
+  });
+}
+
+function hiveosIssueAlertText(keys) {
+  return "HiveOS issue: " + keys.map(k => ALERT_RIG_SHORT_W[k] || k).join(", ") + " still mining";
+}
+
+function smartenAlertBar(data) {
+  if (!data || typeof data !== "object") return data;
+  const text = String(data.alert_text || "");
+  const looksOffline = /\boffline\b/i.test(text) || /\bstopped\b/i.test(text) || /rigs online/i.test(text);
+  if (!looksOffline) return data;
+  const rigs = data.rigs || {};
+  const hive = hiveosIssueRigKeys(data);
+  const shortToKey = { YURT: "yurt", PRINT: "printroom", "PRINT ROOM": "printroom", W1: "wildcat1", W2: "wildcat2" };
+  const parts = text.split(/\s+\u00b7\s+/).map(x => x.trim()).filter(Boolean);
+  const kept = [];
+  let dropped = false;
+  let namedUnexpected = false;
+  for (const part of parts) {
+    const m = part.match(/^(YURT|PRINT ROOM|PRINT|W1|W2)\b.*\b(offline|stopped)\b/i);
+    if (!m) {
+      if (/rigs online/i.test(part)) {
+        // Count-based offline alert: keep only if some rig is unexpectedly offline.
+        const anyUnexpected = FARM_RIG_KEYS.some(k => (rigs[k] || {}).online === false && !rigIntentionalOff(data, k));
+        if (!anyUnexpected) { dropped = true; continue; }
+      }
+      kept.push(part);
+      continue;
+    }
+    const key = shortToKey[m[1].toUpperCase()];
+    if (rigIntentionalOff(data, key) || hive.indexOf(key) >= 0 || (rigs[key] || {}).online === true) {
+      dropped = true;
+      continue;
+    }
+    namedUnexpected = true;
+    kept.push(part);
+  }
+  if (!dropped) return data;
+  if (kept.length) {
+    data.alert_text = kept.join(" \u00b7 ");
+    if (!namedUnexpected && !kept.some(p => /\boffline\b|\bstopped\b/i.test(p))) {
+      // Only non-offline pieces remain.
+    }
+    return data;
+  }
+  if (hive.length) {
+    data.alert_text = hiveosIssueAlertText(hive);
+    data.alert_level = "warn";
+    return data;
+  }
+  data.alert_text = "All clear";
+  data.alert_level = "none";
+  return data;
+}
+
 // Battery bank 30-min averaged rate for the three battery cards (Dec 27, 2026).
 // Feed sign convention: *_batt_rate_kw positive = charging, negative = discharging.
 // Display: "↓" discharging, "↑" charging, then watts, then time to empty or full.
@@ -2884,7 +2967,7 @@ if (ALERT_LAUNCHED) {
 if (!URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA) {
 const loadedFeed = await loadData();
 const { cached, refreshSoon } = loadedFeed;
-const data = applyPublicPrices(clearRecoveredOfflineAlert(loadedFeed.data));
+const data = smartenAlertBar(applyPublicPrices(clearRecoveredOfflineAlert(loadedFeed.data)));
 const prlVolumeData = await prlVolumePromise;
 const prlVolume = prlVolumeData ? num(prlVolumeData.volume) : null;
 const prlVolumeChange = prlVolumeData ? num(prlVolumeData.change) : null;
