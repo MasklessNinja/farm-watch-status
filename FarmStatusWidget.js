@@ -3740,7 +3740,7 @@ function daytimeFullnessColor(data, bankKey, now) {
   const pvNow = num(data.wildcat_pv_kw);
 
   if (bankKey === "wildcat") {
-    const wv = num(data.wildcat_v);
+    const wv = num(data.wildcat_v_num) ?? num(data.wildcat_v);
     if (wv == null) return C.muted;
     const curSoc = interpCurve(wv, [[54.2, 99], [53.4, 88], [52.8, 74], [52.2, 54], [51.5, 34], [50.0, 14]]);
     if (curSoc >= 95) return C.greenBright;
@@ -3755,7 +3755,7 @@ function daytimeFullnessColor(data, bankKey, now) {
   }
 
   if (bankKey === "printroom") {
-    const pv = num(data.printroom_v);
+    const pv = num(data.printroom_v_num) ?? num(data.printroom_v);
     if (pv == null) return C.muted;
     // Print Room PSU voltage reflects ~2.5V cable drop under load
     const curSoc = interpCurve(pv, [[51.8, 99], [51.0, 86], [50.2, 65], [49.5, 45], [48.5, 20]]);
@@ -4418,7 +4418,7 @@ if (!data) {
 
   const wRunOld = batterySlotDisplay(data, "wildcat", runtimeDisplay(data.wildcat_hours_to_cutoff, data.wildcat_cutoff_eta_pt, "49V"));
   const wRun = bankRateDisplay(data, "wildcat");
-  const wv = num(data.wildcat_v);
+  const wv = num(data.wildcat_v_num) ?? num(data.wildcat_v);
   const wcPvToday = num(data.wildcat_pv_today_kwh);
   const w1Kwh = num((rigs.wildcat1 || {}).daily_kwh);
   const w2Kwh = num((rigs.wildcat2 || {}).daily_kwh);
@@ -4442,7 +4442,7 @@ if (!data) {
 
   const prRunOld = batterySlotDisplay(data, "printroom", runtimeDisplay(data.printroom_hours_to_cutoff, data.printroom_cutoff_eta_pt, "47.5V"));
   const prRun = bankRateDisplay(data, "printroom");
-  const pv = num(data.printroom_v);
+  const pv = num(data.printroom_v_num) ?? num(data.printroom_v);
   const prRig = rigs.printroom || {};
   const prKwh = num(prRig.daily_kwh);
   const prIn = num(prRig.intake_c);
