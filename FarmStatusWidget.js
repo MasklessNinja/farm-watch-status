@@ -4411,6 +4411,101 @@ if (!data) {
 
   w.addSpacer(3);
 
+// "Lost" drawn inside the symbol that explains the 24h loss (Dec 28, 2026).
+// eco: horizontal green leaf (pointed tip on the right, small stem on the left), dark
+//      translucent green fill with a bright eco-green outline.
+// outage: red octagonal alert badge, dark translucent red fill with a bright red outline.
+// Retina-scale DrawContext image; "Lost" is bold white and centered inside the shape.
+function lostCauseIcon(cause) {
+  const dc = new DrawContext();
+  const outage = cause === "outage";
+  const W = outage ? 124 : 150, H = 64;
+  dc.size = new Size(W, H);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const outline = new Color(outage ? "#FF6B63" : "#52D681");
+  const fill = new Color(outage ? "#5C1A1B" : "#143D2B", 0.95);
+  const shape = new Path();
+  if (outage) {
+    // Octagonal alert badge, wide enough for the word.
+    const x0 = 3, y0 = 3, x1 = W - 3, y1 = H - 3, c = 19;
+    const pts = [[x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c]];
+    shape.move(new Point(pts[0][0], pts[0][1]));
+    for (let i = 1; i < pts.length; i++) shape.addLine(new Point(pts[i][0], pts[i][1]));
+    shape.closeSubpath();
+  } else {
+    // Horizontal leaf: rounded base at the left with a small stem, pointed tip at the right.
+    shape.move(new Point(20, 8));
+    shape.addCurve(new Point(W - 3, 32), new Point(70, 2), new Point(118, 8));
+    shape.addCurve(new Point(20, 56), new Point(118, 56), new Point(70, 62));
+    shape.addCurve(new Point(20, 8), new Point(4, 50), new Point(4, 14));
+    shape.closeSubpath();
+  }
+  dc.setFillColor(fill);
+  dc.addPath(shape);
+  dc.fillPath();
+  dc.setStrokeColor(outline);
+  dc.setLineWidth(5);
+  dc.addPath(shape);
+  dc.strokePath();
+  if (!outage) {
+    // Small stem from the rounded base toward the lower left.
+    const stem = new Path();
+    stem.move(new Point(1, 62));
+    stem.addLine(new Point(7, 54));
+    stem.addLine(new Point(16, 44));
+    stem.addLine(new Point(21, 49));
+    stem.addLine(new Point(11, 58));
+    stem.closeSubpath();
+    dc.setFillColor(outline);
+    dc.addPath(stem);
+    dc.fillPath();
+    // Short center vein.
+    const vein = new Path();
+    vein.move(new Point(30, 33));
+    vein.addLine(new Point(62, 32));
+    vein.addLine(new Point(62, 35));
+    vein.addLine(new Point(30, 36));
+    vein.closeSubpath();
+    dc.setFillColor(new Color("#52D681", 0.55));
+    dc.addPath(vein);
+    dc.fillPath();
+  }
+  const fs = 36;
+  dc.setFont(Font.boldSystemFont(fs));
+  dc.setTextColor(Color.white());
+  dc.setTextAlignedCenter();
+  const cx = outage ? W / 2 : 80;
+  dc.drawTextInRect("Lost", new Rect(cx - 50, H / 2 - fs * 0.62, 100, fs * 1.3));
+  return dc.getImage();
+}
+
+// Cause of the 24h loss: feed field downtime_24h_cause ("eco" | "outage" | "none").
+// Older feeds without it: outage if a rig is unintentionally offline, otherwise eco when
+// eco mode, Yurt heat mode, an intentional stop, or reduced card limits are in effect.
+function downtime24hCause(data) {
+  const fed = String((data && data.downtime_24h_cause) || "").toLowerCase();
+  if (fed === "eco" || fed === "outage" || fed === "none") return fed;
+  const rigs = (data && data.rigs) || {};
+  const unexpected = Array.isArray(data && data.unexpected_offline_rigs) ? data.unexpected_offline_rigs : [];
+  const unintentional = FARM_RIG_KEYS.some(k => {
+    const d = rigs[k] || {};
+    if (d.online !== false) return false;
+    if (typeof rigIntentionalOff === "function" && rigIntentionalOff(data, k)) return false;
+    return d.stop_kind === "unexpected" || unexpected.indexOf(k) >= 0 || d.stop_kind == null;
+  });
+  if (unintentional) return "outage";
+  if (data && (data.eco_mode === true || data.yurt_heat_mode === true)) return "eco";
+  if (Array.isArray(data && data.intentional_stopped_rigs) && data.intentional_stopped_rigs.length) return "eco";
+  const reduced = FARM_RIG_KEYS.some(k => {
+    const d = rigs[k] || {};
+    if (d.online !== true) return false;
+    const lim = (Array.isArray(d.power_limits_w) ? d.power_limits_w : []).map(num).filter(x => x != null && x > 0).sort((a, b) => a - b);
+    return lim.length && lim[Math.floor(lim.length / 2)] < 250;
+  });
+  return reduced ? "eco" : "none";
+}
+
   // ---------- 24h Rig Downtime & Lost Earnings strip ----------
   const downBar = w.addStack();
   downBar.layoutHorizontally();
@@ -4451,8 +4546,20 @@ if (!data) {
 
   const lostUsd = num(data.lost_24h_usd);
   const lostPrl = num(data.lost_24h_prl);
-  const lostTxt = lostUsd == null ? "Lost n/a" :
-    (lostUsd < 0.05 ? "Lost $0" : "Lost ~$" + lostUsd.toFixed(2) + (lostPrl != null && lostPrl > 0 ? " · " + lostPrl.toFixed(1) + " PRL" : ""));
+  const lostCause = downtime24hCause(data);
+  let lostIconShown = false;
+  if ((lostCause === "eco" || lostCause === "outage") && typeof DrawContext === "function") {
+    try {
+      const li = downBar.addImage(lostCauseIcon(lostCause));
+      li.imageSize = lostCause === "outage" ? new Size(33, 17) : new Size(35, 16);
+      li.imageOpacity = 1;
+      lostIconShown = true;
+      downBar.addSpacer(3);
+    } catch (e) { lostIconShown = false; }
+  }
+  const lostWord = lostIconShown ? "" : "Lost ";
+  const lostTxt = lostUsd == null ? lostWord + "n/a" :
+    (lostUsd < 0.05 ? lostWord + "$0" : lostWord + "~$" + lostUsd.toFixed(2) + (lostPrl != null && lostPrl > 0 ? " · " + lostPrl.toFixed(1) + " PRL" : ""));
   const lostT = downBar.addText(lostTxt);
   lostT.font = Font.semiboldSystemFont(12);
   lostT.textColor = lostUsd == null ? C.muted : (lostUsd < 0.05 ? C.green : (lostUsd <= 8 ? C.amber : C.red));
