@@ -4387,34 +4387,58 @@ if (!data) {
     }
   }
   cSol.addSpacer(2);
-  // Solar kW with live radiance %: current Wildcat solar vs a full-sun (100% clear-sky)
-  // day at the same sun angle (feed solar_radiance_pct; null at night / low sun, hidden).
-  // Same color as the kW figure, so absorption curtailment never turns it red.
+  // Combined farm solar (__FARM_P_OWNER__, Dec 28 2026): Wildcat exact EG4 PV plus the
+  // shunt/load estimates for Print Room (Power Station) and Yurt (Hot Water Shed).
+  // Radiance % stays Wildcat's exact EG4 reading vs the clear-sky curve, and the
+  // color stays the feed solar_color, so absorption curtailment never turns it red.
+  // Older feeds without the combined fields fall back to Wildcat only.
+  let solScreenW = 0;
+  try {
+    if (typeof Device !== "undefined" && Device && typeof Device.screenSize === "function") {
+      const sz = Device.screenSize();
+      const sw = sz && Number(sz.width);
+      if (Number.isFinite(sw) && sw > 0) solScreenW = sw;
+    }
+  } catch (e) {
+    solScreenW = 0;
+  }
+  const solWide = solScreenW >= 428; // 364 pt large widget
+  const farmPvKw = num(data.farm_pv_kw) != null ? num(data.farm_pv_kw) : num(data.total_pv_kw);
+  const solKwShown = farmPvKw != null ? farmPvKw : num(data.wildcat_pv_kw);
+  const solKwTxt = solKwShown == null ? "n/a" : solKwShown.toFixed(1) + " kW";
   const radPct = num(data.solar_radiance_pct);
-  if (radPct == null) {
-    line(cSol, fixed(data.wildcat_pv_kw, 1, " kW"), Font.boldSystemFont(22), solarKwColor(data, feedAgeMin));
-  } else {
+  {
     const solRow = cSol.addStack();
     solRow.layoutHorizontally();
     solRow.centerAlignContent();
-    const solKwT = solRow.addText(fixed(data.wildcat_pv_kw, 1, " kW"));
-    solKwT.font = Font.boldSystemFont(22);
+    const solKwT = solRow.addText(solKwTxt);
+    solKwT.font = Font.boldSystemFont(solWide ? 22 : 19);
     solKwT.textColor = solarKwColor(data, feedAgeMin);
     solKwT.lineLimit = 1;
     solKwT.minimumScaleFactor = 0.6;
-    const solPctT = solRow.addText(" · " + Math.round(radPct) + "%");
-    solPctT.font = Font.semiboldSystemFont(14);
-    solPctT.textColor = solarKwColor(data, feedAgeMin);
-    solPctT.lineLimit = 1;
-    solPctT.minimumScaleFactor = 0.6;
+    if (radPct != null) {
+      const solPctT = solRow.addText(" · " + Math.round(radPct) + "%");
+      solPctT.font = Font.semiboldSystemFont(solWide ? 14 : 12);
+      solPctT.textColor = solarKwColor(data, feedAgeMin);
+      solPctT.lineLimit = 1;
+      solPctT.minimumScaleFactor = 0.6;
+    }
     solRow.addSpacer();
   }
   cSol.addSpacer(2);
-  const w1pv = num(data.wildcat1_pv_kw);
-  const w2pv = num(data.wildcat2_pv_kw);
+  const kw1 = (v) => v == null ? "?" : v.toFixed(1);
   if (srStatus) {
     line(cSol, srStatus.text, Font.semiboldSystemFont(12.5), srStatus.color);
+  } else if (farmPvKw != null) {
+    const wcLive = num(data.wildcat_total_pv_w) != null ? num(data.wildcat_total_pv_w) / 1000 : num(data.wildcat_pv_kw);
+    const prLive = num(data.printroom_pv_w) != null ? num(data.printroom_pv_w) / 1000 : num(data.printroom_pv_kw);
+    const yLive = num(data.yurt_pv_w) != null ? num(data.yurt_pv_w) / 1000 : num(data.yurt_pv_kw);
+    // Compact "W·P·Y" live split; kept short so it fits the narrow 329 pt tile.
+    line(cSol, "W" + kw1(wcLive) + "·P" + kw1(prLive) + "·Y" + kw1(yLive),
+      Font.mediumSystemFont(solWide ? 12 : 11), C.text);
   } else {
+    const w1pv = num(data.wildcat1_pv_kw);
+    const w2pv = num(data.wildcat2_pv_kw);
     line(cSol, "W1 " + (w1pv != null ? w1pv.toFixed(1) : "?") + " · W2 " + (w2pv != null ? w2pv.toFixed(1) : "?"),
       Font.mediumSystemFont(12.5), C.text);
   }
@@ -4422,11 +4446,17 @@ if (!data) {
   if (srStatus && srStatus.isRed && srStatus.shortNote) {
     line(cSol, srStatus.shortNote, Font.semiboldSystemFont(12), C.amber);
   } else {
-    const w1k = num(data.wildcat1_pv_today_kwh);
-    const w2k = num(data.wildcat2_pv_today_kwh);
     const kwhTxt = (v) => v == null ? "?" : (v < 10 ? v.toFixed(1) : String(Math.round(v)));
-    line(cSol, "W1 " + kwhTxt(w1k) + " · W2 " + kwhTxt(w2k) + " kWh",
-      Font.systemFont(12), C.muted);
+    const farmToday = num(data.total_pv_today_kwh) != null ? num(data.total_pv_today_kwh) : num(data.farm_pv_today_kwh);
+    if (farmToday != null) {
+      line(cSol, "☀ " + kwhTxt(farmToday) + " kWh today",
+        Font.systemFont(solWide ? 12 : 11), C.muted);
+    } else {
+      const w1k = num(data.wildcat1_pv_today_kwh);
+      const w2k = num(data.wildcat2_pv_today_kwh);
+      line(cSol, "W1 " + kwhTxt(w1k) + " · W2 " + kwhTxt(w2k) + " kWh",
+        Font.systemFont(12), C.muted);
+    }
   }
 
   const sell = data.prl_sell_signal === true;
