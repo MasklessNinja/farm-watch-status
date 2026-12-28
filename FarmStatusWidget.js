@@ -4193,7 +4193,7 @@ if (!data) {
 
   const luck = num(data.prl_luck_24h_pct);
   const luckColor = luck == null ? C.muted : (luck <= 100 ? C.green : (luck <= 125 ? C.amber : C.red));
-  const luckT = netBar.addText("Luck " + (luck != null ? Math.round(luck) + "%" : "n/a"));
+  const luckT = netBar.addText("🎲 " + (luck != null ? Math.round(luck) + "%" : "n/a"));
   luckT.font = Font.semiboldSystemFont(12);
   luckT.textColor = luckColor;
   luckT.lineLimit = 1;
