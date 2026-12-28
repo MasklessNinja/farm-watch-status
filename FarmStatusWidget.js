@@ -593,18 +593,32 @@ function pickaxeIcon(size, color) {
   const c = color || new Color("#FFD60A");
   dc.setFillColor(c);
   dc.setStrokeColor(c);
-  const poly = (pts) => {
-    const path = new Path();
-    path.move(new Point(pts[0][0] * S, pts[0][1] * S));
-    for (let i = 1; i < pts.length; i++) path.addLine(new Point(pts[i][0] * S, pts[i][1] * S));
-    path.closeSubpath();
-    dc.addPath(path);
-    dc.fillPath();
-  };
-  // Handle, diagonal, from the lower left up into the head.
-  poly([[0.10, 0.86], [0.28, 1.00], [0.70, 0.42], [0.52, 0.28]]);
-  // Head crossing the handle, with both ends curving down to points.
-  poly([[0.04, 0.52], [0.16, 0.22], [0.40, 0.12], [0.66, 0.16], [0.90, 0.34], [0.98, 0.58], [0.84, 0.46], [0.66, 0.32], [0.42, 0.28], [0.22, 0.38], [0.12, 0.56]]);
+  const P = (x, y) => new Point(x * S, y * S);
+  // Straight diagonal handle, from the lower left up into the middle of the head.
+  const handle = new Path();
+  handle.move(P(0.36, 0.93));
+  handle.addLine(P(0.47, 0.98));
+  handle.addLine(P(0.66, 0.26));
+  handle.addLine(P(0.55, 0.21));
+  handle.closeSubpath();
+  dc.addPath(handle);
+  dc.fillPath();
+  // Curved head: pointed pick on the left, flat chisel on the right.
+  const head = new Path();
+  head.move(P(0.02, 0.28));
+  head.addLine(P(0.16, 0.18));
+  head.addCurve(P(0.64, 0.13), P(0.30, 0.12), P(0.48, 0.11));
+  head.addLine(P(0.84, 0.16));
+  head.addLine(P(0.95, 0.13));
+  head.addLine(P(0.98, 0.32));
+  head.addLine(P(0.86, 0.33));
+  head.addLine(P(0.64, 0.28));
+  head.addCurve(P(0.20, 0.34), P(0.48, 0.26), P(0.32, 0.28));
+  head.addLine(P(0.08, 0.40));
+  head.addCurve(P(0.02, 0.28), P(0.03, 0.37), P(0.01, 0.33));
+  head.closeSubpath();
+  dc.addPath(head);
+  dc.fillPath();
   return dc.getImage();
 }
 
@@ -3011,8 +3025,8 @@ if (!data) {
     wcPvT.lineLimit = 1;
     wcPvT.minimumScaleFactor = 0.7;
   }
-  const wcRestTxt = (wcPvToday != null ? "/" : "") +
-    (wcKwh != null ? wcKwh.toFixed(1) + " kWh" : "n/a") +
+  // The slash is its own text, placed before the pickaxe. Do not also prefix it here.
+  const wcRestTxt = (wcKwh != null ? wcKwh.toFixed(1) + " kWh" : "n/a") +
     (wIn != null ? " · In " + Math.round(wIn) + "°C" : "");
   if (wcPvToday != null) {
     const wcSlashT = wcFoot.addText("/");
@@ -3020,8 +3034,9 @@ if (!data) {
     wcSlashT.textColor = C.text;
     wcSlashT.lineLimit = 1;
   }
+  if (wcPvToday != null) wcFoot.addSpacer(2);
   addPickaxeIcon(wcFoot, 20);
-  wcFoot.addSpacer(1);
+  wcFoot.addSpacer(3);
   const wcRestT = wcFoot.addText(wcRestTxt);
   wcRestT.font = Font.mediumSystemFont(12.5);
   wcRestT.textColor = C.text;
