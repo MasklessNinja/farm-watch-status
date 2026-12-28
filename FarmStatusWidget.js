@@ -3639,7 +3639,7 @@ if (!data) {
 
   w.addSpacer();
 
-  // ---------- Steve Market Action strip (2-line full-width for clear price levels) ----------
+  // ---------- Steve Market Action strip (summary stays on one line) ----------
   if (data.steve_summary || data.steve_stance) {
     const stBar = w.addStack();
     stBar.url = steveLatestVideoUrl(data);
@@ -3679,8 +3679,9 @@ if (!data) {
       const stSum = stBar.addText(String(data.steve_summary));
       stSum.font = Font.mediumSystemFont(12);
       stSum.textColor = C.bright;
-      stSum.lineLimit = 2;
-      stSum.minimumScaleFactor = 0.8;
+      // One line: shrink slightly instead of wrapping a short leftover such as "to BTC".
+      stSum.lineLimit = 1;
+      stSum.minimumScaleFactor = 0.7;
     }
 
     w.addSpacer();
