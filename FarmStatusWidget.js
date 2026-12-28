@@ -842,10 +842,88 @@ function addGrokLogoIcon(row, size) {
   return t;
 }
 
+// Battery percentage drawn as a number inside a horizontal battery symbol (like the
+// iOS battery percentage icon). Outline, nub and a translucent level bar use the
+// make-it-to-morning color; the bare number sits on top in bold white.
+function batteryPctIcon(pct, color) {
+  const dc = new DrawContext();
+  const W = 120, H = 56;
+  dc.size = new Size(W, H);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const c = color || C.bright;
+  const hex = c && c.hex ? c.hex : null;
+  const rr = (path, x, y, w, h, r, rev) => {
+    const k = 0.5523 * r;
+    if (!rev) {
+      path.move(new Point(x + r, y));
+      path.addLine(new Point(x + w - r, y));
+      path.addCurve(new Point(x + w, y + r), new Point(x + w - r + k, y), new Point(x + w, y + r - k));
+      path.addLine(new Point(x + w, y + h - r));
+      path.addCurve(new Point(x + w - r, y + h), new Point(x + w, y + h - r + k), new Point(x + w - r + k, y + h));
+      path.addLine(new Point(x + r, y + h));
+      path.addCurve(new Point(x, y + h - r), new Point(x + r - k, y + h), new Point(x, y + h - r + k));
+      path.addLine(new Point(x, y + r));
+      path.addCurve(new Point(x + r, y), new Point(x, y + r - k), new Point(x + r - k, y));
+    } else {
+      path.move(new Point(x + r, y));
+      path.addCurve(new Point(x, y + r), new Point(x + r - k, y), new Point(x, y + r - k));
+      path.addLine(new Point(x, y + h - r));
+      path.addCurve(new Point(x + r, y + h), new Point(x, y + h - r + k), new Point(x + r - k, y + h));
+      path.addLine(new Point(x + w - r, y + h));
+      path.addCurve(new Point(x + w, y + h - r), new Point(x + w - r + k, y + h), new Point(x + w, y + h - r + k));
+      path.addLine(new Point(x + w, y + r));
+      path.addCurve(new Point(x + w - r, y), new Point(x + w, y + r - k), new Point(x + w - r + k, y));
+      path.addLine(new Point(x + r, y));
+    }
+    path.closeSubpath();
+  };
+  // Body outline as a filled ring (outer clockwise, inner counter-clockwise).
+  const bx = 2, by = 3, bw = 104, bh = 50, br = 13, t = 5;
+  dc.setFillColor(c);
+  const ring = new Path();
+  rr(ring, bx, by, bw, bh, br, false);
+  rr(ring, bx + t, by + t, bw - 2 * t, bh - 2 * t, br - t, true);
+  dc.addPath(ring);
+  dc.fillPath();
+  // Terminal nub.
+  const nub = new Path();
+  rr(nub, bx + bw + 3, 19, 9, 18, 4, false);
+  dc.addPath(nub);
+  dc.fillPath();
+  // Translucent level bar inside the body.
+  const p = Math.max(0, Math.min(100, pct));
+  const ix = bx + t + 3, iy = by + t + 3, iw = bw - 2 * t - 6, ih = bh - 2 * t - 6;
+  const fw = iw * p / 100;
+  if (fw >= 1) {
+    dc.setFillColor(hex ? new Color(hex, 0.42) : c);
+    const bar = new Path();
+    rr(bar, ix, iy, fw, ih, Math.min(6, fw / 2), false);
+    dc.addPath(bar);
+    dc.fillPath();
+  }
+  // Bare number, bold white, centered in the body.
+  const txt = String(Math.round(p));
+  const fs = txt.length >= 3 ? 31 : 36;
+  dc.setFont(Font.boldSystemFont(fs));
+  dc.setTextColor(Color.white());
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(txt, new Rect(bx, by + bh / 2 - fs * 0.62, bw, fs * 1.3));
+  return dc.getImage();
+}
+
 function addBankSocText(row, value, size, color) {
   const txt = bankSocText(value);
   row.addSpacer();
   if (!txt) return;
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(batteryPctIcon(num(value), color));
+      img.imageSize = new Size(34, 16);
+      img.imageOpacity = 1;
+      return;
+    } catch (e) {}
+  }
   const t = row.addText(txt);
   t.font = Font.boldSystemFont(size || 15);
   t.textColor = color || C.bright;
