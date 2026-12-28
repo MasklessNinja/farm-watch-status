@@ -2385,6 +2385,59 @@ function clearRecoveredOfflineAlert(data) {
   return data;
 }
 
+
+// Battery bank rate for the rig tiles and battery cards (Dec 27, 2026).
+// Feed sign convention: *_batt_rate_kw positive = charging, negative = discharging.
+// Display: "↓" discharging, "↑" charging, then watts, then time to empty or full.
+// Missing data shows "rate n/a" instead of a guess.
+function bankRateDisplay(data, bankKey) {
+  const rate = num(data ? data[bankKey + "_batt_rate_kw"] : null);
+  const dir = String((data && data[bankKey + "_batt_direction"]) || "");
+  if (rate == null || !dir) return { text: "rate n/a", color: C.dim, estimated: false, dir: "" };
+  // __FARM_P_OWNER__ asked for the rate in wattage (W), Dec 27 2026 9:52 PM PT.
+  const mag = Math.round(Math.abs(rate) * 1000) + "W";
+  const fmtH = (h) => (h < 10 ? h.toFixed(1) : String(Math.round(h))) + "h";
+  let arrow = "";
+  let color = C.muted;
+  let time = "";
+  if (dir === "charging") {
+    arrow = "↑";
+    color = C.greenBright;
+    const t = String(data[bankKey + "_rate_time_text"] || "");
+    const h = num(data[bankKey + "_rate_hours_to_full"]);
+    if (t === "Full" || (h != null && h <= 0)) time = "Full";
+    else if (/not full/i.test(t)) time = "n/full";
+    else if (h != null) time = fmtH(h);
+    else time = "—";
+  } else if (dir === "discharging") {
+    arrow = "↓";
+    color = C.blue;
+    const h = num(data[bankKey + "_hours_to_empty"]);
+    time = h != null ? fmtH(h) : "—";
+    if (h != null && h <= 1.5) color = C.red;
+    else if (h != null && h <= 3) color = C.amber;
+  } else {
+    time = "steady";
+  }
+  return { text: arrow + mag + (time ? " " + time : ""), color: color, estimated: true, dir: dir };
+}
+
+
+function printTrendDisplay(data, trend) {
+  if (trend !== "+") return trend;
+  const pr = (data && data.rigs && data.rigs.printroom) || {};
+  const off = pr.power_off === true || pr.online === false;
+  const discharging = String((data && data.printroom_batt_direction) || "") === "discharging";
+  if (off || discharging) return "";
+  return trend;
+}
+
+function rigBankKey(rigKey) {
+  if (rigKey === "yurt") return "yurt";
+  if (rigKey === "printroom") return "printroom";
+  return "wildcat";
+}
+
 // Top-right cutoff slot: "~5.2h to 49V" while discharging, else "49V cut".
 function runtimeDisplay(hours, etaText, cutLabel) {
   const h = num(hours);
@@ -3345,7 +3398,7 @@ if (!data) {
     runWrap.centerAlignContent();
     const runText = opts.run.text || "";
     const runT = runWrap.addText(runText || " ");
-    if (opts.chargeBank && data.weather_is_day === true && opts.run.text === "Not full today") {
+    if (opts.chargeBank && data.weather_is_day === true && opts.oldRunText === "Not full today") {
       runWrap.url = chargeTapUrl(opts.chargeBank, data);
     }
     runT.font = opts.run.estimated ? Font.semiboldSystemFont(10.5) : Font.systemFont(10.5);
@@ -3393,7 +3446,8 @@ if (!data) {
     return card;
   }
 
-  const wRun = batterySlotDisplay(data, "wildcat", runtimeDisplay(data.wildcat_hours_to_cutoff, data.wildcat_cutoff_eta_pt, "49V"));
+  const wRunOld = batterySlotDisplay(data, "wildcat", runtimeDisplay(data.wildcat_hours_to_cutoff, data.wildcat_cutoff_eta_pt, "49V"));
+  const wRun = bankRateDisplay(data, "wildcat");
   const wv = num(data.wildcat_v);
   const wcPvToday = num(data.wildcat_pv_today_kwh);
   const w1Kwh = num((rigs.wildcat1 || {}).daily_kwh);
@@ -3404,6 +3458,7 @@ if (!data) {
     label: "WILDCAT",
     intake: wIn,
     run: wRun,
+    oldRunText: wRunOld.text,
     chargeBank: "wildcat",
     volts: wv,
     trend: trends.w,
@@ -3413,7 +3468,8 @@ if (!data) {
     kwhText: wcKwh != null ? wcKwh.toFixed(1) + " kWh" : "n/a"
   });
 
-  const prRun = batterySlotDisplay(data, "printroom", runtimeDisplay(data.printroom_hours_to_cutoff, data.printroom_cutoff_eta_pt, "47.5V"));
+  const prRunOld = batterySlotDisplay(data, "printroom", runtimeDisplay(data.printroom_hours_to_cutoff, data.printroom_cutoff_eta_pt, "47.5V"));
+  const prRun = bankRateDisplay(data, "printroom");
   const pv = num(data.printroom_v);
   const prRig = rigs.printroom || {};
   const prKwh = num(prRig.daily_kwh);
@@ -3422,9 +3478,13 @@ if (!data) {
     label: "PRINT",
     intake: prIn,
     run: prRun,
+    oldRunText: prRunOld.text,
     chargeBank: "printroom",
     volts: pv,
-    trend: trends.p,
+    // Print Room voltage is a PSU input reading that stops updating while the rig is
+    // powered off. A "+" from an old 0.1V bounce is not charging, so hide the trend
+    // while Print Room is off or the Power Station bank is discharging.
+    trend: printTrendDisplay(data, trends.p),
     voltColor: voltColor(pv, 49.5, 48.5),
     soc: data.printroom_soc_est_pct,
     pvToday: null,
@@ -3446,7 +3506,8 @@ if (!data) {
     else if (yHours <= 3) yc = C.amber;
     yNight = { text: "~" + yHours.toFixed(1) + "h to empty", color: yc, estimated: true };
   }
-  const yRun = batterySlotDisplay(data, "yurt", yNight);
+  const yRunOld = batterySlotDisplay(data, "yurt", yNight);
+  const yRun = bankRateDisplay(data, "yurt");
   addBankCard({
     label: "YURT",
     intake: yIn,
@@ -3665,7 +3726,10 @@ if (!data) {
       const fMin = num(d.fan_min_pct);
       const fMax = num(d.fan_max_pct);
       const fanTxt = fan == null ? "—" : Math.round(fan) + "%";
-      const fanRange = (fMin != null && fMax != null) ? " (" + Math.round(fMin) + "–" + Math.round(fMax) + ")" : "";
+      // Fan min-max range is replaced by this rig's battery-bank rate and time to empty/full,
+      // because the tile has no spare row. The average fan % stays.
+      const bankRate = bankRateDisplay(data, rigBankKey(r.key));
+      const fanRange = "";
       const pwrR = tile.addStack();
       pwrR.layoutHorizontally();
       pwrR.centerAlignContent();
@@ -3674,6 +3738,12 @@ if (!data) {
       pwrT.textColor = C.blue;
       pwrT.lineLimit = 1;
       pwrT.minimumScaleFactor = 0.55;
+      pwrR.addSpacer(2);
+      const rateT = pwrR.addText(bankRate.text);
+      rateT.font = Font.semiboldSystemFont(9);
+      rateT.textColor = bankRate.color;
+      rateT.lineLimit = 1;
+      rateT.minimumScaleFactor = 0.6;
       pwrR.addSpacer();
       const rst = num(d.restarts_24h);
       const downH = num(d.downtime_24h_h);
