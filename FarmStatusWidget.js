@@ -2386,7 +2386,7 @@ function clearRecoveredOfflineAlert(data) {
 }
 
 
-// Battery bank rate for the rig tiles and battery cards (Dec 27, 2026).
+// Battery bank 30-min averaged rate for the three battery cards (Dec 27, 2026).
 // Feed sign convention: *_batt_rate_kw positive = charging, negative = discharging.
 // Display: "↓" discharging, "↑" charging, then watts, then time to empty or full.
 // Missing data shows "rate n/a" instead of a guess.
@@ -2430,12 +2430,6 @@ function printTrendDisplay(data, trend) {
   const discharging = String((data && data.printroom_batt_direction) || "") === "discharging";
   if (off || discharging) return "";
   return trend;
-}
-
-function rigBankKey(rigKey) {
-  if (rigKey === "yurt") return "yurt";
-  if (rigKey === "printroom") return "printroom";
-  return "wildcat";
 }
 
 // Top-right cutoff slot: "~5.2h to 49V" while discharging, else "49V cut".
@@ -3726,10 +3720,7 @@ if (!data) {
       const fMin = num(d.fan_min_pct);
       const fMax = num(d.fan_max_pct);
       const fanTxt = fan == null ? "—" : Math.round(fan) + "%";
-      // Fan min-max range is replaced by this rig's battery-bank rate and time to empty/full,
-      // because the tile has no spare row. The average fan % stays.
-      const bankRate = bankRateDisplay(data, rigBankKey(r.key));
-      const fanRange = "";
+      const fanRange = (fMin != null && fMax != null) ? " (" + Math.round(fMin) + "–" + Math.round(fMax) + ")" : "";
       const pwrR = tile.addStack();
       pwrR.layoutHorizontally();
       pwrR.centerAlignContent();
@@ -3738,12 +3729,6 @@ if (!data) {
       pwrT.textColor = C.blue;
       pwrT.lineLimit = 1;
       pwrT.minimumScaleFactor = 0.55;
-      pwrR.addSpacer(2);
-      const rateT = pwrR.addText(bankRate.text);
-      rateT.font = Font.semiboldSystemFont(9);
-      rateT.textColor = bankRate.color;
-      rateT.lineLimit = 1;
-      rateT.minimumScaleFactor = 0.6;
       pwrR.addSpacer();
       const rst = num(d.restarts_24h);
       const downH = num(d.downtime_24h_h);
