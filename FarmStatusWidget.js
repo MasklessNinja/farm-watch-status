@@ -570,12 +570,20 @@ function bankSocText(v) {
   return Math.round(Math.max(0, Math.min(100, p))) + "%";
 }
 
-function addBankSocText(row, value) {
+function bankCardWidthImage() {
+  const dc = new DrawContext();
+  dc.size = new Size(86, 1);
+  dc.opaque = false;
+  dc.respectScreenScale = false;
+  return dc.getImage();
+}
+
+function addBankSocText(row, value, size) {
   const txt = bankSocText(value);
   row.addSpacer();
   if (!txt) return;
   const t = row.addText(txt);
-  t.font = Font.boldSystemFont(15);
+  t.font = Font.boldSystemFont(size || 15);
   t.textColor = C.bright;
   t.lineLimit = 1;
   t.minimumScaleFactor = 0.7;
@@ -3196,132 +3204,171 @@ if (!data) {
   w.addSpacer();
 
   // ---------- Row 2: Batteries (streamlined for bigger readable text) ----------
+  // Three banks side by side: Wildcat, Print Room (Power Station), and the
+  // Water Heater Shed that powers the Yurt. Same height as the old two-card row:
+  // label + intake, countdown / time to full, voltage + charge %, mining kWh.
   const battRow = w.addStack();
   battRow.layoutHorizontally();
-  battRow.spacing = 7;
+  battRow.spacing = 5;
+  // Large-widget width from the phone's screen width, so the three cards can
+  // be given equal widths. Unknown sizes fall back to the narrow 329 pt widget.
+  const screenW = Device.screenSize().width;
+  let widgetW = 329;
+  if (screenW >= 428) widgetW = 364;
+  else if (screenW >= 414) widgetW = 360;
+  else if (screenW >= 402) widgetW = 348;
+  else if (screenW >= 393) widgetW = 338;
+  else if (screenW >= 390) widgetW = 329;
+  const bankCardW = Math.floor((widgetW - 22 - 10) / 3);
 
-  const cW = makeCard(battRow, 6);
-  const wTop = cW.addStack();
-  wTop.layoutHorizontally();
-  wTop.centerAlignContent();
-  const wLbl = wTop.addText("WILDCAT");
-  wLbl.font = Font.semiboldSystemFont(12.5);
-  wLbl.textColor = C.muted;
-  wTop.addSpacer();
-  const wRun = batterySlotDisplay(data, "wildcat", runtimeDisplay(data.wildcat_hours_to_cutoff, data.wildcat_cutoff_eta_pt, "49V"));
-  // The card opens the eufy cameras; only the "Not full today" label gets its own tap.
-  cW.url = EUFY_CAMERAS_URL;
-  const wCutWrap = wTop.addStack();
-  wCutWrap.layoutHorizontally();
-  wCutWrap.centerAlignContent();
-  const wCut = wCutWrap.addText(wRun.text);
-  if (data.weather_is_day === true && wRun.text === "Not full today") wCutWrap.url = chargeTapUrl("wildcat", data);
-  wCut.font = wRun.estimated ? Font.semiboldSystemFont(12.5) : Font.systemFont(12.5);
-  wCut.textColor = wRun.color;
-  wCut.lineLimit = 1;
-  wCut.minimumScaleFactor = 0.65;
-  cW.addSpacer(2);
-  const wv = num(data.wildcat_v);
-  // Charge % sits at the right of the voltage line: the label line is already
-  // full when the right side shows "Not full today" or a cutoff countdown.
-  {
-    const wVoltRow = cW.addStack();
-    wVoltRow.layoutHorizontally();
-    wVoltRow.centerAlignContent();
-    const wVoltT = wVoltRow.addText((wv != null ? wv.toFixed(1) + "V" : "n/a") + (trends.w ? " " + trends.w : ""));
-    wVoltT.font = Font.boldSystemFont(26);
-    wVoltT.textColor = voltColor(wv, 50.5, 49.5);
-    wVoltT.lineLimit = 1;
-    wVoltT.minimumScaleFactor = 0.5;
-    addBankSocText(wVoltRow, data.wildcat_soc_est_pct);
+  function addBankCard(opts) {
+    const card = makeCard(battRow, 4);
+    card.url = EUFY_CAMERAS_URL;
+    if (typeof Size === "function") card.size = new Size(bankCardW, 0);
+    // Invisible bar so all three cards claim the same width even when one
+    // countdown is blank. 86 pt fits three cards on the 329 pt iPhone 13 Pro widget.
+    if (typeof DrawContext === "function" && typeof Size === "function") {
+      const eq = card.addImage(bankCardWidthImage());
+      eq.imageSize = new Size(86, 1);
+    }
+
+    const top = card.addStack();
+    top.layoutHorizontally();
+    top.centerAlignContent();
+    const lbl = top.addText(opts.label);
+    lbl.font = Font.semiboldSystemFont(10.5);
+    lbl.textColor = C.muted;
+    lbl.lineLimit = 1;
+    lbl.minimumScaleFactor = 0.7;
+    top.addSpacer();
+    if (opts.intake != null) {
+      const inT = top.addText("In " + Math.round(opts.intake) + "°C");
+      inT.font = Font.mediumSystemFont(9.5);
+      inT.textColor = C.text;
+      inT.lineLimit = 1;
+      inT.minimumScaleFactor = 0.6;
+    }
+
+    card.addSpacer(1);
+    const runWrap = card.addStack();
+    runWrap.layoutHorizontally();
+    runWrap.centerAlignContent();
+    const runText = opts.run.text || "";
+    const runT = runWrap.addText(runText || " ");
+    if (opts.chargeBank && data.weather_is_day === true && opts.run.text === "Not full today") {
+      runWrap.url = chargeTapUrl(opts.chargeBank, data);
+    }
+    runT.font = opts.run.estimated ? Font.semiboldSystemFont(10.5) : Font.systemFont(10.5);
+    runT.textColor = opts.run.color;
+    runT.lineLimit = 1;
+    runT.minimumScaleFactor = 0.6;
+    runWrap.addSpacer();
+
+    card.addSpacer(1);
+    const voltRow = card.addStack();
+    voltRow.layoutHorizontally();
+    voltRow.centerAlignContent();
+    const vTxt = (opts.volts != null ? opts.volts.toFixed(1) + "V" : "n/a") + (opts.trend ? " " + opts.trend : "");
+    const voltT = voltRow.addText(vTxt);
+    voltT.font = Font.boldSystemFont(16);
+    voltT.textColor = opts.voltColor;
+    voltT.lineLimit = 1;
+    voltT.minimumScaleFactor = 0.55;
+    addBankSocText(voltRow, opts.soc, 12);
+
+    card.addSpacer(1);
+    const foot = card.addStack();
+    foot.layoutHorizontally();
+    foot.centerAlignContent();
+    if (opts.pvToday != null) {
+      const pvT = foot.addText("☀" + Math.round(opts.pvToday));
+      pvT.font = Font.semiboldSystemFont(10);
+      pvT.textColor = C.amber;
+      pvT.lineLimit = 1;
+      pvT.minimumScaleFactor = 0.7;
+      const slashT = foot.addText("/");
+      slashT.font = Font.mediumSystemFont(10);
+      slashT.textColor = C.text;
+      slashT.lineLimit = 1;
+      foot.addSpacer(1);
+    }
+    addPickaxeIcon(foot, 15);
+    foot.addSpacer(1);
+    const kwhT = foot.addText(opts.kwhText);
+    kwhT.font = Font.mediumSystemFont(10);
+    kwhT.textColor = C.text;
+    kwhT.lineLimit = 1;
+    kwhT.minimumScaleFactor = 0.55;
+    foot.addSpacer();
+    return card;
   }
-  cW.addSpacer(2);
+
+  const wRun = batterySlotDisplay(data, "wildcat", runtimeDisplay(data.wildcat_hours_to_cutoff, data.wildcat_cutoff_eta_pt, "49V"));
+  const wv = num(data.wildcat_v);
   const wcPvToday = num(data.wildcat_pv_today_kwh);
   const w1Kwh = num((rigs.wildcat1 || {}).daily_kwh);
   const w2Kwh = num((rigs.wildcat2 || {}).daily_kwh);
   const wcKwh = (w1Kwh != null || w2Kwh != null) ? ((w1Kwh ?? 0) + (w2Kwh ?? 0)) : null;
   const wIn = num((rigs.wildcat2 || {}).intake_c) ?? num((rigs.wildcat1 || {}).intake_c);
-  const wcFoot = cW.addStack();
-  wcFoot.layoutHorizontally();
-  wcFoot.centerAlignContent();
-  if (wcPvToday != null) {
-    const wcPvT = wcFoot.addText("☀" + Math.round(wcPvToday));
-    wcPvT.font = Font.semiboldSystemFont(11);
-    wcPvT.textColor = C.amber;
-    wcPvT.lineLimit = 1;
-    wcPvT.minimumScaleFactor = 0.7;
-  }
-  // The slash is its own text, placed before the pickaxe. Do not also prefix it here.
-  const wcRestTxt = (wcKwh != null ? wcKwh.toFixed(1) + " kWh" : "n/a") +
-    (wIn != null ? " · In " + Math.round(wIn) + "°C" : "");
-  if (wcPvToday != null) {
-    const wcSlashT = wcFoot.addText("/");
-    wcSlashT.font = Font.mediumSystemFont(11);
-    wcSlashT.textColor = C.text;
-    wcSlashT.lineLimit = 1;
-  }
-  if (wcPvToday != null) wcFoot.addSpacer(1);
-  addPickaxeIcon(wcFoot, 18);
-  wcFoot.addSpacer(2);
-  const wcRestT = wcFoot.addText(wcRestTxt);
-  // This line also carries solar kWh, so it is longer than the Print line and
-  // was clipping the intake ("In 14…"). Allow it to shrink like the Print line.
-  wcRestT.font = Font.mediumSystemFont(11);
-  wcRestT.textColor = C.text;
-  wcRestT.lineLimit = 1;
-  wcRestT.minimumScaleFactor = 0.5;
+  addBankCard({
+    label: "WILDCAT",
+    intake: wIn,
+    run: wRun,
+    chargeBank: "wildcat",
+    volts: wv,
+    trend: trends.w,
+    voltColor: voltColor(wv, 50.5, 49.5),
+    soc: data.wildcat_soc_est_pct,
+    pvToday: wcPvToday,
+    kwhText: wcKwh != null ? wcKwh.toFixed(1) + " kWh" : "n/a"
+  });
 
-  const cP = makeCard(battRow, 6);
-  const prTop = cP.addStack();
-  prTop.layoutHorizontally();
-  prTop.centerAlignContent();
-  const prLbl = prTop.addText("PRINT");
-  prLbl.font = Font.semiboldSystemFont(12.5);
-  prLbl.textColor = C.muted;
-  prTop.addSpacer();
   const prRun = batterySlotDisplay(data, "printroom", runtimeDisplay(data.printroom_hours_to_cutoff, data.printroom_cutoff_eta_pt, "47.5V"));
-  cP.url = EUFY_CAMERAS_URL;
-  const prCutWrap = prTop.addStack();
-  prCutWrap.layoutHorizontally();
-  prCutWrap.centerAlignContent();
-  const prCut = prCutWrap.addText(prRun.text);
-  if (data.weather_is_day === true && prRun.text === "Not full today") prCutWrap.url = chargeTapUrl("printroom", data);
-  prCut.font = prRun.estimated ? Font.semiboldSystemFont(12.5) : Font.systemFont(12.5);
-  prCut.textColor = prRun.color;
-  prCut.lineLimit = 1;
-  prCut.minimumScaleFactor = 0.65;
-  cP.addSpacer(2);
   const pv = num(data.printroom_v);
-  {
-    const pVoltRow = cP.addStack();
-    pVoltRow.layoutHorizontally();
-    pVoltRow.centerAlignContent();
-    const pVoltT = pVoltRow.addText((pv != null ? pv.toFixed(1) + "V" : "n/a") + (trends.p ? " " + trends.p : ""));
-    pVoltT.font = Font.boldSystemFont(26);
-    pVoltT.textColor = voltColor(pv, 49.5, 48.5);
-    pVoltT.lineLimit = 1;
-    pVoltT.minimumScaleFactor = 0.5;
-    addBankSocText(pVoltRow, data.printroom_soc_est_pct);
-  }
-  cP.addSpacer(2);
   const prRig = rigs.printroom || {};
   const prKwh = num(prRig.daily_kwh);
   const prIn = num(prRig.intake_c);
-  const prSub = (prKwh != null ? prKwh.toFixed(1) + " kWh/24h" : "n/a") +
-    (prIn != null ? " · In " + Math.round(prIn) + "°C" : "");
-  {
-    const prSubRow = cP.addStack();
-    prSubRow.layoutHorizontally();
-    prSubRow.centerAlignContent();
-    addPickaxeIcon(prSubRow, 20);
-    prSubRow.addSpacer(2);
-    const prSubT = prSubRow.addText(prSub);
-    prSubT.font = Font.mediumSystemFont(12.5);
-    prSubT.textColor = C.text;
-    prSubT.lineLimit = 1;
-    prSubT.minimumScaleFactor = 0.5;
-    prSubRow.addSpacer();
+  addBankCard({
+    label: "PRINT",
+    intake: prIn,
+    run: prRun,
+    chargeBank: "printroom",
+    volts: pv,
+    trend: trends.p,
+    voltColor: voltColor(pv, 49.5, 48.5),
+    soc: data.printroom_soc_est_pct,
+    pvToday: null,
+    kwhText: prKwh != null ? prKwh.toFixed(1) + " kWh/24h" : "n/a"
+  });
+
+  // Water Heater Shed (Yurt). Voltage is the latest shunt reading, with no trend.
+  // Its overnight countdown runs to empty (the shunt "remaining" time), not to a voltage cutoff.
+  const yurtRig = rigs.yurt || {};
+  const yKwh = num(yurtRig.daily_kwh);
+  const yIn = num(data.yurt_intake_c) ?? num(yurtRig.intake_c);
+  const yv = num(data.yurt_shunt_v);
+  const yHours = num(data.yurt_hours_to_cutoff);
+  let yNight;
+  if (yHours == null) yNight = { text: "", color: C.dim, estimated: false };
+  else {
+    let yc = C.blue;
+    if (yHours <= 1.5) yc = C.red;
+    else if (yHours <= 3) yc = C.amber;
+    yNight = { text: "~" + yHours.toFixed(1) + "h to empty", color: yc, estimated: true };
   }
+  const yRun = batterySlotDisplay(data, "yurt", yNight);
+  addBankCard({
+    label: "YURT",
+    intake: yIn,
+    run: yRun,
+    chargeBank: null,
+    volts: yv,
+    trend: "",
+    voltColor: yv == null ? C.muted : (yv < 36 ? C.amber : C.green),
+    soc: data.yurt_soc_est_pct,
+    pvToday: null,
+    kwhText: yKwh != null ? yKwh.toFixed(1) + " kWh" : "n/a"
+  });
 
   w.addSpacer();
 
