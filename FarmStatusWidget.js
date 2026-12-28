@@ -2778,10 +2778,10 @@ if (!data) {
     for (const s of rigSymList) {
       if (s === HEAT_WAVES) {
         flushSyms();
-        addHeatWavesIcon(hdr, 15);
+        addHeatWavesIcon(hdr, 13);
       } else if (s === SINGLE_LEAF) {
         flushSyms();
-        addSingleLeafIcon(hdr, 15);
+        addSingleLeafIcon(hdr, 13);
       } else {
         buf.push(s);
       }
@@ -2861,11 +2861,14 @@ if (!data) {
     btcWrap.centerAlignContent();
     btcWrap.url = TANGEM_WALLET_URL;
     const btc = btcWrap.addText("BTC $" + commas(data.btc_price_usd));
-    btc.font = Font.semiboldSystemFont(10.5);
+    // Header is tight when the refresh mark ("✓new") is showing, and iOS was
+    // clipping the price ("BTC $48,2…"). Smaller type plus a lower scale floor
+    // keeps the full price readable without dropping the refresh mark.
+    btc.font = Font.semiboldSystemFont(9);
     btc.textColor = new Color("#F2A900");
     btc.lineLimit = 1;
-    btc.minimumScaleFactor = 0.7;
-    hdr.addSpacer(3);
+    btc.minimumScaleFactor = 0.55;
+    hdr.addSpacer(2);
   }
 
   // After a manual refresh, the header time is followed by a short result note for 30 min
@@ -2874,13 +2877,14 @@ if (!data) {
   // With a refresh mark, drop AM/PM from the feed time so "✓new" and "AI✓" still fit.
   const feedClock = String(data.updated_pt || "");
   const feedClockShown = feedClock.replace(/\s?[AP]M$/, "");
-  const upd = hdr.addText((cached ? "Cached " : "") + feedClockShown + (refreshNote ? " " + compactRefreshMark(refreshNote.text) : ""));
-  upd.font = Font.systemFont(11);
+  // Keep the refresh mark, but use a thin gap so the BTC price is not clipped.
+  const upd = hdr.addText((cached ? "Cached " : "") + feedClockShown + (refreshNote ? " " + compactRefreshMark(refreshNote.text) : ""));
+  upd.font = Font.systemFont(10);
   const feedAgeMin = feedAgeMinutes(data);
   upd.textColor = feedAgeMin != null && feedAgeMin > 90 ? C.red : (feedAgeMin != null && feedAgeMin > 45 ? C.amber : C.muted);
   if (refreshNote && !(feedAgeMin != null && feedAgeMin > 45)) upd.textColor = refreshNote.color;
   upd.lineLimit = 1;
-  upd.minimumScaleFactor = 0.7;
+  upd.minimumScaleFactor = 0.6;
 
   w.addSpacer(3);
 
@@ -3173,7 +3177,7 @@ if (!data) {
   wcFoot.centerAlignContent();
   if (wcPvToday != null) {
     const wcPvT = wcFoot.addText("☀" + Math.round(wcPvToday));
-    wcPvT.font = Font.semiboldSystemFont(12.5);
+    wcPvT.font = Font.semiboldSystemFont(11);
     wcPvT.textColor = C.amber;
     wcPvT.lineLimit = 1;
     wcPvT.minimumScaleFactor = 0.7;
@@ -3183,18 +3187,20 @@ if (!data) {
     (wIn != null ? " · In " + Math.round(wIn) + "°C" : "");
   if (wcPvToday != null) {
     const wcSlashT = wcFoot.addText("/");
-    wcSlashT.font = Font.mediumSystemFont(12.5);
+    wcSlashT.font = Font.mediumSystemFont(11);
     wcSlashT.textColor = C.text;
     wcSlashT.lineLimit = 1;
   }
-  if (wcPvToday != null) wcFoot.addSpacer(2);
-  addPickaxeIcon(wcFoot, 20);
-  wcFoot.addSpacer(3);
+  if (wcPvToday != null) wcFoot.addSpacer(1);
+  addPickaxeIcon(wcFoot, 18);
+  wcFoot.addSpacer(2);
   const wcRestT = wcFoot.addText(wcRestTxt);
-  wcRestT.font = Font.mediumSystemFont(12.5);
+  // This line also carries solar kWh, so it is longer than the Print line and
+  // was clipping the intake ("In 14…"). Allow it to shrink like the Print line.
+  wcRestT.font = Font.mediumSystemFont(11);
   wcRestT.textColor = C.text;
   wcRestT.lineLimit = 1;
-  wcRestT.minimumScaleFactor = 0.7;
+  wcRestT.minimumScaleFactor = 0.5;
 
   const cP = makeCard(battRow, 6);
   const prTop = cP.addStack();
