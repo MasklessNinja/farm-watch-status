@@ -1588,7 +1588,10 @@ async function reducePowerMondayMain(params, data) {
   c.message = reducePowerMondayConfirm(data);
   c.addAction("Send to Oakley");
   c.addCancelAction("Cancel");
-  if ((await c.presentAlert()) !== 0) return;
+  if ((await c.presentAlert()) !== 0) {
+    if (isWeather14d(data)) returnToHomeScreen();
+    return;
+  }
   if (!alertWebhookConfigured()) {
     const s = new Alert();
     s.title = "Webhook not set up";
@@ -1630,6 +1633,7 @@ async function reducePowerMondayMain(params, data) {
         if (stopAt) sent += " The plan expects a later stop around " + stopAt + ". Stopping still requires a separate tap.";
         sent += " No miner is stopped by this tap, and 170HX YURT stays in heat mode.";
         await alertSay("Sent to Oakley", sent);
+        returnToHomeScreen();
       } else {
         await alertSay("Sent to Oakley", "Oakley will lower power limits on the Wildcat and Print Room rigs so the batteries can charge. No miner will be stopped, and 170HX YURT stays unchanged.");
       }
@@ -1639,6 +1643,240 @@ async function reducePowerMondayMain(params, data) {
   } catch (e) {
     await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
   }
+}
+
+// ---------- Bottom-right forecast button: OK label and forecast menu ----------
+// __FARM_P_OWNER__, Dec 28 2026: show "OK" when the current power settings already match the
+// upcoming weather forecast and no forecast stop is due right now. Tapping opens a
+// menu with the forecast status, applying the forecast power settings, and stopping
+// rigs completely (HiveOS Stop miner only, never power off) when the forecast calls
+// for it or __FARM_P_OWNER__ chooses to. Every stop has its own confirmation naming the rigs.
+const FORECAST_STOP_CHOICES = [
+  { key: "wildcat1", short: "W1", name: "170HX-01 WILDCAT", id: __FARM_P_RIG_W1__ },
+  { key: "wildcat2", short: "W2", name: "170HX-02 WILDCAT", id: __FARM_P_RIG_W2__ },
+  { key: "printroom", short: "PR", name: "170-HX PRINT ROOM", id: __FARM_P_RIG_PRINT__ },
+];
+
+function forecastRigMining(data, key) {
+  const r = ((data && data.rigs) || {})[key];
+  if (!r || typeof r !== "object") return false;
+  return r.online !== false && r.power_off !== true;
+}
+
+function forecastSettingsMatch(data) {
+  if (data && typeof data.power_save_settings_match === "boolean") return data.power_save_settings_match;
+  const rigs = Array.isArray(data && data.power_save_reduce_rigs) ? data.power_save_reduce_rigs : [];
+  if (!rigs.length) return false;
+  for (const r of rigs) {
+    if (r.online === false) continue;
+    const a = Array.isArray(r.current_limits_w) ? r.current_limits_w : [];
+    const b = Array.isArray(r.target_limits_w) ? r.target_limits_w : [];
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (Number(a[i]) !== Number(b[i])) return false;
+  }
+  return true;
+}
+
+function forecastStopRigs(data) {
+  const listed = Array.isArray(data && data.weather_plan_stop_rigs) ? data.weather_plan_stop_rigs : null;
+  const out = [];
+  if (listed) {
+    for (const r of listed) {
+      const known = FORECAST_STOP_CHOICES.find(c => c.key === r.key);
+      if (known && forecastRigMining(data, known.key)) out.push(known);
+    }
+    return out;
+  }
+  return out;
+}
+
+function forecastStopDueNow(data) {
+  if (data && data.power_save_stop_now === true) return forecastStopRigs(data).length > 0;
+  if (data && data.power_save_stop_now === false) return false;
+  const iso = data && (data.weather_plan_stop_from_iso || data.weather_plan_future_stop_iso);
+  const ms = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(ms) && ms <= Date.now() && forecastStopRigs(data).length > 0;
+}
+
+// Label without the bolt, or null to leave the existing label alone.
+function forecastButtonLabel(data) {
+  if (!isWeather14d(data)) return null;
+  if (String(data.power_save_phase || "") === "shutdown") return null;
+  if (typeof data.power_save_button_text === "string" && data.power_save_button_text) return data.power_save_button_text;
+  const match = forecastSettingsMatch(data);
+  const due = forecastStopDueNow(data);
+  if (due) {
+    const shorts = forecastStopRigs(data).map(r => r.short).join("+");
+    return (match ? "Stop " : "Save+Stop ") + shorts;
+  }
+  if (match) return "OK";
+  return String(data.weather_plan_action_text || data.weather_plan_text || data.power_save_text || "Hold 160W");
+}
+
+function forecastMenuStatus(data) {
+  const lines = [];
+  const match = forecastSettingsMatch(data);
+  const ceiling = num(data.power_save_reduce_ceiling_w) || 160;
+  lines.push(match
+    ? "Current power settings already match the forecast (" + ceiling + "W planned now)."
+    : "The forecast calls for a power change now (" + ceiling + "W planned).");
+  const rigs = Array.isArray(data.power_save_reduce_rigs) ? data.power_save_reduce_rigs : [];
+  for (const r of rigs) {
+    if (r.online === false) {
+      lines.push((r.name || r.key) + ": not mining, left as is");
+      continue;
+    }
+    lines.push((r.name || r.key) + ": " + reduceLimitText(r.current_limits_w) + (forecastLimitsEqual(r) ? "" : " → " + reduceLimitText(r.target_limits_w)) + " per card");
+  }
+  const hold = weatherPlanTimePt(data.power_save_reduce_hold_until_iso);
+  if (hold) lines.push("Planned settings hold until " + hold + ".");
+  const stopRigs = forecastStopRigs(data);
+  const stopAt = weatherPlanTimePt(data.weather_plan_stop_from_iso || data.weather_plan_future_stop_iso);
+  const stopUntil = weatherPlanTimePt(data.weather_plan_stop_until_iso);
+  if (stopRigs.length && stopAt) {
+    const names = stopRigs.map(r => r.name).join(" and ");
+    const overnight = String(data.weather_plan_stop_option || "") === "both_wildcats_daytime_only" ? " overnight" : "";
+    if (forecastStopDueNow(data)) lines.push("The forecast recommends stopping " + names + overnight + " now" + (stopUntil ? ", until " + stopUntil : "") + ".");
+    else lines.push("The forecast recommends stopping " + names + overnight + " from " + stopAt + (stopUntil ? " until " + stopUntil : "") + ".");
+    lines.push("Stopping is never automatic.");
+  } else if (stopAt && !stopRigs.length) {
+    lines.push("The rigs the forecast recommends stopping are already stopped.");
+  }
+  const res = data.weather_plan_wildcat_reserve;
+  if (res && num(res.wildcat_reserve_pct) != null) {
+    lines.push("Wildcat reserve floor: " + Math.round(res.wildcat_reserve_pct) + "% (" + res.reserve_kwh + " kWh), including " + res.transfer_reserve_pct + "% kept for transfers to the Power Station.");
+  }
+  lines.push("170HX YURT stays in heat mode.");
+  return lines.join("\n");
+}
+
+function forecastLimitsEqual(r) {
+  const a = Array.isArray(r.current_limits_w) ? r.current_limits_w : [];
+  const b = Array.isArray(r.target_limits_w) ? r.target_limits_w : [];
+  return a.length === b.length && a.every((v, i) => Number(v) === Number(b[i]));
+}
+
+async function forecastStopConfirmAndSend(params, data, rigs, fromForecast) {
+  if (!rigs.length) {
+    await alertSay("Nothing to stop", "Those rigs are not mining right now. Nothing was sent.");
+    return;
+  }
+  const c = new Alert();
+  c.title = "Stop " + rigs.map(r => r.name).join(" and ") + "?";
+  c.message = [
+    "Stop the miner on:",
+    ...rigs.map(r => "• " + r.name),
+    "",
+    "HiveOS Stop miner only. The machines stay powered on; only the miners stop.",
+    "170HX YURT keeps running in heat mode.",
+    fromForecast ? "This matches the 14-day weather forecast recommendation." : "You chose these rigs.",
+    "Nothing restarts automatically.",
+    "",
+    "Send this to Oakley?",
+  ].join("\n");
+  c.addDestructiveAction("Stop miner");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) {
+    returnToHomeScreen();
+    return;
+  }
+  if (!alertWebhookConfigured()) {
+    await alertSay("Not sent", "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.");
+    return;
+  }
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = {
+    source: "farm-widget-alert-bar",
+    v: 1,
+    kind: "forecast_stop_miners",
+    action: "stop_miner_forecast_rigs",
+    stop_method: "Stop miner",
+    power_off: false,
+    stop_rigs: rigs.map(r => r.name),
+    stop_rig_keys: rigs.map(r => r.key),
+    stop_rig_ids: rigs.map(r => r.id),
+    keep_running: ["170HX YURT"],
+    never_stop_rig_ids: [__FARM_P_RIG_YURT__],
+    forecast_recommended: !!fromForecast,
+    forecast_option: data.weather_plan_stop_option || null,
+    forecast_stop_from_iso: data.weather_plan_stop_from_iso || data.weather_plan_future_stop_iso || null,
+    forecast_stop_until_iso: data.weather_plan_stop_until_iso || null,
+    goal: data.power_save_goal || null,
+    shown_text: params && params.shown ? String(params.shown) : null,
+    feed_updated_iso: data.updated_iso || null,
+    tapped_iso: new Date().toISOString(),
+    confirmed_by___FARM_P_OWNER_LC__: true,
+    nonce: nonce,
+  };
+  try {
+    const code = await alertPostWebhook(payload);
+    if (code >= 200 && code < 300) {
+      await alertSay("Sent to Oakley", "Oakley will stop the miner on " + rigs.map(r => r.name).join(" and ") + " with Stop miner. The machines stay powered on, and 170HX YURT keeps running.");
+      returnToHomeScreen();
+    } else {
+      await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was applied.");
+    }
+  } catch (e) {
+    await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
+  }
+}
+
+async function forecastChooseRigsToStop(params, data) {
+  const mining = FORECAST_STOP_CHOICES.filter(r => forecastRigMining(data, r.key));
+  if (!mining.length) {
+    await alertSay("Nothing to stop", "No Wildcat or Print Room rig is mining right now. Nothing was sent.");
+    returnToHomeScreen();
+    return;
+  }
+  const sheet = new Alert();
+  sheet.title = "Choose rigs to stop";
+  sheet.message = "Stop miner only, never power off. You will confirm the exact rigs next. 170HX YURT is not offered because it heats the yurt.";
+  const options = mining.map(r => [r]);
+  if (mining.some(r => r.key === "wildcat1") && mining.some(r => r.key === "wildcat2")) {
+    options.push(mining.filter(r => r.key === "wildcat1" || r.key === "wildcat2"));
+  }
+  for (const o of options) sheet.addAction(o.length > 1 ? "Stop both Wildcats" : "Stop " + o[0].name);
+  sheet.addCancelAction("Cancel");
+  const pick = await sheet.presentSheet();
+  if (pick < 0 || pick >= options.length) {
+    returnToHomeScreen();
+    return;
+  }
+  await forecastStopConfirmAndSend(params, data, options[pick], false);
+}
+
+async function forecastPowerMenuMain(params, data) {
+  const sheet = new Alert();
+  sheet.title = "Forecast power settings";
+  sheet.message = forecastMenuStatus(data);
+  const actions = [];
+  if (!forecastSettingsMatch(data)) actions.push("apply");
+  const stopRigs = forecastStopRigs(data);
+  if (stopRigs.length) actions.push("forecast_stop");
+  actions.push("choose_stop");
+  for (const a of actions) {
+    if (a === "apply") sheet.addAction("Apply forecast power settings");
+    else if (a === "forecast_stop") {
+      const shorts = stopRigs.map(r => r.short).join(" + ");
+      sheet.addDestructiveAction("Stop " + shorts + " now (forecast)");
+    } else sheet.addAction("Choose rigs to stop…");
+  }
+  sheet.addCancelAction("Cancel");
+  const pick = await sheet.presentSheet();
+  if (pick < 0 || pick >= actions.length) {
+    returnToHomeScreen();
+    return;
+  }
+  const chosen = actions[pick];
+  if (chosen === "apply") {
+    await reducePowerMondayMain(params, data);
+    return;
+  }
+  if (chosen === "forecast_stop") {
+    await forecastStopConfirmAndSend(params, data, stopRigs, true);
+    return;
+  }
+  await forecastChooseRigsToStop(params, data);
 }
 
 async function powerSaveActionMain(params) {
@@ -1656,6 +1894,10 @@ async function powerSaveActionMain(params) {
   const phase = String(data.power_save_phase || "");
   if (phase === "ok" || String(data.power_save_text || "") === "Full Mon OK") {
     await alertSay("No change needed", "Both batteries are projected to be full by Monday sunset without lowering power or stopping miners. Nothing was sent.");
+    return;
+  }
+  if (isWeather14d(data) && phase !== "shutdown") {
+    await forecastPowerMenuMain(params, data);
     return;
   }
   if (phase === "reduce" || String(data.power_save_tap_action || "") === "reduce_power") {
@@ -4945,6 +5187,13 @@ function energyWeatherCountdown(data) {
   // Same green leaf as the header while eco mode is active; otherwise keep the usual symbol.
   let psShown = ps.text;
   let psLeaf = false;
+  // 14-day weather plan: show OK when the rigs are already at the planned settings
+  // and no forecast stop is due right now. The bolt stays in ps.text so the eco leaf
+  // and the eco color of the top-bar power percentage are unchanged.
+  const planLabel = forecastButtonLabel(data);
+  if (planLabel && psShown.indexOf("⚡") === 0) {
+    psShown = "\u26a1 " + planLabel;
+  }
   if (data.eco_mode === true && psShown.indexOf("⚡") === 0) {
     psShown = psShown.slice(1).replace(/^️/, "").replace(/^️/, "");
     psLeaf = true;
