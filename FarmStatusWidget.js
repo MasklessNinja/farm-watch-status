@@ -1071,11 +1071,38 @@ function reduceLimitText(limits) {
   return lo === hi ? lo + "W" : limits.join("/") + "W";
 }
 
+function weatherPlanTimePt(iso) {
+  const ms = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(ms)) return null;
+  try {
+    return new Date(ms).toLocaleString("en-US", {
+      timeZone: "America/Los_Angeles",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }) + " PT";
+  } catch (e) {
+    return null;
+  }
+}
+
+function isWeather14d(data) {
+  return !!(data && String(data.power_save_goal || "") === "weather_14d");
+}
+
 function reducePowerMondayConfirm(data) {
   const ceiling = num(data.power_save_reduce_ceiling_w) || 160;
   const lines = [];
-  lines.push("Lower power so the batteries can charge toward full by Monday sunset.");
-  lines.push("This does not stop any miner.");
+  const weather = isWeather14d(data);
+  if (weather) {
+    lines.push("Apply the power settings planned for the next 14 days of weather.");
+    lines.push("No miner is stopped by this tap.");
+  } else {
+    lines.push("Lower power so the batteries can charge toward full by Monday sunset.");
+    lines.push("This does not stop any miner.");
+  }
   lines.push("");
   const rigs = Array.isArray(data.power_save_reduce_rigs) ? data.power_save_reduce_rigs : [];
   for (const r of rigs) {
@@ -1086,19 +1113,35 @@ function reducePowerMondayConfirm(data) {
     lines.push((r.name || r.key) + ": " + reduceLimitText(r.current_limits_w) + " → " + reduceLimitText(r.target_limits_w) + " per card");
   }
   lines.push("");
-  lines.push("Smallest reduction planned now: ceiling " + ceiling + "W, not below 160W.");
-  lines.push("170HX YURT is not changed.");
-  lines.push("The lower limits hold until Monday sunset. Temperature tuning may lower a hot card but will not raise these cards above the new limits before then.");
-  lines.push("");
-  lines.push("When the farm is committed to power save, this same button will instead ask to stop both Wildcats and Print Room.");
-  lines.push("");
-  lines.push("Send this power reduction to Oakley?");
+  if (weather) {
+    lines.push("Planned setting now: " + ceiling + "W, not below 160W.");
+    lines.push("170HX YURT stays in heat mode.");
+    const hold = weatherPlanTimePt(data.power_save_reduce_hold_until_iso);
+    if (hold) lines.push("These settings hold until " + hold + ".");
+    else lines.push("These settings hold until the next planned change.");
+    lines.push("Later adjustments will follow the forecast and shunt readings.");
+    const stopAt = weatherPlanTimePt(data.weather_plan_future_stop_iso);
+    if (stopAt) {
+      lines.push("");
+      lines.push("The plan expects a later stop around " + stopAt + ". Stopping still requires a separate tap.");
+    }
+    lines.push("");
+    lines.push("Send these settings to Oakley?");
+  } else {
+    lines.push("Smallest reduction planned now: ceiling " + ceiling + "W, not below 160W.");
+    lines.push("170HX YURT is not changed.");
+    lines.push("The lower limits hold until Monday sunset. Temperature tuning may lower a hot card but will not raise these cards above the new limits before then.");
+    lines.push("");
+    lines.push("When the farm is committed to power save, this same button will instead ask to stop both Wildcats and Print Room.");
+    lines.push("");
+    lines.push("Send this power reduction to Oakley?");
+  }
   return lines.join("\n");
 }
 
 async function reducePowerMondayMain(params, data) {
   const c = new Alert();
-  c.title = "Lower power to charge for Monday?";
+  c.title = isWeather14d(data) ? "Apply 14-day weather settings?" : "Lower power to charge for Monday?";
   c.message = reducePowerMondayConfirm(data);
   c.addAction("Send to Oakley");
   c.addCancelAction("Cancel");
@@ -1125,6 +1168,7 @@ async function reducePowerMondayMain(params, data) {
     never_change_rig_ids: [__FARM_P_RIG_YURT__],
     stop_miners: false,
     hold_until_iso: data.power_save_reduce_hold_until_iso || data.power_save_goal_iso || null,
+    goal: data.power_save_goal,
     shown_text: params && params.shown ? String(params.shown) : null,
     feed_updated_iso: data.updated_iso || null,
     tapped_iso: new Date().toISOString(),
@@ -1134,7 +1178,18 @@ async function reducePowerMondayMain(params, data) {
   try {
     const code = await alertPostWebhook(payload);
     if (code >= 200 && code < 300) {
-      await alertSay("Sent to Oakley", "Oakley will lower power limits on the Wildcat and Print Room rigs so the batteries can charge. No miner will be stopped, and 170HX YURT stays unchanged.");
+      if (isWeather14d(data)) {
+        const hold = weatherPlanTimePt(data.power_save_reduce_hold_until_iso);
+        const stopAt = weatherPlanTimePt(data.weather_plan_future_stop_iso);
+        let sent = "Oakley will apply the power settings planned for the next 14 days of weather.";
+        if (hold) sent += " These settings hold until " + hold + ".";
+        sent += " Later adjustments will follow the forecast and shunt readings.";
+        if (stopAt) sent += " The plan expects a later stop around " + stopAt + ". Stopping still requires a separate tap.";
+        sent += " No miner is stopped by this tap, and 170HX YURT stays in heat mode.";
+        await alertSay("Sent to Oakley", sent);
+      } else {
+        await alertSay("Sent to Oakley", "Oakley will lower power limits on the Wildcat and Print Room rigs so the batteries can charge. No miner will be stopped, and 170HX YURT stays unchanged.");
+      }
     } else {
       await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was applied.");
     }
@@ -2761,7 +2816,7 @@ if (!data) {
   title.lineLimit = 1;
   title.minimumScaleFactor = 0.8;
 
-  hdr.addSpacer(3);
+  hdr.addSpacer(2);
   // Header rig symbols stay one text run, except the drawn Yurt heat-waves icon,
   // which is inserted in its place (Yurt is first) without adding a row.
   const rigSymList = rigStatusSymbols(data);
@@ -2794,7 +2849,7 @@ if (!data) {
     rigSyms.minimumScaleFactor = 0.6;
   }
 
-  hdr.addSpacer(2);
+  hdr.addSpacer(1);
   const farmEffPower = num(data.farm_power_kw);
   const farmEffPool = poolShareData && num(poolShareData.hashrate) != null
     ? num(poolShareData.hashrate) / 1e15 : null;
@@ -2819,7 +2874,9 @@ if (!data) {
   // 250W and hashing. Denominator is always 24 cards x 250W.
   const miningPct = miningPowerPct(data);
   if (miningPct != null) {
-    hdr.addSpacer(2);
+    hdr.addSpacer(1);
+    // Small drawn pickaxe marks this top-bar percentage as the rigs' power-limit share.
+    addPickaxeIcon(hdr, 8);
     const mpT = hdr.addText(Math.round(miningPct) + "%");
     mpT.font = Font.semiboldSystemFont(10.5);
     // Eco power-saving mode uses the same green as the eco leaves, including when
@@ -2855,7 +2912,7 @@ if (!data) {
   }
   if (headerHashWeight > 0) {
     const avgHashPct = headerHashWeighted / headerHashWeight;
-    hdr.addSpacer(3);
+    hdr.addSpacer(2);
     const ahT = hdr.addText(Math.round(avgHashPct) + "%");
     ahT.font = Font.semiboldSystemFont(10.5);
     ahT.textColor = C.blue;
@@ -2863,7 +2920,6 @@ if (!data) {
     ahT.minimumScaleFactor = 0.7;
   }
 
-  hdr.addSpacer(2);
   hdr.addSpacer();
 
   if (num(data.btc_price_usd) != null) {
