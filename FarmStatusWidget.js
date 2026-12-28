@@ -24,7 +24,11 @@ async function fetchFeedOnce(url, timeoutS, accept) {
   req.headers = { "Cache-Control": "no-cache", "Accept": accept || "application/json" };
   const data = await req.loadJSON();
   const status = req.response && req.response.statusCode;
-  if (status != null && (status < 200 || status >= 300)) throw new Error("feed http " + status);
+  if (status != null && (status < 200 || status >= 300)) {
+    const err = new Error("feed http " + status);
+    err.status = Number(status);
+    throw err;
+  }
   if (!isFarmFeed(data)) throw new Error("bad feed");
   return data;
 }
@@ -94,6 +98,76 @@ function urlRefreshRequested() {
 }
 
 const MANUAL_REFRESH = widgetActionId() === REFRESH_ACTION_ID;
+
+// Automatic refreshes use the same newer-of-API-and-raw choice as the blue button,
+// but the unauthenticated GitHub API allows only 60 requests per hour per IP.
+// Keep automatic API reads to at most 30 per rolling hour, and pause them for
+// 15 minutes after GitHub answers 403 or 429. The raw feed and the saved copy
+// remain the fallback.
+const FEED_API_BUDGET_PATH = fm.joinPath(fm.documentsDirectory(), "farm_feed_api_budget.json");
+const FEED_API_AUTO_PER_HOUR = 30;
+const FEED_API_BACKOFF_MS = 15 * 60 * 1000;
+
+function feedApiBudgetState() {
+  const st = readJsonFile(FEED_API_BUDGET_PATH);
+  return st && typeof st === "object" ? st : {};
+}
+
+function automaticApiAllowed(nowMs) {
+  const now = nowMs == null ? Date.now() : nowMs;
+  const st = feedApiBudgetState();
+  if (Number(st.blocked_until) > now) return false;
+  const calls = Array.isArray(st.calls) ? st.calls.filter(t => now - Number(t) < 3600000 && Number(t) <= now + 60000) : [];
+  return calls.length < FEED_API_AUTO_PER_HOUR;
+}
+
+function noteAutomaticApiCall(rateLimited) {
+  try {
+    const now = Date.now();
+    const st = feedApiBudgetState();
+    const calls = Array.isArray(st.calls) ? st.calls.filter(t => now - Number(t) < 3600000) : [];
+    calls.push(now);
+    const next = { calls: calls };
+    if (rateLimited) next.blocked_until = now + FEED_API_BACKOFF_MS;
+    else if (Number(st.blocked_until) > now) next.blocked_until = Number(st.blocked_until);
+    fm.writeString(FEED_API_BUDGET_PATH, JSON.stringify(next));
+  } catch (e) {}
+}
+
+function newerFeed(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  const am = feedUpdatedMs(a);
+  const bm = feedUpdatedMs(b);
+  if (bm != null && (am == null || bm > am)) return b;
+  return a;
+}
+
+function rejectedRateLimited(result) {
+  if (!result || result.status !== "rejected") return false;
+  const code = result.reason && Number(result.reason.status);
+  return code === 403 || code === 429;
+}
+
+// Automatic refresh: ask the contents API and the raw address together and keep
+// the newer copy, so a CDN-cached raw file cannot hide a newer publish.
+// If the API is skipped or fails, use the raw copy, then the normal live chain.
+async function fetchAutomaticFeed() {
+  const useApi = automaticApiAllowed();
+  const jobs = [fetchFeedOnce(FEED_URL, 8, "application/json")];
+  if (useApi) jobs.push(fetchFeedOnce(FEED_BACKUP_URL, 8, FEED_BACKUP_ACCEPT));
+  const settled = await Promise.allSettled(jobs);
+  const raw = settled[0].status === "fulfilled" ? settled[0].value : null;
+  let api = null;
+  if (useApi) {
+    const apiResult = settled[1];
+    api = apiResult && apiResult.status === "fulfilled" ? apiResult.value : null;
+    noteAutomaticApiCall(rejectedRateLimited(apiResult));
+  }
+  const best = newerFeed(api, raw);
+  if (best) return best;
+  return await fetchLiveFeed();
+}
 
 // Manual refresh asks both the GitHub contents API (Cache-Control max-age=60) and the
 // raw address (cache-busted) and keeps whichever copy is newer, so a CDN-cached raw
@@ -315,7 +389,7 @@ async function fullRefreshMain() {
 
 async function loadData() {
   try {
-    const data = MANUAL_REFRESH ? await fetchManualRefreshFeed() : await fetchLiveFeed();
+    const data = MANUAL_REFRESH ? await fetchManualRefreshFeed() : await fetchAutomaticFeed();
     const cachedData = readCachedFeed();
     if (cachedIsNewer(cachedData, data)) {
       // The saved copy is newer than what the download returned, so it is the newest
@@ -752,16 +826,18 @@ function addHeatWavesIcon(row, size) {
 }
 
 function addPickaxeIcon(row, size) {
-  if (typeof DrawContext !== "function") {
-    const t = row.addText("⛏️");
-    t.font = Font.mediumSystemFont(12.5);
-    t.textColor = new Color("#FFD60A");
-    return t;
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(pickaxeIcon(size));
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
   }
-  const img = row.addImage(pickaxeIcon(size));
-  img.imageSize = new Size(size, size);
-  img.imageOpacity = 1;
-  return img;
+  const t = row.addText("⛏️");
+  t.font = Font.mediumSystemFont(12.5);
+  t.textColor = new Color("#FFD60A");
+  return t;
 }
 
 function line(card, text, font, color, align = "left") {
@@ -3212,7 +3288,16 @@ if (!data) {
   battRow.spacing = 5;
   // Large-widget width from the phone's screen width, so the three cards can
   // be given equal widths. Unknown sizes fall back to the narrow 329 pt widget.
-  const screenW = Device.screenSize().width;
+  let screenW = 0;
+  try {
+    if (typeof Device !== "undefined" && Device && typeof Device.screenSize === "function") {
+      const sz = Device.screenSize();
+      const w = sz && Number(sz.width);
+      if (Number.isFinite(w) && w > 0) screenW = w;
+    }
+  } catch (e) {
+    screenW = 0;
+  }
   let widgetW = 329;
   if (screenW >= 428) widgetW = 364;
   else if (screenW >= 414) widgetW = 360;
@@ -3224,12 +3309,17 @@ if (!data) {
   function addBankCard(opts) {
     const card = makeCard(battRow, 4);
     card.url = EUFY_CAMERAS_URL;
-    if (typeof Size === "function") card.size = new Size(bankCardW, 0);
+    if (typeof Size === "function") {
+      try { card.size = new Size(bankCardW, 0); } catch (e) {}
+    }
     // Invisible bar so all three cards claim the same width even when one
     // countdown is blank. 86 pt fits three cards on the 329 pt iPhone 13 Pro widget.
+    // A drawing failure must not stop the rest of the widget.
     if (typeof DrawContext === "function" && typeof Size === "function") {
-      const eq = card.addImage(bankCardWidthImage());
-      eq.imageSize = new Size(86, 1);
+      try {
+        const eq = card.addImage(bankCardWidthImage());
+        if (eq) eq.imageSize = new Size(86, 1);
+      } catch (e) {}
     }
 
     const top = card.addStack();
