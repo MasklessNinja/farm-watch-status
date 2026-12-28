@@ -5156,15 +5156,26 @@ function acceptedHandshakeIcon(text, pct) {
       minedT.minimumScaleFactor = 0.75;
       botR.addSpacer();
       // Bottom-middle slot: this rig's own 24h lost dollars (feed lost_24h_usd / lost_24h_cause),
-      // computed with the same baseline and math as the 24H DOWN bar. Green for eco / heat /
-      // intentional loss, red for an unintentional outage. The mining power % moved next to
-      // the rig title.
+      // computed with the same baseline and math as the 24H DOWN bar. Green for eco / heat,
+      // light blue-gray cloud for an intentional storm / manual hold, red for an unintentional
+      // outage. The mining power % moved next to the rig title.
       const rigLost = num(d.lost_24h_usd);
       if (rigLost != null) {
         const rigCause = String(d.lost_24h_cause || "");
-        const rlT = botR.addText(rigLost < 0.05 ? "$0" : "−$" + rigLost.toFixed(2));
+        const rigHeld = rigLost >= 0.05 && (rigCause === "storm" || rigCause === "hold");
+        let rigCloudShown = false;
+        if (rigHeld && typeof DrawContext === "function") {
+          try {
+            const cloud = botR.addImage(rigHoldCloudIcon());
+            cloud.imageSize = new Size(11, 8);
+            botR.addSpacer(1);
+            rigCloudShown = true;
+          } catch (e) { rigCloudShown = false; }
+        }
+        const rigLossText = rigLost < 0.05 ? "$0" : "−$" + rigLost.toFixed(2);
+        const rlT = botR.addText((rigHeld && !rigCloudShown ? "☁️" : "") + rigLossText);
         rlT.font = Font.semiboldSystemFont(9.5);
-        rlT.textColor = rigLost < 0.05 ? C.muted : (rigCause === "outage" ? new Color("#FF6B63") : new Color("#52D681"));
+        rlT.textColor = rigLost < 0.05 ? C.muted : (rigCause === "outage" ? new Color("#FF6B63") : (rigHeld ? new Color("#B7C9DC") : new Color("#52D681")));
         rlT.lineLimit = 1;
         rlT.minimumScaleFactor = 0.7;
       }
@@ -5295,17 +5306,60 @@ function acceptedHandshakeIcon(text, pct) {
 //      translucent green fill with a bright eco-green outline.
 // outage: red octagonal alert badge, dark translucent red fill with a bright red outline.
 // Retina-scale DrawContext image; "Lost" is bold white and centered inside the shape.
+// Cloud matching the header's ☁️ for rigs intentionally powered off.
+function drawHoldCloud(dc, W, H, fill, outline, lineWidth) {
+  const x = v => v * W / 150;
+  const y = v => v * H / 100;
+  const pt = (a, b) => new Point(x(a), y(b));
+  const cloud = new Path();
+  cloud.move(pt(25, 94));
+  cloud.addCurve(pt(22, 40), pt(-5, 94), pt(-5, 43));
+  cloud.addCurve(pt(77, 7), pt(30, 12), pt(51, 2));
+  cloud.addCurve(pt(121, 32), pt(101, 7), pt(113, 17));
+  cloud.addCurve(pt(126, 94), pt(157, 32), pt(157, 94));
+  cloud.closeSubpath();
+  dc.setFillColor(fill);
+  dc.addPath(cloud);
+  dc.fillPath();
+  dc.setStrokeColor(outline);
+  dc.setLineWidth(lineWidth);
+  dc.addPath(cloud);
+  dc.strokePath();
+}
+
+function rigHoldCloudIcon() {
+  const dc = new DrawContext();
+  dc.size = new Size(60, 44);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  // Inset drawing area keeps the outline inside the image.
+  const cloud = new Path();
+  cloud.move(new Point(13, 36));
+  cloud.addCurve(new Point(12, 18), new Point(0, 36), new Point(0, 19));
+  cloud.addCurve(new Point(31, 5), new Point(16, 7), new Point(23, 5));
+  cloud.addCurve(new Point(46, 15), new Point(39, 5), new Point(44, 9));
+  cloud.addCurve(new Point(47, 36), new Point(60, 15), new Point(60, 36));
+  cloud.closeSubpath();
+  dc.setFillColor(new Color("#B7C9DC"));
+  dc.addPath(cloud);
+  dc.fillPath();
+  return dc.getImage();
+}
+
 function lostCauseIcon(cause) {
   const dc = new DrawContext();
   const outage = cause === "outage";
+  const held = cause === "storm" || cause === "hold";
   const W = outage ? 124 : 150, H = 64;
   dc.size = new Size(W, H);
   dc.opaque = false;
   dc.respectScreenScale = true;
-  const outline = new Color(outage ? "#FF6B63" : "#52D681");
-  const fill = new Color(outage ? "#5C1A1B" : "#143D2B", 0.95);
+  const outline = new Color(outage ? "#FF6B63" : (held ? "#B7C9DC" : "#52D681"));
+  const fill = new Color(outage ? "#5C1A1B" : (held ? "#263746" : "#143D2B"), 0.95);
   const shape = new Path();
-  if (outage) {
+  if (held) {
+    drawHoldCloud(dc, W, H, fill, outline, 4);
+  } else if (outage) {
     // Octagonal alert badge, wide enough for the word.
     const x0 = 3, y0 = 3, x1 = W - 3, y1 = H - 3, c = 19;
     const pts = [[x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c]];
@@ -5320,14 +5374,16 @@ function lostCauseIcon(cause) {
     shape.addCurve(new Point(20, 8), new Point(4, 50), new Point(4, 14));
     shape.closeSubpath();
   }
-  dc.setFillColor(fill);
-  dc.addPath(shape);
-  dc.fillPath();
-  dc.setStrokeColor(outline);
-  dc.setLineWidth(5);
-  dc.addPath(shape);
-  dc.strokePath();
-  if (!outage) {
+  if (!held) {
+    dc.setFillColor(fill);
+    dc.addPath(shape);
+    dc.fillPath();
+    dc.setStrokeColor(outline);
+    dc.setLineWidth(5);
+    dc.addPath(shape);
+    dc.strokePath();
+  }
+  if (!outage && !held) {
     // Small stem from the rounded base toward the lower left.
     const stem = new Path();
     stem.move(new Point(1, 62));
@@ -5354,17 +5410,17 @@ function lostCauseIcon(cause) {
   dc.setFont(Font.boldSystemFont(fs));
   dc.setTextColor(Color.white());
   dc.setTextAlignedCenter();
-  const cx = outage ? W / 2 : 80;
-  dc.drawTextInRect("Lost", new Rect(cx - 50, H / 2 - fs * 0.62, 100, fs * 1.3));
+  const cx = (outage || held) ? W / 2 : 80;
+  dc.drawTextInRect("Lost", new Rect(cx - 50, H / 2 - fs * 0.62 + (held ? 5 : 0), 100, fs * 1.3));
   return dc.getImage();
 }
 
-// Cause of the 24h loss: feed field downtime_24h_cause ("eco" | "outage" | "none").
+// Cause of the 24h loss: feed field downtime_24h_cause ("eco" | "outage" | "storm" | "hold" | "none").
 // Older feeds without it: outage if a rig is unintentionally offline, otherwise eco when
 // eco mode, Yurt heat mode, an intentional stop, or reduced card limits are in effect.
 function downtime24hCause(data) {
   const fed = String((data && data.downtime_24h_cause) || "").toLowerCase();
-  if (fed === "eco" || fed === "outage" || fed === "none") return fed;
+  if (fed === "eco" || fed === "outage" || fed === "none" || fed === "storm" || fed === "hold") return fed;
   const rigs = (data && data.rigs) || {};
   const unexpected = Array.isArray(data && data.unexpected_offline_rigs) ? data.unexpected_offline_rigs : [];
   const unintentional = FARM_RIG_KEYS.some(k => {
@@ -5427,7 +5483,7 @@ function downtime24hCause(data) {
   const lostPrl = num(data.lost_24h_prl);
   const lostCause = downtime24hCause(data);
   let lostIconShown = false;
-  if ((lostCause === "eco" || lostCause === "outage") && typeof DrawContext === "function") {
+  if ((lostCause === "eco" || lostCause === "outage" || lostCause === "storm" || lostCause === "hold") && typeof DrawContext === "function") {
     try {
       const li = downBar.addImage(lostCauseIcon(lostCause));
       li.imageSize = lostCause === "outage" ? new Size(32, 16) : new Size(34, 16);
