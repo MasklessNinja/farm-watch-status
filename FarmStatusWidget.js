@@ -190,6 +190,7 @@ async function fetchManualRefreshFeed() {
 }
 
 const FULL_REFRESH_KIND = "full_refresh";
+const SHUNT_CAMERA_KIND = "shunt_camera_check";
 const refreshStatusPath = fm.joinPath(fm.documentsDirectory(), "farm_refresh_status.json");
 const publicPricePath = fm.joinPath(fm.documentsDirectory(), "farm_public_prices.json");
 
@@ -384,6 +385,47 @@ async function fullRefreshMain() {
     await alertSay("Full refresh requested " + checked, "Oakley is checking everything and will publish the latest feed. The widget updates when the new feed is published; tap ↻ to load it sooner.");
   } else {
     await alertSay("Full refresh not sent", "The webhook returned " + (code || "no response") + ". Nothing was requested.");
+  }
+}
+
+// Shunt camera check (footer camera button): asks Oakley, through the saved alert webhook,
+// to read the Nest shunt cameras and publish the battery readings. Read-only: no miner changes.
+async function shuntCameraCheckMain() {
+  const c = new Alert();
+  c.title = "Check shunt cameras (uses AI credits)";
+  c.message = "Ask Oakley to check the Nest shunt cameras and update the widget with those battery readings?\n\nThis uses AI credits. Miners are not changed.";
+  c.addAction("Check cameras");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) !== 0) return;
+  if (!alertWebhookConfigured()) {
+    await alertSay("Not sent", "Save the webhook URL and key once so taps can reach Oakley. Nothing was sent.");
+    const s = new Alert();
+    s.title = "Webhook not saved";
+    s.message = "Set it up now?";
+    s.addAction("Set up");
+    s.addCancelAction("Cancel");
+    if ((await s.presentAlert()) === 0) await alertWebhookSetup(false);
+    return;
+  }
+  const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  const payload = {
+    source: "farm-widget-refresh",
+    v: 1,
+    kind: "shunt_camera_check",
+    action: "check_shunt_cameras_readonly",
+    read_only: true,
+    change_miners: false,
+    tapped_iso: new Date().toISOString(),
+    nonce: nonce,
+  };
+  let code = 0;
+  try { code = await alertPostWebhook(payload); } catch (e) { code = 0; }
+  const checked = refreshClockPt(Date.now());
+  const ok = code >= 200 && code < 300;
+  if (ok) {
+    await alertSay("Shunt camera check requested " + checked, "Oakley is checking the Nest shunt cameras and will publish the battery readings. The widget updates when the new feed is published; tap ↻ to load it sooner.");
+  } else {
+    await alertSay("Shunt camera check not sent", "The webhook returned " + (code || "no response") + ". Nothing was requested.");
   }
 }
 
@@ -821,6 +863,83 @@ function addHeatWavesIcon(row, size) {
   const t = row.addText("\u224B");
   t.font = Font.boldSystemFont(size);
   t.textColor = new Color("#FF9F43");
+  t.lineLimit = 1;
+  return t;
+}
+
+// Shunt camera button symbol: a small camera (body, top hump, round lens), drawn as an
+// image with filled paths, the same calls the pickaxe, leaf and heat-wave icons use.
+function cameraIcon(color, lensColor) {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const c = color || new Color("#7FE3D4");
+  const lens = lensColor || new Color("#143A3A");
+  const P = (x, y) => new Point(x * S, y * S);
+  dc.setFillColor(c);
+  // Top hump (viewfinder housing), slightly narrower at the top.
+  const hump = new Path();
+  hump.move(P(0.33, 0.31));
+  hump.addLine(P(0.38, 0.19));
+  hump.addLine(P(0.62, 0.19));
+  hump.addLine(P(0.67, 0.31));
+  hump.closeSubpath();
+  dc.addPath(hump);
+  dc.fillPath();
+  // Body: rounded rectangle.
+  const x0 = 0.06, x1 = 0.94, y0 = 0.28, y1 = 0.86, r = 0.09;
+  const body = new Path();
+  const arc = (cx, cy, a0, a1) => {
+    for (let k = 0; k <= 6; k++) {
+      const a = a0 + (a1 - a0) * k / 6;
+      const pt = P(cx + r * Math.cos(a), cy + r * Math.sin(a));
+      if (k === 0 && cx === x0 + r && cy === y0 + r) body.move(pt); else body.addLine(pt);
+    }
+  };
+  arc(x0 + r, y0 + r, Math.PI, 1.5 * Math.PI);
+  arc(x1 - r, y0 + r, 1.5 * Math.PI, 2 * Math.PI);
+  arc(x1 - r, y1 - r, 0, 0.5 * Math.PI);
+  arc(x0 + r, y1 - r, 0.5 * Math.PI, Math.PI);
+  body.closeSubpath();
+  dc.addPath(body);
+  dc.fillPath();
+  // Lens: outer ring in the button color, inner disc in the camera color.
+  const circle = (cx, cy, rad) => {
+    const p = new Path();
+    for (let k = 0; k <= 32; k++) {
+      const a = 2 * Math.PI * k / 32;
+      const pt = P(cx + rad * Math.cos(a), cy + rad * Math.sin(a));
+      if (k === 0) p.move(pt); else p.addLine(pt);
+    }
+    p.closeSubpath();
+    return p;
+  };
+  dc.setFillColor(lens);
+  dc.addPath(circle(0.50, 0.575, 0.215));
+  dc.fillPath();
+  dc.setFillColor(c);
+  dc.addPath(circle(0.50, 0.575, 0.115));
+  dc.fillPath();
+  // Small flash dot near the upper right of the body.
+  dc.setFillColor(lens);
+  dc.addPath(circle(0.82, 0.39, 0.04));
+  dc.fillPath();
+  return dc.getImage();
+}
+
+function addCameraIcon(row, size) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(cameraIcon());
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("📷");
+  t.font = Font.systemFont(size);
   t.lineLimit = 1;
   return t;
 }
@@ -2505,11 +2624,14 @@ const prlSliceTrendPromise = loadPrlSliceTrend();
 const ALERT_LAUNCH_PARAMS = alertLaunchParams();
 const URL_REFRESH = urlKindIs(REFRESH_ACTION_ID);
 const URL_FULL_REFRESH = urlKindIs(FULL_REFRESH_KIND);
-const ALERT_LAUNCHED = !config.runsInWidget && !!(ALERT_LAUNCH_PARAMS.kind) && !URL_REFRESH && !URL_FULL_REFRESH;
+const URL_SHUNT_CAMERA = urlKindIs(SHUNT_CAMERA_KIND);
+const ALERT_LAUNCHED = !config.runsInWidget && !!(ALERT_LAUNCH_PARAMS.kind) && !URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA;
 if (URL_REFRESH) {
   await basicRefreshMain();
 } else if (URL_FULL_REFRESH) {
   await fullRefreshMain();
+} else if (URL_SHUNT_CAMERA) {
+  await shuntCameraCheckMain();
 }
 if (ALERT_LAUNCHED) {
   await alertActionMain(ALERT_LAUNCH_PARAMS);
@@ -2518,7 +2640,7 @@ if (ALERT_LAUNCHED) {
   try { previewParam = String(args.widgetParameter || "").trim().toLowerCase(); } catch (e) {}
   if (previewParam === "test") await alertPreviewMain();
 }
-if (!URL_REFRESH && !URL_FULL_REFRESH) {
+if (!URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA) {
 const loadedFeed = await loadData();
 const { cached, refreshSoon } = loadedFeed;
 const data = applyPublicPrices(clearRecoveredOfflineAlert(loadedFeed.data));
@@ -4118,7 +4240,22 @@ if (!data) {
     fullSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&kind=" + FULL_REFRESH_KIND;
   }
 
-  foot.addSpacer(4);
+  foot.addSpacer(3);
+
+  // Shunt camera check: asks Oakley (webhook) to read the Nest shunt cameras and publish
+  // the battery readings. Read-only. Same link style as the AI button.
+  {
+    const camSlot = foot.addStack();
+    camSlot.layoutHorizontally();
+    camSlot.centerAlignContent();
+    camSlot.setPadding(2, 4, 2, 4);
+    camSlot.backgroundColor = new Color("#143A3A");
+    camSlot.cornerRadius = 7;
+    addCameraIcon(camSlot, 15);
+    camSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&kind=" + SHUNT_CAMERA_KIND;
+  }
+
+  foot.addSpacer(3);
 
   foot.addSpacer();
 
