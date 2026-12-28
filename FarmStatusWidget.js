@@ -1651,19 +1651,21 @@ async function reducePowerMondayMain(params, data) {
 // menu with the forecast status, applying the forecast power settings, and stopping
 // rigs completely when the forecast calls for it or __FARM_P_OWNER__ chooses to. Every stop has
 // its own confirmation naming the rigs and the method.
-// __FARM_P_OWNER__, Dec 28 2026: 170HX-01 WILDCAT responds to a HiveOS Shutdown and powers off
-// completely (~0 W). 170HX-02 WILDCAT powers off but its fans keep running, so it is
-// only ever stopped with HiveOS Stop miner. Print Room is Stop miner only. The Yurt
-// is never offered.
+// __FARM_P_OWNER__, Dec 28 2026 later: Reduced Idle Power Consumption is enabled, and both Wildcat
+// rigs should use HiveOS Stop miner so they stay powered on and can be restarted remotely
+// each morning. Wildcat 1 defaults to Stop miner. A separate optional entry can still
+// fully shut down Wildcat 1 (0 W, manual power-on) if __FARM_P_OWNER__ wants that for several days.
+// Never power off Wildcat 2 or Print Room. The Yurt is never offered.
 const FORECAST_STOP_CHOICES = [
-  { key: "wildcat1", short: "W1", name: "170HX-01 WILDCAT", id: __FARM_P_RIG_W1__, method: "Shutdown" },
+  { key: "wildcat1", short: "W1", name: "170HX-01 WILDCAT", id: __FARM_P_RIG_W1__, method: "Stop miner" },
   { key: "wildcat2", short: "W2", name: "170HX-02 WILDCAT", id: __FARM_P_RIG_W2__, method: "Stop miner" },
   { key: "printroom", short: "PR", name: "170-HX PRINT ROOM", id: __FARM_P_RIG_PRINT__, method: "Stop miner" },
 ];
 const FORECAST_ALLOW_SHUTDOWN_RIG_IDS = [__FARM_P_RIG_W1__];
 
 function forecastStopMethod(rig) {
-  if (rig && Number(rig.id) === __FARM_P_RIG_W1__) return "Shutdown";
+  // Shutdown only when this choice explicitly asks for the optional Wildcat 1 full shutdown.
+  if (rig && rig.method === "Shutdown" && Number(rig.id) === __FARM_P_RIG_W1__) return "Shutdown";
   return "Stop miner";
 }
 
@@ -1760,8 +1762,7 @@ function forecastMenuStatus(data) {
     const overnight = String(data.weather_plan_stop_option || "") === "both_wildcats_daytime_only" ? " overnight" : "";
     if (forecastStopDueNow(data)) lines.push("The forecast recommends: " + names + overnight + ", now" + (stopUntil ? ", until " + stopUntil : "") + ".");
     else lines.push("The forecast recommends: " + names + overnight + ", from " + stopAt + (stopUntil ? " until " + stopUntil : "") + ".");
-    if (stopRigs.some(r => forecastStopMethod(r) === "Shutdown")) lines.push("Shut down = HiveOS Shutdown of 170HX-01 WILDCAT to ~0 W; it needs a manual power-on later.");
-    if (stopRigs.some(r => forecastStopMethod(r) !== "Shutdown")) lines.push("Stop miner leaves the machine powered on and never powers off 170HX-02 WILDCAT, whose fans would keep running.");
+    lines.push("Stop miner only. Both Wildcat rigs stay powered on and can be restarted remotely. Wildcat 2 and Print Room are never powered off.");
     lines.push("Stopping is never automatic.");
   } else if (stopAt && !stopRigs.length) {
     lines.push("The rigs the forecast recommends stopping are already stopped.");
@@ -1790,8 +1791,8 @@ async function forecastStopConfirmAndSend(params, data, rigs, fromForecast) {
   const anyStopMiner = rigs.some(r => forecastStopMethod(r) !== "Shutdown");
   c.title = forecastStopPhrase(rigs) + "?";
   const methodLines = [];
-  if (anyShutdown) methodLines.push("170HX-01 WILDCAT: HiveOS Shutdown. It powers off completely (~0 W) and needs a manual power-on later.");
-  if (anyStopMiner) methodLines.push("HiveOS Stop miner only for " + rigs.filter(r => forecastStopMethod(r) !== "Shutdown").map(r => r.name).join(" and ") + ". The machine stays powered on; it is never powered off, because 170HX-02 WILDCAT's fans would keep running.");
+  if (anyShutdown) methodLines.push("170HX-01 WILDCAT: optional HiveOS Shutdown. It powers off completely (~0 W) and needs a manual power-on later.");
+  if (anyStopMiner) methodLines.push("HiveOS Stop miner only for " + rigs.filter(r => forecastStopMethod(r) !== "Shutdown").map(r => r.name).join(" and ") + ". The machines stay powered on, so they can be restarted remotely. Wildcat 2 and Print Room are never powered off.");
   c.message = [
     "Oakley will:",
     ...rigs.map(r => "• " + forecastStopVerb(r) + " " + r.name),
@@ -1865,16 +1866,18 @@ async function forecastChooseRigsToStop(params, data) {
   }
   const sheet = new Alert();
   sheet.title = "Choose rigs to stop";
-  sheet.message = "170HX-01 WILDCAT: HiveOS Shutdown to ~0 W (manual power-on later). 170HX-02 WILDCAT and Print Room: Stop miner only, never power off, so Wildcat 2's fans do not keep running. You will confirm the exact rigs next. 170HX YURT is not offered because it heats the yurt.";
+  sheet.message = "Stop miner only by default, so both Wildcat rigs stay powered on and can be restarted remotely. Wildcat 2 and Print Room are never powered off. An optional full shutdown of Wildcat 1 is listed last. You will confirm the exact rigs next. 170HX YURT is not offered because it heats the yurt.";
   const options = mining.map(r => [r]);
   if (mining.some(r => r.key === "wildcat1") && mining.some(r => r.key === "wildcat2")) {
     options.push(mining.filter(r => r.key === "wildcat1" || r.key === "wildcat2"));
   }
   for (const o of options) {
-    if (o.length > 1) sheet.addDestructiveAction("Shut down W1 + Stop miner W2");
-    else if (forecastStopMethod(o[0]) === "Shutdown") sheet.addDestructiveAction("Shut down W1 (HiveOS Shutdown, ~0 W)");
+    if (o.length > 1) sheet.addAction("Stop miner on W1 + W2");
     else sheet.addAction("Stop miner on " + o[0].short + " (" + o[0].name + ")");
   }
+  const w1 = mining.find(r => r.key === "wildcat1");
+  if (w1) options.push([{ key: w1.key, short: w1.short, name: w1.name, id: w1.id, method: "Shutdown" }]);
+  if (w1) sheet.addDestructiveAction("Shut down W1 (0W, manual power-on)");
   sheet.addCancelAction("Cancel");
   const pick = await sheet.presentSheet();
   if (pick < 0 || pick >= options.length) {
@@ -1897,7 +1900,8 @@ async function forecastPowerMenuMain(params, data) {
     if (a === "apply") sheet.addAction("Apply forecast power settings");
     else if (a === "forecast_stop") {
       const overnight = String(data.weather_plan_stop_option || "") === "both_wildcats_daytime_only" ? " overnight" : "";
-      sheet.addDestructiveAction(forecastStopShortLabel(stopRigs) + overnight + " now (forecast)");
+      const shorts = stopRigs.map(r => r.short).join(" + ");
+      sheet.addDestructiveAction("Stop " + shorts + overnight + " now (forecast)");
     } else sheet.addAction("Choose rigs to stop…");
   }
   sheet.addCancelAction("Cancel");
