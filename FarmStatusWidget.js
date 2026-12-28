@@ -4411,18 +4411,15 @@ if (!data) {
     const solRow = cSol.addStack();
     solRow.layoutHorizontally();
     solRow.centerAlignContent();
-    const solKwT = solRow.addText(solKwTxt);
-    solKwT.font = Font.boldSystemFont(solWide ? 22 : 19);
+    // One text for "23.3 kW · 80%" (Dec 28, 2026): as two separate texts, iOS gave the
+    // big kW text too little width and truncated it to "23.3..." even though the tile
+    // had room to the right of the radiance %. A single run gets the whole row width.
+    const solPctTxt = radPct != null ? " · " + Math.round(radPct) + "%" : "";
+    const solKwT = solRow.addText(solKwTxt + solPctTxt);
+    solKwT.font = Font.boldSystemFont(solWide ? 13.5 : 11.5);
     solKwT.textColor = solarKwColor(data, feedAgeMin);
     solKwT.lineLimit = 1;
-    solKwT.minimumScaleFactor = 0.6;
-    if (radPct != null) {
-      const solPctT = solRow.addText(" · " + Math.round(radPct) + "%");
-      solPctT.font = Font.semiboldSystemFont(solWide ? 14 : 12);
-      solPctT.textColor = solarKwColor(data, feedAgeMin);
-      solPctT.lineLimit = 1;
-      solPctT.minimumScaleFactor = 0.6;
-    }
+    solKwT.minimumScaleFactor = 0.65;
     solRow.addSpacer();
   }
   cSol.addSpacer(2);
@@ -4457,6 +4454,19 @@ if (!data) {
       line(cSol, "W1 " + kwhTxt(w1k) + " · W2 " + kwhTxt(w2k) + " kWh",
         Font.systemFont(12), C.muted);
     }
+  }
+
+  // Keep the Solar tile at its normal equal share of the top row (Dec 28, 2026).
+  // The smaller single-run kW line would otherwise let this content-sized card
+  // shrink, which clipped the W/P/Y split line. Same equal-width method as the
+  // three battery cards.
+  if (typeof Size === "function") {
+    try {
+      let solWidgetW = 329;
+      if (solScreenW >= 428) solWidgetW = 364;
+      else if (solScreenW >= 393) solWidgetW = 338;
+      cSol.size = new Size(Math.floor((solWidgetW - 22 - 14) / 3), 0);
+    } catch (e) {}
   }
 
   const sell = data.prl_sell_signal === true;
@@ -4867,34 +4877,35 @@ if (!data) {
         symT.lineLimit = 1;
       }
       const nameT = topR.addText(r.name + hot);
-      nameT.font = Font.semiboldSystemFont(13);
+      nameT.font = Font.semiboldSystemFont(12);
       // Label color follows this rig's header mode symbol (same logic as rigStatusSymbols).
       nameT.textColor = rigModeLabelColor(rigModeSymbols[r.key]);
       nameT.lineLimit = 1;
-      nameT.minimumScaleFactor = 0.72;
+      nameT.minimumScaleFactor = 0.6;
       // Mining power % (card limits vs 250W) sits right after the rig title (Dec 28, 2026).
       // Hidden for Print Room while it is powered down, so PRINT G2 stays clean.
       const titlePct = rigMiningPowerPct(r.key, d);
       if (titlePct != null && !stormDownEarlyFlag(r.key, d)) {
-        topR.addSpacer(3);
+        topR.addSpacer(2);
         const tpT = topR.addText(Math.round(titlePct) + "%");
         tpT.font = Font.semiboldSystemFont(9);
         tpT.textColor = C.muted;
         tpT.lineLimit = 1;
-        tpT.minimumScaleFactor = 0.7;
+        tpT.minimumScaleFactor = 0.6;
       }
       topR.addSpacer();
       const thPerW = rigThPerW[r.key];
       if (thPerW != null) {
         // Keep a gap between the title percentage and the efficiency label.
-        if (titlePct != null && !stormDownEarlyFlag(r.key, d)) topR.addSpacer(4);
+        if (titlePct != null && !stormDownEarlyFlag(r.key, d)) topR.addSpacer(2);
         const isBestEff = bestThPerW != null && Math.abs(thPerW - bestThPerW) < 0.005;
-        const effT = topR.addText(thPerW.toFixed(2) + " TH/W");
-        effT.font = isBestEff ? Font.semiboldSystemFont(10) : Font.mediumSystemFont(10);
+        // Compact "T/W" (Dec 28, 2026) so the efficiency never truncates to "0.83 T...".
+        const effT = topR.addText(thPerW.toFixed(2) + " T/W");
+        effT.font = isBestEff ? Font.semiboldSystemFont(9.5) : Font.mediumSystemFont(9.5);
         effT.textColor = isBestEff ? C.green : C.text;
         effT.lineLimit = 1;
-        effT.minimumScaleFactor = 0.7;
-        topR.addSpacer(3);
+        effT.minimumScaleFactor = 0.6;
+        topR.addSpacer(2);
       }
       // Print Room storm tally. While the rig is powered down, the stale temperature
       // is replaced by the offline time, and the inactive power/fan readings are
