@@ -779,6 +779,69 @@ function bankModeLabelColor(data, bankKey) {
   return rigModeLabelColor("☁️");
 }
 
+// Grok logo (the current Grok app icon mark: white slashed ring on a black rounded
+// square), traced from the Grok icon on Wikimedia Commons, File:Grok-icon.svg.
+// Replaces the chat bubble next to the usage percentage (__FARM_P_OWNER__, Dec 27 2026).
+// Curves are pre-flattened to line segments; coordinates are fractions of the icon box.
+const GROK_LOGO_PATHS = [[[0.4165,0.5977],[0.766,0.2461],[0.766,0.2465],[0.867,0.1454],[0.8665,0.1461],[0.8659,0.1469],[0.8654,0.1477],[0.8648,0.1484],[0.8643,0.1492],[0.8637,0.1499],[0.8632,0.1507],[0.8627,0.1514],[0.8621,0.1522],[0.8616,0.153],[0.8398,0.1832],[0.8205,0.211],[0.8039,0.2371],[0.7902,0.2624],[0.7795,0.2876],[0.772,0.3135],[0.7679,0.3408],[0.7673,0.3705],[0.7704,0.4033],[0.7774,0.4399],[0.7773,0.4397],[0.7822,0.4664],[0.7845,0.4934],[0.7842,0.5206],[0.7811,0.5478],[0.7754,0.5746],[0.7668,0.601],[0.7555,0.6266],[0.7413,0.6514],[0.7242,0.675],[0.7042,0.6972],[0.6756,0.7222],[0.6442,0.7428],[0.6105,0.7588],[0.575,0.77],[0.5382,0.7762],[0.5005,0.7773],[0.4624,0.7731],[0.4244,0.7633],[0.387,0.7478],[0.3506,0.7264],[0.4335,0.6879],[0.4565,0.6956],[0.4797,0.7007],[0.5029,0.7031],[0.5261,0.7029],[0.5489,0.7],[0.5713,0.6945],[0.593,0.6862],[0.6138,0.6752],[0.6336,0.6614],[0.6522,0.6449],[0.6687,0.6262],[0.6825,0.6061],[0.6935,0.5849],[0.7018,0.5628],[0.7074,0.54],[0.7103,0.5169],[0.7105,0.4937],[0.708,0.4705],[0.703,0.4478],[0.6953,0.4257],[0.6932,0.4219],[0.6906,0.4187],[0.6875,0.4161],[0.684,0.4143],[0.6802,0.413],[0.6763,0.4125],[0.6722,0.4126],[0.6682,0.4135],[0.6642,0.4151],[0.6605,0.4173],[0.4165,0.5977],[0.4165,0.5977]],[[0.3661,0.6415],[0.366,0.6416],[0.133,0.85],[0.1375,0.844],[0.1423,0.8379],[0.1472,0.832],[0.1522,0.826],[0.1574,0.8202],[0.1627,0.8143],[0.168,0.8085],[0.1735,0.8027],[0.1789,0.7969],[0.1844,0.7911],[0.1998,0.7748],[0.2147,0.7584],[0.2285,0.7418],[0.2409,0.7248],[0.2513,0.7072],[0.2592,0.689],[0.2641,0.67],[0.2655,0.6501],[0.263,0.6291],[0.256,0.607],[0.2454,0.576],[0.2387,0.5443],[0.2359,0.5122],[0.2367,0.4802],[0.2413,0.4486],[0.2494,0.4177],[0.261,0.3878],[0.276,0.3594],[0.2944,0.3328],[0.316,0.3083],[0.3413,0.286],[0.3685,0.2672],[0.3972,0.2521],[0.4273,0.2406],[0.4582,0.2328],[0.4897,0.2286],[0.5214,0.228],[0.5529,0.2311],[0.584,0.2378],[0.6143,0.2483],[0.6208,0.2508],[0.6271,0.2535],[0.6332,0.2564],[0.6391,0.2594],[0.6449,0.2625],[0.6504,0.2657],[0.6557,0.269],[0.6608,0.2723],[0.6656,0.2755],[0.6702,0.2788],[0.5875,0.3171],[0.5641,0.309],[0.5403,0.304],[0.5163,0.302],[0.4926,0.3029],[0.4692,0.3065],[0.4465,0.3127],[0.4248,0.3213],[0.4044,0.3323],[0.3855,0.3454],[0.3683,0.3606],[0.3482,0.384],[0.3319,0.41],[0.3196,0.438],[0.3115,0.4675],[0.3079,0.4978],[0.309,0.5284],[0.3152,0.5586],[0.3266,0.5879],[0.3435,0.6158],[0.3661,0.6415],[0.3661,0.6415]]];
+
+function grokLogoIcon() {
+  const dc = new DrawContext();
+  const S = 64;
+  dc.size = new Size(S, S);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const bg = new Path();
+  const r = 0.226 * S;
+  const W = S;
+  const H = 509.641 / 512 * S;
+  const steps = 6;
+  const corner = (cx, cy, a0) => {
+    for (let k = 0; k <= steps; k++) {
+      const a = a0 + (Math.PI / 2) * (k / steps);
+      bg.addLine(new Point(cx + r * Math.cos(a), cy + r * Math.sin(a)));
+    }
+  };
+  bg.move(new Point(r, 0));
+  bg.addLine(new Point(W - r, 0));
+  corner(W - r, r, -Math.PI / 2);
+  bg.addLine(new Point(W, H - r));
+  corner(W - r, H - r, 0);
+  bg.addLine(new Point(r, H));
+  corner(r, H - r, Math.PI / 2);
+  bg.addLine(new Point(0, r));
+  corner(r, r, Math.PI);
+  bg.closeSubpath();
+  dc.addPath(bg);
+  dc.setFillColor(new Color("#0A0A0A"));
+  dc.fillPath();
+  dc.setFillColor(Color.white());
+  for (const sub of GROK_LOGO_PATHS) {
+    const p = new Path();
+    p.move(new Point(sub[0][0] * S, sub[0][1] * S));
+    for (let k = 1; k < sub.length; k++) p.addLine(new Point(sub[k][0] * S, sub[k][1] * S));
+    p.closeSubpath();
+    dc.addPath(p);
+    dc.fillPath();
+  }
+  return dc.getImage();
+}
+
+function addGrokLogoIcon(row, size) {
+  if (typeof DrawContext === "function") {
+    try {
+      const img = row.addImage(grokLogoIcon());
+      img.imageSize = new Size(size, size);
+      img.imageOpacity = 1;
+      return img;
+    } catch (e) {}
+  }
+  const t = row.addText("\uD83D\uDCAC");
+  t.font = Font.systemFont(12);
+  t.lineLimit = 1;
+  return t;
+}
+
 function addBankSocText(row, value, size, color) {
   const txt = bankSocText(value);
   row.addSpacer();
@@ -3401,9 +3464,7 @@ if (!data) {
     const chatSlot = alertBar.addStack();
     chatSlot.layoutHorizontally();
     chatSlot.centerAlignContent();
-    const ct = chatSlot.addText("💬");
-    ct.font = Font.systemFont(12);
-    ct.lineLimit = 1;
+    addGrokLogoIcon(chatSlot, 15);
     chatSlot.url = "__FARM_P_CHAT_URL__";
   }
 
