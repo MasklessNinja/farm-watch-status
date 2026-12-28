@@ -4390,18 +4390,39 @@ function currentLooksCloudy(data) {
   const skyNow = num(data.weather_sky_pct);
   return skyNow != null && skyNow >= 70 && !/sunny|clear/.test(sl);
 }
+function feedNextCloudDay(data) {
+  const v = data && data.next_cloud_day;
+  return (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? v : null;
+}
+// A day counts as clouds for the countdown when the plan calls it cloudy, or
+// when it is a partly day that still cuts solar enough to matter for energy
+// saving. The feed's next_cloud_day is that energy-saving cloud day (it already
+// flags a mostly-cloudy morning even if the day class stays "partly").
+// Light partly days (low sky cover, yield close to clear) do not count.
+function dayCountsAsEnergyCloud(d, nextCloud) {
+  if (!d || !d.date) return false;
+  if (d.class === "cloudy") return true;
+  if (d.class === "clear") return false;
+  if (nextCloud && d.date === nextCloud) return true;
+  const sky = num(d.sky);
+  const yld = num(d.yield);
+  return d.class === "partly" && sky != null && sky >= 55 && (yld == null || yld < 0.82);
+}
 // Days until the next cloudy stretch that matters for energy saving, and days
-// until the sunny (clear) day that ends that stretch. Uses weather_plan_schedule.
+// until the sunny (clear) day that ends that stretch. Uses weather_plan_schedule
+// plus next_cloud_day, so a partly day with real clouds is not skipped.
 function energyWeatherCountdown(data) {
   const dash = "—";
   const sched = Array.isArray(data.weather_plan_schedule) ? data.weather_plan_schedule.filter(d => d && d.date) : [];
-  if (!sched.length) return { cloud: dash, sun: dash };
+  const nextCloud = feedNextCloudDay(data);
+  if (!sched.length && !nextCloud) return { cloud: dash, sun: dash };
   const today = ptYmd(new Date());
   const rows = sched.slice().sort((a, b) => a.date < b.date ? -1 : (a.date > b.date ? 1 : 0));
   const future = rows.filter(d => d.date >= today);
   const todayRow = rows.find(d => d.date === today) || null;
   let inClouds = false;
-  if (todayRow) inClouds = todayRow.class === "cloudy";
+  if (todayRow) inClouds = dayCountsAsEnergyCloud(todayRow, nextCloud);
+  else if (nextCloud === today) inClouds = true;
   else {
     const next = future[0];
     if (next && next.class === "cloudy" && currentLooksCloudy(data)) inClouds = true;
@@ -4412,10 +4433,16 @@ function energyWeatherCountdown(data) {
     cloudStart = today;
     cloudDays = 0;
   } else {
-    const firstCloud = future.find(d => d.class === "cloudy");
+    const firstCloud = future.find(d => dayCountsAsEnergyCloud(d, nextCloud));
     if (firstCloud) {
       cloudStart = firstCloud.date;
       cloudDays = Math.max(0, daysBetweenYmd(today, firstCloud.date));
+    } else if (nextCloud && nextCloud >= today) {
+      const ncRow = rows.find(d => d.date === nextCloud);
+      if (!ncRow || ncRow.class !== "clear") {
+        cloudStart = nextCloud;
+        cloudDays = Math.max(0, daysBetweenYmd(today, nextCloud));
+      }
     }
   }
   let sunDays = null;
