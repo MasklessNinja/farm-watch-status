@@ -2279,6 +2279,9 @@ function rigStatusSymbols(data) {
       return "💤";
     }
     if (r.online !== true && !(hr != null && hr > 0.01)) return "⚠️";
+    // Yurt heat mode (feed flag yurt_heat_mode, from yurt_heat_mode.json) replaces
+    // the running sun/leaf only. Offline and stopped symbols above stay as they are.
+    if (key === "yurt" && data && data.yurt_heat_mode === true) return "🔥";
     return rigEcoActive(r) ? "🍃" : "☀️";
   });
 }
@@ -2289,11 +2292,13 @@ function rigStatusSymbols(data) {
 //   💤 sleeping (miner stopped on purpose, machine still powered): purple
 //   ☁️ powered down on purpose: light blue-gray
 //   ⚠️ unexpected alert: red
+//   🔥 Yurt heat mode while the Yurt is running: orange #FF9F43
 function rigModeLabelColor(symbol) {
   if (symbol === "🍃") return C.greenBright;
   if (symbol === "💤") return new Color("#C9A0FF");
   if (symbol === "☁️") return new Color("#B7C9DC");
   if (symbol === "⚠️") return C.red;
+  if (symbol === "🔥") return new Color("#FF9F43");
   return new Color("#F2CC60");
 }
 
@@ -3269,6 +3274,8 @@ if (!data) {
           else if (minPl >= 250) plColor = C.green;
           else plColor = C.amber;
         }
+        // Heat-mode Yurt: power-limit text uses the same orange as the rig label.
+        if (r.key === "yurt" && rigModeSymbols.yurt === "🔥") plColor = new Color("#FF9F43");
         const plT = midR.addText(pl);
         plT.font = Font.semiboldSystemFont(9);
         plT.textColor = plColor;
