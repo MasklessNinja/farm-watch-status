@@ -3132,6 +3132,81 @@ function steveVideoAgeText(d, nowMs) {
   const days = Math.floor(ms / 86400000);
   return "video " + days + "d ago";
 }
+// Steve trade waiting for __FARM_P_OWNER__'s approval (Dec 28, 2026).
+// Amber/gold rounded badge with opposing trade arrows and a compact "OK?".
+function steveTradePending(d) {
+  return !!(d && d.steve_trade_pending_approval === true);
+}
+
+// Steve's chat. The published widget cannot contain an app chat link, so this starts
+// from the existing chat link (a placeholder in the published copy, filled back in by
+// the loader on the iPhone) and swaps in Steve's agent id.
+function steveChatUrl() {
+  const base = "__FARM_P_CHAT_URL__";
+  return base.replace(/id=[0-9a-fA-F-]+/, "id=5333ad17-c223-4b9d-9e03-1cdecc870674");
+}
+
+function steveTradeApprovalIcon() {
+  const dc = new DrawContext();
+  const W = 168, H = 54;
+  dc.size = new Size(W, H);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const gold = new Color("#FFB800");
+  const shape = new Path();
+  const x0 = 3, y0 = 3, x1 = W - 3, y1 = H - 3, r = 16;
+  shape.move(new Point(x0 + r, y0));
+  shape.addLine(new Point(x1 - r, y0));
+  shape.addCurve(new Point(x1, y0 + r), new Point(x1 - r + r * 0.55, y0), new Point(x1, y0 + r - r * 0.55));
+  shape.addLine(new Point(x1, y1 - r));
+  shape.addCurve(new Point(x1 - r, y1), new Point(x1, y1 - r + r * 0.55), new Point(x1 - r + r * 0.55, y1));
+  shape.addLine(new Point(x0 + r, y1));
+  shape.addCurve(new Point(x0, y1 - r), new Point(x0 + r - r * 0.55, y1), new Point(x0, y1 - r + r * 0.55));
+  shape.addLine(new Point(x0, y0 + r));
+  shape.addCurve(new Point(x0 + r, y0), new Point(x0, y0 + r - r * 0.55), new Point(x0 + r - r * 0.55, y0));
+  shape.closeSubpath();
+  dc.setFillColor(new Color("#3A2A00", 0.96));
+  dc.addPath(shape);
+  dc.fillPath();
+  dc.setStrokeColor(gold);
+  dc.setLineWidth(4.5);
+  dc.addPath(shape);
+  dc.strokePath();
+
+  // Opposing trade arrows on the left: top arrow points right, bottom arrow points left.
+  const arrows = new Path();
+  // top shaft
+  arrows.move(new Point(16, 18));
+  arrows.addLine(new Point(46, 18));
+  arrows.addLine(new Point(46, 14));
+  arrows.addLine(new Point(58, 22));
+  arrows.addLine(new Point(46, 30));
+  arrows.addLine(new Point(46, 26));
+  arrows.addLine(new Point(16, 26));
+  arrows.closeSubpath();
+  dc.setFillColor(gold);
+  dc.addPath(arrows);
+  dc.fillPath();
+  const arrows2 = new Path();
+  arrows2.move(new Point(58, 32));
+  arrows2.addLine(new Point(28, 32));
+  arrows2.addLine(new Point(28, 28));
+  arrows2.addLine(new Point(16, 36));
+  arrows2.addLine(new Point(28, 44));
+  arrows2.addLine(new Point(28, 40));
+  arrows2.addLine(new Point(58, 40));
+  arrows2.closeSubpath();
+  dc.setFillColor(new Color("#FFE08A"));
+  dc.addPath(arrows2);
+  dc.fillPath();
+
+  dc.setFont(Font.boldSystemFont(28));
+  dc.setTextColor(Color.white());
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect("OK?", new Rect(62, 8, 96, 40));
+  return dc.getImage();
+}
+
 // While any rig is offline, ask iOS for a sooner refresh (~4 min) so recovery shows quickly.
 const rigOfflineNow = !!(data && anyRigOffline(data));
 w.refreshAfterDate = new Date(Date.now() + (refreshSoon || rigOfflineNow ? (refreshSoon ? 3 : 4) : 10) * 60 * 1000);
@@ -3990,12 +4065,19 @@ if (!data) {
 
   // ---------- Steve Market Action strip (summary stays on one line) ----------
   if (data.steve_summary || data.steve_stance) {
+    const stPending = steveTradePending(data);
+    const stVideoUrl = steveLatestVideoUrl(data);
     const stBar = w.addStack();
-    stBar.url = steveLatestVideoUrl(data);
+    // Pending approval: the Steve bar opens Steve's chat. Otherwise it keeps opening the latest video.
+    stBar.url = stPending ? steveChatUrl() : stVideoUrl;
     stBar.layoutVertically();
     stBar.backgroundColor = new Color(C.card);
     stBar.cornerRadius = 8;
     stBar.setPadding(3, 10, 3, 10);
+    if (stPending) {
+      stBar.borderWidth = 1.5;
+      stBar.borderColor = new Color("#FFB800");
+    }
 
     const stTop = stBar.addStack();
     stTop.layoutHorizontally();
@@ -4013,10 +4095,27 @@ if (!data) {
       stStance.textColor = scColor;
       stStance.lineLimit = 1;
     }
+    if (stPending) {
+      stTop.addSpacer(6);
+      const badge = stTop.addStack();
+      badge.layoutHorizontally();
+      badge.centerAlignContent();
+      badge.url = steveChatUrl();
+      const bi = badge.addImage(steveTradeApprovalIcon());
+      bi.imageSize = new Size(52, 17);
+    }
     stTop.addSpacer();
     const stAge = steveVideoAgeText(data);
     if (stAge) {
-      const stAgeT = stTop.addText(stAge);
+      let ageHost = stTop;
+      if (stPending) {
+        // Own tap target so the video age still opens the latest video while a trade is waiting.
+        ageHost = stTop.addStack();
+        ageHost.layoutHorizontally();
+        ageHost.centerAlignContent();
+        ageHost.url = stVideoUrl;
+      }
+      const stAgeT = ageHost.addText(stAge);
       stAgeT.font = Font.mediumSystemFont(10.5);
       stAgeT.textColor = C.muted;
       stAgeT.lineLimit = 1;
