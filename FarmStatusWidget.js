@@ -3571,7 +3571,7 @@ function farmBarIsAllClear(alert) {
 }
 
 function fvEsc(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&amp;amp;quot;");
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&" + "quot;");
 }
 
 function fvNum(v, d, suffix) {
