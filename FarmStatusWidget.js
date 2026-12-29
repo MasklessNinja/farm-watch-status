@@ -5624,6 +5624,7 @@ function buildMineHtml(data, acceptedPct, now) {
   css += "\n.pipeline{margin-top:8px}\n.shead,.pipeline .shead,.pipeline .st-un .shead,.pipeline .st-conf .shead{left:89px;right:23px;top:18px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:105px}\n.bin{right:22px;width:79px;height:25px;bottom:3px}\n.stitle,.stline{line-height:13px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{gap:2px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:wrap;align-content:flex-start;height:27px;line-height:13px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{top:6px;bottom:2px;justify-content:center}\n.pipeline .shead{top:17px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead,.pipeline .st-pay .shead{top:17px}\n\n.vault .chest{left:21px;top:1px;bottom:1px;width:108px;margin-left:0}\n.vault .vinfo{left:137px;right:23px;top:15px;width:auto;gap:3px}\n.vtop{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:5px}\n.vault .vt{font-size:11px;line-height:15px}\n.vault .vbal{font-size:15px;line-height:17px;flex:none}\n.vault .vgauge{position:static;width:100%;height:7px;margin:1px 0}\n.vault .vmeta{position:static;display:flex;flex-direction:row;justify-content:space-between;gap:3px;width:100%;font-size:10px;line-height:12px;white-space:nowrap}\n.vault .vfill{position:static;font-size:11px}\n\n.energyWires{left:0;top:0;width:100%;height:43px}\n";
   css += "\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:119px}\n.bin{width:96px;right:21px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:nowrap;height:auto}\n.rightmeta{font-size:9.5px}\n";
   css += "\nhtml,body{height:100%;min-height:0!important}\nbody{padding-bottom:env(safe-area-inset-bottom)}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:1px}\n.mine{flex:0 0 56.6vh;height:56.6vh}\n.pipeline{margin-top:7px;gap:2px}\n.pipeline .station,.st-btc,.st-tangem{height:5.45vh}\n.vault{height:7.55vh}\n.energy{padding-left:7px;padding-bottom:2px;height:44px}\n.ft{height:13px;margin:0;padding:1px 8px 0;flex:none}\n";
+  css += "\nhtml,body{height:100%;height:100dvh}body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column} .hd{padding-top:2px;flex:none} .mine{flex:1 1 auto;height:auto!important;min-height:0} .pipeline,.vault,.st-btc,.st-tangem,.ft{flex:none}";
   css += "\n.vault .vinfo{top:20px;gap:2px}\n.vault .vt{line-height:14px}\n.vault .vbal{line-height:15px}\n.vault .chest{top:2px}\n";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
   const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine<span class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</span></h1>" +
@@ -5642,6 +5643,22 @@ function buildMineHtml(data, acceptedPct, now) {
 }
 
 function mineTrainClient(cfg) {
+  function showMineError(err){
+    try{
+      var el=document.getElementById("mineErr");
+      if(!el){
+        el=document.createElement("div");
+        el.id="mineErr";
+        el.setAttribute("role","status");
+        el.style.cssText="position:fixed;left:6px;right:6px;bottom:16px;z-index:300;color:#ffd0d0;background:#4a1212;font:10px/13px -apple-system,sans-serif;padding:2px 6px;border-radius:4px;pointer-events:none;";
+        document.body.appendChild(el);
+      }
+      var msg=err&&err.message?err.message:String(err||"unknown error");
+      el.textContent="Mine error: "+msg;
+    }catch(e){}
+  }
+  window.addEventListener("error",function(ev){showMineError((ev&&ev.error)||(ev&&ev.message)||"script error");});
+  window.addEventListener("unhandledrejection",function(ev){showMineError(ev&&ev.reason);});
   var NS = "http://www.w3.org/2000/svg";
   var layer = document.getElementById("trainLayer");
   var track = document.getElementById("trackGroup");
@@ -6842,6 +6859,13 @@ function mineTrainClient(cfg) {
       var promise=actx.resume();
       if(promise&&promise.then)promise.then(updateSoundButton,updateSoundButton);
     }catch(e){}
+    try{
+      var silent=actx.createBuffer(1,1,22050);
+      var src=actx.createBufferSource();
+      src.buffer=silent;
+      src.connect(actx.destination);
+      src.start(0);
+    }catch(e){}
     updateSoundButton();
   }
 
@@ -6976,6 +7000,14 @@ function mineTrainClient(cfg) {
     }
   }
 
+  function onSoundGesture(ev){
+    if(ev.target instanceof Element && ev.target.closest && ev.target.closest("#mineSound"))return;
+    if(soundEnabled&&(!actx||actx.state!=="running"))restoreAudio();
+  }
+  document.addEventListener("touchend",onSoundGesture,true);
+  soundButton.addEventListener("touchend",function(){
+    if(soundEnabled)restoreAudio();
+  });
   soundButton.addEventListener("click",function(ev){
     ev.preventDefault();ev.stopPropagation();
     if(soundEnabled&&(!actx||actx.state!=="running")){
@@ -7125,11 +7157,12 @@ function mineTrainClient(cfg) {
     });
   }
   fitText();
+  fitMineViewport();
   measure();render(0);
   var resizeTimer=null;
   window.addEventListener("resize",function(){
     clearTimeout(resizeTimer);
-    resizeTimer=setTimeout(function(){measure();if(clockNow!=null)applyScene(clockNow);},80);
+    resizeTimer=setTimeout(function(){fitMineViewport();measure();if(clockNow!=null)applyScene(clockNow);},80);
   });
   // The looping trip is replaced by the real-state director.
 
@@ -7306,6 +7339,36 @@ function mineTrainClient(cfg) {
     return top;
   }
 
+  function sceneMatrix(scene){
+    var fallback={a:1,b:0,c:0,d:1,e:0,f:0};
+    if(!scene)return fallback;
+    try{
+      var list=scene.transform&&scene.transform.baseVal;
+      if(list&&typeof list.consolidate==="function"){
+        var c=list.consolidate();
+        if(c&&c.matrix)return c.matrix;
+      }
+      if(list&&list.numberOfItems){
+        var m=null;
+        for(var i=0;i<list.numberOfItems;i++){
+          var item=list.getItem(i).matrix;
+          if(!m)m={a:item.a,b:item.b,c:item.c,d:item.d,e:item.e,f:item.f};
+          else{
+            m={a:m.a*item.a+m.c*item.b,b:m.b*item.a+m.d*item.b,c:m.a*item.c+m.c*item.d,d:m.b*item.c+m.d*item.d,e:m.a*item.e+m.c*item.f+m.e,f:m.b*item.e+m.d*item.f+m.f};
+          }
+        }
+        if(m)return m;
+      }
+    }catch(err){}
+    try{
+      if(scene.getCTM){
+        var ctm=scene.getCTM();
+        if(ctm)return ctm;
+      }
+    }catch(err){}
+    return fallback;
+  }
+
   function drawSolar(i,p,time){
     ex[i].solarPhase=p;
     var e=ex[i],r=cfg.rigs[i],svg=e.svg;
@@ -7356,7 +7419,7 @@ function mineTrainClient(cfg) {
       var source=e.source||[87,35];
       [glow,core].forEach(function(line){
         line.setAttribute("x1",source[0].toFixed(2));line.setAttribute("y1",source[1].toFixed(2));
-        var wm=e.scene.transform.baseVal.consolidate().matrix;
+        var wm=sceneMatrix(e.scene);
         line.setAttribute("x2",(wm.a*25+wm.e).toFixed(2));line.setAttribute("y2",(wm.d*35+wm.f).toFixed(2));
       });
       glow.setAttribute("stroke",r.color);
@@ -8127,18 +8190,61 @@ function mineTrainClient(cfg) {
     return m || { kind: "tangem", labelTime: "demo" };
   });
 
+  function fitMineViewport(){
+    try{
+      var body=document.body;
+      body.style.transform="";
+      body.style.width="";
+      body.style.height="";
+      var vh=window.innerHeight, vw=window.innerWidth;
+      var bottom=0;
+      for(var i=0;i<body.children.length;i++){
+        var b=body.children[i].getBoundingClientRect();
+        if(b.bottom>bottom)bottom=b.bottom;
+      }
+      var tangem=document.getElementById("stTangem");
+      if(tangem)bottom=Math.max(bottom,tangem.getBoundingClientRect().bottom);
+      var ft=document.querySelector(".ft");
+      if(ft)bottom=Math.max(bottom,ft.getBoundingClientRect().bottom);
+      if(bottom>vh+1){
+        var sc=Math.max(.72,(vh-1)/bottom);
+        body.style.transformOrigin="top left";
+        body.style.transform="scale("+sc.toFixed(4)+")";
+        body.style.width=(vw/sc).toFixed(2)+"px";
+        body.style.height=(vh/sc).toFixed(2)+"px";
+      }
+      window.__mineFit={vh:vh,bottom:bottom};
+    }catch(err){showMineError(err);}
+  }
+  fitMineViewport();
+
   var initial = latestEvent(cfg.events);
   play.park = initial ? parkFor(initial.kind) : "vault";
-  if (initial) startPlay(initial.kind === "payout" ? "payout" : initial.kind, false, initial);
-  else setCaption("Waiting for the next step · shares keep arriving");
-
   var wall0 = null;
+  var lastDirectorAt = Date.now();
+  function scheduleDirector(){
+    if(window.requestAnimationFrame)window.requestAnimationFrame(directorTick);
+    else setTimeout(function(){directorTick(Date.now());},16);
+  }
   function directorTick(ts) {
+    lastDirectorAt=Date.now();
     if (manual && !window.__mineDirectorManual) return;
     if (wall0 == null) wall0 = ts;
-    applyScene((ts - wall0) / 1000);
-    window.requestAnimationFrame(directorTick);
+    try { applyScene((ts - wall0) / 1000); }
+    catch (err) { showMineError(err); }
+    scheduleDirector();
   }
+  scheduleDirector();
+  setInterval(function(){
+    if(manual && !window.__mineDirectorManual)return;
+    if(Date.now()-lastDirectorAt>450){
+      directorTick(window.performance&&performance.now?performance.now():Date.now());
+    }
+  },450);
+  try {
+    if (initial) startPlay(initial.kind === "payout" ? "payout" : initial.kind, false, initial);
+    else setCaption("Waiting for the next step · shares keep arriving");
+  } catch (err) { showMineError(err); }
   window.mineSeek = function (seconds) {
     manual = true;
     return applyScene(seconds);
@@ -8150,9 +8256,8 @@ function mineTrainClient(cfg) {
       train:copyTrain(currentPose),loco:currentPose?[G.path.at(currentPose.head).x,G.path.at(currentPose.head).y]:null,
       outDur:play.outDur||0,backDur:play.backDur||0,duration:play.duration,prelude:play.prelude||0 };
   };
-  window.requestAnimationFrame(directorTick);
-
 }
+
 
 async function fvPresent(html, onLink) {
   const wv = new WebView();
