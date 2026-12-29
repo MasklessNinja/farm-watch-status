@@ -6069,7 +6069,7 @@ function downtime24hCause(data) {
   w.addSpacer(3);
 
   // ---------- SafeTrade balances strip ----------
-  // "$177.52 (+11.1%) · 53.3 PRL ($76.73) · 5.58 QTC ($100.79)". Dust NOID is shown only if
+  // "BAL $243.13 +0.9% · PRL $148 · QTC $95 · 2 ord". Dust NOID is shown only if
   // worth > $0.50, and the open-orders count only when > 0, so the line stays short.
   const st = data.safetrade && typeof data.safetrade === "object" ? data.safetrade : null;
   if (st && (num(st.total_usd_live) != null || num(st.total_usd) != null || num(st.pearl) != null)) {
@@ -6085,6 +6085,8 @@ function downtime24hCause(data) {
     const balLbl = balBar.addText("BAL");
     balLbl.font = Font.semiboldSystemFont(11);
     balLbl.textColor = C.muted;
+    balLbl.lineLimit = 1;
+    balLbl.minimumScaleFactor = 0.55;
     balBar.addSpacer(6);
 
     const stUsd = num(st.total_usd_live) != null ? num(st.total_usd_live) : num(st.total_usd);
@@ -6096,7 +6098,7 @@ function downtime24hCause(data) {
     usdT.minimumScaleFactor = 0.6;
 
     if (stPnl != null) {
-      const pnlT = balBar.addText(" (" + signed(stPnl, 1, "%") + ")");
+      const pnlT = balBar.addText(" " + signed(stPnl, 1, "%"));
       pnlT.font = Font.semiboldSystemFont(11.5);
       pnlT.textColor = stPnl > 0 ? C.green : (stPnl < 0 ? C.red : C.muted);
       pnlT.lineLimit = 1;
@@ -6113,22 +6115,22 @@ function downtime24hCause(data) {
       (sell || (sellTarget != null && sellTarget > 0 && prlPrice >= sellTarget));
     if (stPearl != null) {
       coinParts.push({
-        text: " · " + stPearl.toFixed(1) + " PRL" + (stPearlUsd != null ? " ($" + stPearlUsd.toFixed(2) + ")" : ""),
+        text: " · PRL " + (stPearlUsd != null ? "$" + Math.round(stPearlUsd) : "n/a"),
         sell: pearlSell
       });
     }
     if (stQtc != null) {
       coinParts.push({
-        text: " · " + stQtc.toFixed(2) + " " + qtcSym + (stQtcUsd != null ? " ($" + stQtcUsd.toFixed(2) + ")" : ""),
+        text: " · " + qtcSym + " " + (stQtcUsd != null ? "$" + Math.round(stQtcUsd) : "n/a"),
         sell: quantusSell
       });
     }
     let rest = "";
     const stNoid = num(st.noid);
     const noidUsd = num(st.noid_usd);
-    if (stNoid != null && noidUsd != null && noidUsd > 0.5) rest += " · " + stNoid.toFixed(2) + " NOID";
+    if (stNoid != null && noidUsd != null && noidUsd > 0.5) rest += " · NOID $" + Math.round(noidUsd);
     const orders = num(st.open_orders);
-    if (orders != null && orders > 0) rest += " · " + Math.round(orders) + (orders === 1 ? " order" : " orders");
+    if (orders != null && orders > 0) rest += " · " + Math.round(orders) + " ord";
     if (rest) coinParts.push({ text: rest, sell: false });
     for (const part of coinParts) {
       const coinsT = balBar.addText(part.text);
