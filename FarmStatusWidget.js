@@ -3647,6 +3647,48 @@ function printTrendDisplay(data, trend) {
   return trend;
 }
 
+function wildcatVoltageInfo(data) {
+  data = data || {};
+  const now = Date.now();
+  const parse = v => {
+    const t = v ? Date.parse(v) : NaN;
+    return isFinite(t) ? t : null;
+  };
+  const eg4 = data.eg4_readings && typeof data.eg4_readings === "object" ? data.eg4_readings : {};
+  let eg4Times = [];
+  for (const key of ["wildcat1", "wildcat2"]) {
+    const r = eg4[key];
+    if (r && num(r.battery_v) != null) {
+      const t = parse(r.read_iso);
+      if (t != null) eg4Times.push(t);
+    }
+  }
+  const explicit = parse(data.wildcat_eg4_v_iso);
+  const eg4Time = explicit != null ? explicit : (eg4Times.length ? Math.min(...eg4Times) : null);
+  const shuntTime = parse(data.wildcat_shunt_v_iso);
+  const shuntV = num(data.wildcat_shunt_v);
+  const stale = eg4Time == null || now - eg4Time > 60 * 60 * 1000;
+  const original = num(data.wildcat_v_num) ?? num(data.wildcat_v);
+  const useShunt = stale && shuntV != null && shuntTime != null && (eg4Time == null || shuntTime > eg4Time);
+  return { volts: useShunt ? shuntV : original, stale, eg4Time, shuntTime };
+}
+
+function wildcatTrendDisplay(data, trend) {
+  data = data || {};
+  const info = wildcatVoltageInfo(data);
+  const rate = num(data.wildcat_batt_rate_kw);
+  const dir = String(data.wildcat_batt_direction || "");
+  const amps = num(data.wildcat_shunt_amps);
+  const shuntCurrent = amps != null && info.shuntTime != null &&
+    (Date.now() - info.shuntTime <= 60 * 60 * 1000 || info.eg4Time == null || info.shuntTime >= info.eg4Time);
+  const discharging = dir === "discharging" || (rate != null && rate < 0) || (shuntCurrent && amps < 0);
+  if (discharging || info.stale) return "";
+  const charging = (dir === "charging" || (rate != null && rate > 0) || (shuntCurrent && amps > 0)) &&
+    !(shuntCurrent && amps === 0 && !(rate > 0));
+  if (trend === "+" && !charging) return "";
+  return trend;
+}
+
 // Top-right cutoff slot: "~5.2h to 49V" while discharging, else "49V cut".
 function runtimeDisplay(hours, etaText, cutLabel) {
   const h = num(hours);
@@ -4070,8 +4112,8 @@ function flowHours(h) {
 function flowSocColor(soc) {
   const n = num(soc);
   if (n == null) return "#8b949e";
-  if (n >= 50) return "#3fb950";
-  if (n >= 25) return "#ffb020";
+  if (n >= 40) return "#3fb950";
+  if (n >= 20) return "#ffb020";
   return "#ff6b6b";
 }
 
@@ -4106,10 +4148,11 @@ function buildFlowHtml(data, now) {
 
   const links = [];
   const addLink = (o) => links.push(o);
-  // Sun -> banks
-  addLink({ id: "s-wc", d: "M165,64 C150,100 90,104 " + cx(nodes.wc) + ",150", kw: num(s.wildcat_kw), approx: false, color: GOLD, lx: 62, ly: 112 });
-  addLink({ id: "s-ps", d: "M195,64 L195,150", kw: num(s.printroom_kw), approx: true, color: GOLD, lx: 195, ly: 112 });
-  addLink({ id: "s-ys", d: "M225,64 C240,100 300,104 " + cx(nodes.ys) + ",150", kw: num(s.yurt_kw), approx: true, color: GOLD, lx: 328, ly: 112 });
+  // Three dedicated wires connect each solar array to its own battery.
+  const LOWER_SHIFT = 68;
+  addLink({ id: "s-wc", d: "M65,140 L65,184", kw: num(s.wildcat_kw), approx: s.wildcat_approx === true, color: GOLD, lx: 65, ly: 166 });
+  addLink({ id: "s-ps", d: "M195,140 L195,184", kw: num(s.printroom_kw), approx: s.printroom_approx !== false, color: GOLD, lx: 195, ly: 166 });
+  addLink({ id: "s-ys", d: "M325,140 L325,184", kw: num(s.yurt_kw), approx: s.yurt_approx !== false, color: GOLD, lx: 325, ly: 166 });
   // Bank-to-bank links (drawn in the gap between the bank row and the load row)
   const tOn = m.transfer.on === true;
   addLink({ id: "xfer", d: "M112,244 C96,312 164,312 148,244", kw: tOn ? num(m.transfer.sent_kw) : 0, approx: true, color: CYAN,
@@ -4137,21 +4180,24 @@ function buildFlowHtml(data, now) {
   const hOn = m.heater.on === true;
   addLink({ id: "ys-hw", d: "M" + cx(nodes.ys) + ",244 C" + cx(nodes.ys) + ",320 " + cx(nodes.hw) + ",300 " + cx(nodes.hw) + ",372", kw: hOn ? num(m.heater.kw) ?? num(m.heater.rated_kw) : 0, approx: true, color: HEAT, below: true, label: hOn ? null : "off", name: "H2O" });
 
-  let paths = "", labels = "";
+  let paths = "", labels = "", lowerPaths = "";
+  const isSolar = L => L.id === "s-wc" || L.id === "s-ps" || L.id === "s-ys";
   for (const L of links) {
+    let linkPath = "";
     const kw = num(L.kw);
-    const active = L.forceActive === true || (L.forceActive !== false && kw != null && kw > 0.02 && L.label !== "off" && L.label !== "hold");
+    const active = !(night && isSolar(L)) && (L.forceActive === true || (L.forceActive !== false && kw != null && kw > 0.02 && L.label !== "off" && L.label !== "hold"));
     const w = active ? Math.min(7, 1.6 + kw * 0.75) : 1.4;
     const col = active ? L.color : DIM;
-    paths += "<path id='p-" + L.id + "' d='" + L.d + "' fill='none' stroke='" + col + "' stroke-opacity='" + (active ? "0.55" : "0.9") + "' stroke-width='" + w.toFixed(1) + "' stroke-linecap='round'" + (active ? " marker-end='url(#ah-" + L.color.slice(1) + ")'" : "") + "/>";
+    linkPath += "<path id='p-" + L.id + "' d='" + L.d + "' fill='none' stroke='" + col + "' stroke-opacity='" + (active ? "0.55" : "0.9") + "' stroke-width='" + w.toFixed(1) + "' stroke-linecap='round'" + (active ? " marker-end='url(#ah-" + L.color.slice(1) + ")'" : "") + "/>";
     if (active) {
       const dur = Math.max(0.7, Math.min(3.2, 2.6 / Math.sqrt(Math.max(kw, 0.05))));
       const dots = kw >= 3 ? 3 : (kw >= 0.8 ? 2 : 1);
       for (let i = 0; i < dots; i++) {
         const r = Math.min(4.2, 2.2 + w * 0.28);
-        paths += "<circle r='" + r.toFixed(1) + "' fill='" + L.color + "'><animateMotion dur='" + dur.toFixed(2) + "s' begin='-" + (dur * i / dots).toFixed(2) + "s' repeatCount='indefinite'><mpath href='#p-" + L.id + "'/></animateMotion></circle>";
+        linkPath += "<circle r='" + r.toFixed(1) + "' fill='" + L.color + "'><animateMotion dur='" + dur.toFixed(2) + "s' begin='-" + (dur * i / dots).toFixed(2) + "s' repeatCount='indefinite'><mpath href='#p-" + L.id + "'/></animateMotion></circle>";
       }
     }
+    if (isSolar(L)) paths += linkPath; else lowerPaths += linkPath;
   }
 
   const lab = (x, y, text, col, size, weight) => "<text x='" + x + "' y='" + y + "' text-anchor='middle' font-size='" + (size || 11) + "' font-weight='" + (weight || 600) + "' fill='" + col + "' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(text) + "</text>";
@@ -4159,9 +4205,8 @@ function buildFlowHtml(data, now) {
     const kw = num(L.kw);
     const active = L.forceActive === true || (L.forceActive !== false && kw != null && kw > 0.02 && L.label !== "off" && L.label !== "hold");
     const col = active ? L.color : "#6e7681";
-    if (L.id === "s-wc" || L.id === "s-ps" || L.id === "s-ys") {
-      const txt = active ? flowKw(kw, L.approx) : (night ? "night" : "0W");
-      labels += lab(L.lx, L.ly, txt, active ? GOLD : "#6e7681", 11.5);
+    if (isSolar(L)) {
+      if (!night && num(L.kw) == null) labels += lab(L.lx + 28, L.ly - LOWER_SHIFT, "n/a", "#8b949e", 10.5);
     } else if (L.id === "xfer" || L.id === "chg") {
       let txt = L.name + " ";
       if (!active) txt += L.label || "off";
@@ -4175,21 +4220,80 @@ function buildFlowHtml(data, now) {
   const rect = (n, stroke, fill, dash) => "<rect x='" + n.x + "' y='" + n.y + "' width='" + n.w + "' height='" + n.h + "' rx='12' fill='" + (fill || "#161b22") + "' stroke='" + stroke + "' stroke-width='1.6'" + (dash ? " stroke-dasharray='4 3'" : "") + "/>";
   const txt = (x, y, t, col, size, weight, anchor) => "<text x='" + x + "' y='" + y + "' text-anchor='" + (anchor || "middle") + "' font-size='" + size + "' font-weight='" + (weight || 500) + "' fill='" + col + "'>" + fvEsc(t) + "</text>";
   let g = "";
-  // Sun
+  // Solar farm with one array group for each battery bank.
   const sunKw = num(s.total_kw);
-  const sunCol = night ? "#6e5a2a" : GOLD;
-  g += rect(nodes.sun, sunCol, night ? "#12161c" : "#1d1a10");
-  g += txt(cx(nodes.sun), 30, (night ? "\ud83c\udf19 " : "\u2600\ufe0f ") + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#8b949e" : GOLD, 17, 700);
-  g += txt(cx(nodes.sun), 50, night ? ("night" + (sunriseTxt ? " \u00b7 " + sunriseTxt : "")) : "solar \u2192 3 banks", "#8b949e", 11);
+  g += "<rect x='2' y='1' width='386' height='137' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
+  if (night) {
+    g += "<path d='M24,5 A9,9 0 1 0 31,20 A8,8 0 0 1 24,5 Z' fill='#c9d5ef'/><circle cx='39' cy='9' r='1' fill='#c9d5ef'/><circle cx='44' cy='18' r='.8' fill='#c9d5ef'/>";
+  } else {
+    g += "<circle cx='22' cy='14' r='6' fill='" + GOLD + "'/><path d='M22,3 V5 M22,23 V25 M11,14 H13 M31,14 H33 M14,6 L15.5,7.5 M28.5,20.5 L30,22 M14,22 L15.5,20.5 M28.5,7.5 L30,6' stroke='" + GOLD + "' stroke-width='1.4'/>";
+  }
+  g += txt(52, 19, "Solar farm", "#e6edf3", 13, 700, "start");
+  g += txt(136, 19, night ? (sunriseTxt || "night") : "3 arrays", "#a0aab6", 10.5, 500, "start");
+  g += txt(379, 19, "Total " + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#c0c8d1" : GOLD, 14, 700, "end");
+
+  const solarArray = (key, n, name) => {
+    const kw = num(s[key + "_kw"]);
+    const c = cx(n);
+    const producing = !night && kw != null && kw > 0.02;
+    let out = "<g class='solar-array' data-bank='" + key + "'>";
+    const panel = (x, y, w, h, skew) => {
+      const fill = night ? "#17263b" : (producing ? "#174f91" : "#29415c");
+      let z = "<polygon points='" + (x + skew) + "," + y + " " + (x + w) + "," + y + " " + (x + w - skew) + "," + (y + h) + " " + x + "," + (y + h) +
+        "' fill='" + fill + "' stroke='" + (night ? "#536174" : "#b6c5d4") + "' stroke-width='1.5' stroke-linejoin='round'/>";
+      let grid = "";
+      for (let i = 1; i < 4; i++) {
+        const top = x + skew + (w - skew) * i / 4;
+        const bottom = x + (w - skew) * i / 4;
+        grid += "M" + top.toFixed(1) + "," + y + " L" + bottom.toFixed(1) + "," + (y + h) + " ";
+      }
+      for (let j = 1; j < 3; j++) {
+        const yy = y + h * j / 3;
+        grid += "M" + (x + skew - skew * j / 3).toFixed(1) + "," + yy.toFixed(1) + " H" + (x + w - skew * j / 3).toFixed(1) + " ";
+      }
+      z += "<path d='" + grid + "' fill='none' stroke='" + (night ? "#30435c" : "#79acd8") + "' stroke-width='.8'/>";
+      if (producing) z += "<polygon points='" + (x + skew + 5) + "," + (y + 1) + " " + (x + skew + 15) + "," + (y + 1) + " " + (x + 9) + "," + (y + h - 1) + " " + (x + 2) + "," + (y + h - 1) + "' fill='#ffffff' opacity='.13'/>";
+      return z;
+    };
+    out += "<path d='M" + (c - 29) + ",72 V81 M" + (c + 29) + ",72 V81' stroke='" + (night ? "#46505e" : "#8b949e") + "' stroke-width='2'/>";
+    out += panel(c - 49, 29, 49, 22, 6) + panel(c + 2, 29, 49, 22, 6);
+    out += panel(c - 54, 54, 54, 24, 6) + panel(c + 2, 54, 54, 24, 6);
+    out += "<path d='M" + (c - 53) + ",82 H" + (c + 53) + "' stroke='" + (night ? "#35422f" : "#5d7041") + "' stroke-width='2' stroke-linecap='round'/>";
+    out += txt(c, 98, name, "#d0d7de", 11, 700);
+    const approx = key === "wildcat" ? s.wildcat_approx === true : s[key + "_approx"] !== false;
+    const live = kw == null ? "n/a" : (approx ? "\u2248" : "") + kw.toFixed(2) + " kW";
+    const daily = num(data[key + "_pv_today_kwh"]);
+    const today = daily == null ? "n/a" : (approx ? "\u2248" : "") + daily.toFixed(1) + " kWh";
+    out += txt(c, 115, live, producing ? GOLD : "#b1bac5", 13, 700);
+    out += txt(c, 130, "today " + today, "#b1bac5", 10.5, 500);
+    return out + "</g>";
+  };
+  g += solarArray("wildcat", nodes.wc, "WILDCAT ARRAYS");
+  g += solarArray("printroom", nodes.ps, "POWER STATION");
+  g += solarArray("yurt", nodes.ys, "HOT WATER SHED");
+  g += "<path d='M130,31 V130 M260,31 V130' stroke='#30363d' stroke-width='1'/>";
 
   const bankNode = (key, n, title, sub) => {
     const b = m.banks[key] || {};
     const soc = num(b.soc_pct);
     const col = flowSocColor(soc);
-    let out = rect(n, col);
-    out += txt(cx(n), n.y + 16, title, "#c9d1d9", 11.5, 700);
-    out += txt(cx(n), n.y + 28, sub, "#6e7681", 9.5);
-    out += txt(cx(n), n.y + 56, soc == null ? "\u2014" : Math.round(soc) + "%", col, 24, 800);
+    const c = cx(n);
+    const x = n.x + 3, y = 194, w = n.w - 6, h = 118;
+    const innerX = x + 5, innerY = y + 5, innerW = w - 10, innerH = h - 10;
+    const level = soc == null ? 0 : Math.max(0, Math.min(100, soc));
+    const fillH = innerH * level / 100;
+    const low = soc != null && soc < 15;
+    const clip = "flow-batt-" + key;
+    let out = "<g class='battery-bank' data-bank='" + key + "' data-soc='" + (soc == null ? "n/a" : soc) + "'>";
+    out += "<defs><clipPath id='" + clip + "'><rect x='" + innerX + "' y='" + innerY + "' width='" + innerW + "' height='" + innerH + "' rx='4'/></clipPath></defs>";
+    out += "<g class='battery-casing'" + (low ? " data-low='true'" : "") + ">";
+    if (low) out += "<animate attributeName='opacity' values='1;.28;1' dur='1s' repeatCount='indefinite'/>";
+    out += "<rect x='" + (c - 16) + "' y='184' width='32' height='12' rx='3' fill='#8b949e' stroke='#c9d1d9' stroke-width='1.2'/>";
+    out += "<rect x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' rx='9' fill='#161b22' stroke='" + (low ? col : "#a0aab4") + "' stroke-width='3'/>";
+    out += "<g clip-path='url(#" + clip + ")'>";
+    out += "<rect class='battery-fill' x='" + innerX + "' y='" + (innerY + innerH - fillH).toFixed(2) + "' width='" + innerW + "' height='" + fillH.toFixed(2) + "' fill='" + col + "' fill-opacity='.72'/>";
+    out += "<rect x='" + innerX + "' y='" + innerY + "' width='12' height='" + innerH + "' fill='#ffffff' opacity='.07'/>";
+
     const rate = num(b.rate_kw), dir = String(b.direction || "");
     let rt = "rate n/a", rc = "#6e7681";
     if (rate != null && dir) {
@@ -4203,10 +4307,38 @@ function buildFlowHtml(data, now) {
         rc = h != null && h <= 1.5 ? "#ff6b6b" : (h != null && h <= 3 ? "#ffb020" : "#58a6ff");
       } else { rt = "steady"; rc = "#8b949e"; }
     }
-    out += txt(cx(n), n.y + 74, rt, rc, 11.5, 600);
-    out += txt(cx(n), n.y + 87, dir === "charging" ? "charging" : (dir === "discharging" ? "to empty" : ""), "#6e7681", 9);
-    return out;
+
+    if ((dir === "charging" || dir === "discharging") && rate != null && Math.abs(rate) > 0) {
+      const charging = dir === "charging";
+      out += "<g class='battery-motion' data-direction='" + dir + "'>";
+      out += "<animateTransform attributeName='transform' type='translate' from='0 " + (charging ? "27" : "-27") + "' to='0 0' dur='" +
+        (Math.abs(rate) >= 2 ? "1.1" : "1.8") + "s' repeatCount='indefinite'/>";
+      for (let j = -1; j <= 4; j++) {
+        const cy = innerY + j * 27;
+        for (const side of [-1, 1]) {
+          const xx = c + side * 37;
+          const d = charging ? "M" + (xx - 6) + "," + (cy + 4) + " L" + xx + "," + (cy - 3) + " L" + (xx + 6) + "," + (cy + 4)
+                             : "M" + (xx - 6) + "," + (cy - 3) + " L" + xx + "," + (cy + 4) + " L" + (xx + 6) + "," + (cy - 3);
+          out += "<path d='" + d + "' fill='none' stroke='#e6edf3' stroke-opacity='.55' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/>";
+        }
+      }
+      out += "</g>";
+    }
+    for (let j = 1; j < 4; j++) {
+      const yy = innerY + innerH * j / 4;
+      out += "<path d='M" + innerX + "," + yy.toFixed(2) + " H" + (innerX + innerW) + "' stroke='#0d1117' stroke-opacity='.48' stroke-width='1.5'/>";
+    }
+    out += "</g></g>";
+    out += "<text x='" + c + "' y='" + (y + 19) + "' text-anchor='middle' font-size='" + (key === "wildcat" ? 12 : 11) + "' font-weight='700' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(title) + "</text>";
+    out += "<text x='" + c + "' y='" + (y + 52) + "' text-anchor='middle' font-size='29' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='4' paint-order='stroke'>" + fvEsc(soc == null ? "n/a" : Math.round(soc) + "%") + "</text>";
+    out += "<text x='" + c + "' y='" + (y + 75) + "' text-anchor='middle' font-size='10' font-weight='600' fill='#e6edf3' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(sub) + "</text>";
+    const suffix = dir === "charging" ? "charging" : (dir === "discharging" && num(b.hours_to_empty) != null ? "to empty" : "");
+    out += "<rect x='" + (x + 6) + "' y='" + (y + 85) + "' width='" + (w - 12) + "' height='26' rx='4' fill='#0d1117' fill-opacity='.76'/>";
+    out += txt(c, y + 96, rt, rc === "#6e7681" ? "#b1bac5" : rc, 11.5, 700);
+    out += txt(c, y + 107, suffix, "#c9d1d9", 9, 500);
+    return out + "</g>";
   };
+  let lower = "";
   g += bankNode("wildcat", nodes.wc, "WILDCAT", "60 kWh \u00b7 48V");
   g += bankNode("printroom", nodes.ps, "POWER STATION", "90 kWh \u00b7 48V");
   g += bankNode("yurt", nodes.ys, "HOT WATER SHED", "32 kWh \u00b7 36V");
@@ -4236,15 +4368,15 @@ function buildFlowHtml(data, now) {
     // link label sits just above the node
     return loadNode(n, title, val, col, sub);
   };
-  g += rigNode(nodes.w1, "W1", m.rigs.wildcat1);
-  g += rigNode(nodes.w2, "W2", m.rigs.wildcat2);
-  g += rigNode(nodes.pr, "PRINT", m.rigs.printroom);
-  g += loadNode(nodes.ho, "YURT LOADS", house == null ? "n/a" : flowKw(house, true), house != null && house > 0.02 ? HOUSE : "#6e7681", "heat\u00b7PC\u00b7well");
-  g += rigNode(nodes.yr, "YURT RIG", m.rigs.yurt);
-  g += loadNode(nodes.hw, "H2O HEATER", hOn ? flowKw(num(m.heater.kw) ?? 2.25, true) : "off", hOn ? HEAT : "#6e7681", hOn ? "on" : "switch off");
+  lower += rigNode(nodes.w1, "W1", m.rigs.wildcat1);
+  lower += rigNode(nodes.w2, "W2", m.rigs.wildcat2);
+  lower += rigNode(nodes.pr, "PRINT", m.rigs.printroom);
+  lower += loadNode(nodes.ho, "YURT LOADS", house == null ? "n/a" : flowKw(house, true), house != null && house > 0.02 ? HOUSE : "#6e7681", "heat\u00b7PC\u00b7well");
+  lower += rigNode(nodes.yr, "YURT RIG", m.rigs.yurt);
+  lower += loadNode(nodes.hw, "H2O HEATER", hOn ? flowKw(num(m.heater.kw) ?? 2.25, true) : "off", hOn ? HEAT : "#6e7681", hOn ? "on" : "switch off");
 
-  const svg = "<svg viewBox='0 0 390 446' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
-    paths + g + labels + "</svg>";
+  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
+    paths + "<g transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + "</svg>";
 
   const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
     ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
@@ -4252,6 +4384,7 @@ function buildFlowHtml(data, now) {
     ".x{display:inline-block;min-width:34px;height:34px;line-height:34px;text-align:center;border-radius:17px;background:#21262d;color:#c9d1d9;text-decoration:none;font-size:18px;border:1px solid #30363d}" +
     ".dg{padding:0 4px}.ft{color:#8b949e;font-size:11.5px;line-height:1.4;padding:6px 16px calc(14px + env(safe-area-inset-bottom))}" +
     ".lg{display:flex;flex-wrap:wrap;gap:6px 12px;padding:4px 16px 0;font-size:11.5px;color:#c9d1d9}.lg i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:5px;vertical-align:-1px}" +
+    "@media(max-width:350px){.ft{padding-left:10px;padding-right:10px}}" +
     "@media (prefers-reduced-motion:reduce){animateMotion{display:none}}";
   const legend = "<div class='lg'>" +
     "<span><i style='background:" + GOLD + "'></i>solar</span>" +
@@ -9180,7 +9313,7 @@ function acceptedHandshakeIcon(text, pct) {
 
   const wRunOld = batterySlotDisplay(data, "wildcat", runtimeDisplay(data.wildcat_hours_to_cutoff, data.wildcat_cutoff_eta_pt, "49V"));
   const wRun = bankRateDisplay(data, "wildcat");
-  const wv = num(data.wildcat_v_num) ?? num(data.wildcat_v);
+  const wv = wildcatVoltageInfo(data).volts;
   const wcPvToday = num(data.wildcat_pv_today_kwh);
   const w1Kwh = num((rigs.wildcat1 || {}).daily_kwh);
   const w2Kwh = num((rigs.wildcat2 || {}).daily_kwh);
@@ -9198,7 +9331,7 @@ function acceptedHandshakeIcon(text, pct) {
     oldRunText: wRunOld.text,
     chargeBank: "wildcat",
     volts: wv,
-    trend: trends.w,
+    trend: wildcatTrendDisplay(data, trends.w),
     voltColor: voltColor(wv, 50.5, 49.5),
     soc: data.wildcat_soc_est_pct,
     socColor: bankMorningColor(data, "wildcat"),
