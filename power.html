@@ -887,14 +887,67 @@ function scheduleLayout() {
 }
 
 var cacheCounter = 0;
-function requestData(url) {
+var lastApiFeed = 0;
+function requestData(url, manual) {
   var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var param = Date.now() + "-" + (++cacheCounter) + "-" + Math.random().toString(36).slice(2, 10);
+  var sources = [{url:url + "?t=" + param}];
+
+  // Raw GitHub can cache a branch for several minutes despite cache-busting.
+  // Compare it with other public copies and retain the newest feed.
+    var prefix = 'https://raw.githubusercontent.com/';
+    var m = url.indexOf(prefix) === 0 ? [prefix] : null;
+  if (m) {
+    var parts = url.slice(m[0].length).split("/");
+    var owner = parts[0], repo = parts[1];
+    sources.push({url:"https://raw.githack.com/" + owner + "/" + repo + "/main/farm_status.json?t=" + param});
+    if (manual === true || !lastData || Date.now() - (feedTime(lastData) || 0) > 12 * 60000) {
+      // Limit API use to stay within GitHub's unauthenticated request limit.
+      var apiInterval = manual === true ? 15000 : 10 * 60000;
+      if (Date.now() - lastApiFeed >= apiInterval) {
+        lastApiFeed = Date.now();
+        sources.push({
+          url:"https://api.github.com/repos/" + owner + "/" + repo + "/contents/farm_status.json?ref=main&t=" + param,
+          headers:{Accept:"application/vnd.github.raw+json"}
+        });
+      }
+    }
+  }
+
   var promise = new Promise(function(resolve, reject) {
-    var timer = setTimeout(function(){ if (controller) controller.abort(); reject(new Error("timeout")); }, 20000);
-    var param = Date.now() + "-" + (++cacheCounter) + "-" + Math.random().toString(36).slice(2, 10);
-    fetch(url + "?t=" + param, {cache:"no-store", credentials:"omit", signal:controller ? controller.signal : undefined})
-      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function(d){ clearTimeout(timer); resolve(d); }, function(e){ clearTimeout(timer); reject(e); });
+    var best = null, pending = sources.length, done = false;
+    var finishTimer = null;
+    var timer = setTimeout(function(){
+      finish(new Error("timeout"));
+      if (controller) controller.abort();
+    }, 20000);
+
+    function finish(err) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      clearTimeout(finishTimer);
+      if (best) resolve(best);
+      else reject(err || new Error("No feed available"));
+    }
+
+    sources.forEach(function(source) {
+      var opts = {cache:"no-store", credentials:"omit", signal:controller ? controller.signal : undefined};
+      if (source.headers) opts.headers = source.headers;
+      fetch(source.url, opts)
+        .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function(d) {
+          if (!d || typeof d !== "object" || Array.isArray(d) || (!d.power_flow && !d.updated_iso)) throw new Error("Invalid feed");
+          if (!best || (feedTime(d) !== null && (feedTime(best) === null || feedTime(d) > feedTime(best)))) best = d;
+          // If another source is slow, don't keep the user waiting too long.
+          if (!finishTimer && !done) finishTimer = setTimeout(function(){finish();}, 2500);
+        })
+        .catch(function(){})
+        .then(function(){
+          pending--;
+          if (pending === 0) finish();
+        });
+    });
   });
   return {promise:promise, controller:controller};
 }
@@ -932,7 +985,7 @@ function refresh(manual) {
   lastAttempt = Date.now();
   clearTimeout(retryTimer);
   setRefreshing(true);
-  var req = requestData(feedUrl());
+  var req = requestData(feedUrl(), manual === true);
   activeController = req.controller;
   req.promise.then(function(d) {
     if (seq !== requestSeq) return;
