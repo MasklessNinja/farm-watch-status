@@ -3731,7 +3731,7 @@ function farmViewRequested() {
   try {
     if (config.runsInWidget || !ALERT_LAUNCH_PARAMS) return "";
     const v = String(ALERT_LAUNCH_PARAMS.view || "");
-    if (v === FARM_VIEW_SUMMARY || v === FARM_VIEW_ALERT || v === FARM_VIEW_FLOW) return v;
+    if (v === FARM_VIEW_SUMMARY || v === FARM_VIEW_ALERT || v === FARM_VIEW_FLOW || v === FARM_VIEW_MINE) return v;
   } catch (e) {}
   return "";
 }
@@ -4263,6 +4263,350 @@ function buildFlowHtml(data, now) {
     "<div class='dg'>" + svg + "</div>" + legend + foot + "</body></html>";
 }
 
+// ---------- Animated Pearl mine screen (Dec 28, 2026) ----------
+// Tapping the FARM hashrate tile opens view=mine: a read-only animated picture of the
+// four rigs as mining machines digging Pearl gems. Dig speed and gem output follow each
+// rig's live hashrate; each rig's gem pile is sized by its 24h PRL (rigs.<rig>.prl_24h
+// and daily_usd, the same split the 24h summary uses); gems ride a conveyor to the
+// SafeTrade vault (safetrade.pearl and pearl_usd_live). Missing values show "n/a".
+const FARM_VIEW_MINE = "mine";
+
+const MINE_RIGS = [
+  { key: "yurt", name: "170HX YURT", short: "Yurt", body: "#f0883e", body2: "#bd5f1d" },
+  { key: "printroom", name: "170-HX PRINT ROOM", short: "Print", body: "#58a6ff", body2: "#2f6fbf" },
+  { key: "wildcat1", name: "170HX-01 WILDCAT", short: "W1", body: "#f2cc60", body2: "#b8912a" },
+  { key: "wildcat2", name: "170HX-02 WILDCAT", short: "W2", body: "#a78bfa", body2: "#6d4fd1" }
+];
+
+function mineRigState(key, d, data) {
+  d = d || {};
+  const intentional = Array.isArray(data && data.intentional_stopped_rigs) ? data.intentional_stopped_rigs : [];
+  const unexpected = Array.isArray(data && data.unexpected_offline_rigs) ? data.unexpected_offline_rigs : [];
+  const hr = num(d.hashrate_ph);
+  if (d.power_off === true) return d.stop_reason === "manual_hold" ? "hold" : "off";
+  if (d.miner_stopped === true) return "stopped";
+  if (d.online === false) {
+    if (unexpected.indexOf(key) >= 0 || d.stop_kind === "unexpected") return "offline";
+    if (d.stop_reason === "manual_hold") return "hold";
+    if (d.stop_kind === "intentional" || intentional.indexOf(key) >= 0) return "stopped";
+    return "offline";
+  }
+  if (hr != null && hr <= 0.01) return "idle";
+  if (hr == null && d.online !== true) return "n/a";
+  return "mining";
+}
+
+function mineRigPower(key, d, state) {
+  d = d || {};
+  if (key === "wildcat1" && d.power_approx === true && num(d.power_standby_est_w) != null && state !== "mining") {
+    return { w: num(d.power_standby_est_w), approx: true };
+  }
+  const w = num(d.power_w) ?? (num(d.power_kw) != null ? num(d.power_kw) * 1000 : null);
+  if (state === "off" || state === "hold") return { w: w != null && w > 0 ? w : 0, approx: false };
+  if ((state === "stopped" || state === "offline" || state === "idle") && w != null && w <= 20 && key === "wildcat1") return { w: null, approx: false };
+  return { w: w, approx: false };
+}
+
+function mineModel(data) {
+  data = data || {};
+  const rigs = data.rigs || {};
+  const out = [];
+  for (const spec of MINE_RIGS) {
+    const d = rigs[spec.key] || {};
+    const state = mineRigState(spec.key, d, data);
+    const mining = state === "mining";
+    const hr = mining ? num(d.hashrate_ph) : (num(d.hashrate_ph) != null ? 0 : null);
+    const pw = mineRigPower(spec.key, d, state);
+    out.push({
+      key: spec.key, name: spec.name, short: spec.short, body: spec.body, body2: spec.body2,
+      state: state, mining: mining, hr: hr,
+      w: pw.w, approx: pw.approx,
+      pl: d.pl_text ? String(d.pl_text) : null,
+      prl24: num(d.prl_24h), usd24: num(d.daily_usd),
+      heat: spec.key === "yurt" && data.yurt_heat_mode === true && mining
+    });
+  }
+  const st = (data.safetrade && typeof data.safetrade === "object") ? data.safetrade : {};
+  let totalW = 0, anyApprox = false, missingW = false;
+  for (const r of out) {
+    if (r.w == null) missingW = true; else totalW += r.w;
+    if (r.approx) anyApprox = true;
+  }
+  return {
+    rigs: out,
+    farmPh: num(data.farm_ph),
+    totalW: missingW && totalW === 0 ? null : totalW, totalApprox: anyApprox, totalPartial: missingW,
+    pearl: num(st.pearl), pearlUsd: num(st.pearl_usd_live) ?? num(st.pearl_usd),
+    qtc: num(st.qtc), qtcUsd: num(st.qtc_usd_live) ?? num(st.qtc_usd),
+    stUpdated: st.updated_at || null,
+    prl24: num(data.prl_24h), usd24: num(data.daily_usd)
+  };
+}
+
+function mineHrText(ph) {
+  const n = num(ph);
+  if (n == null) return "n/a";
+  if (n > 0 && n < 0.1) return Math.round(n * 1000) + " TH/s";
+  return n.toFixed(2) + " PH/s";
+}
+
+function mineWText(w, approx) {
+  const n = num(w);
+  if (n == null) return "n/a";
+  return (approx ? "\u2248" : "") + Math.round(n).toLocaleString("en-US") + "W";
+}
+
+function minePearlShape(cx, cy, s, cls) {
+  // Faceted pearl gem: hexagon with facet lines.
+  const p = (dx, dy) => (cx + dx * s).toFixed(1) + "," + (cy + dy * s).toFixed(1);
+  return "<g" + (cls ? " class='" + cls + "'" : "") + ">" +
+    "<polygon points='" + [p(-0.55, -1), p(0.55, -1), p(1, -0.25), p(0, 1), p(-1, -0.25)].join(" ") + "' fill='url(#pearlG)' stroke='#ffffff' stroke-opacity='0.85' stroke-width='" + (0.6 * Math.max(0.6, s / 6)).toFixed(2) + "'/>" +
+    "<polyline points='" + [p(-1, -0.25), p(-0.35, -0.2), p(0, 1)].join(" ") + "' fill='none' stroke='#ffffff' stroke-opacity='0.55' stroke-width='0.6'/>" +
+    "<polyline points='" + [p(1, -0.25), p(0.35, -0.2), p(0, 1)].join(" ") + "' fill='none' stroke='#c9d8ff' stroke-opacity='0.6' stroke-width='0.6'/>" +
+    "<polyline points='" + [p(-0.35, -0.2), p(0, -1), p(0.35, -0.2), p(-0.35, -0.2)].join(" ") + "' fill='#ffffff' fill-opacity='0.35' stroke='none'/>" +
+    "</g>";
+}
+
+function mineDefs() {
+  return "<defs>" +
+    "<linearGradient id='pearlG' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#ffffff'/><stop offset='0.35' stop-color='#ffd6ec'/><stop offset='0.65' stop-color='#cfe3ff'/><stop offset='1' stop-color='#f3ecff'/></linearGradient>" +
+    "<linearGradient id='pearlBig' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#ffffff'/><stop offset='0.4' stop-color='#ffc9e6'/><stop offset='0.7' stop-color='#bcd8ff'/><stop offset='1' stop-color='#e8dcff'/></linearGradient>" +
+    "<linearGradient id='dirtG' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3b2d22'/><stop offset='1' stop-color='#241a13'/></linearGradient>" +
+    "<linearGradient id='chestG' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#8a5a2b'/><stop offset='1' stop-color='#5a3717'/></linearGradient>" +
+    "<linearGradient id='beltG' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#21262d'/><stop offset='0.5' stop-color='#30363d'/><stop offset='1' stop-color='#21262d'/></linearGradient>" +
+    "</defs>";
+}
+
+// Cartoon excavator facing right, digging at a rock face. Local box 150 x 104.
+function mineExcavator(r, idx) {
+  const parked = !r.mining;
+  const body = parked ? "#4b535d" : r.body;
+  const body2 = parked ? "#343b44" : r.body2;
+  const cab = parked ? "#3a414b" : "#1f2933";
+  const steel = parked ? "#5a626c" : "#8b949e";
+  const dur = r.mining ? Math.max(0.8, Math.min(3.2, 1.7 / Math.max(r.hr || 0.1, 0.1))) : 0;
+  const st = r.mining ? " style='--d:" + dur.toFixed(2) + "s'" : "";
+  let s = "<svg class='ex" + (parked ? " parked" : "") + "' viewBox='0 0 150 104' width='100%' height='100%' xmlns='http://www.w3.org/2000/svg'" + st + ">";
+  // ground and rock face
+  s += "<rect x='0' y='92' width='150' height='12' fill='url(#dirtG)'/>";
+  s += "<path d='M118,92 L122,70 L134,62 L150,66 L150,92 Z' fill='" + (parked ? "#2b2622" : "#4a382a") + "'/>";
+  s += "<path d='M126,80 l5,-3 M136,74 l6,2 M130,86 l8,-2' stroke='" + (parked ? "#3a332d" : "#6b513c") + "' stroke-width='1.4'/>";
+  if (!parked) {
+    s += minePearlShape(140, 80, 3.2) + minePearlShape(129, 88, 2.4);
+  }
+  // tracks
+  s += "<rect x='8' y='76' width='62' height='16' rx='8' fill='#161b22' stroke='" + steel + "' stroke-width='1.5'/>";
+  for (let i = 0; i < 4; i++) s += "<circle cx='" + (17 + i * 14.5) + "' cy='84' r='4.2' fill='#30363d' stroke='" + steel + "' stroke-width='1'/>";
+  // upper body + cab
+  s += "<rect x='10' y='56' width='60' height='21' rx='4' fill='" + body + "'/>";
+  s += "<rect x='10' y='71' width='60' height='6' fill='" + body2 + "'/>";
+  s += "<rect x='6' y='58' width='12' height='16' rx='3' fill='" + body2 + "'/>";
+  s += "<path d='M40,56 L40,34 L60,34 L66,56 Z' fill='" + cab + "' stroke='" + body + "' stroke-width='2'/>";
+  s += "<path d='M44,38 L57,38 L61,52 L44,52 Z' fill='" + (parked ? "#2a313a" : "#9fd3ff") + "' fill-opacity='" + (parked ? "1" : "0.75") + "'/>";
+  s += "<rect x='20' y='46' width='16' height='10' rx='2' fill='" + body2 + "'/>";
+  if (parked) {
+    s += "<text x='30' y='30' font-size='11' font-weight='700' fill='#8b949e' font-family='-apple-system,sans-serif'>z</text><text x='36' y='22' font-size='8' font-weight='700' fill='#6e7681' font-family='-apple-system,sans-serif'>z</text>";
+  }
+  // boom assembly, pivoting at (62,62)
+  s += "<g class='boom'>";
+  s += "<path d='M62,62 L92,30 L100,36 L70,66 Z' fill='" + body + "' stroke='" + body2 + "' stroke-width='1'/>";
+  s += "<g class='stick'>";
+  s += "<path d='M93,31 L118,62 L111,67 L87,37 Z' fill='" + body + "' stroke='" + body2 + "' stroke-width='1'/>";
+  s += "<circle cx='95' cy='34' r='2.6' fill='#0d1117' stroke='" + steel + "'/>";
+  s += "<g class='bucket'>";
+  s += "<path d='M108,62 L126,64 L128,78 L112,80 L106,70 Z' fill='" + steel + "' stroke='#0d1117' stroke-width='1'/>";
+  s += "<path d='M126,64 l4,3 M127,70 l4,2 M126,76 l4,1' stroke='#0d1117' stroke-width='1.2'/>";
+  if (!parked) s += "<g class='scoop'>" + minePearlShape(118, 71, 3.4) + "</g>";
+  s += "</g></g>";
+  s += "<circle cx='62' cy='62' r='3' fill='#0d1117' stroke='" + steel + "'/>";
+  s += "</g>";
+  // gems flying out of the dig (animated with CSS)
+  if (parked === false) {
+    for (let i = 0; i < 3; i++) {
+      s += "<g class='fly f" + i + "'>" + minePearlShape(124, 66, 3.6) + "</g>";
+    }
+    s += "<g class='dust'><circle cx='128' cy='88' r='3' fill='#8a6a4a' opacity='0.6'/><circle cx='134' cy='86' r='2' fill='#8a6a4a' opacity='0.5'/></g>";
+  }
+  if (r.heat) {
+    s += "<g class='heatw' stroke='#ff9f43' stroke-width='1.6' fill='none' stroke-linecap='round'>" +
+      "<path class='hw h0' d='M22,44 q3,-4 0,-8 q-3,-4 0,-8'/>" +
+      "<path class='hw h1' d='M30,44 q3,-4 0,-8 q-3,-4 0,-8'/>" +
+      "<path class='hw h2' d='M14,44 q3,-4 0,-8 q-3,-4 0,-8'/></g>";
+  }
+  s += "</svg>";
+  return s;
+}
+
+function minePileSvg(r, maxPrl) {
+  const prl = r.prl24;
+  let s = "<svg viewBox='0 0 84 70' width='84' height='70' xmlns='http://www.w3.org/2000/svg'>";
+  s += "<ellipse cx='42' cy='62' rx='36' ry='6' fill='#1c1612'/>";
+  if (prl == null) {
+    s += "<text x='42' y='44' text-anchor='middle' font-size='12' fill='#8b949e' font-family='-apple-system,sans-serif'>n/a</text>";
+  } else if (prl <= 0) {
+    s += "<ellipse cx='42' cy='60' rx='22' ry='4' fill='none' stroke='#3a414b' stroke-dasharray='3 3'/>";
+    s += "<text x='42' y='50' text-anchor='middle' font-size='10' fill='#6e7681' font-family='-apple-system,sans-serif'>empty</text>";
+  } else {
+    const rel = maxPrl > 0 ? Math.max(0, Math.min(1, prl / maxPrl)) : 0;
+    const scale = 0.42 + 0.58 * Math.sqrt(rel);
+    const rows = rel > 0.66 ? 3 : (rel > 0.3 ? 2 : 1);
+    const g = 11 * scale + 2;
+    const base = rows === 3 ? 4 : (rows === 2 ? 3 : 2);
+    let k = 0;
+    for (let row = 0; row < rows; row++) {
+      const n = base - row;
+      const y = 58 - row * g * 0.78 - g * 0.45;
+      for (let i = 0; i < n; i++) {
+        const x = 42 + (i - (n - 1) / 2) * g;
+        s += minePearlShape(x, y, g * 0.5, "pg p" + (k % 3));
+        k++;
+      }
+    }
+  }
+  s += "</svg>";
+  return s;
+}
+
+function buildMineHtml(data, acceptedPct, now) {
+  const m = mineModel(data);
+  const maxPrl = Math.max(0, ...m.rigs.map(r => r.prl24 || 0));
+  const maxHr = Math.max(0.1, ...m.rigs.map(r => r.mining ? (r.hr || 0) : 0));
+  const acc = num(acceptedPct);
+  const accTxt = acc == null ? "n/a" : (Math.floor(acc * 100 + 1e-8) / 100).toFixed(2) + "%";
+  const accCol = acc == null ? "#8b949e" : (acc >= 99 ? "#52d681" : (acc >= 95 ? "#ffb020" : "#ff6b6b"));
+
+  const handshake = "<svg class='hs' viewBox='0 0 40 26' width='28' height='18' aria-hidden='true'>" +
+    "<path d='M2,6 L9,3 L15,6 L20,10 L25,6 L31,3 L38,6 L38,12 L33,15 L28,19 L24,16 L20,20 L16,17 L12,20 L7,15 L2,12 Z' fill='" + accCol + "' fill-opacity='0.22' stroke='" + accCol + "' stroke-width='1.8' stroke-linejoin='round'/>" +
+    "<path d='M15,6 L20,10 L25,6 M12,20 L17,14 M28,19 L22,13 M16,17 L20,12.5' fill='none' stroke='" + accCol + "' stroke-width='1.6' stroke-linecap='round'/></svg>";
+  const totalWTxt = m.totalW == null ? "n/a" : mineWText(m.totalW, m.totalApprox) + (m.totalPartial ? "+" : "");
+
+  let sites = "";
+  m.rigs.forEach((r, i) => {
+    const stateLbl = r.mining ? "" : (r.state === "n/a" ? "n/a" : (r.state === "idle" ? "idle" : r.state));
+    const hrTxt = r.mining ? mineHrText(r.hr) : (r.hr == null && r.state === "n/a" ? "n/a" : "0 PH/s");
+    const pileLbl = (r.prl24 == null ? "n/a" : r.prl24.toFixed(1) + " PRL") + " \u00b7 " + (r.usd24 == null ? "n/a" : "$" + r.usd24.toFixed(2)) + " / 24h";
+    sites += "<div class='site" + (r.mining ? "" : " parked") + "' data-rig='" + r.key + "'>" +
+      "<div class='mach'>" + mineExcavator(r, i) + "</div>" +
+      "<div class='info'>" +
+        "<div class='nm'>" + fvEsc(r.name) + (stateLbl ? " <span class='badge b-" + fvEsc(stateLbl) + "'>" + fvEsc(stateLbl) + "</span>" : "") + (r.heat ? " <span class='badge b-heat'>\u2668 heat</span>" : "") + "</div>" +
+        "<div class='hr" + (r.mining ? "" : " dim") + "'>" + fvEsc(hrTxt) + "</div>" +
+        "<div class='pw'><span class='w'>" + fvEsc(mineWText(r.w, r.approx)) + "</span>" + (r.approx ? " <span class='est'>standby est.</span>" : "") + " <span class='pl'>PL " + fvEsc(r.pl || "n/a") + "</span></div>" +
+      "</div>" +
+      "<div class='pile" + (r.prl24 != null && r.prl24 <= 0 ? " empty" : "") + "'>" + minePileSvg(r, maxPrl) + "<div class='pl24'>" + fvEsc(r.prl24 == null ? "n/a" : r.prl24.toFixed(1) + " PRL") + "<br>" + fvEsc((r.usd24 == null ? "n/a" : "$" + r.usd24.toFixed(2)) + " / 24h") + "</div></div>" +
+      "</div>";
+  });
+
+  // Conveyor: vertical belt on the right edge collecting from each pile, down to the vault.
+  const beltTop = 6, beltBot = 4 * 118 - 6;
+  let belt = "<svg class='belt' viewBox='0 0 26 " + (4 * 118) + "' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg'>" +
+    "<rect x='5' y='" + beltTop + "' width='16' height='" + (beltBot - beltTop) + "' rx='7' fill='url(#beltG)' stroke='#3a414b'/>" +
+    "<line class='beltline' x1='13' y1='" + beltTop + "' x2='13' y2='" + beltBot + "' stroke='#6e7681' stroke-width='3' stroke-dasharray='4 8'/>";
+  m.rigs.forEach((r, i) => {
+    if (!(r.prl24 > 0)) return;
+    const y0 = i * 118 + 60;
+    const moving = r.mining && r.hr > 0;
+    const dur = moving ? Math.max(1.6, Math.min(6, 3.2 * maxHr / r.hr)) : 7;
+    const n = moving ? (r.hr / maxHr > 0.75 ? 3 : 2) : 1;
+    for (let k = 0; k < n; k++) {
+      belt += "<g class='cart" + (moving ? "" : " slow") + "' style='animation-duration:" + dur.toFixed(2) + "s;animation-delay:-" + (dur * k / n).toFixed(2) + "s;--y0:" + y0 + "px;--y1:" + (beltBot - 4) + "px'>" + minePearlShape(13, 0, 4.2) + "</g>";
+    }
+  });
+  belt += "</svg>";
+
+  // Vault
+  const pearlTxt = m.pearl == null ? "n/a" : m.pearl.toFixed(2) + " PRL";
+  const pearlUsdTxt = m.pearlUsd == null ? "n/a" : "$" + m.pearlUsd.toFixed(2);
+  const qtcTxt = m.qtc == null ? "" : "QTC " + m.qtc.toFixed(2) + (m.qtcUsd != null ? " \u00b7 $" + m.qtcUsd.toFixed(2) : "");
+  const farm24 = (m.prl24 == null ? "n/a" : m.prl24.toFixed(1) + " PRL") + " \u00b7 " + (m.usd24 == null ? "n/a" : "$" + m.usd24.toFixed(2));
+  let chest = "<svg viewBox='0 0 120 96' width='112' height='90' xmlns='http://www.w3.org/2000/svg'>";
+  chest += "<ellipse cx='60' cy='90' rx='50' ry='5' fill='#000' opacity='0.45'/>";
+  // gems spilling on top
+  chest += "<g class='vaultgems'>" + minePearlShape(40, 30, 7) + minePearlShape(58, 24, 9) + minePearlShape(78, 30, 7) + minePearlShape(68, 34, 6) + minePearlShape(50, 35, 6) + "</g>";
+  chest += "<path d='M14,44 Q14,18 60,18 Q106,18 106,44 L106,50 L14,50 Z' fill='url(#chestG)' stroke='#2b1a0b' stroke-width='1.5'/>";
+  chest += "<rect x='12' y='48' width='96' height='40' rx='4' fill='url(#chestG)' stroke='#2b1a0b' stroke-width='1.5'/>";
+  chest += "<rect x='24' y='18' width='7' height='70' fill='#d4a73a' opacity='0.9'/><rect x='89' y='18' width='7' height='70' fill='#d4a73a' opacity='0.9'/>";
+  chest += "<rect x='52' y='44' width='16' height='18' rx='3' fill='#f2cc60' stroke='#6b4e10'/>";
+  chest += "<circle cx='60' cy='51' r='2.5' fill='#3b2a05'/><rect x='59' y='52' width='2' height='6' fill='#3b2a05'/>";
+  chest += "<g class='spark s0'><path d='M30,26 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z' fill='#fff'/></g>";
+  chest += "<g class='spark s1'><path d='M92,22 l1.6,3.2 l3.2,1.6 l-3.2,1.6 l-1.6,3.2 l-1.6,-3.2 l-3.2,-1.6 l3.2,-1.6 z' fill='#fff'/></g>";
+  chest += "</svg>";
+
+  const vault = "<div class='vault'>" +
+    "<div class='chute'><svg viewBox='0 0 26 22' width='26' height='22'><path d='M13,0 L13,16' stroke='#6e7681' stroke-width='3' stroke-dasharray='4 4'/><path d='M7,12 L13,20 L19,12' fill='none' stroke='#6e7681' stroke-width='2.5'/></svg></div>" +
+    "<div class='chest'>" + chest + "</div>" +
+    "<div class='vinfo'>" +
+      "<div class='vt'>\ud83d\udd12 SafeTrade vault</div>" +
+      "<div class='vbal'>" + fvEsc(pearlTxt) + "</div>" +
+      "<div class='vusd'>" + fvEsc(pearlUsdTxt) + " USDT</div>" +
+      (qtcTxt ? "<div class='vq'>" + fvEsc(qtcTxt) + "</div>" : "") +
+      "<div class='v24'>Farm 24h: <b>" + fvEsc(farm24) + "</b></div>" +
+    "</div></div>";
+
+  const css = "html,body{height:100%}body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;display:flex;flex-direction:column;overflow:hidden}" +
+    ".hd{display:flex;align-items:flex-start;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 14px 4px;flex:none}" +
+    ".hd h1{font-size:20px;margin:0;display:flex;align-items:center;gap:6px}.hd .t{color:#8b949e;font-size:12px;margin-top:1px}" +
+    ".kp{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}.kp span{background:#161b22;border:1px solid #30363d;border-radius:9px;padding:2px 7px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px}" +
+    ".x{display:inline-block;min-width:34px;height:34px;line-height:34px;text-align:center;border-radius:17px;background:#21262d;color:#c9d1d9;text-decoration:none;font-size:18px;border:1px solid #30363d;flex:none}" +
+    ".mine{flex:1;display:flex;min-height:0;padding:2px 4px 0 6px}" +
+    ".sites{flex:1;display:flex;flex-direction:column;min-width:0}" +
+    ".site{flex:1;display:flex;align-items:center;min-height:0;border-bottom:1px dashed #21262d;position:relative}" +
+    ".site.parked{opacity:0.62}" +
+    ".mach{width:128px;height:100%;max-height:112px;flex:none}" +
+    ".info{flex:1;min-width:0;padding-left:4px}" +
+    ".nm{font-size:11.5px;font-weight:700;color:#c9d1d9;letter-spacing:.1px;white-space:nowrap}" +
+    ".hr{font-size:19px;font-weight:800;color:#a78bfa;line-height:1.15}.hr.dim{color:#6e7681}" +
+    ".pw{font-size:12px;color:#58a6ff;font-weight:600;white-space:nowrap}.pw .pl{color:#8b949e;font-weight:500}.pw .est{color:#8b949e;font-weight:500;font-size:10.5px}" +
+    ".badge{display:inline-block;font-size:9.5px;font-weight:700;border-radius:6px;padding:0 4px;vertical-align:1px;background:#30363d;color:#c9d1d9}" +
+    ".b-hold{background:#3b2f12;color:#ffb020}.b-offline{background:#3d1418;color:#ff6b6b}.b-heat{background:#3a2410;color:#ff9f43}" +
+    ".pile{width:86px;flex:none;text-align:center}.pile svg{display:block;margin:0 auto;height:58px}" +
+    ".pl24{font-size:10px;color:#c9d1d9;white-space:nowrap;margin-top:0;line-height:1.2}.pile.empty .pl24{color:#6e7681}" +
+    ".beltwrap{width:26px;flex:none;position:relative}.belt{width:26px;height:100%;display:block;overflow:visible}" +
+    ".vault{flex:none;display:flex;align-items:center;gap:10px;margin:4px 10px 2px;padding:6px 12px 6px 6px;border-radius:14px;background:linear-gradient(135deg,#1b1712,#161b22);border:1px solid #6b4e10;position:relative}" +
+    ".chute{position:absolute;right:8px;top:-20px}" +
+    ".chest{flex:none}.vinfo{flex:1;min-width:0}" +
+    ".vt{font-size:12px;color:#f2cc60;font-weight:700}.vbal{font-size:24px;font-weight:800;color:#f6f0ff;line-height:1.15;text-shadow:0 0 10px rgba(255,200,235,.35)}" +
+    ".vusd{font-size:14px;font-weight:600;color:#cfe3ff}.vq{font-size:11px;color:#8b949e;margin-top:1px}.v24{font-size:12px;color:#c9d1d9;margin-top:3px}" +
+    ".ft{flex:none;color:#8b949e;font-size:10.5px;line-height:1.35;padding:3px 14px calc(6px + env(safe-area-inset-bottom))}" +
+    // animations
+    ".ex .boom{transform-box:view-box;transform-origin:62px 62px;animation:dig var(--d,2s) ease-in-out infinite}" +
+    ".ex .stick{transform-box:view-box;transform-origin:95px 34px;animation:curl var(--d,2s) ease-in-out infinite}" +
+    ".ex .bucket{transform-box:view-box;transform-origin:114px 64px;animation:scoop var(--d,2s) ease-in-out infinite}" +
+    ".ex.parked .boom,.ex.parked .stick,.ex.parked .bucket{animation:none}" +
+    ".ex.parked .boom{transform:rotate(14deg)}" +
+    "@keyframes dig{0%,100%{transform:rotate(0deg)}45%{transform:rotate(16deg)}70%{transform:rotate(-6deg)}}" +
+    "@keyframes curl{0%,100%{transform:rotate(0deg)}45%{transform:rotate(-18deg)}70%{transform:rotate(8deg)}}" +
+    "@keyframes scoop{0%,100%{transform:rotate(0deg)}45%{transform:rotate(22deg)}70%{transform:rotate(-10deg)}}" +
+    ".fly{transform-box:view-box;animation:fly var(--d,2s) ease-out infinite;opacity:0}" +
+    ".fly.f1{animation-delay:calc(var(--d,2s) * -0.33)}.fly.f2{animation-delay:calc(var(--d,2s) * -0.66)}" +
+    "@keyframes fly{0%{opacity:0;transform:translate(0,0) scale(.5)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(22px,-34px) scale(1)}}" +
+    ".dust{animation:dust var(--d,2s) ease-out infinite;transform-box:view-box}@keyframes dust{0%,40%{opacity:0;transform:scale(.6)}55%{opacity:.8}100%{opacity:0;transform:translate(-6px,-6px) scale(1.4)}}" +
+    ".hw{animation:heatw 1.8s ease-in-out infinite}.hw.h1{animation-delay:-.6s}.hw.h2{animation-delay:-1.2s}@keyframes heatw{0%,100%{opacity:.25;transform:translateY(2px)}50%{opacity:1;transform:translateY(-2px)}}" +
+    ".pg{animation:shimmer 2.6s ease-in-out infinite}.pg.p1{animation-delay:-.9s}.pg.p2{animation-delay:-1.7s}@keyframes shimmer{0%,100%{opacity:.82}50%{opacity:1;filter:brightness(1.25)}}" +
+    ".beltline{animation:beltmove 1.2s linear infinite}@keyframes beltmove{to{stroke-dashoffset:-12}}" +
+    ".cart{animation-name:cart;animation-timing-function:linear;animation-iteration-count:infinite;transform-box:view-box}" +
+    "@keyframes cart{0%{transform:translateY(var(--y0));opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translateY(var(--y1));opacity:0}}" +
+    ".spark{animation:spark 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.spark.s1{animation-delay:-.8s}@keyframes spark{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}" +
+    ".vaultgems{animation:bob 3s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}" +
+    "@media (prefers-reduced-motion:reduce){*{animation:none!important}}" +
+    "@media (max-height:740px){.mach{width:112px}.vbal{font-size:21px}.chest svg{width:96px;height:78px}}";
+
+  const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + mineDefs() + minePearlShape(10, 10, 8) + "</svg>";
+  const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine</h1><div class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</div>" +
+    "<div class='kp'><span style='color:#a78bfa'>\u26cf " + fvEsc(m.farmPh == null ? "n/a" : m.farmPh.toFixed(2) + " PH/s") + "</span>" +
+    "<span style='color:" + accCol + "'>" + handshake + "accepted " + fvEsc(accTxt) + "</span>" +
+    "<span style='color:#58a6ff'>\u26a1 " + fvEsc(totalWTxt) + "</span></div></div>" +
+    "<a class='x' href='farmview://close' aria-label='Close'>\u2715</a></div>";
+  const foot = "<div class='ft'>\u2248 marks estimated watts (Wildcat 1 standby while its miner is stopped). Total watts adds up the four rigs, standby included. " +
+    "Dig speed and gem flow are proportional to each rig's live hashrate; stopped, held or offline rigs are parked. Piles show each rig's last 24h of PRL. " +
+    "Snapshot from the feed; tap \u21bb on the widget, then the FARM tile, to refresh.</div>";
+
+  return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
+    "<title>Pearl mine</title><style>" + css + "</style></head><body>" +
+    "<svg width='0' height='0' style='position:absolute'>" + mineDefs() + "</svg>" +
+    head + "<div class='mine'><div class='sites'>" + sites + "</div><div class='beltwrap'>" + belt + "</div></div>" +
+    vault + foot + "</body></html>";
+}
+
 async function fvPresent(html, onLink) {
   const wv = new WebView();
   let pending = null;
@@ -4302,6 +4646,10 @@ async function farmViewMain(view) {
     let next = null;
     if (current === FARM_VIEW_FLOW) {
       await fvPresent(buildFlowHtml(data, new Date()));
+    } else if (current === FARM_VIEW_MINE) {
+      let accepted = null;
+      try { await prlSliceTrendPromise; accepted = poolShareData ? num(poolShareData.acceptedPct) : null; } catch (e) {}
+      await fvPresent(buildMineHtml(data, accepted, new Date()));
     } else if (current === FARM_VIEW_SUMMARY) {
       let accepted = null;
       try { await prlSliceTrendPromise; accepted = poolShareData ? num(poolShareData.acceptedPct) : null; } catch (e) {}
@@ -5239,7 +5587,8 @@ function acceptedHandshakeIcon(text, pct) {
   topRow.spacing = 7;
 
   const cHash = makeCard(topRow, 6);
-  cHash.url = HIVEOS_FARM_URL;
+  // Tapping the FARM tile opens the animated Pearl mine screen (__FARM_P_OWNER__, Dec 28 2026).
+  cHash.url = farmViewUrl(FARM_VIEW_MINE);
   const hashTop = cHash.addStack();
   hashTop.layoutHorizontally();
   hashTop.centerAlignContent();
