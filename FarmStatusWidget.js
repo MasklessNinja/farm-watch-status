@@ -5688,7 +5688,10 @@ function acceptedHandshakeIcon(text, pct) {
         pwrT.lineLimit = 1;
         pwrT.minimumScaleFactor = 0.62;
       } else {
-      const pwrT = pwrR.addText((pw != null ? Math.round(pw) + "W" : "n/a") + "🌀" + fanTxt + fanRange);
+      const pwTxt = (r.key === "wildcat1" && d.power_approx === true && num(d.power_standby_est_w) != null)
+        ? "≈" + Math.round(num(d.power_standby_est_w)) + "W"
+        : (pw != null ? Math.round(pw) + "W" : "n/a");
+      const pwrT = pwrR.addText(pwTxt + "🌀" + fanTxt + fanRange);
       pwrT.font = Font.semiboldSystemFont(10.5);
       pwrT.textColor = C.blue;
       pwrT.lineLimit = 1;
