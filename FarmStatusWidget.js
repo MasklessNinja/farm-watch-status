@@ -12303,20 +12303,22 @@ async function fvPresent(html, onLink, refresh) {
   if (refresh && typeof refresh.build === "function") {
     // While the screen stays open, pull a fresh feed every 5 minutes and swap the
     // content in place. A failed fetch keeps the last good data on screen.
-    refreshTimer = Timer.scheduledTimer(300, true, async () => {
-      try {
-        if (await wv.evaluateJavaScript("window.__fvclose ? 1 : 0", false)) { refreshTimer.invalidate(); return; }
-        const fresh = await fetchLiveFeed();
-        if (!fresh) return;
-        let d = fresh;
-        try { d = smartenAlertBar(clearRecoveredOfflineAlert(applyPublicPrices(fresh))); } catch (e) { d = fresh; }
-        const next = refresh.build(d);
-        const body = next.slice(next.indexOf("<body>") + 6, next.lastIndexOf("</body>"));
-        await wv.evaluateJavaScript("if(!window.__fvclose){document.body.innerHTML=" + JSON.stringify(body) + ";} 1", false);
-      } catch (e) {}
-    });
+    try {
+      refreshTimer = Timer.schedule(300000, true, () => { (async () => {
+          try {
+            if (await wv.evaluateJavaScript("window.__fvclose ? 1 : 0", false)) { refreshTimer.invalidate(); return; }
+            const fresh = await fetchLiveFeed();
+            if (!fresh) return;
+            let d = fresh;
+            try { d = smartenAlertBar(clearRecoveredOfflineAlert(applyPublicPrices(fresh))); } catch (e) { d = fresh; }
+            const next = refresh.build(d);
+            const body = next.slice(next.indexOf("<body>") + 6, next.lastIndexOf("</body>"));
+            await wv.evaluateJavaScript("if(!window.__fvclose){document.body.innerHTML=" + JSON.stringify(body) + ";} 1", false);
+          } catch (e) {}
+      })(); });
+    } catch (e) { refreshTimer = null; }
   }
-  await wv.present(true);
+  await wv.present(true)
   if (refreshTimer) { try { refreshTimer.invalidate(); } catch (e) {} }
   return pending;
 }
