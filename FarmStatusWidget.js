@@ -3866,6 +3866,10 @@ function buildSummary24Html(data, acceptedPct) {
   }
   h += "</table><div class='note'>24h ago, low and high come from the shunt gauge readings logged in the window (low/high are the lowest/highest logged readings).</div>";
   h += "<div style='margin-top:6px'>";
+  const shedChg = num(so.shed_charger_today_kwh ?? s.shed_charger_today_kwh);
+  if (shedChg != null) {
+    h += "<div class='row'><span>PS \u2192 shed charger</span><b><span class='m'>\u2248" + fvNum(shedChg, 1, " kWh") + " today</span></b></div>";
+  }
   h += "<div class='row'><span>\u26a1\u2192 Power Transfer on-time</span><b>" + fvDur(so.xfer_on_min) + " <span class='m'>\u2248" + fvNum(so.xfer_kwh, 1, " kWh") + (so.xfer_energy_basis === "received_at_power_station" ? " received" : "") + "</span>" + (so.xfer_on_now ? " <span class='g'>ON</span>" : "") + "</b></div>";
   if (s.propane_equiv_usd !== undefined) {
     const propPrice = num(s.propane_usd_per_gal);
