@@ -5044,6 +5044,22 @@ function buildMineHtml(data, acceptedPct, now) {
   cfg.convert = hasConversion;
   cfg.coldTransfer = hasColdTransfer;
   cfg.poolKnown = unconf != null || confirmed != null;
+  cfg.events = (function () {
+    const list = [];
+    const matured = pool.last_matured_block || {};
+    if (matured.time_iso) list.push({ kind: "maturity", time: matured.time_iso, height: matured.height == null ? null : matured.height, prl: num(matured.reward_prl) });
+    if (lastPay.time_iso && lastAmt != null && lastAmt > 0) list.push({ kind: "payout", time: lastPay.time_iso, prl: lastAmt });
+    const conv = data.btc_conversion_last || data.btc_conversion;
+    if (conv && conv.time && num(conv.btc) > 0) list.push({ kind: "conversion", time: conv.time, btc: num(conv.btc), prl: num(conv.prl), id: conv.id || null });
+    const tr = tangem.last_transfer || tangem.transfer;
+    if (tr && tr.time && num(tr.btc) > 0) list.push({ kind: "tangem", time: tr.time, btc: num(tr.btc), id: tr.id || null });
+    list.forEach(e => { e.labelTime = minePoolTime(e.time, refNow); e.ms = Date.parse(e.time); });
+    return list.filter(e => isFinite(e.ms));
+  })();
+  cfg.confirmed = confirmed;
+  cfg.threshold = threshold;
+  cfg.lastPayout = lastAmt;
+  cfg.address = null;
   let css = "html,body{height:100%}body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;display:flex;flex-direction:column;overflow:hidden}" +
     "*{box-sizing:border-box}" +
     ".hd{display:flex;align-items:flex-start;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 14px 4px;flex:none}" +
@@ -5271,6 +5287,12 @@ function buildMineHtml(data, acceptedPct, now) {
   css += ".st-btc:not(.vacant) .btc-main{height:46px}";
 
   css += "\n.vault{height:137px}\n.tangem-main{position:relative;height:53px;border:3px solid #617080;border-radius:6px;background:linear-gradient(180deg,#101923,#1b2836);box-shadow:inset 0 0 0 1px #a6b2be55;padding:0 5px 0 0;gap:6px;grid-template-columns:70px minmax(0,1fr)}\n.tangem-safe svg{width:70px;height:46px}\n.st-btc:not(.vacant) .btc-main{grid-template-columns:47px minmax(0,1fr) 49px}\n.st-btc .btc-main .chartbox{width:49px;white-space:nowrap}\n";
+
+  css += ".mine-hint{display:none}.ft{white-space:normal}";
+
+  css += ".bin{z-index:5}.bingem{z-index:6}";
+
+  css += ".shead{position:relative;z-index:5}";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
   const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine<span class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</span></h1>" +
     "<div class='kp'><span style='color:#a78bfa'>\u26cf " + fvEsc(m.farmPh == null ? "n/a" : m.farmPh.toFixed(2) + " PH/s") + "</span>" +
@@ -5359,12 +5381,10 @@ function mineTrainClient(cfg) {
     toPay:.450, pay:.495, toVault:.570, vault:.610,
     toBtc:.775, btc:.810, back:.855, end:1
   };
-  var visitBtc=!!(cfg.convert||cfg.coldTransfer);
-  if(cfg.coldTransfer){
-    T={load:0,toUn:.24,un:.28,toConf:.360,conf:.395,toPay:.450,pay:.495,
-       toVault:.570,vault:.610,toBtc:.735,btc:.770,toTangem:.830,
-       tangem:.870,back:.915,end:1};
-  }
+  var visitBtc=false;
+  T={load:0,toUn:.24,un:.28,toConf:.360,conf:.395,toPay:.450,pay:.495,
+     toVault:.570,vault:.610,toBtc:.735,btc:.770,toTangem:.830,
+     tangem:.870,back:.915,end:1};
   var loadDur=C*T.toUn;
   var activeCars=[];
   cfg.rigs.forEach(function(r,i){if(r.active)activeCars.push(i);});
@@ -5643,8 +5663,8 @@ function mineTrainClient(cfg) {
   var reloadUn=!!(cfg.hasUnconfirmed&&cfg.hasConfirmed&&cfg.poolKnown!==false);
   var unReloadCount=reloadUn?(cfg.pps?1:2):0;
   var convCar=activeCars.length?activeCars[activeCars.length-1]:-1;
-  var vaultReload=!!(cfg.convert&&cfg.payout&&cfg.vaultKnown&&convCar>=0);
-  var vaultSplit=vaultReload?.78:1;
+  var vaultReload=false;
+  var vaultSplit=1;
   var unDumpEnd=reloadUn?.42:1;
 
   function makeLoader(id,color,dark){
@@ -5774,11 +5794,18 @@ function mineTrainClient(cfg) {
   function payoutSpan(n){return .96/Math.max(1,n);}
 
 
+  var director={forceF:null,visitBtc:false,cold:false,convert:false};
+
   function render(time){
     if(!G)measure();
     used=0;soundFrame={};
     time=Math.max(0,time||0);
     var cycle=Math.floor(time/C),t=time-cycle*C,f=t/C;
+    if(director.forceF!=null){f=director.forceF;t=f*C;cycle=0;}
+    visitBtc=!!director.visitBtc;
+    var coldOn=!!director.cold;
+    vaultReload=!!(director.visitBtc&&director.convert&&cfg.payout&&cfg.vaultKnown&&convCar>=0);
+    vaultSplit=vaultReload?.78:1;
     var ph=active?phaseAt(f):{name:"parked",u:0};
     var name=ph.name,u=ph.u;
     var S=G.stops;
@@ -5819,7 +5846,7 @@ function mineTrainClient(cfg) {
     }else if(name==="tangem"){
       head=cfg.payout?S.tangem:S.vault;
     }else if(name==="back"){
-      var endS=cfg.coldTransfer&&cfg.payout?S.tangem:(visitBtc&&cfg.payout?S.btc:(activeCars.length&&cfg.payout?G.vaultCarStops[activeCars[activeCars.length-1]]:S.vault));
+      var endS=coldOn&&cfg.payout?S.tangem:(visitBtc&&cfg.payout?S.btc:(activeCars.length&&cfg.payout?G.vaultCarStops[activeCars[activeCars.length-1]]:S.vault));
       var eb=ease(u);head=lerp(endS,G.locoHome,eb);
       vehicleS=cars.map(function(c,i){return lerp(endS-offsets[i],G.home[i],eb);});
     }else if(name==="parked"){
@@ -6041,10 +6068,10 @@ function mineTrainClient(cfg) {
 
       var carCoins=car.querySelector(".carcoins");
       var carryingCoins=false;
-      if(cfg.coldTransfer&&cfg.payout&&active&&convCar>=0&&i===convCar){
+      if(coldOn&&cfg.payout&&active&&convCar>=0&&i===convCar){
         if(f>=T.btc&&f<T.toTangem){
           var coldLoad=clamp((f-T.btc)/(T.toTangem-T.btc),0,1);
-          var loadStart=cfg.convert?.70:.15;
+          var loadStart=director.convert?.70:.15;
           var coldU=(coldLoad-loadStart)/(.96-loadStart);
           carryingCoins=coldU>=1;
         }else if(f>=T.toTangem&&f<T.tangem){
@@ -6227,15 +6254,15 @@ function mineTrainClient(cfg) {
 
     var convertedCoins=document.getElementById("counterCoins");
     if(convertedCoins){
-      var coinShown=!!(cfg.convert&&active&&cfg.payout&&
-        (f>=T.btc+(T.toTangem!=null&&cfg.coldTransfer?T.toTangem-T.btc:T.back-T.btc)*.55||
-         (cycle>0&&cfg.convert)));
-      if(cfg.coldTransfer&&f>=T.toTangem)coinShown=false;
-      if(cfg.coldTransfer&&!cfg.convert&&f<T.toTangem)coinShown=true;
+      var coinShown=!!(director.convert&&active&&cfg.payout&&
+        (f>=T.btc+(T.toTangem!=null&&coldOn?T.toTangem-T.btc:T.back-T.btc)*.55||
+         (cycle>0&&director.convert)));
+      if(coldOn&&f>=T.toTangem)coinShown=false;
+      if(coldOn&&!director.convert&&f<T.toTangem)coinShown=true;
       show(convertedCoins,coinShown);
     }
     var arrived=document.getElementById("tangemArrived");
-    if(arrived)show(arrived,!!(cfg.coldTransfer&&active&&cfg.payout&&f>=T.tangem+(T.back-T.tangem)*.55));
+    if(arrived)show(arrived,!!(coldOn&&active&&cfg.payout&&f>=T.tangem+(T.back-T.tangem)*.55));
 
     state={time:time,cycle:C,phase:name,counts:counts,loco:[locoPos.x,locoPos.y],
       cars:positions.map(function(p){return [p.x,p.y];}),
@@ -6627,7 +6654,424 @@ function mineTrainClient(cfg) {
     clearTimeout(resizeTimer);
     resizeTimer=setTimeout(function(){measure();render(state.time||0);},80);
   });
-  if(active)window.requestAnimationFrame(tick);
+  // The looping trip is replaced by the real-state director.
+
+  // Real-state director: replay the latest completed event once, then wait.
+  var play = {
+    mode: "waiting",
+    kind: null,
+    demo: false,
+    event: null,
+    start: 0,
+    duration: 12,
+    park: "vault",
+    queued: null
+  };
+  var clockNow = 0;
+  var accented = {};
+  var shareLayer = document.createElementNS(NS, "g");
+  shareLayer.setAttribute("id", "shareGems");
+  layer.appendChild(shareLayer);
+  var sharePool = [];
+  for (var si = 0; si < 8; si++) {
+    var sg = document.createElementNS(NS, "g");
+    sg.innerHTML = gemTemplate;
+    sg.style.display = "none";
+    shareLayer.appendChild(sg);
+    sharePool.push(sg);
+  }
+  var fx = document.createElementNS(NS, "g");
+  fx.setAttribute("id", "stepFx");
+  layer.appendChild(fx);
+
+  var caption = document.querySelector(".ft");
+  if (caption) {
+    caption.id = "mineCaption";
+    caption.textContent = "";
+  }
+  var hint = document.createElement("div");
+  hint.className = "mine-hint";
+  hint.textContent = "Tap a station to replay its step";
+  if (caption) caption.parentNode.insertBefore(hint, caption);
+  hint.style.display = "none";
+
+  function fmtPrl(v) {
+    if (v == null || !isFinite(v)) return "n/a";
+    return (Math.round(v * 1000) / 1000).toFixed(3).replace(/0+$/, "").replace(/\.$/, "") + " PRL";
+  }
+  function fmtBtc(v) {
+    if (v == null || !isFinite(v)) return "n/a";
+    return Number(v).toFixed(8).replace(/0+$/, "").replace(/\.$/, "") + " BTC";
+  }
+  function latestEvent(events) {
+    var best = null;
+    (events || []).forEach(function (e) {
+      if (!e || !isFinite(e.ms)) return;
+      if (!best || e.ms > best.ms) best = e;
+    });
+    return best;
+  }
+  function eventCaption(e, demo) {
+    if (!e) return "Waiting for the next step · shares keep arriving";
+    var when = e.labelTime || "";
+    var text;
+    if (e.kind === "payout") text = "Payout " + fmtPrl(e.prl) + " · " + when + " → SafeTrade";
+    else if (e.kind === "maturity") text = "Block " + (e.height == null ? "" : e.height + " ") + "matured" + (when ? " · " + when : "") + " → Confirmed";
+    else if (e.kind === "conversion") text = "BTC conversion" + (e.btc != null ? " " + (e.prl != null ? fmtPrl(e.prl) + " → " : "") + fmtBtc(e.btc) : "") + (when ? " · " + when : "");
+    else if (e.kind === "tangem") text = (e.btc != null ? "Sent " + fmtBtc(e.btc) + " to Tangem" : "Tangem transfer") + (when ? " · " + when : "");
+    else if (e.kind === "share") text = "Shares · small gems into Confirmed";
+    else if (e.kind === "deposit") text = "SafeTrade deposit · " + fmtPrl(e.prl) + (when ? " · " + when : "");
+    else text = "Last step · " + when;
+    return (demo ? "DEMO · " : "Last action · ") + text;
+  }
+  function setCaption(text) {
+    if (caption) caption.textContent = text;
+  }
+  function parkFor(kind) {
+    if (kind === "tangem") return "tangem";
+    if (kind === "conversion") return "btc";
+    if (kind === "maturity") return "conf";
+    if (kind === "share") return "vault";
+    return "vault";
+  }
+  function durationFor(kind) {
+    if (kind === "share") return 6;
+    if (kind === "maturity") return 8;
+    if (kind === "deposit") return 8;
+    if (kind === "conversion") return 12;
+    if (kind === "tangem") return 13;
+    return 14;
+  }
+
+  function placeTrain(head, vehicleS) {
+    var locoPos = G.path.at(head);
+    var right = locoPos.fx > .35;
+    loco.setAttribute("transform", "translate(" + locoPos.x.toFixed(2) + "," + locoPos.y.toFixed(2) + ")" + (right ? "" : " scale(-1,1)"));
+    cars.forEach(function (car, i) {
+      var cp = G.path.at(vehicleS[i]);
+      var r = cp.fx > .35;
+      car.setAttribute("transform", "translate(" + cp.x.toFixed(2) + "," + cp.y.toFixed(2) + ")" + (r ? "" : " scale(-1,1)"));
+      car.querySelector(".carlabel").setAttribute("transform", r ? "" : "scale(-1,1)");
+    });
+    var links = "";
+    var chain = [head].concat(vehicleS.slice().reverse());
+    for (var v = 0; v < chain.length - 1; v++) {
+      var front = chain[v], back = chain[v + 1], dpath = "";
+      var steps = Math.max(1, Math.ceil(Math.abs(front - back) / 16));
+      for (var k2 = 0; k2 <= steps; k2++) {
+        var p2 = G.path.at(lerp(back + 16, front - 17, k2 / steps));
+        dpath += (k2 ? "L" : "M") + p2.x.toFixed(1) + "," + p2.y.toFixed(1);
+      }
+      links += "<path d='" + dpath + "' fill='none' stroke='#9aa4ae' stroke-width='1.8'/>";
+    }
+    couplings.innerHTML = links;
+    return locoPos;
+  }
+
+  function parkTrain(where) {
+    if (!G) measure();
+    var head, vehicleS;
+    if (where === "home") {
+      head = G.locoHome;
+      vehicleS = G.home.slice();
+    } else {
+      head = G.stops[where] != null ? G.stops[where] : G.stops.vault;
+      if (where === "vault" && activeCars.length) head = G.vaultCarStops[activeCars[activeCars.length - 1]];
+      vehicleS = cars.map(function (c, i) { return head - offsets[i]; });
+    }
+    placeTrain(head, vehicleS);
+    cars.forEach(function (car) {
+      Array.prototype.forEach.call(car.querySelectorAll(".loadgem,.carcoins"), function (g) { show(g, false); });
+      car.querySelector(".gateL").setAttribute("transform", "");
+      car.querySelector(".gateR").setAttribute("transform", "");
+    });
+  }
+
+  function realPark() {
+    var latest = latestEvent(cfg.events);
+    return latest ? parkFor(latest.kind) : "vault";
+  }
+
+  function drawShares(time, strength) {
+    var usedShares = 0;
+    ex.forEach(function (e, i) {
+      var r = cfg.rigs[i];
+      if (!r || !r.active) {
+        drawEx(e, { x: 116, y: 84, gem: false, tilt: -30, jaw: 35 });
+        return;
+      }
+      var period = clamp(2.4 / Math.sqrt(Math.max(.1, r.hr)), 1.4, 4.2);
+      var p = ((time / period) + i * .23) % 1;
+      var pose = excavatorPose(e, p);
+      // Smaller share gems stay in the bucket along the short local swing.
+      pose.gem = p > .30 && p < .78;
+      drawEx(e, pose);
+      if (p > .70 && p < .96 && usedShares < sharePool.length) {
+        var origin = svgPoint(e.bucket, 0, 4);
+        var u = (p - .70) / .26;
+        var y = origin[1] + 16 * u * u;
+        var g = sharePool[usedShares++];
+        show(g, true);
+        g.setAttribute("transform", "translate(" + origin[0].toFixed(2) + "," + y.toFixed(2) + ") scale(.42)");
+      }
+    });
+    for (var k = usedShares; k < sharePool.length; k++) show(sharePool[k], false);
+    void strength;
+  }
+
+  function hideShares() {
+    sharePool.forEach(function (g) { show(g, false); });
+  }
+
+  function setDoor(angle) {
+    var door = document.getElementById("vaultDoor");
+    if (door) door.setAttribute("transform", "rotate(" + angle.toFixed(1) + " 187 116)");
+  }
+  function setSafeDoor(open) {
+    var safe = document.getElementById("tangemSafe");
+    if (!safe) return;
+    var door = safe.querySelector("[data-safe-door]");
+    if (!door) {
+      door = document.createElementNS(NS, "g");
+      door.setAttribute("data-safe-door", "1");
+      door.innerHTML = "<circle cx='78' cy='34' r='13' fill='none' stroke='#d5dee8' stroke-width='2' stroke-dasharray='5 4'/>";
+      safe.appendChild(door);
+    }
+    door.setAttribute("transform", "rotate(" + (open * 280).toFixed(1) + " 78 34)");
+    door.style.opacity = open > .02 ? "1" : "0";
+  }
+  function pulseClock(amount) {
+    var clock = document.querySelector(".clock");
+    if (!clock) return;
+    clock.style.transform = "scale(" + (1 + .35 * amount).toFixed(3) + ")";
+    clock.style.transformOrigin = "center";
+  }
+  function fillThreshold(amount) {
+    var bar = document.querySelector("#stConfirmed .progress i");
+    if (!bar) return;
+    if (amount == null) {
+      bar.style.width = "";
+      return;
+    }
+    bar.style.width = (Math.max(0, Math.min(1, amount)) * 100).toFixed(1) + "%";
+  }
+  function swingUnGate(amount) {
+    var bin = document.getElementById("binUn");
+    if (!bin) return;
+    var gate = bin.querySelector(".ungate");
+    if (!gate) {
+      gate = document.createElement("i");
+      gate.className = "ungate";
+      gate.style.cssText = "position:absolute;right:10px;bottom:0;width:18px;height:8px;background:linear-gradient(#d0d7de,#8b949e);border:1px solid #e6edf3;border-radius:2px;transform-origin:left center;z-index:7;pointer-events:none";
+      bin.appendChild(gate);
+    }
+    gate.style.transform = "rotate(" + (-70 * amount).toFixed(1) + "deg)";
+    gate.style.opacity = amount > .02 ? "1" : ".35";
+  }
+
+  function accent(kind, key) {
+    if (accented[key]) return;
+    accented[key] = true;
+    if (!canSound()) return;
+    if (kind === "share") {
+      tone(1320, .08, .035, "sine", 980);
+    } else if (kind === "maturity") {
+      tone(620, .16, .05, "triangle", 880);
+      tone(980, .22, .04, "sine", 0, .12);
+    } else if (kind === "payout") {
+      playSound("whistle");
+    } else if (kind === "deposit") {
+      playSound("door");
+    } else if (kind === "conversion") {
+      tone(420, .08, .06, "square", 180);
+      tone(1568, .18, .05, "sine", 0, .1, true);
+    } else if (kind === "tangem") {
+      tone(180, .22, .07, "sawtooth", 90);
+      tone(2093, .28, .045, "sine", 0, .16, true);
+    }
+  }
+
+  function mapReplay(kind, u) {
+    // Fractions of the existing train timeline used for each real step.
+    if (kind === "payout") return lerp(.46, .735, u);
+    if (kind === "deposit") return lerp(.60, .735, u);
+    if (kind === "conversion") return lerp(.64, .828, u);
+    if (kind === "tangem") return lerp(.74, .912, u);
+    return 0;
+  }
+
+  function applyScene(time) {
+    clockNow = time;
+    if (!G) measure();
+    var kind = play.kind;
+    var u = play.mode === "replay" ? clamp((time - play.start) / play.duration, 0, 1) : 0;
+
+    if (play.mode === "replay" && (kind === "payout" || kind === "deposit" || kind === "conversion" || kind === "tangem")) {
+      director.forceF = mapReplay(kind, u);
+      director.convert = kind === "conversion" || (kind === "tangem" && false);
+      director.visitBtc = kind === "conversion" || kind === "tangem";
+      director.cold = kind === "tangem";
+      var savedPayout = cfg.payout;
+      cfg.payout = true;
+      render(director.forceF * C);
+      cfg.payout = savedPayout;
+      hideShares();
+      if (kind === "payout") {
+        fillThreshold(u < .18 ? u / .18 : 1);
+        if (u > .28) accent("payout", play.start + ":whistle");
+      }
+      if (kind === "payout" || kind === "deposit") {
+        var doorU = kind === "deposit" ? clamp(u / .35, 0, 1) : clamp((u - .62) / .2, 0, 1);
+        setDoor(doorU * 78);
+        if (doorU > .2) accent("deposit", play.start + ":door");
+      }
+      if (kind === "conversion" && u > .55) accent("conversion", play.start + ":stamp");
+      if (kind === "tangem") {
+        setSafeDoor(clamp((u - .62) / .25, 0, 1));
+        if (u > .66) accent("tangem", play.start + ":safe");
+        cars.forEach(function (car) { car.classList.add("armored"); });
+      }
+      if (u >= 1) finishPlay();
+      return;
+    }
+
+    director.forceF = 0;
+    director.convert = false;
+    director.visitBtc = false;
+    director.cold = false;
+    render(0);
+    hideShares();
+
+    if (play.mode === "replay" && kind === "maturity") {
+      parkTrain(play.parkBefore || "vault");
+      var clockU = clamp(u / .45, 0, 1);
+      pulseClock(clockU);
+      var gateU = clamp((u - .42) / .4, 0, 1);
+      swingUnGate(gateU);
+      if (gateU > .15 && gateU < .95) {
+        var bin = rect("binUn"), conf = rect("binConf");
+        var gem = sharePool[0];
+        show(gem, true);
+        var y = lerp(bin.y + bin.h * .4, conf.y + conf.h * .45, gateU);
+        gem.setAttribute("transform", "translate(" + bin.cx.toFixed(2) + "," + y.toFixed(2) + ") scale(.7)");
+      }
+      if (u > .4) accent("maturity", play.start + ":mature");
+      drawShares(time);
+      if (u >= 1) finishPlay();
+      return;
+    }
+
+    if (play.mode === "replay" && kind === "share") {
+      parkTrain(play.parkBefore || realPark());
+      drawShares(time * 1.15);
+      if (u > .25) accent("share", play.start + ":share");
+      if (u >= 1) finishPlay();
+      return;
+    }
+
+    // Waiting: train stays where the last real event left it.
+    parkTrain(play.park || realPark());
+    setDoor(0);
+    setSafeDoor(0);
+    swingUnGate(0);
+    pulseClock(0);
+    fillThreshold(null);
+    cars.forEach(function (car) { car.classList.remove("armored"); });
+    drawShares(time);
+    if (play.mode !== "replay") {
+      var latest = latestEvent(cfg.events);
+      setCaption((latest ? eventCaption(latest, false) + " · waiting" : "Waiting for the next step · shares keep arriving") + " · Tap a station to replay its step");
+    }
+  }
+
+  function finishPlay() {
+    play.mode = "waiting";
+    play.kind = null;
+    play.demo = false;
+    play.event = null;
+    play.park = realPark();
+    accented = {};
+    director.forceF = 0;
+    var latestDone = latestEvent(cfg.events);
+    setCaption((latestDone ? eventCaption(latestDone, false) + " · waiting" : "Waiting for the next step · shares keep arriving") + " · Tap a station to replay its step");
+    if (play.queued) {
+      var next = play.queued;
+      play.queued = null;
+      startPlay(next.kind, next.demo, next.event);
+    }
+  }
+
+  function startPlay(kind, demo, event) {
+    if (play.mode === "replay") return;
+    play.mode = "replay";
+    play.kind = kind;
+    play.demo = !!demo;
+    play.event = event || null;
+    play.start = clockNow;
+    play.duration = durationFor(kind);
+    play.parkBefore = play.park || realPark();
+    accented = {};
+    setCaption(eventCaption(event || { kind: kind, labelTime: "" }, demo));
+  }
+
+  function bindTap(el, kind, eventFactory) {
+    if (!el) return;
+    el.style.cursor = "pointer";
+    el.addEventListener("click", function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest("a,button")) return;
+      if (play.mode === "replay") return;
+      startPlay(kind, true, eventFactory());
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".site"), function (el) {
+    bindTap(el, "share", function () { return { kind: "share" }; });
+  });
+  bindTap(document.getElementById("stUnconfirmed"), "maturity", function () {
+    var m = (cfg.events || []).filter(function (e) { return e.kind === "maturity"; })[0];
+    return m || { kind: "maturity", labelTime: "demo" };
+  });
+  bindTap(document.getElementById("stConfirmed"), "payout", function () {
+    var m = (cfg.events || []).filter(function (e) { return e.kind === "payout"; })[0];
+    return m || { kind: "payout", prl: cfg.lastPayout, labelTime: "demo" };
+  });
+  bindTap(document.getElementById("stPayout"), "payout", function () {
+    var m = (cfg.events || []).filter(function (e) { return e.kind === "payout"; })[0];
+    return m || { kind: "payout", prl: cfg.lastPayout, labelTime: "demo" };
+  });
+  bindTap(document.getElementById("stVault"), "deposit", function () {
+    var m = (cfg.events || []).filter(function (e) { return e.kind === "payout"; })[0];
+    return { kind: "deposit", prl: m ? m.prl : cfg.lastPayout, labelTime: m ? m.labelTime : "" };
+  });
+  bindTap(document.getElementById("stBtc"), "conversion", function () {
+    var m = (cfg.events || []).filter(function (e) { return e.kind === "conversion"; })[0];
+    return m || { kind: "conversion", labelTime: "demo" };
+  });
+  bindTap(document.getElementById("stTangem"), "tangem", function () {
+    var m = (cfg.events || []).filter(function (e) { return e.kind === "tangem"; })[0];
+    return m || { kind: "tangem", labelTime: "demo" };
+  });
+
+  var initial = latestEvent(cfg.events);
+  play.park = initial ? parkFor(initial.kind) : "vault";
+  if (initial) startPlay(initial.kind === "payout" ? "payout" : initial.kind, false, initial);
+  else setCaption("Waiting for the next step · shares keep arriving");
+
+  var wall0 = null;
+  function directorTick(ts) {
+    if (manual && !window.__mineDirectorManual) return;
+    if (wall0 == null) wall0 = ts;
+    applyScene((ts - wall0) / 1000);
+    window.requestAnimationFrame(directorTick);
+  }
+  window.mineSeek = function (seconds) {
+    manual = true;
+    return applyScene(seconds);
+  };
+  window.minePlayState = function () {
+    return { mode: play.mode, kind: play.kind, demo: play.demo, park: play.park, caption: caption ? caption.textContent : "" };
+  };
+  window.requestAnimationFrame(directorTick);
+
 }
 
 async function fvPresent(html, onLink) {
