@@ -30,19 +30,13 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 #tip p{margin:0 0 10px}
 #tip p:last-child{margin:0}
 .dg{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:14px}
-.dg svg{overflow:hidden;display:block;width:100%;height:100%;min-width:0;min-height:0}
-.dg .lower{display:none}
+.dg svg{flex:none;overflow:hidden;display:block;width:100%;height:100%;min-width:0;min-height:0}
+
 #loading{color:#a0aab7;font-size:20px}
 .lg{display:flex;flex:none;flex-wrap:wrap;justify-content:center;gap:4px 18px;padding:4px 0 3px;font-size:clamp(13px,1.4vw,19px);color:#c9d1d9}
 .lg i{display:inline-block;width:11px;height:11px;border-radius:6px;margin-right:6px;vertical-align:-1px}
 .ft{flex:none;color:#8b949e;font-size:clamp(11px,1.15vw,15px);line-height:1.4;text-align:center;padding:2px 8px}
 .sleep{color:#8b949e;text-align:center;font-size:clamp(11px,1.1vw,15px);padding-top:3px;flex:none}
-@media(orientation:landscape){
- .dg{gap:20px}
- .dg.ready svg{flex:none}
- .dg.ready .lower{display:block}
- .ft{white-space:normal}
-}
 @media(prefers-reduced-motion:reduce){animateMotion{display:none}}
 </style>
 </head>
@@ -247,7 +241,7 @@ function buildFlowHtml(data, now) {
   let g = "";
   // Solar farm with one array group for each battery bank.
   const sunKw = num(s.total_kw);
-  g += "<rect x='2' y='1' width='386' height='137' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
+  g += "<rect class='solar-panel' x='2' y='1' width='386' height='137' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
   if (night) {
     g += "<path d='M24,5 A9,9 0 1 0 31,20 A8,8 0 0 1 24,5 Z' fill='#c9d5ef'/><circle cx='39' cy='9' r='1' fill='#c9d5ef'/><circle cx='44' cy='18' r='.8' fill='#c9d5ef'/>";
   } else {
@@ -435,7 +429,8 @@ function buildFlowHtml(data, now) {
         "<rect x='" + (x + 2.5) + "' y='" + (y + 2.5) + "' width='13' height='8' fill='" + c + "' opacity='" + (dim ? "0.35" : "0.55") + "'/>" +
         "<path d='M" + (x + 6) + "," + (y + 16) + " H" + (x + 12) + " M" + (x + 9) + "," + (y + 13) + " V" + (y + 16) + "' stroke='" + c + "' stroke-width='1.3'/>";
     };
-    budget += "<g class='budget'>" + "<rect x='2' y='" + ROW + "' width='386' height='118' rx='12' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
+    budget += "<rect class='budget-node' x='2' y='" + ROW + "' width='190' height='124' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
+    budget += "<rect class='budget-node' x='198' y='" + ROW + "' width='190' height='124' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
     // Power Station feed wires down into both reserve batteries.
     const feedCol = "#3fb950";
     budget += "<path d='M195," + (244 + LOWER_SHIFT) + "' fill='none'/>";
@@ -450,8 +445,8 @@ function buildFlowHtml(data, now) {
     budget += "<path d='M56," + (ROW + 58) + " H70' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6'/>";
     budget += smallBatt(104, ROW + 34, gPct, gDim);
     budget += txt(129, ROW + 50, "\u{1F3AE} " + (gHours == null ? "n/a" : (Math.round(gHours * 10) / 10) + " h"), gCol, 11, 700);
-    budget += txt(10, ROW + 91, "gaming reserve" + (gPct == null ? "" : " " + gPct.toFixed(1) + "%"), gDim ? "#6e7681" : "#8fd19e", 10, 600, "start");
-    budget += txt(10, ROW + 108, "tonight, 4 PCs", "#8b949e", 9.5, 500, "start");
+    budget += txt(12, ROW + 88, "gaming reserve" + (gPct == null ? "" : " " + gPct.toFixed(1) + "%"), gDim ? "#6e7681" : "#8fd19e", 10, 600, "start");
+    budget += txt(12, ROW + 106, "tonight, 4 PCs", "#8b949e", 9.5, 500, "start");
     // Heat pump node (right half)
     const hCol = hpOk ? "#ffb86b" : "#6e7681";
     budget += txt(300, ROW + 16, "Heat pump", hpOk ? "#ffe0b8" : "#6e7681", 11.5, 700, "start");
@@ -462,15 +457,14 @@ function buildFlowHtml(data, now) {
     budget += "<path d='M251," + (ROW + 38) + " H262 V" + (ROW + 46) + " H272' stroke='" + (hpOk ? "#ff9f43" : "#3a414b") + "' stroke-width='1.6' fill='none'/>";
     budget += smallBatt(272, ROW + 34, hpPct, !(hpHours != null && hpHours > 0));
     budget += txt(297, ROW + 50, (hpHours == null ? "n/a" : (Math.round(hpHours * 10) / 10) + " h"), hpHours != null && hpHours > 0 ? "#e6edf3" : "#6e7681", 11, 700);
-    budget += txt(206, ROW + 91, "heat pump reserve" + (hpPct == null ? "" : " " + hpPct.toFixed(1) + "%"), hpHours != null && hpHours > 0 ? "#8fd19e" : "#6e7681", 10, 600, "start");
+    budget += txt(206, ROW + 88, "heat pump reserve" + (hpPct == null ? "" : " " + hpPct.toFixed(1) + "%"), hpHours != null && hpHours > 0 ? "#8fd19e" : "#6e7681", 10, 600, "start");
     const copTxt = "COP " + (hpCop == null ? "n/a" : hpCop.toFixed(1)) + (hpF == null ? "" : " @ " + Math.round(hpF) + "\u00b0F") + " \u00b7 " + (hpKw == null ? "n/a" : hpKw.toFixed(2) + " kW");
-    budget += "<path d='M195," + (ROW + 10) + " V" + (ROW + 108) + "' stroke='#30394b'/>";
-    budget += txt(206, ROW + 108, copTxt, hpOk ? "#ffd8a8" : "#8b949e", 10, 600, "start");
-    budget += "</g>";
+    budget += txt(206, ROW + 106, copTxt, hpOk ? "#ffd8a8" : "#8b949e", 10, 600, "start");
     
   }
-  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT + 128) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
-    paths + "<g transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + budget + "</svg>";
+  budget = "<g class='budget'>" + budget + "</g>";
+  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT + 134) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
+    paths + "<g class='lower-section' transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + budget + "</svg>";
 
   const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
     ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
@@ -574,86 +568,312 @@ function fitBudget(svg) {
   }
 }
 
+
+var NS = "http://www.w3.org/2000/svg";
+var diagramFullView = null;
+
+function makeGroup(cls) {
+  var g = document.createElementNS(NS, "g");
+  g.setAttribute("class", cls);
+  return g;
+}
+
+// Put every component into groups with fixed local coordinates.
+function prepareDiagram(svg) {
+  var lower = svg.querySelector(".lower-section");
+  var budget = svg.querySelector(".budget");
+  var wireLayer = makeGroup("wire-layer");
+  svg.insertBefore(wireLayer, svg.querySelector("defs").nextSibling);
+
+  var links = Array.prototype.slice.call(svg.querySelectorAll("path[id^='p-']"));
+  links.forEach(function(path) {
+    var next = path.nextElementSibling;
+    wireLayer.appendChild(path);
+    while (next && next.tagName.toLowerCase() === "circle" && next.querySelector("animateMotion")) {
+      var following = next.nextElementSibling;
+      var mp = next.querySelector("mpath");
+      if (mp) mp.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", mp.getAttribute("href"));
+      wireLayer.appendChild(next);
+      next = following;
+    }
+  });
+
+  // Identify the six load boxes in their original left-to-right order.
+  var loadNames = ["w1", "w2", "pr", "ho", "yr", "hw"];
+  var li = 0;
+  Array.prototype.forEach.call(lower.children, function(el) {
+    if (el.tagName.toLowerCase() === "rect") {
+      el.setAttribute("class", "load-box");
+      el.setAttribute("data-load", loadNames[li++]);
+    }
+  });
+
+  // Leave a clear corridor between PRINT and YURT LOADS for the reserve feed.
+  Array.prototype.slice.call(lower.querySelectorAll(".load-box")).forEach(function(box) {
+    var key = box.getAttribute("data-load");
+    if (key !== "pr" && key !== "ho") return;
+    var group = makeGroup("load-group");
+    lower.insertBefore(group, box);
+    group.appendChild(box);
+    var next = group.nextElementSibling;
+    while (next && next.tagName.toLowerCase() === "text") {
+      var following = next.nextElementSibling;
+      // Stop before labels that belong to the transfer wiring.
+      var txt = next.textContent || "";
+      if (txt.indexOf("transfer") >= 0 || txt.indexOf("charger") >= 0) break;
+      group.appendChild(next);
+      next = following;
+    }
+    group.setAttribute("transform", "translate(" + (key === "pr" ? -5 : 5) + ",0)");
+  });
+
+  var gaming = makeGroup("reserve gaming");
+  var heating = makeGroup("reserve heating");
+  var heatingStarted = false;
+  Array.prototype.slice.call(budget.children).forEach(function(el) {
+    var tag = el.tagName.toLowerCase();
+    if (tag === "text" && el.textContent === "Heat pump") heatingStarted = true;
+
+    if (el.classList.contains("budget-node")) {
+      (parseFloat(el.getAttribute("x")) < 195 ? gaming : heating).appendChild(el);
+      return;
+    }
+    if (tag === "path") {
+      var d = el.getAttribute("d") || "";
+      // Remove the original reserve feed; it is rebuilt from measured positions.
+      if (el.getAttribute("stroke") === "#3fb950" || el.getAttribute("fill") === "none" && !el.getAttribute("stroke") || !el.hasAttribute("stroke")) {
+        el.remove();
+        return;
+      }
+      if (/^M56,/.test(d) || /^M251,/.test(d)) {
+        if (!svg.querySelector("#internal-" + (/^M56,/.test(d) ? "gaming" : "heating"))) {
+          el.setAttribute("id", "internal-" + (/^M56,/.test(d) ? "gaming" : "heating"));
+        } else {
+          el.remove();
+          return;
+        }
+      }
+    }
+    if (tag === "rect") {
+      var x = parseFloat(el.getAttribute("x"));
+      var w = parseFloat(el.getAttribute("width"));
+      var h = parseFloat(el.getAttribute("height"));
+      if (w === 18 && h === 13) el.classList.add("gaming-pc");
+      if (w === 46 && h === 24) el.classList.add(heatingStarted ? "heating-battery" : "gaming-battery");
+      if (w === 44 && h === 22) el.classList.add("heating-unit");
+    }
+    (heatingStarted ? heating : gaming).appendChild(el);
+  });
+  budget.appendChild(gaming);
+  budget.appendChild(heating);
+
+  var reserveWires = makeGroup("reserve-wires");
+  svg.appendChild(reserveWires);
+  ["reserve-main", "reserve-gaming", "reserve-heating"].forEach(function(id) {
+    var path = document.createElementNS(NS, "path");
+    path.setAttribute("id", id);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#3fb950");
+    path.setAttribute("stroke-opacity", "0.75");
+    path.setAttribute("stroke-width", "2");
+    path.setAttribute("stroke-linejoin", "round");
+    reserveWires.appendChild(path);
+  });
+
+  // Marker tips end exactly at the measured connector endpoint.
+  Array.prototype.forEach.call(svg.querySelectorAll("marker"), function(marker) {
+    marker.setAttribute("refX", "10");
+  });
+}
+
+function measure(el, reference) {
+  var r = el.getBoundingClientRect();
+  var inv = reference.getScreenCTM().inverse();
+  function point(x, y) {
+    var p = reference.ownerSVGElement ? reference.ownerSVGElement.createSVGPoint() : reference.createSVGPoint();
+    p.x = x; p.y = y;
+    return p.matrixTransform(inv);
+  }
+  var a = point(r.left, r.top), b = point(r.right, r.bottom);
+  var result = {x:a.x, y:a.y, right:b.x, bottom:b.y};
+
+  // SVG client rectangles include painted strokes. Remove that small margin
+  // so connectors meet the actual centerline of each box border.
+  var stroke = el.getAttribute("stroke");
+  if (stroke && stroke !== "none") {
+    var sw = parseFloat(el.getAttribute("stroke-width") || "1");
+    var rm = reference.getScreenCTM(), em = el.getScreenCTM();
+    var scale = Math.sqrt(em.a * em.a + em.b * em.b) / Math.sqrt(rm.a * rm.a + rm.b * rm.b);
+    var half = sw * scale / 2;
+    result.x += half; result.y += half;
+    result.right -= half; result.bottom -= half;
+  }
+  result.w = result.right - result.x;
+  result.h = result.bottom - result.y;
+  result.cx = (result.x + result.right) / 2;
+  result.cy = (result.y + result.bottom) / 2;
+  return result;
+}
+
+function n(v) { return String(Math.round(v * 100) / 100); }
+function pt(x, y) { return n(x) + "," + n(y); }
+
+function drawConnections() {
+  var svg = diagram.querySelector("svg.upper");
+  if (!svg || !svg.getScreenCTM()) return;
+  var wires = svg.querySelector(".wire-layer");
+  var solar = measure(svg.querySelector(".solar-panel"), wires);
+  var banks = {}, caps = {};
+  Array.prototype.forEach.call(svg.querySelectorAll(".battery-bank"), function(bank) {
+    var key = bank.getAttribute("data-bank");
+    var rects = bank.querySelectorAll(".battery-casing > rect");
+    caps[key] = measure(rects[0], wires);
+    banks[key] = measure(rects[1], wires);
+  });
+  var loads = {};
+  Array.prototype.forEach.call(svg.querySelectorAll(".load-box"), function(el) {
+    loads[el.getAttribute("data-load")] = measure(el, wires);
+  });
+
+  function set(id, d) {
+    var path = document.getElementById(id);
+    if (path && path.getAttribute("d") !== d) path.setAttribute("d", d);
+  }
+
+  [["s-wc","wildcat"],["s-ps","printroom"],["s-ys","yurt"]].forEach(function(pair) {
+    var id = pair[0], key = pair[1];
+    var group = svg.querySelector(".solar-array[data-bank='" + key + "']");
+    // Center each solar connection on its array; read the array's bank center too.
+    var cap = caps[key];
+    var label = group.querySelector("text");
+    var lr = label.getBoundingClientRect();
+    var inv = wires.getScreenCTM().inverse();
+    var p = svg.createSVGPoint();
+    p.x = lr.left + lr.width / 2; p.y = lr.top;
+    p = p.matrixTransform(inv);
+    var x = p.x;
+    if (Math.abs(x - cap.cx) < 0.5) x = cap.cx;
+    set("p-" + id, "M" + pt(x, solar.bottom) + " C" + pt(x, (solar.bottom + cap.y)/2) + " " + pt(cap.cx, (solar.bottom + cap.y)/2) + " " + pt(cap.cx, cap.y));
+  });
+
+  function transfer(id, from, to) {
+    var a = from.right - 9, b = to.x + 9;
+    var y1 = from.bottom, y2 = to.bottom;
+    var depth = 68;
+    set("p-" + id, "M" + pt(a,y1) + " C" + pt(a-16,y1+depth) + " " + pt(b+16,y2+depth) + " " + pt(b,y2));
+  }
+  transfer("xfer", banks.wildcat, banks.printroom);
+  transfer("chg", banks.printroom, banks.yurt);
+
+  [
+    ["wc-w1","wildcat","w1"],["wc-w2","wildcat","w2"],
+    ["ps-pr","printroom","pr"],["ps-ho","printroom","ho"],
+    ["ys-yr","yurt","yr"],["ys-hw","yurt","hw"]
+  ].forEach(function(c) {
+    var a = banks[c[1]], b = loads[c[2]];
+    var h = b.y - a.bottom;
+    set("p-" + c[0], "M" + pt(a.cx,a.bottom) + " C" + pt(a.cx,a.bottom+h*0.60) + " " + pt(b.cx,a.bottom+h*0.44) + " " + pt(b.cx,b.y));
+  });
+
+  var gaming = svg.querySelector(".reserve.gaming");
+  var heating = svg.querySelector(".reserve.heating");
+  var rw = svg.querySelector(".reserve-wires");
+  var ps = banks.printroom;
+  var g = measure(gaming.querySelector(".budget-node"), rw);
+  var h = measure(heating.querySelector(".budget-node"), rw);
+  var corridor = (loads.pr.right + loads.ho.x) / 2;
+  var loadBottom = loads.ho.bottom;
+
+  if (svg.getAttribute("data-layout") === "landscape") {
+    var bottomY = Math.max(loadBottom, loads.hw.bottom) + 12;
+    var busX = (Math.max(loads.hw.right, banks.yurt.right) + g.x) / 2;
+    set("reserve-main", "M" + pt(ps.cx,ps.bottom) + " L" + pt(corridor,(ps.bottom+loads.ho.y)/2) +
+      " L" + pt(corridor,bottomY) + " L" + pt(busX,bottomY) + " L" + pt(busX,g.cy));
+    set("reserve-gaming", "M" + pt(busX,g.cy) + " L" + pt(g.x,g.cy));
+    set("reserve-heating", "M" + pt(busX,h.cy) + " L" + pt(h.x,h.cy));
+  } else {
+    var branchY = g.y - 14;
+    set("reserve-main", "M" + pt(ps.cx,ps.bottom) + " L" + pt(corridor,(ps.bottom+loads.ho.y)/2) + " L" + pt(corridor,branchY));
+    set("reserve-gaming", "M" + pt(ps.cx,branchY) + " L" + pt(corridor,branchY) + " L" + pt(g.cx,branchY) + " L" + pt(g.cx,g.y));
+    set("reserve-heating", "M" + pt(ps.cx,branchY) + " L" + pt(corridor,branchY) + " L" + pt(h.cx,branchY) + " L" + pt(h.cx,h.y));
+  }
+
+  var pcs = Array.prototype.slice.call(gaming.querySelectorAll(".gaming-pc")).map(function(el){return measure(el,gaming);});
+  var gb = measure(gaming.querySelector(".gaming-battery"), gaming);
+  if (pcs.length === 4) {
+    var a = pcs[1], b = pcs[3];
+    var mid = (a.right + gb.x) / 2;
+    set("internal-gaming", "M" + pt(a.right,a.cy) + " H" + n(mid) + " V" + n(b.cy) + " H" + n(b.right) +
+      " M" + pt(mid,gb.cy) + " H" + n(gb.x));
+  }
+  var unit = measure(heating.querySelector(".heating-unit"), heating);
+  var hb = measure(heating.querySelector(".heating-battery"), heating);
+  var hm = (unit.right + hb.x) / 2;
+  set("internal-heating", "M" + pt(unit.right,unit.cy) + " H" + n(hm) + " V" + n(hb.cy) + " H" + n(hb.x));
+}
+
+function layoutDiagram() {
+  var svg = diagram.querySelector("svg.upper");
+  if (!svg || !diagramFullView) return;
+  var area = diagram.getBoundingClientRect();
+  if (area.width <= 0 || area.height <= 0) return;
+  var wide = area.width > area.height * 1.05;
+  var width = 390, height = diagramFullView[3];
+  var gaming = svg.querySelector(".reserve.gaming");
+  var heating = svg.querySelector(".reserve.heating");
+
+  if (wide) {
+    // One continuous SVG: generation and loads on the left, reserves on the right.
+    width = 724;
+    var load = svg.querySelector(".load-box");
+    height = parseFloat(load.getAttribute("y")) + parseFloat(load.getAttribute("height")) + 68 + 18;
+    gaming.setAttribute("transform", "translate(432,24) scale(1.5) translate(-2,-520)");
+    heating.setAttribute("transform", "translate(432,286) scale(1.5) translate(-198,-520)");
+    svg.setAttribute("data-layout", "landscape");
+  } else {
+    gaming.removeAttribute("transform");
+    heating.removeAttribute("transform");
+    svg.setAttribute("data-layout", "portrait");
+  }
+  svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  var scale = Math.min(area.width / width, area.height / height);
+  svg.style.width = (width * scale) + "px";
+  svg.style.height = (height * scale) + "px";
+  svg.hidden = false;
+  drawConnections();
+}
+
 function render(d) {
   var html = buildFlowHtml(d, new Date());
   var doc = new DOMParser().parseFromString(html, "text/html");
   var svg = doc.querySelector(".dg svg");
   if (!svg) throw new Error("Missing diagram");
   var markup = svg.outerHTML;
-  if (markup !== lastSvg) {
-    var top = document.importNode(svg, true);
-    var bottom = document.importNode(svg, true);
-    var vb = top.getAttribute("viewBox").split(/\s+/).map(Number);
-    top.setAttribute("class", "upper");
-    bottom.setAttribute("class", "lower");
-    setPanelIds(bottom, "b-");
-    var holder = document.createDocumentFragment();
-    holder.appendChild(top);
-    holder.appendChild(bottom);
-    diagram.innerHTML = "";
-    diagram.appendChild(holder);
-    diagramFullView = vb;
-    layoutDiagram();
-    fitBudget(top);
-    fitBudget(bottom);
-    lastSvg = markup;
-  }
   document.getElementById("legend").innerHTML = doc.querySelector(".lg").innerHTML;
   document.getElementById("foot").innerHTML = doc.querySelector(".ft").innerHTML;
+  if (markup !== lastSvg) {
+    var top = document.importNode(svg, true);
+    top.setAttribute("class", "upper");
+    diagramFullView = top.getAttribute("viewBox").split(/\s+/).map(Number);
+    prepareDiagram(top);
+    diagram.innerHTML = "";
+    diagram.appendChild(top);
+    layoutDiagram();
+    fitBudget(top);
+    lastSvg = markup;
+  }
   layoutDiagram();
+  scheduleLayout();
 }
 
-var diagramFullView = null;
-var landscape = window.matchMedia("(orientation: landscape)");
-function setPanelIds(svg, prefix, isNew) {
-  // Rename SVG IDs once; the two landscape panels must not share identifiers.
-  if (prefix === "") return;
-  var ids = svg.querySelectorAll("[id]");
-  var map = {};
-  for (var i = 0; i < ids.length; i++) {
-    var old = ids[i].getAttribute("id");
-    map[old] = prefix + old;
-    ids[i].setAttribute("id", prefix + old);
-  }
-  var all = svg.querySelectorAll("*");
-  for (var j = 0; j < all.length; j++) {
-    var attrs = all[j].attributes;
-    for (var k = 0; k < attrs.length; k++) {
-      var a = attrs[k], v = a.value;
-      if (v.charAt(0) === "#" && Object.prototype.hasOwnProperty.call(map, v.slice(1))) {
-        a.value = "#" + map[v.slice(1)];
-      } else if (v.indexOf("url(#") >= 0) {
-        a.value = v.replace(/url\(#([^)]+)\)/g, function(m, id) {
-          return Object.prototype.hasOwnProperty.call(map, id) ? "url(#" + map[id] + ")" : m;
-        });
-      }
-    }
-  }
-}
-
-function layoutDiagram() {
-  var top = diagram.querySelector("svg.upper");
-  var bottom = diagram.querySelector("svg.lower");
-  if (!top || !bottom || !diagramFullView) return;
-  var h = diagramFullView[3];
-  var split = 314;
-  var availW = diagram.clientWidth, availH = diagram.clientHeight;
-  if (landscape.matches) {
-    var scale = Math.min((availW - 20) / 2 / 390, availH / Math.max(split, h - split));
-    top.setAttribute("viewBox", "0 0 390 " + split);
-    bottom.setAttribute("viewBox", "0 " + split + " 390 " + (h - split));
-    [top, bottom].forEach(function(el, i) {
-      el.style.width = (390 * scale) + "px";
-      el.style.height = ((i === 0 ? split : h - split) * scale) + "px";
-    });
-    diagram.classList.add("ready");
-  } else {
-    var ps = Math.min(availW / 390, availH / h);
-    top.setAttribute("viewBox", diagramFullView.join(" "));
-    top.style.width = (390 * ps) + "px";
-    top.style.height = (h * ps) + "px";
-    diagram.classList.remove("ready");
-  }
+var layoutFrame = 0;
+function scheduleLayout() {
+  if (layoutFrame) cancelAnimationFrame(layoutFrame);
+  layoutFrame = requestAnimationFrame(function() {
+    layoutFrame = 0;
+    layoutDiagram();
+  });
 }
 
 function requestData(url) {
@@ -704,14 +924,28 @@ document.addEventListener("click", function(e) {
     document.getElementById("tipbtn").setAttribute("aria-expanded", "false");
   }
 });
-window.addEventListener("resize", layoutDiagram);
+window.addEventListener("resize", scheduleLayout);
+window.addEventListener("load", scheduleLayout);
+window.addEventListener("orientationchange", function() {
+  scheduleLayout();
+  setTimeout(layoutDiagram, 150);
+  setTimeout(layoutDiagram, 500);
+});
+if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleLayout);
+if (window.ResizeObserver) new ResizeObserver(scheduleLayout).observe(diagram);
+if (document.fonts) {
+  document.fonts.ready.then(scheduleLayout);
+  if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", scheduleLayout);
+}
 document.addEventListener("visibilitychange", function() {
   if (!document.hidden) {
+    scheduleLayout();
     updateStatus();
     if (Date.now() - lastAttempt >= REFRESH_MS) refresh();
   }
 });
 window.addEventListener("pageshow", function() {
+  scheduleLayout();
   updateStatus();
   if (lastAttempt && Date.now() - lastAttempt >= REFRESH_MS) refresh();
 });
