@@ -1475,6 +1475,165 @@ function solarHarvestSunIcon(kwh) {
   return dc.getImage();
 }
 
+// Open-frame portable propane generator: tubular frame, orange fuel tank,
+// engine and alternator, outlet panel, and two wheels.
+function propaneGeneratorIcon() {
+  const dc = new DrawContext();
+  const K = 3;
+  dc.size = new Size(40 * K, 30 * K);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const P = (x, y) => new Point(x * K, y * K);
+  const poly = (pts, close = true) => {
+    const p = new Path();
+    pts.forEach((q, i) => { if (i === 0) p.move(P(q[0], q[1])); else p.addLine(P(q[0], q[1])); });
+    if (close) p.closeSubpath();
+    return p;
+  };
+  const fill = (path, hex) => { dc.setFillColor(new Color(hex)); dc.addPath(path); dc.fillPath(); };
+  const stroke = (path, hex, width = 1.8) => {
+    dc.setStrokeColor(new Color(hex)); dc.setLineWidth(width * K); dc.addPath(path); dc.strokePath();
+  };
+  const rect = (x, y, w, h) => poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);
+  const circle = (x, y, r) => {
+    const pts = [];
+    for (let i = 0; i < 28; i++) {
+      const a = i * 2 * Math.PI / 28;
+      pts.push([x + r * Math.cos(a), y + r * Math.sin(a)]);
+    }
+    return poly(pts);
+  };
+
+  // Fuel filler cap and top propane/fuel tank.
+  fill(rect(10, 1.2, 6, 3), "#FFE2A8");
+  fill(poly([[5,4],[32,4],[36,7.5],[36,11],[33,13.5],[5,13.5],[3,11],[3,6.5]]), "#FF9F2E");
+  stroke(poly([[8,8.5],[30,8.5]], false), "#FFD28A", 1.2);
+  // Engine cooling fins on the left and round alternator in the middle.
+  fill(rect(7, 14.5, 10, 8), "#E6EDF3");
+  for (const y of [16.5, 19, 21.5]) stroke(poly([[8,y],[16,y]], false), "#161B22", 0.9);
+  fill(circle(21.5, 18.5, 5), "#FF9F2E");
+  fill(circle(21.5, 18.5, 2), "#161B22");
+  // Control panel with an outlet.
+  fill(rect(28, 14.5, 8, 8.5), "#58A6FF");
+  fill(rect(30, 16.8, 1.2, 2.5), "#0D1117");
+  fill(rect(32.8, 16.8, 1.2, 2.5), "#0D1117");
+  // Protective tubular cage.
+  stroke(poly([[2,26],[2,5],[5,2.8],[35,2.8],[38,6],[38,26]], false), "#FFC46B", 1.9);
+  stroke(poly([[2,24.5],[38,24.5]], false), "#FFC46B", 1.9);
+  // Wheel and support foot.
+  fill(circle(9, 25, 4.2), "#0D1117");
+  stroke(circle(9, 25, 3.2), "#E6EDF3", 1.5);
+  fill(circle(9, 25, 1.1), "#E6EDF3");
+  fill(rect(33, 25, 6, 3), "#E6EDF3");
+  return dc.getImage();
+}
+
+function propaneCompactNumber(v, decimals, thousands = 1000) {
+  if (v >= 1000000) return (v / 1000000).toFixed(1) + "M";
+  if (v >= thousands) return (v / 1000).toFixed(v >= 10000 ? 0 : 1) + "k";
+  return v.toFixed(decimals);
+}
+
+// Mechanical odometer-style lifetime dollars.
+function propaneOdometerIcon(label, fontSize) {
+  const chars = label.split("");
+  const K = 3;
+  const cellW = (ch) => (ch === "." || ch === ",") ? 3.5 : 7.2;
+  const height = 14;
+  const width = 3 + chars.reduce((a, ch) => a + cellW(ch), 0);
+  const dc = new DrawContext();
+  dc.size = new Size(width * K, height * K);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const box = (x, y, w, h, hex) => {
+    const p = new Path();
+    p.move(new Point(x*K,y*K)); p.addLine(new Point((x+w)*K,y*K));
+    p.addLine(new Point((x+w)*K,(y+h)*K)); p.addLine(new Point(x*K,(y+h)*K));
+    p.closeSubpath();
+    dc.setFillColor(new Color(hex)); dc.addPath(p); dc.fillPath();
+  };
+  box(0, 0, width, height, "#484F58");
+  box(0.7, 0.7, width-1.4, height-1.4, "#0D1117");
+  dc.setFont(Font.boldSystemFont(fontSize * K));
+  dc.setTextAlignedCenter();
+  dc.setTextColor(new Color("#E6EDF3"));
+  let x = 1.5;
+  chars.forEach((ch, i) => {
+    const w = cellW(ch);
+    if (i > 0 && ch !== "." && chars[i-1] !== ".") box(x, 1, 0.4, height-2, "#30363D");
+    dc.drawTextInRect(ch, new Rect((x-1)*K, 2*K, (w+2)*K, 11*K));
+    x += w;
+  });
+  return { image: dc.getImage(), width: width, height: height };
+}
+
+function addPropaneEquivalentStrip(w, data) {
+  // Combined propane saved by Power Transfer and solar water heating.
+  const hasCombinedToday = data.propane_combined_today_usd !== undefined;
+  const todayKwh = hasCombinedToday
+    ? (num(data.power_transfer_today_kwh) || 0) + (num(data.h2o_heater_today_kwh) || 0)
+    : num(data.power_transfer_today_kwh);
+  const todayUsd = num(hasCombinedToday ? data.propane_combined_today_usd : data.propane_equiv_today_usd);
+  const hasCombinedLife = data.propane_combined_lifetime_usd !== undefined;
+  const lifeKwh = hasCombinedLife
+    ? (num(data.power_transfer_lifetime_kwh) || 0) + (num(data.h2o_heater_lifetime_kwh) || 0)
+    : num(data.power_transfer_lifetime_kwh);
+  const lifeUsd = num(hasCombinedLife ? data.propane_combined_lifetime_usd : data.propane_equiv_lifetime_usd);
+  const lifeH = num(data.power_transfer_lifetime_generator_h);
+  const currentDay = !data.power_transfer_today_date || data.power_transfer_today_date === ptYmd(new Date());
+  const showToday = currentDay && todayKwh != null && todayKwh > 0 && todayUsd != null;
+  const showLife = lifeKwh != null && lifeKwh > 0 && lifeUsd != null && lifeH != null;
+  if (!showToday && !showLife) return;
+
+  const strip = w.addStack();
+  strip.layoutHorizontally();
+  strip.centerAlignContent();
+  strip.setPadding(1, 5, 1, 5);
+  strip.backgroundColor = new Color(C.card);
+  strip.cornerRadius = 6;
+  strip.url = farmViewUrl(FARM_VIEW_SUMMARY);
+
+  try {
+    const icon = strip.addImage(propaneGeneratorIcon());
+    icon.imageSize = new Size(23, 17.25);
+    icon.imageOpacity = 1;
+  } catch (e) {
+    const fallback = strip.addText("Gen");
+    fallback.font = Font.semiboldSystemFont(9);
+    fallback.textColor = C.amber;
+  }
+  strip.addSpacer(3);
+  const text = (parent, value, size, color, bold = false) => {
+    const t = parent.addText(value);
+    t.font = bold ? Font.boldSystemFont(size) : Font.mediumSystemFont(size);
+    t.textColor = color;
+    t.lineLimit = 1;
+    t.minimumScaleFactor = 0.75;
+    return t;
+  };
+  if (showToday) {
+    text(strip, "$" + (todayUsd < 1000 ? todayUsd.toFixed(2) : propaneCompactNumber(todayUsd, 1)), 11, C.amber, true);
+    text(strip, " propane today", 9.5, C.muted);
+  } else {
+    text(strip, "Propane", 9.5, C.muted);
+  }
+  strip.addSpacer();
+  if (showLife) {
+    text(strip, "\u03A3 ", 10, C.muted, true);
+    const money = "$" + (lifeUsd < 1000 ? lifeUsd.toFixed(2) : (lifeUsd < 10000 ? String(Math.round(lifeUsd)) : propaneCompactNumber(lifeUsd, 0, 10000)));
+    try {
+      const odo = propaneOdometerIcon(money, 9.5);
+      const im = strip.addImage(odo.image);
+      im.imageSize = new Size(odo.width, odo.height);
+      im.imageOpacity = 1;
+    } catch (e) {
+      text(strip, money, 10, C.bright, true);
+    }
+    text(strip, " \u00B7 " + propaneCompactNumber(lifeH, lifeH < 100 ? 1 : 0) + "h gen", 9.5, C.text);
+  }
+  w.addSpacer(3);
+}
+
 const SUN_KWH_PT = 17;
 const XFER_ACTIVE_PT = 11;
 const H2O_ON_PT = 13;
@@ -3687,11 +3846,57 @@ function buildSummary24Html(data, acceptedPct) {
   }
   h += "</table><div class='note'>24h ago, low and high come from the shunt gauge readings logged in the window (low/high are the lowest/highest logged readings).</div>";
   h += "<div style='margin-top:6px'>";
-  h += "<div class='row'><span>\u26a1\u2192 Power Transfer on-time</span><b>" + fvDur(so.xfer_on_min) + " <span class='m'>\u2248" + fvNum(so.xfer_kwh, 1, " kWh") + "</span>" + (so.xfer_on_now ? " <span class='g'>ON</span>" : "") + "</b></div>";
+  h += "<div class='row'><span>\u26a1\u2192 Power Transfer on-time</span><b>" + fvDur(so.xfer_on_min) + " <span class='m'>\u2248" + fvNum(so.xfer_kwh, 1, " kWh") + (so.xfer_energy_basis === "received_at_power_station" ? " received" : "") + "</span>" + (so.xfer_on_now ? " <span class='g'>ON</span>" : "") + "</b></div>";
+  if (s.propane_equiv_usd !== undefined) {
+    const propPrice = num(s.propane_usd_per_gal);
+    const propRate = num(s.propane_kwh_per_gal);
+    h += "<div class='row'><span>Propane equivalent \u2248 " + fvMoney(s.propane_equiv_usd) +
+      " (\u2248" + fvNum(s.propane_equiv_gal, 2) + " gal at " + fvMoney(propPrice) + ", " +
+      fvEsc(propRate == null ? "\u2014" : String(propRate)) + " kWh/gal)</span></div>";
+  }
+  if (s.propane_combined_24h_usd !== undefined) {
+    h += "<div class='row'><span>Power Transfer \u2248 " + fvMoney(s.propane_equiv_usd) +
+      " (" + fvNum(s.propane_equiv_gal, 2, " gal") + ", " +
+      fvNum(s.power_transfer_24h_generator_h, 1, " h generator") + ")</span></div>";
+    h += "<div class='row'><span>Solar water heating \u2248 " + fvMoney(s.water_propane_equiv_24h_usd) +
+      " (" + fvNum(s.water_propane_equiv_24h_gal, 3, " gal propane") + ")" +
+      "<div class='m' style='font-size:11.5px'>" + fvNum(s.h2o_heater_24h_kwh, 2, " kWh") +
+      " at " + fvEsc(String(num(s.water_propane_kwh_per_gal) ?? "\u2014")) +
+      " kWh per gallon of propane for the tankless water heater.</div></span></div>";
+    h += "<div class='row'><b>Combined propane saved, 24h \u2248 " + fvMoney(s.propane_combined_24h_usd) +
+      " (" + fvNum(s.propane_combined_24h_gal, 2, " gal") + ")</b></div>";
+  }
+  if (num(s.power_transfer_lifetime_kwh) != null) {
+    const propDate = (value) => {
+      const raw = String(value || "");
+      const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+      const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      return parts ? months[Number(parts[2]) - 1] + " " + Number(parts[3]) + ", " + parts[1] : raw;
+    };
+    const lifeDate = String(s.power_transfer_lifetime_since || data.power_transfer_lifetime_since || "");
+    const sinceLabel = propDate(lifeDate);
+    h += "<div class='row'><span>Lifetime since " + fvEsc(sinceLabel) + ": " +
+      fvNum(s.power_transfer_lifetime_kwh, 1, " kWh") + " \u2248 " +
+      fvNum(s.propane_equiv_lifetime_gal, 2, " gal") + " \u2248 " +
+      fvMoney(s.propane_equiv_lifetime_usd) + " \u2248 " +
+      fvNum(s.power_transfer_lifetime_generator_h, 1, " h generator runtime") +
+      "<div class='m' style='font-size:11.5px'>Power Transfer. Generator runtime assumes " +
+      fvEsc(String(num(s.generator_charge_kw) ?? "\u2014")) + " kW into the batteries.</div></span></div>";
+    if (s.propane_combined_lifetime_usd !== undefined) {
+      h += "<div class='row'><span>Lifetime solar water heating since " +
+        fvEsc(propDate(s.h2o_heater_lifetime_since)) + ": " +
+        fvNum(s.h2o_heater_lifetime_kwh, 1, " kWh") + " \u2248 " +
+        fvNum(s.water_propane_equiv_lifetime_gal, 3, " gal propane") + " \u2248 " +
+        fvMoney(s.water_propane_equiv_lifetime_usd) + "</span></div>";
+      h += "<div class='row'><b>Lifetime combined propane saved \u2248 " +
+        fvMoney(s.propane_combined_lifetime_usd) + " (" +
+        fvNum(s.propane_combined_lifetime_gal, 2, " gal") + ")</b></div>";
+    }
+  }
   h += "<div class='row'><span>\ud83d\udca7 H2O Heater on-time</span><b>" + fvDur(so.h2o_on_min) + " <span class='m'>\u2248" + fvNum(so.h2o_kwh, 1, " kWh") + "</span>" + (so.h2o_on_now ? " <span class='g'>ON</span>" : "") + "</b></div>";
   const boosts = Array.isArray(so.boosts) ? so.boosts : [];
   h += "<div class='row'><span>Wildcat boost (160\u2192250W)</span><b>" + (boosts.length ? boosts.map(b => fvEsc(b.start) + "\u2013" + fvEsc(b.end || "now") + " <span class='m'>" + fvDur(b.min) + "</span>").join("<br>") : "none") + "</b></div>";
-  h += "</div><div class='note'>\u2248 marks estimates: Print Room and Yurt solar from shunt readings, transfer kWh from Wildcat 1 EPS load, heater at 2.25 kW.</div></div>";
+  h += "</div><div class='note'>\u2248 marks estimates: Print Room and Yurt solar from shunt readings, transfer kWh from Wildcat 1 EPS load" + (so.xfer_energy_basis === "received_at_power_station" ? " less transfer losses (energy received by the Power Station)" : "") + ", heater at 2.25 kW.</div></div>";
 
   // Net
   const net = num(s.net_kwh);
@@ -5981,6 +6186,11 @@ function energyWeatherCountdown(data) {
   const fmt = (n) => n == null ? dash : (String(n) + "d");
   return { cloud: fmt(cloudDays), sun: fmt(sunDays) };
 }
+
+// ---------- Propane equivalent of Power Transfer ----------
+  try {
+    addPropaneEquivalentStrip(w, data);
+  } catch (e) {}
 
 // ---------- Footer: weather & power-save countdown ----------
   // Single footer row: weather (tap opens Apple Weather) | refresh buttons | power-save countdown.
