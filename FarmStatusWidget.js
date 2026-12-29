@@ -3731,7 +3731,7 @@ function farmViewRequested() {
   try {
     if (config.runsInWidget || !ALERT_LAUNCH_PARAMS) return "";
     const v = String(ALERT_LAUNCH_PARAMS.view || "");
-    if (v === FARM_VIEW_SUMMARY || v === FARM_VIEW_ALERT) return v;
+    if (v === FARM_VIEW_SUMMARY || v === FARM_VIEW_ALERT || v === FARM_VIEW_FLOW) return v;
   } catch (e) {}
   return "";
 }
@@ -3992,6 +3992,277 @@ function buildAlertHtml(data, shownText, extra, actions) {
   return fvPage("Farm alerts", h);
 }
 
+// ---------- Animated power flow screen (Dec 28, 2026) ----------
+// Tapping the Solar tile opens view=flow: a read-only animated diagram of where power
+// is flowing from and to (sun -> three banks -> rigs, Power Transfer, shed charger,
+// yurt loads, H2O heater). Values come from the feed's power_flow block (built by
+// build_watch_status.py); older feeds fall back to the same published fields.
+const FARM_VIEW_FLOW = "flow";
+
+function flowModel(data) {
+  const pf = data && data.power_flow && typeof data.power_flow === "object" ? data.power_flow : null;
+  const rigs = (data && data.rigs) || {};
+  const pt = (data && data.power_transfer && typeof data.power_transfer === "object") ? data.power_transfer : {};
+  const rigFallback = (key) => {
+    const d = rigs[key] || {};
+    let kw = num(d.power_w) != null ? num(d.power_w) / 1000 : num(d.power_kw);
+    let approx = false, state = "running";
+    if (d.power_off === true) { state = d.stop_reason === "manual_hold" ? "hold" : "off"; kw = 0; }
+    else if (d.online === false || d.miner_stopped === true) {
+      state = "stopped";
+      if (key === "wildcat1" && d.power_approx === true && num(d.power_standby_est_w) != null) { kw = num(d.power_standby_est_w) / 1000; approx = true; }
+      else if (kw == null || kw <= 0.02) kw = null;
+    }
+    return { kw: kw, approx: approx, state: state };
+  };
+  const bankFallback = (key, socKey) => ({
+    soc_pct: num(data[socKey]), rate_kw: num(data[key + "_batt_rate_kw"]), direction: data[key + "_batt_direction"] || "",
+    hours_to_empty: num(data[key + "_hours_to_empty"]), hours_to_full: num(data[key + "_rate_hours_to_full"]),
+    time_text: data[key + "_rate_time_text"] || null
+  });
+  if (pf) {
+    return {
+      solar: pf.solar || {}, banks: pf.banks || {}, rigs: pf.rigs || {}, transfer: pf.transfer || {},
+      charger: pf.shed_charger || {}, ps: pf.power_station || {}, heater: pf.heater || {}, source: "power_flow"
+    };
+  }
+  // Fallback for feeds built before power_flow existed.
+  const wcPv = num(data.wildcat_total_pv_w) != null ? num(data.wildcat_total_pv_w) / 1000 : num(data.wildcat_pv_kw);
+  const prPv = num(data.printroom_pv_kw) ?? (num(data.printroom_pv_w) != null ? num(data.printroom_pv_w) / 1000 : null);
+  const yPv = num(data.yurt_pv_kw) ?? (num(data.yurt_pv_w) != null ? num(data.yurt_pv_w) / 1000 : null);
+  const tot = num(data.farm_pv_kw) ?? num(data.total_pv_kw);
+  const on = pt.is_on === true;
+  const adj = (data.power_transfer_rate_adjust && typeof data.power_transfer_rate_adjust === "object") ? data.power_transfer_rate_adjust : {};
+  const recv = on ? num(adj.received_kw) : 0;
+  const sent = on ? num(adj.sent_kw) : 0;
+  const banks = { wildcat: bankFallback("wildcat", "wildcat_soc_est_pct"), printroom: bankFallback("printroom", "printroom_soc_est_pct"), yurt: bankFallback("yurt", "yurt_soc_est_pct") };
+  const chgAc = num(data.shed_charger_ac_kw), chgDc = num(data.shed_charger_dc_kw);
+  const rr = { wildcat1: rigFallback("wildcat1"), wildcat2: rigFallback("wildcat2"), printroom: rigFallback("printroom"), yurt: rigFallback("yurt") };
+  let psLoad = null;
+  if (banks.printroom.rate_kw != null && (!on || recv != null)) psLoad = Math.max(0, (prPv || 0) + (recv || 0) - banks.printroom.rate_kw);
+  const house = (psLoad == null || chgAc == null) ? null : Math.max(0, psLoad - (rr.printroom.kw || 0) - chgAc);
+  const hOn = pt.h2o_heater_on === true;
+  return {
+    solar: { wildcat_kw: wcPv, printroom_kw: prPv, yurt_kw: yPv, total_kw: tot, night: (tot != null && tot <= 0.05) && data.weather_is_day === false, printroom_approx: true, yurt_approx: true },
+    banks: banks, rigs: rr,
+    transfer: { on: on, sent_kw: sent, received_kw: recv },
+    charger: { ac_kw: chgAc, dc_kw: chgDc },
+    ps: { load_kw: psLoad, house_kw: house },
+    heater: { on: hOn, kw: hOn ? 2.25 : 0, rated_kw: 2.25 },
+    source: "fallback"
+  };
+}
+
+function flowKw(kw, approx) {
+  const n = num(kw);
+  if (n == null) return "n/a";
+  const a = Math.abs(n);
+  const t = a < 1 ? Math.round(a * 1000) + "W" : a.toFixed(a < 10 ? 2 : 1).replace(/\.?0+$/, "") + " kW";
+  return (approx ? "\u2248" : "") + t;
+}
+
+function flowHours(h) {
+  const n = num(h);
+  if (n == null) return "";
+  return (n < 10 ? n.toFixed(1) : String(Math.round(n))) + "h";
+}
+
+function flowSocColor(soc) {
+  const n = num(soc);
+  if (n == null) return "#8b949e";
+  if (n >= 50) return "#3fb950";
+  if (n >= 25) return "#ffb020";
+  return "#ff6b6b";
+}
+
+function flowArrowDefs() {
+  return "<defs>" + ["#f2cc60", "#39d0d8", "#ff9f43", "#a78bfa", "#58a6ff", "#56d4c8"].map(c => "<marker id='ah-" + c.slice(1) + "' viewBox='0 0 10 10' refX='7' refY='5' markerUnits='userSpaceOnUse' markerWidth='11' markerHeight='11' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='" + c + "'/></marker>").join("") + "</defs>";
+}
+
+function buildFlowHtml(data, now) {
+  const m = flowModel(data);
+  const s = m.solar || {};
+  const night = s.night === true || ((num(s.total_kw) ?? 0) <= 0.05 && data.weather_is_day === false);
+  let sunriseTxt = "";
+  if (night) {
+    try { const sr = nextSunriseInfo(now || new Date()); if (sr && sr.text) sunriseTxt = String(sr.text).replace(/^\u2600\s*/, "sunrise "); } catch (e) {}
+  }
+  const GOLD = "#f2cc60", CYAN = "#39d0d8", HEAT = "#ff9f43", MINE = "#a78bfa", HOUSE = "#58a6ff", DIM = "#3a414b", CHG = "#56d4c8";
+
+  // Node boxes
+  const nodes = {
+    sun:  { x: 125, y: 6,   w: 140, h: 58 },
+    wc:   { x: 6,   y: 150, w: 118, h: 94 },
+    ps:   { x: 136, y: 150, w: 118, h: 94 },
+    ys:   { x: 266, y: 150, w: 118, h: 94 },
+    w1:   { x: 6,   y: 372, w: 57,  h: 62 },
+    w2:   { x: 67,  y: 372, w: 57,  h: 62 },
+    pr:   { x: 136, y: 372, w: 57,  h: 62 },
+    ho:   { x: 197, y: 372, w: 57,  h: 62 },
+    yr:   { x: 266, y: 372, w: 57,  h: 62 },
+    hw:   { x: 327, y: 372, w: 57,  h: 62 }
+  };
+  const cx = (n) => n.x + n.w / 2;
+
+  const links = [];
+  const addLink = (o) => links.push(o);
+  // Sun -> banks
+  addLink({ id: "s-wc", d: "M165,64 C150,100 90,104 " + cx(nodes.wc) + ",150", kw: num(s.wildcat_kw), approx: false, color: GOLD, lx: 62, ly: 112 });
+  addLink({ id: "s-ps", d: "M195,64 L195,150", kw: num(s.printroom_kw), approx: true, color: GOLD, lx: 195, ly: 112 });
+  addLink({ id: "s-ys", d: "M225,64 C240,100 300,104 " + cx(nodes.ys) + ",150", kw: num(s.yurt_kw), approx: true, color: GOLD, lx: 328, ly: 112 });
+  // Bank-to-bank links (drawn in the gap between the bank row and the load row)
+  const tOn = m.transfer.on === true;
+  addLink({ id: "xfer", d: "M112,244 C96,312 164,312 148,244", kw: tOn ? num(m.transfer.sent_kw) : 0, approx: true, color: CYAN,
+    lx: 78, ly: 326, label: tOn ? null : "off", name: "\u26a1 transfer", recv: tOn ? num(m.transfer.received_kw) : null });
+  const chgAc = num(m.charger.ac_kw);
+  addLink({ id: "chg", d: "M242,244 C226,312 294,312 278,244", kw: chgAc, approx: true, color: CHG,
+    lx: 312, ly: 326, label: (chgAc != null && chgAc > 0.02) ? null : "off", name: "charger" });
+  // Banks -> loads
+  const rigLink = (id, from, to, rig, color, name) => {
+    const r = rig || {};
+    const kw = num(r.kw);
+    const inactive = r.state === "hold" || r.state === "off" || (kw != null && kw <= 0.02);
+    const a = nodes[from], b = nodes[to];
+    addLink({ id: id, d: "M" + cx(a) + ",244 C" + cx(a) + ",320 " + cx(b) + ",300 " + cx(b) + ",372", kw: inactive ? 0 : kw,
+      approx: r.approx === true, color: color, lx: cx(b), ly: 0, below: true,
+      label: inactive ? (r.state === "hold" ? "hold" : (r.state === "off" ? "off" : "stopped")) : (r.state === "stopped" ? "stopped" : null),
+      name: name, forceActive: !inactive && kw != null && kw > 0.02 });
+  };
+  rigLink("wc-w1", "wc", "w1", m.rigs.wildcat1, MINE, "W1");
+  rigLink("wc-w2", "wc", "w2", m.rigs.wildcat2, MINE, "W2");
+  rigLink("ps-pr", "ps", "pr", m.rigs.printroom, MINE, "Print");
+  const house = num(m.ps.house_kw);
+  addLink({ id: "ps-ho", d: "M" + cx(nodes.ps) + ",244 C" + cx(nodes.ps) + ",320 " + cx(nodes.ho) + ",300 " + cx(nodes.ho) + ",372", kw: house, approx: true, color: HOUSE, below: true, name: "loads" });
+  rigLink("ys-yr", "ys", "yr", m.rigs.yurt, MINE, "Yurt");
+  const hOn = m.heater.on === true;
+  addLink({ id: "ys-hw", d: "M" + cx(nodes.ys) + ",244 C" + cx(nodes.ys) + ",320 " + cx(nodes.hw) + ",300 " + cx(nodes.hw) + ",372", kw: hOn ? num(m.heater.kw) ?? num(m.heater.rated_kw) : 0, approx: true, color: HEAT, below: true, label: hOn ? null : "off", name: "H2O" });
+
+  let paths = "", labels = "";
+  for (const L of links) {
+    const kw = num(L.kw);
+    const active = L.forceActive === true || (L.forceActive !== false && kw != null && kw > 0.02 && L.label !== "off" && L.label !== "hold");
+    const w = active ? Math.min(7, 1.6 + kw * 0.75) : 1.4;
+    const col = active ? L.color : DIM;
+    paths += "<path id='p-" + L.id + "' d='" + L.d + "' fill='none' stroke='" + col + "' stroke-opacity='" + (active ? "0.55" : "0.9") + "' stroke-width='" + w.toFixed(1) + "' stroke-linecap='round'" + (active ? " marker-end='url(#ah-" + L.color.slice(1) + ")'" : "") + "/>";
+    if (active) {
+      const dur = Math.max(0.7, Math.min(3.2, 2.6 / Math.sqrt(Math.max(kw, 0.05))));
+      const dots = kw >= 3 ? 3 : (kw >= 0.8 ? 2 : 1);
+      for (let i = 0; i < dots; i++) {
+        const r = Math.min(4.2, 2.2 + w * 0.28);
+        paths += "<circle r='" + r.toFixed(1) + "' fill='" + L.color + "'><animateMotion dur='" + dur.toFixed(2) + "s' begin='-" + (dur * i / dots).toFixed(2) + "s' repeatCount='indefinite'><mpath href='#p-" + L.id + "'/></animateMotion></circle>";
+      }
+    }
+  }
+
+  const lab = (x, y, text, col, size, weight) => "<text x='" + x + "' y='" + y + "' text-anchor='middle' font-size='" + (size || 11) + "' font-weight='" + (weight || 600) + "' fill='" + col + "' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(text) + "</text>";
+  for (const L of links) {
+    const kw = num(L.kw);
+    const active = L.forceActive === true || (L.forceActive !== false && kw != null && kw > 0.02 && L.label !== "off" && L.label !== "hold");
+    const col = active ? L.color : "#6e7681";
+    if (L.id === "s-wc" || L.id === "s-ps" || L.id === "s-ys") {
+      const txt = active ? flowKw(kw, L.approx) : (night ? "night" : "0W");
+      labels += lab(L.lx, L.ly, txt, active ? GOLD : "#6e7681", 11.5);
+    } else if (L.id === "xfer" || L.id === "chg") {
+      let txt = L.name + " ";
+      if (!active) txt += L.label || "off";
+      else if (L.id === "xfer") txt += flowKw(kw, true) + (L.recv != null ? " \u2192 " + flowKw(L.recv, true) : "");
+      else txt += flowKw(kw, true) + (num(m.charger.dc_kw) != null ? " → " + flowKw(num(m.charger.dc_kw), true) : " in");
+      labels += lab(L.lx, L.ly, txt, col, 10.5);
+    }
+  }
+
+  // Nodes
+  const rect = (n, stroke, fill, dash) => "<rect x='" + n.x + "' y='" + n.y + "' width='" + n.w + "' height='" + n.h + "' rx='12' fill='" + (fill || "#161b22") + "' stroke='" + stroke + "' stroke-width='1.6'" + (dash ? " stroke-dasharray='4 3'" : "") + "/>";
+  const txt = (x, y, t, col, size, weight, anchor) => "<text x='" + x + "' y='" + y + "' text-anchor='" + (anchor || "middle") + "' font-size='" + size + "' font-weight='" + (weight || 500) + "' fill='" + col + "'>" + fvEsc(t) + "</text>";
+  let g = "";
+  // Sun
+  const sunKw = num(s.total_kw);
+  const sunCol = night ? "#6e5a2a" : GOLD;
+  g += rect(nodes.sun, sunCol, night ? "#12161c" : "#1d1a10");
+  g += txt(cx(nodes.sun), 30, (night ? "\ud83c\udf19 " : "\u2600\ufe0f ") + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#8b949e" : GOLD, 17, 700);
+  g += txt(cx(nodes.sun), 50, night ? ("night" + (sunriseTxt ? " \u00b7 " + sunriseTxt : "")) : "solar \u2192 3 banks", "#8b949e", 11);
+
+  const bankNode = (key, n, title, sub) => {
+    const b = m.banks[key] || {};
+    const soc = num(b.soc_pct);
+    const col = flowSocColor(soc);
+    let out = rect(n, col);
+    out += txt(cx(n), n.y + 16, title, "#c9d1d9", 11.5, 700);
+    out += txt(cx(n), n.y + 28, sub, "#6e7681", 9.5);
+    out += txt(cx(n), n.y + 56, soc == null ? "\u2014" : Math.round(soc) + "%", col, 24, 800);
+    const rate = num(b.rate_kw), dir = String(b.direction || "");
+    let rt = "rate n/a", rc = "#6e7681";
+    if (rate != null && dir) {
+      if (dir === "charging") {
+        const h = num(b.hours_to_full), t = String(b.time_text || "");
+        rt = "\u2191" + flowKw(rate) + " " + ((t === "Full" || (h != null && h <= 0)) ? "Full" : (/not full/i.test(t) ? "n/full" : (h != null ? flowHours(h) : "\u2014")));
+        rc = "#52d681";
+      } else if (dir === "discharging") {
+        const h = num(b.hours_to_empty);
+        rt = "\u2193" + flowKw(rate) + (h != null ? " " + flowHours(h) : "");
+        rc = h != null && h <= 1.5 ? "#ff6b6b" : (h != null && h <= 3 ? "#ffb020" : "#58a6ff");
+      } else { rt = "steady"; rc = "#8b949e"; }
+    }
+    out += txt(cx(n), n.y + 74, rt, rc, 11.5, 600);
+    out += txt(cx(n), n.y + 87, dir === "charging" ? "charging" : (dir === "discharging" ? "to empty" : ""), "#6e7681", 9);
+    return out;
+  };
+  g += bankNode("wildcat", nodes.wc, "WILDCAT", "60 kWh \u00b7 48V");
+  g += bankNode("printroom", nodes.ps, "POWER STATION", "90 kWh \u00b7 48V");
+  g += bankNode("yurt", nodes.ys, "HOT WATER SHED", "32 kWh \u00b7 36V");
+
+  const loadNode = (n, title, value, col, sub) => {
+    let out = rect(n, col);
+    out += txt(cx(n), n.y + 16, title, "#c9d1d9", 10.5, 700);
+    out += txt(cx(n), n.y + 36, value, col, 12.5, 700);
+    out += txt(cx(n), n.y + 52, sub || "", "#8b949e", 9.5);
+    return out;
+  };
+  const rigNode = (n, title, rig, name) => {
+    const r = rig || {};
+    const kw = num(r.kw);
+    const inactive = r.state === "hold" || r.state === "off" || (kw != null && kw <= 0.02);
+    const col = inactive ? "#6e7681" : MINE;
+    const val = inactive ? (r.state === "hold" ? "hold" : (r.state === "off" ? "off" : "stopped")) : (kw == null ? "n/a" : flowKw(kw, r.approx === true));
+    const sub = (!inactive && r.state === "stopped") ? "stopped" : (r.approx === true && !inactive ? "standby est." : "");
+    // link label sits just above the node
+    return loadNode(n, title, val, col, sub);
+  };
+  g += rigNode(nodes.w1, "W1", m.rigs.wildcat1);
+  g += rigNode(nodes.w2, "W2", m.rigs.wildcat2);
+  g += rigNode(nodes.pr, "PRINT", m.rigs.printroom);
+  g += loadNode(nodes.ho, "YURT LOADS", house == null ? "n/a" : flowKw(house, true), house != null && house > 0.02 ? HOUSE : "#6e7681", "heat\u00b7PC\u00b7well");
+  g += rigNode(nodes.yr, "YURT RIG", m.rigs.yurt);
+  g += loadNode(nodes.hw, "H2O HEATER", hOn ? flowKw(num(m.heater.kw) ?? 2.25, true) : "off", hOn ? HEAT : "#6e7681", hOn ? "on" : "switch off");
+
+  const svg = "<svg viewBox='0 0 390 446' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
+    paths + g + labels + "</svg>";
+
+  const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
+    ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
+    ".hd h1{font-size:19px;margin:0}.hd .t{color:#8b949e;font-size:12px;margin-top:1px}" +
+    ".x{display:inline-block;min-width:34px;height:34px;line-height:34px;text-align:center;border-radius:17px;background:#21262d;color:#c9d1d9;text-decoration:none;font-size:18px;border:1px solid #30363d}" +
+    ".dg{padding:0 4px}.ft{color:#8b949e;font-size:11.5px;line-height:1.4;padding:6px 16px calc(14px + env(safe-area-inset-bottom))}" +
+    ".lg{display:flex;flex-wrap:wrap;gap:6px 12px;padding:4px 16px 0;font-size:11.5px;color:#c9d1d9}.lg i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:5px;vertical-align:-1px}" +
+    "@media (prefers-reduced-motion:reduce){animateMotion{display:none}}";
+  const legend = "<div class='lg'>" +
+    "<span><i style='background:" + GOLD + "'></i>solar</span>" +
+    "<span><i style='background:#3fb950'></i>battery SOC</span>" +
+    "<span><i style='background:" + CYAN + "'></i>Power Transfer</span>" +
+    "<span><i style='background:" + CHG + "'></i>shed charger</span>" +
+    "<span><i style='background:" + MINE + "'></i>mining rigs</span>" +
+    "<span><i style='background:" + HOUSE + "'></i>yurt loads</span>" +
+    "<span><i style='background:" + HEAT + "'></i>H2O heater</span>" +
+    "<span><i style='background:" + DIM + "'></i>off / hold</span></div>";
+  const foot = "<div class='ft'>\u2248 marks estimates: Wildcat 1 standby draw, Print Room and Yurt solar, Power Transfer, shed charger, yurt loads and heater. " +
+    "Yurt loads = Power Station load (from its battery rate, solar and transfer) minus the Print Room rig and shed charger. " +
+    "Dots move faster and lines get thicker as more kW flows. Snapshot from the feed; tap \u21bb on the widget, then the Solar tile, to refresh.</div>";
+  return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
+    "<title>Power flow</title><style>" + css + "</style></head><body>" +
+    "<div class='hd'><div><h1>Power flow</h1><div class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</div></div><a class='x' href='farmview://close' aria-label='Close'>\u2715</a></div>" +
+    "<div class='dg'>" + svg + "</div>" + legend + foot + "</body></html>";
+}
+
 async function fvPresent(html, onLink) {
   const wv = new WebView();
   let pending = null;
@@ -4029,7 +4300,9 @@ async function farmViewMain(view) {
   let current = view;
   while (current) {
     let next = null;
-    if (current === FARM_VIEW_SUMMARY) {
+    if (current === FARM_VIEW_FLOW) {
+      await fvPresent(buildFlowHtml(data, new Date()));
+    } else if (current === FARM_VIEW_SUMMARY) {
       let accepted = null;
       try { await prlSliceTrendPromise; accepted = poolShareData ? num(poolShareData.acceptedPct) : null; } catch (e) {}
       const link = await fvPresent(buildSummary24Html(data, accepted));
@@ -5032,7 +5305,8 @@ function acceptedHandshakeIcon(text, pct) {
   }
 
   const cSol = makeCard(topRow, 6);
-  cSol.url = EG4_MONITOR_URL;
+  // Tapping the Solar tile opens the animated power flow screen (__FARM_P_OWNER__, Dec 28 2026).
+  cSol.url = farmViewUrl(FARM_VIEW_FLOW);
   const solTop = cSol.addStack();
   solTop.layoutHorizontally();
   solTop.centerAlignContent();
