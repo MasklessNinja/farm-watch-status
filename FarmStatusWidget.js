@@ -8854,19 +8854,52 @@ function mineTrainClient(cfg) {
           var gt=(time-geode.t0);
           if(gt>2.6) geode.active=false;
           else {
-            var gs=geode.scale*(0.6+0.4*Math.min(1,gt/0.4));
+            var gs=geode.scale*(0.75+0.35*Math.min(1,gt/0.35));
+            var open=Math.min(1,Math.max(0,(gt-0.25)/0.45));
+            var fade=gt>2.1?Math.max(0,1-(gt-2.1)/0.5):1;
             ctx.save();
-            ctx.translate(70,58);
+            ctx.globalAlpha=fade;
+            ctx.translate(78,62);
             ctx.scale(gs,gs);
-            ctx.fillStyle="#3b2a55";
-            ctx.beginPath();ctx.ellipse(0,0,16,12,0,0,Math.PI*2);ctx.fill();
-            ctx.strokeStyle="#e7d2ff";ctx.lineWidth=1.2;ctx.stroke();
-            var open=Math.min(1,gt/0.5);
-            ctx.fillStyle="#1a1028";
-            ctx.beginPath();ctx.ellipse(0,0,10*open,7*open,0,0,Math.PI*2);ctx.fill();
-            for(var gg=0;gg<6;gg++){
-              var ang=gg*1.1+gt*2;
-              drawGem(ctx,Math.cos(ang)*(6+gt*10),Math.sin(ang)*(4+gt*6)-gt*4,2.4,ang,true);
+            var glow=ctx.createRadialGradient(0,0,4,0,0,28);
+            glow.addColorStop(0,"rgba(255,230,140,"+(0.55*open)+")");
+            glow.addColorStop(1,"rgba(180,120,255,0)");
+            ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,28,0,Math.PI*2);ctx.fill();
+            function half(side){
+              ctx.save();
+              ctx.translate(side*open*9, side*open*1.5);
+              ctx.rotate(side*open*0.35);
+              ctx.beginPath();
+              ctx.moveTo(0,-15);
+              ctx.lineTo(side*16,-8);
+              ctx.lineTo(side*18,6);
+              ctx.lineTo(side*8,15);
+              ctx.lineTo(0,12);
+              ctx.closePath();
+              var rg=ctx.createLinearGradient(0,-14,side*12,14);
+              rg.addColorStop(0,"#6d5a78");rg.addColorStop(0.55,"#3a2c44");rg.addColorStop(1,"#241c2c");
+              ctx.fillStyle=rg;ctx.fill();
+              ctx.strokeStyle="#d9c7a2";ctx.lineWidth=1.1;ctx.stroke();
+              ctx.fillStyle="#c9a6ff";
+              for(var c=0;c<4;c++){
+                var cx=side*(4+c*2.4), cy=-6+c*4.2;
+                ctx.beginPath();ctx.moveTo(cx,cy-3);ctx.lineTo(cx+side*2.2,cy);ctx.lineTo(cx,cy+3);ctx.lineTo(cx-side*1.4,cy);ctx.closePath();ctx.fill();
+              }
+              ctx.restore();
+            }
+            half(-1); half(1);
+            if(open>0.2){
+              ctx.fillStyle="#ffe08a";
+              ctx.beginPath();ctx.ellipse(0,1,5*open,7*open,0,0,Math.PI*2);ctx.fill();
+            }
+            var shower=Math.max(0,gt-0.35);
+            for(var gg=0;gg<10;gg++){
+              var ang=-Math.PI*0.15 - gg*0.28;
+              var dist=4+shower*(10+gg%3*3);
+              var gx=Math.cos(ang)*dist*(gg%2?1:-0.7);
+              var gy=Math.sin(ang)*dist*0.55 + shower*shower*16;
+              if(gy>22) gy=22-(gy-22)*0.15;
+              drawGem(ctx,gx,gy,2.2+(gg%3)*0.4,shower*3+gg,true);
             }
             ctx.restore();
           }
