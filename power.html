@@ -25,7 +25,7 @@ body{display:flex;flex-direction:column;min-height:100vh;padding:calc(8px + env(
 .stale[hidden]{display:none}
 button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .tipbtn{border:1px solid #30363d;background:#161b22;color:#c9d1d9;border-radius:20px;width:40px;height:40px;font-size:19px;cursor:pointer;flex:none}
-#tip{display:none;position:fixed;z-index:5;top:calc(64px + env(safe-area-inset-top));right:16px;width:420px;max-width:calc(100% - 32px);background:#161b22;border:1px solid #484f58;border-radius:14px;padding:18px;font-size:17px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#tip{display:none;position:fixed;z-index:5;top:calc(100px + env(safe-area-inset-top));right:16px;width:420px;max-width:calc(100% - 32px);background:#161b22;border:1px solid #484f58;border-radius:14px;padding:18px;font-size:17px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 #tip.open{display:block}
 #tip p{margin:0 0 10px}
 #tip p:last-child{margin:0}
@@ -38,11 +38,20 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .ft{flex:none;color:#8b949e;font-size:clamp(11px,1.15vw,15px);line-height:1.4;text-align:center;padding:2px 8px}
 .sleep{color:#8b949e;text-align:center;font-size:clamp(11px,1.1vw,15px);padding-top:3px;flex:none}
 @media(prefers-reduced-motion:reduce){animateMotion{display:none}}
+.hd .t{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.refreshbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:122px;height:48px;padding:0 17px;border:1px solid #388bfd;border-radius:12px;background:#1f6feb;color:#fff;font-size:18px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.refreshbtn:active{background:#1158c7}
+#refreshglyph{display:inline-block;font-size:27px;line-height:1}
+.refreshbtn.spinning #refreshglyph{animation:refresh-spin .75s linear infinite}
+@keyframes refresh-spin{to{transform:rotate(360deg)}}
+.reloadbtn{border:0;background:transparent;color:#a0aab7;text-decoration:underline;font-size:14px;min-height:40px;padding:0 6px;cursor:pointer;touch-action:manipulation}
+.hd .t .stale{margin-left:0}
+@media(prefers-reduced-motion:reduce){.refreshbtn.spinning #refreshglyph{animation-duration:1.5s}}
 </style>
 </head>
 <body>
-<header class="hd"><div><h1>Power flow</h1><div class="t"><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
-<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display & Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes.</p></aside>
+<header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
+<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display & Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
 <main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main>
 <div class="lg" id="legend"></div>
 <footer class="ft" id="foot"></footer>
@@ -529,7 +538,8 @@ function updateStatus() {
     staleEl.textContent = failed ? "Unable to load feed; retrying soon" : "";
     return;
   }
-  feedEl.textContent = "Feed " + formatTime(lastData) + " PT";
+  var checked = lastChecked === null ? "" : " · checked " + new Date(lastChecked).toLocaleTimeString("en-US", {timeZone:"America/Los_Angeles", hour:"numeric", minute:"2-digit"});
+  feedEl.textContent = "Feed " + formatTime(lastData) + " PT" + checked;
   var t = feedTime(lastData);
   var age = t === null ? null : Math.max(0, Math.floor((Date.now() - t) / 60000));
   var stale = t === null || (Date.now() - t > 20 * 60000);
@@ -876,40 +886,125 @@ function scheduleLayout() {
   });
 }
 
+var cacheCounter = 0;
 function requestData(url) {
-  return new Promise(function(resolve, reject) {
-    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var promise = new Promise(function(resolve, reject) {
     var timer = setTimeout(function(){ if (controller) controller.abort(); reject(new Error("timeout")); }, 20000);
-    fetch(url + "?t=" + Date.now(), {cache:"no-store", credentials:"omit", signal:controller ? controller.signal : undefined})
+    var param = Date.now() + "-" + (++cacheCounter) + "-" + Math.random().toString(36).slice(2, 10);
+    fetch(url + "?t=" + param, {cache:"no-store", credentials:"omit", signal:controller ? controller.signal : undefined})
       .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function(d){ clearTimeout(timer); resolve(d); }, function(e){ clearTimeout(timer); reject(e); });
   });
+  return {promise:promise, controller:controller};
 }
 
 var retryTimer = null;
-function refresh() {
-  if (busy) return;
+var lastChecked = null, requestSeq = 0, activeController = null;
+var refreshBtn = document.getElementById("refreshbtn");
+var refreshGlyph = document.getElementById("refreshglyph");
+var spinStarted = 0, spinTimer = null;
+
+function setRefreshing(on) {
+  clearTimeout(spinTimer);
+  if (on) {
+    spinStarted = Date.now();
+    refreshBtn.classList.add("spinning");
+    refreshBtn.setAttribute("aria-busy", "true");
+  } else {
+    var remaining = Math.max(0, 450 - (Date.now() - spinStarted));
+    spinTimer = setTimeout(function() {
+      refreshBtn.classList.remove("spinning");
+      refreshBtn.setAttribute("aria-busy", "false");
+    }, remaining);
+  }
+}
+
+function refresh(manual) {
+  if (busy) {
+    if (manual !== true) return;
+    // A manual tap starts a fresh request immediately, superseding any pending one.
+    requestSeq++;
+    if (activeController) activeController.abort();
+  }
+  var seq = ++requestSeq;
   busy = true;
   lastAttempt = Date.now();
   clearTimeout(retryTimer);
-  requestData(feedUrl()).then(function(d) {
+  setRefreshing(true);
+  var req = requestData(feedUrl());
+  activeController = req.controller;
+  req.promise.then(function(d) {
+    if (seq !== requestSeq) return;
     if (!d || typeof d !== "object" || Array.isArray(d) || (!d.power_flow && !d.updated_iso)) throw new Error("Invalid feed");
-    if (lastData && feedTime(lastData) !== null && feedTime(d) !== null && feedTime(d) < feedTime(lastData)) throw new Error("Older feed");
+    lastChecked = Date.now();
+    failed = false;
+    if (lastData && feedTime(lastData) !== null && (feedTime(d) === null || feedTime(d) < feedTime(lastData))) {
+      // Ignore an older cached copy and retain the newer feed already displayed.
+      return;
+    }
     render(d);
     lastData = d;
-    failed = false;
   }).catch(function() {
+    if (seq !== requestSeq) return;
     failed = true;
     if (!lastData) {
       var loading = document.getElementById("loading");
       if (loading) loading.textContent = "Could not load the power feed. Retrying…";
     }
-    retryTimer = setTimeout(refresh, 60000);
   }).then(function() {
+    if (seq !== requestSeq) return;
     busy = false;
+    activeController = null;
+    setRefreshing(false);
     updateStatus();
   });
 }
+
+function needsRetry() {
+  if (failed || !lastData) return true;
+  var t = feedTime(lastData);
+  return t === null || Date.now() - t > 12 * 60000;
+}
+
+function watchRefresh() {
+  updateStatus();
+  if (!document.hidden && !busy) {
+    var elapsed = Date.now() - lastAttempt;
+    if (elapsed < 0 || elapsed >= REFRESH_MS || (needsRetry() && elapsed >= 60000)) refresh();
+  }
+  if (!document.hidden && Date.now() - lastUpdateCheck >= UPDATE_MS) checkForUpdate();
+}
+
+var longPressTimer = null, longPressed = false;
+function cancelLongPress() {
+  clearTimeout(longPressTimer);
+  longPressTimer = null;
+}
+function reloadPage() { location.reload(); }
+
+refreshBtn.addEventListener("pointerdown", function(e) {
+  if (e.button !== undefined && e.button !== 0) return;
+  longPressed = false;
+  cancelLongPress();
+  longPressTimer = setTimeout(function() {
+    longPressed = true;
+    reloadPage();
+  }, 800);
+});
+["pointerup","pointercancel","pointerleave"].forEach(function(name) {
+  refreshBtn.addEventListener(name, cancelLongPress);
+});
+refreshBtn.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+refreshBtn.addEventListener("click", function(e) {
+  e.stopPropagation();
+  if (longPressed) { longPressed = false; return; }
+  refresh(true);
+});
+document.getElementById("reloadbtn").addEventListener("click", function(e) {
+  e.stopPropagation();
+  reloadPage();
+});
 
 document.getElementById("tipbtn").addEventListener("click", function(e) {
   e.stopPropagation();
@@ -937,23 +1032,79 @@ if (document.fonts) {
   document.fonts.ready.then(scheduleLayout);
   if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", scheduleLayout);
 }
-document.addEventListener("visibilitychange", function() {
-  if (!document.hidden) {
-    scheduleLayout();
-    updateStatus();
-    if (Date.now() - lastAttempt >= REFRESH_MS) refresh();
-  }
-});
-window.addEventListener("pageshow", function() {
+
+// Move pinned Home Screen pages to the latest published version on the same origin.
+var UPDATE_MS = 30 * 60000;
+var lastUpdateCheck = 0, updateChecking = false;
+
+function checkForUpdate() {
+  lastUpdateCheck = Date.now();
+  var host = location.hostname.toLowerCase();
+  if (host !== "raw.githack.com" && host !== "rawcdn.githack.com") return;
+  var parts = location.pathname.split("/").filter(Boolean);
+  if (parts.length !== 4 || parts[3] !== "power.html" || !/^[a-f0-9]{40}$/i.test(parts[2])) return;
+  if (updateChecking) return;
+  updateChecking = true;
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timer = setTimeout(function(){ if (controller) controller.abort(); }, 15000);
+  var api = "https://api.github.com/repos/" + parts[0] + "/" + parts[1] +
+    "/commits?path=power.html&per_page=1&t=" + Date.now();
+
+  fetch(api, {cache:"no-store", credentials:"omit", signal:controller ? controller.signal : undefined})
+    .then(function(r) {
+      if (!r.ok) throw new Error("Update check failed");
+      return r.json();
+    })
+    .then(function(commits) {
+      var sha = Array.isArray(commits) && commits[0] && commits[0].sha;
+      if (typeof sha !== "string" || !/^[a-f0-9]{40}$/i.test(sha)) return;
+      if (sha.toLowerCase() === parts[2].toLowerCase()) return;
+
+      // Do not redirect unless the loop guard can be saved.
+      var storage;
+      try { storage = window.sessionStorage; storage.getItem("power-page-update"); }
+      catch (e) {
+        try { storage = window.localStorage; storage.getItem("power-page-update"); }
+        catch (e2) { return; }
+      }
+      try {
+        var now = Date.now();
+        var prev = JSON.parse(storage.getItem("power-page-update") || "null");
+        var recent = prev && now - prev.at >= 0 && now - prev.at < 30 * 60000;
+        if (recent && (prev.seen || []).indexOf(sha) >= 0) return;
+        var seen = recent ? (prev.seen || []) : [];
+        if (seen.length >= 3) return;
+        seen.push(sha);
+        storage.setItem("power-page-update", JSON.stringify({at:recent ? prev.at : now, seen:seen}));
+      } catch (e) { return; }
+
+      location.replace("https://" + host + "/" + parts[0] + "/" + parts[1] + "/" + sha + "/power.html");
+    })
+    .catch(function() { /* Keep showing the current page. */ })
+    .then(function() {
+      clearTimeout(timer);
+      updateChecking = false;
+    });
+}
+
+function resumeRefresh() {
+  if (document.hidden) return;
   scheduleLayout();
   updateStatus();
-  if (lastAttempt && Date.now() - lastAttempt >= REFRESH_MS) refresh();
-});
+  // Events often arrive together when the Home Screen app wakes up.
+  if (busy) return;
+  if (Date.now() - lastAttempt >= 1500) refresh();
+  if (Date.now() - lastUpdateCheck >= UPDATE_MS) checkForUpdate();
+}
+document.addEventListener("visibilitychange", resumeRefresh);
+window.addEventListener("pageshow", resumeRefresh);
+window.addEventListener("focus", resumeRefresh);
 window.addEventListener("online", function(){ refresh(); });
 
-setInterval(refresh, REFRESH_MS);
-setInterval(updateStatus, 30000);
+setInterval(function(){ refresh(); }, REFRESH_MS);
+setInterval(watchRefresh, 10000);
 refresh();
+checkForUpdate();
 
 })();
 </script>
