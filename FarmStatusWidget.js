@@ -5032,7 +5032,7 @@ function buildMineHtml(data, acceptedPct, now) {
   const vaultCols = [-15, -5, 5, 15];
   let bank = "<svg id='vaultSvg' class='bank' viewBox='104 40 166 118' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>";
   bank += "<path d='M4,24 L187,1 L370,24 Z' fill='url(#bankStone)' stroke='#e1d2ae' stroke-width='1.2'/>" +
-    "<text x='187' y='19' text-anchor='middle' font-size='10' font-weight='800' letter-spacing='2' fill='#2b2419' font-family='Georgia,serif'>SAFETRADE BANK</text>" +
+    "" +
     "<rect x='4' y='23' width='366' height='5' fill='#d1bd94'/>" +
     "<rect x='8' y='27' width='358' height='126' fill='url(#vaultInside)' stroke='#a89570' stroke-width='1.5'/>" +
     "<rect x='3' y='152' width='368' height='5' fill='#c4b08a'/>";
@@ -5262,8 +5262,9 @@ function buildMineHtml(data, acceptedPct, now) {
 
   const tangemStation = "<div class='station st-tangem' id='stTangem'>" +
     "<div class='tangemRail' id='tangemRail'></div>" +
+    "<div class='tangemRoad' id='tangemRoad'></div>" +
     "<div class='tangem-main'><div class='tangem-safe'>" + safe + "</div><div class='tangem-info'>" +
-    "<div class='stitle tangem-title'>7 \u00b7 Tangem cold wallet<span>" +
+    "<div class='stitle tangem-title'>7 \u00b7 Tangem cold wallet<b class='tangem-demo'>DEMO</b><span>" +
       (hasColdTransfer ? "BTC transfer" : "vacant \u00b7 no transfer") + "</span></div>" +
     (tangemBtc == null
       ? "<div class='btcline'>n/a, awaiting screenshot</div>"
@@ -5640,6 +5641,14 @@ function buildMineHtml(data, acceptedPct, now) {
   css += ".idleGem,.vaultgems,.spark,.glint,.pg,.hw,.safeDial,.vaultIdle,.pressIdle,.pressGear,.idleLamp,.vgauge i{animation:none!important}.idleGem{transform:none!important}";
   css += "\nhtml,body{height:100%;height:100dvh}body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column} .hd{padding-top:2px;flex:none} .mine{flex:1 1 auto;height:auto!important;min-height:0} .pipeline,.vault,.st-btc,.st-tangem,.ft{flex:none}";
   css += "\n.vault .vinfo{top:20px;gap:2px}\n.vault .vt{line-height:14px}\n.vault .vbal{line-height:15px}\n.vault .chest{top:2px}\n";
+  css += "\n\n#stVault .chest{left:21px;top:16px;bottom:2px;width:111px;overflow:hidden}\n#stVault .chest svg{width:100%;height:100%;overflow:hidden}\n#stVault .vinfo{left:140px;right:36px;top:18px;bottom:2px;display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden}\n#stVault .vt{line-height:13px;font-size:11px}\n#stVault .vbal{line-height:14px;font-size:14px}\n#stVault .vmeta{line-height:11px;font-size:10px}\n#stVault .vgauge{height:4px;flex:none;margin:1px 0}\n#stPayout .shead{right:35px}\n#stPayout .shead{top:16px}\n#stTangem .tangem-safe{left:22px;top:17px;width:54px;height:calc(100% - 18px);overflow:hidden}\n#stTangem .tangem-safe svg{display:block;width:100%;height:100%;overflow:hidden}\n#stTangem .tangem-info{left:82px;right:36px;top:16px;bottom:1px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}\n#stTangem .tangem-title,#stTangem .tangem-balance{line-height:12px;white-space:nowrap}\n#tangemRoad{display:none;position:absolute;left:21px;right:20px;top:19px;bottom:30px;pointer-events:none;box-sizing:border-box;background:#282f37;border-top:1px solid #a0aab4;border-bottom:2px solid #a0aab4;border-radius:3px}\nbody.truckOpen .st-tangem,body.truckOpen #stTangem{height:11.6vh!important}\n@media(max-height:740px){body.truckOpen #stTangem{height:14.5vh!important}}\nbody.truckOpen #tangemRoad{display:block}\nbody.truckOpen #stTangem .tangem-safe{visibility:hidden}\nbody.truckOpen #stTangem .tangem-info{left:23px;right:36px;top:auto;bottom:2px;height:26px}\nbody.refineryOpen #stVault{height:5.6vh!important}\nbody.refineryOpen #stVault .chest{top:14px}\nbody.refineryOpen #stVault .vinfo{top:14px;gap:0}\nbody.refineryOpen #stVault .vt{line-height:11px}\nbody.refineryOpen #stVault .vbal{line-height:12px;font-size:12px}\nbody.refineryOpen #stVault .vmeta{line-height:10px}\nbody.refineryOpen #stVault .vgauge{display:none}\nbody.refineryOpen .pipeline .shead{top:14px;bottom:1px}\nbody.refineryOpen .pipeline .stitle,body.refineryOpen .pipeline .stline{font-size:10px;line-height:10px;min-height:0}\nbody.refineryOpen #stTangem .tangem-info{top:13px}\nbody.refineryOpen #stTangem .tangem-safe{top:13px;height:calc(100% - 14px)}\nbody.refineryOpen #stTangem .tangem-title,body.refineryOpen #stTangem .tangem-balance{line-height:10px}\n#stBtc .btc-main .btc-info{left:23px;right:23px;top:18px;bottom:auto;padding:0;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px}\n#stBtc .btc-main .btc-info .btcline,#stBtc .btc-main .btc-info .btc-split{white-space:nowrap;margin:0;line-height:12px}\n#stBtc .btc-main .btc-info .btc-split{display:flex;justify-content:space-between;gap:6px}\n#stBtc .btc-main .btc-info>.btcsub:last-child{display:none!important}\n#stBtc .btc-main .btc-info>:first-child{grid-column:1;text-align:left}\n#stBtc .btc-main .btc-info>:nth-child(2){grid-column:2;justify-content:flex-end}\n@media(max-width:365px){\n #stBtc .btc-main .btc-info{display:block}\n #stBtc .btc-main .btc-info .btcline,#stBtc .btc-main .btc-info .btc-split{font-size:9px;line-height:11px}\n}\n" ;
+  css += "\n\nbody.refineryOpen .pipeline .station,body.refineryOpen #stTangem{height:4.55vh!important}\nbody.refineryOpen #stBtc{height:34.8vh!important}\nbody.refineryOpen .railslot,body.refineryOpen .payrail,body.refineryOpen .btcRail,body.refineryOpen .tangemRail{height:11px!important}\nbody.refineryOpen .pipeline .shead{top:12px!important;bottom:1px!important;justify-content:center!important}\nbody.refineryOpen .pipeline .stitle,body.refineryOpen .pipeline .stline{font-size:10px;line-height:12px;min-height:12px;max-height:12px}\nbody.refineryOpen .pipeline .stline b{font-size:10.5px;line-height:12px}\nbody.refineryOpen #stTangem .tangem-info{top:12px}\nbody.refineryOpen #stTangem .tangem-title,body.refineryOpen #stTangem .tangem-balance{line-height:12px}\nbody.refineryOpen .bin{bottom:1px;height:22px}\nbody.refineryOpen #stVault .chest{top:14px}\n\n#minePipeline .bin{right:41px;width:87px}\n#minePipeline .st-un .shead,#minePipeline .st-conf .shead{left:82px;right:131px}\n#minePipeline .artbox{left:18px;width:60px}\n\n#demoBadge{position:static;left:auto;top:auto;transform:none;flex:none;order:2;padding:0 5px;font-size:11px;line-height:15px;letter-spacing:.3px;border-width:1px;border-radius:5px}\n.hd .t,.hd h1{white-space:nowrap}\n\n#stTangem .tangem-demo{display:none;color:#16120a;background:#ffd166;border-radius:3px;padding:0 4px;font-size:9px;line-height:11px;font-weight:900}\nbody.truckOpen.truckDemo #stTangem .tangem-demo{display:inline-block}\n\nbody.truckOpen #stTangem{height:11.6vh!important}\n@media(max-height:740px){body.truckOpen #stTangem{height:14.5vh!important}\nbody.refineryOpen .pipeline .station,body.refineryOpen #stTangem{height:5.5vh!important}}\n";
+  css += "\n\n#minePipeline .bin{right:21px;width:96px}\n#minePipeline .st-un .shead,#minePipeline .st-conf .shead{left:89px;right:119px}\n#minePipeline .artbox{left:20px;width:63px}\n\n#minePipeline .railslot,#minePipeline .payrail,#stBtc .btcRail,#stTangem .tangemRail{height:12px!important}\n#minePipeline .shead{top:13px!important;bottom:5px!important;justify-content:center!important}\n#minePipeline .stitle,#minePipeline .stline{line-height:12px!important;min-height:12px!important;max-height:12px!important}\n#minePipeline .stline b{line-height:12px}\n#minePipeline .station{margin:0}\n#stVault{margin-top:4px!important}\n#stBtc,#stTangem{margin-top:4px!important}\n#minePipeline .st-pay + .station,#minePipeline .st-un,#minePipeline .st-conf,#minePipeline .st-pay{margin-bottom:1px}\n\n#stTangem .tangem-info{top:13px;bottom:4px}\n#stTangem .tangem-safe{top:13px;height:calc(100% - 14px)}\nbody.truckOpen #stTangem .tangem-info{top:auto;bottom:2px;height:26px}\n#stVault .vinfo{right:39px}\n\nbody.demoRunning .hd h1 .t{display:none}\n#demoBadge small{display:none}\n";
+  css += "\n\n#stBtc #btcTrough{left:22px;right:none;width:58px;top:15px;display:none!important}\n#minePipeline .st-un .shead,#minePipeline .st-conf .shead{right:123px}\n#minePipeline .bin{width:93px}\n#stVault .vinfo{right:42px}\n";
+  css += "\n\n@media(min-height:500px) and (max-height:800px){\n #minePipeline .station,#stTangem{height:6.1vh}\n #stVault{height:8.2vh}\n #stBtc{height:10.5vh}\n body.refineryOpen #minePipeline .station,body.refineryOpen #stTangem{height:5.7vh!important}\n body.refineryOpen #stVault{height:7vh!important}\n body.refineryOpen #stBtc{height:32vh!important}\n body.truckOpen #stTangem{height:14.5vh!important}\n}\n@media(max-width:380px){\n .energy{padding-left:4px;padding-right:3px}\n .energy .enBatt{gap:2px}\n .energy .enBatt .enIcon{width:19px}\n .energy .enLine{font-size:8.8px;letter-spacing:-.1px}\n .energy .enRate{font-size:8.4px;letter-spacing:-.15px}\n .energy .enBeam{padding-left:3px}\n .energy .enBeam b{font-size:9px}\n .energy .enValues{overflow:hidden}\n}\n";
+  css += "\n\n@media(max-width:380px){\n #stVault .vtop{gap:6px}\n #stVault .vt{font-size:10px}\n #stVault .vbal{font-size:12.5px}\n #minePipeline .st-un .shead,#minePipeline .st-conf .shead{right:121px}\n #minePipeline .bin{width:90px;right:22px}\n}\n";
+  css += "\n\nbody.truckOpen:not(.truckRoadReady) #tangemRoad{display:none!important}\nbody.truckOpen:not(.truckRoadReady) #stTangem .tangem-safe{visibility:visible}\nbody.truckOpen:not(.truckRoadReady) #stTangem .tangem-info{left:82px;right:36px;top:13px;bottom:auto;height:26px}\n";
+  css += "\n\n#stVault{margin-top:7px!important}\n#minePipeline{gap:4px!important}\n#stBtc,#stTangem{margin-top:5px!important}\n";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
   const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine<span class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</span></h1>" +
     "<div class='kp'><span style='color:#a78bfa'>\u26cf " + fvEsc(m.farmPh == null ? "n/a" : m.farmPh.toFixed(2) + " PH/s") + "</span>" +
@@ -8587,7 +8596,9 @@ function mineTrainClient(cfg) {
   demoBadge.id="demoBadge";
   demoBadge.setAttribute("role","status");
   demoBadge.innerHTML="DEMO<small>simulation</small>";
-  document.body.appendChild(demoBadge);
+  var demoHeader=document.querySelector(".hd h1");
+  if(demoHeader)demoHeader.appendChild(demoBadge);
+  else document.body.appendChild(demoBadge);
 
   function waitingCaption(){
     var latest=latestEvent(cfg.events);
@@ -8774,6 +8785,7 @@ function mineTrainClient(cfg) {
   }
 
   var refineryExpand=0, refineryOpenState=false, lastLayoutDt=0.016;
+  var layoutMode="refineryOpen";
   var elMine=document.querySelector(".mine");
   var elPipeStations=Array.prototype.slice.call(document.querySelectorAll(".pipeline .station"));
   var elVault=document.getElementById("stVault");
@@ -8810,12 +8822,15 @@ function mineTrainClient(cfg) {
   }
   function measureEndpoints(){
     var wasOpen=document.body.classList.contains("refineryOpen");
+    var wasTruck=document.body.classList.contains("truckOpen");
     clearRefineryInline();
-    document.body.classList.remove("refineryOpen");
+    document.body.classList.remove("refineryOpen","truckOpen");
     refineryClosedPx=snapshotHeights();
-    document.body.classList.add("refineryOpen");
+    document.body.classList.add(layoutMode);
     refineryOpenPx=snapshotHeights();
+    document.body.classList.remove("refineryOpen","truckOpen");
     document.body.classList.toggle("refineryOpen",wasOpen);
+    document.body.classList.toggle("truckOpen",wasTruck);
     refineryVpKey=viewportKey();
   }
   function setMineH(v){
@@ -8825,16 +8840,25 @@ function mineTrainClient(cfg) {
     elMine.style.setProperty("height",px,"important");
   }
   function applyRefineryHeights(e){
+    applyRefineryHeightsBase(e);
+    var ready=false;
+    if(document.body.classList.contains("truckOpen")&&elTangem){
+      ready=elTangem.offsetHeight>=68;
+    }
+    document.body.classList.toggle("truckRoadReady",ready);
+  }
+  function applyRefineryHeightsBase(e){
     var raw=clamp(e,0,1);
     refineryVpKey=viewportKey();
     if(raw<=0){
       clearRefineryInline();
-      document.body.classList.remove("refineryOpen");
+      document.body.classList.remove("refineryOpen","truckOpen");
       return;
     }
     if(raw>=1){
       clearRefineryInline();
-      document.body.classList.add("refineryOpen");
+      document.body.classList.remove("refineryOpen","truckOpen");
+      document.body.classList.add(layoutMode);
       return;
     }
     if(!refineryClosedPx||!refineryOpenPx)measureEndpoints();
@@ -8849,11 +8873,16 @@ function mineTrainClient(cfg) {
     if(elVault)elVault.style.setProperty("height",lerp(c.vault,o.vault,u).toFixed(2)+"px","important");
     if(elBtc)elBtc.style.setProperty("height",lerp(c.btc,o.btc,u).toFixed(2)+"px","important");
     if(elTangem)elTangem.style.setProperty("height",lerp(c.tangem,o.tangem,u).toFixed(2)+"px","important");
-    document.body.classList.toggle("refineryOpen",u>0.12);
+    document.body.classList.remove("refineryOpen","truckOpen");
+    document.body.classList.toggle(layoutMode,layoutMode==="truckOpen"?u>0:u>0.12);
   }
   function syncRefineryLayout(dt){
-    var want=(play.mode==="replay"&&play.kind==="conversion")?1:0;
-    var step=Math.min(0.04, Math.max(0.001, dt||0.016))/1.35;
+    var target=play.mode!=="replay"?null:play.kind==="conversion"?"refineryOpen":play.kind==="tangem"?"truckOpen":null;
+    if(refineryExpand<=0&&target&&target!==layoutMode){
+      layoutMode=target;refineryClosedPx=null;refineryOpenPx=null;
+    }
+    var want=target&&target===layoutMode?1:0;
+    var step=Math.min(0.04, Math.max(0.001, dt||0.016))/(layoutMode==="truckOpen"?0.4:1.35);
     var next=refineryExpand;
     if(want>refineryExpand) next=Math.min(1,refineryExpand+step);
     else if(want<refineryExpand) next=Math.max(0,refineryExpand-step);
@@ -10415,10 +10444,52 @@ function mineTrainClient(cfg) {
           lp={x:sidingPoseNow.loco.x,y:sidingPoseNow.loco.y,flip:sidingPoseNow.loco.flip};
           carPositions=sidingPoseNow.cars.map(function(c){return c?{x:c.x,y:c.y,flip:c.flip}:null;});
         }
-        if(play.mode==="replay"&&play.kind==="tangem"){
-          if(!window.__tangemFreeze&&lp) window.__tangemFreeze={lp:{x:lp.x,y:lp.y,flip:lp.flip},cars:carPositions.map(function(c){return c?{x:c.x,y:c.y,flip:c.flip}:null;})};
-          if(window.__tangemFreeze){lp=window.__tangemFreeze.lp;carPositions=window.__tangemFreeze.cars;}
-        }else window.__tangemFreeze=null;
+        if(window.__tangemFreeze|| (play.mode==="replay"&&play.kind==="tangem")){
+          var keepFrozen=(play.mode==="replay"&&play.kind==="tangem");
+          if(!window.__tangemFreeze&&lp){
+            var anchors=[];
+            document.querySelectorAll(".site,.pipeline .station,#stVault,#stBtc,#stTangem").forEach(function(el){anchors.push(el);});
+            var bb=document.body.getBoundingClientRect();
+            var scz=bb.width>0?bb.width/Math.max(1,document.body.offsetWidth):1;
+            function anchorOf(p){
+              if(!p)return null;
+              var best=null,bd=Infinity,by=0;
+              anchors.forEach(function(el){
+                var q=el.getBoundingClientRect();
+                var isSite=el.classList.contains("site");
+                var ay=((isSite?q.bottom:q.top)-bb.top)/scz+(isSite?-5:9);
+                var ax=(q.left-bb.left)/scz;
+                var d=Math.abs(p.y-ay);
+                if(isSite&&(p.x<ax||p.x>ax+q.width/scz))d+=1000;
+                if(d<bd){bd=d;best=el;by=ay;}
+              });
+              return {p:{x:p.x,y:p.y,flip:p.flip},el:best,ay:by};
+            }
+            window.__tangemFreeze={loco:anchorOf(lp),cars:carPositions.map(anchorOf)};
+          }
+          if(window.__tangemFreeze){
+            var bb2=document.body.getBoundingClientRect();
+            var sc2=bb2.width>0?bb2.width/Math.max(1,document.body.offsetWidth):1;
+            function frozenPoint(a){
+              if(!a)return null;
+              if(!a.el)return a.p;
+              var q=a.el.getBoundingClientRect(),isSite=a.el.classList.contains("site");
+              var ay=((isSite?q.bottom:q.top)-bb2.top)/sc2+(isSite?-5:9);
+              return {x:a.p.x,y:a.p.y+ay-a.ay,flip:a.p.flip};
+            }
+            if(keepFrozen){
+              lp=frozenPoint(window.__tangemFreeze.loco);
+              carPositions=window.__tangemFreeze.cars.map(frozenPoint);
+            }else{
+              // Wait until the road has collapsed so the train is released on its original track.
+              if(layoutMode==="truckOpen"&&refineryExpand>0&&play.mode!=="replay"){
+                lp=frozenPoint(window.__tangemFreeze.loco);
+                carPositions=window.__tangemFreeze.cars.map(frozenPoint);
+              }else window.__tangemFreeze=null;
+            }
+          }
+        }
+
         window.__mineTrainScreenData={
           loco:lp?{x:lp.x,y:lp.y}:null,
           cars:carPositions.map(function(c){return c?{x:c.x,y:c.y}:null;}),
@@ -10755,6 +10826,7 @@ function mineTrainClient(cfg) {
       var truckState={key:"",snd:{}};
       function drawArmoredTruck(time){
         var running=play.mode==="replay"&&play.kind==="tangem";
+        document.body.classList.toggle("truckDemo",!!(running&&play.demo));
         if(!running){truckState.key="";window.__mineTruck=null;window.__mineTruckContinuity=null;return;}
         var btc=relBox("stBtc"), tg=relBox("stTangem");
         if(!btc||!tg)return;
@@ -10764,20 +10836,33 @@ function mineTrainClient(cfg) {
         var dur=Math.max(10,(play.outDur||0)+play.duration);
         var u=clamp(elapsed/dur,0,1);
 
-        // Asphalt road running horizontally along Tangem approach from BTC loading dock (right) to Tangem Safe (left)
-        var roadY=tg.y+15;
-        var dockX=tg.x+tg.w-52;
-        var safeDoorX=tg.x+86;
-        var safePadX=tg.x+124; // truck stops right beside the Tangem safe door
+        // Dedicated road lane between the Tangem rail and the wallet labels.
+        if(!document.body.classList.contains("truckRoadReady"))return;
+        var road=relBox("tangemRoad");
+        if(!road||road.h<4)return;
+        var k=Math.min(1.45,(road.h-3)/30);
+        var roadY=road.y+road.h-1.5-11.5*k;
+        var safeLeft=road.x+1, safeW=Math.min(62,road.w*0.17);
+        var safeDoorX=safeLeft+safeW;
+        var dockX=road.x+road.w-4-30*k;
+        var bridgeW=12;
+        var safePadX=safeDoorX+bridgeW+22*k;
+        var loadX=dockX-4*k;
+        var roofY=roadY-17*k;
+        var safeMidY=road.y+road.h*0.5;
         tctx.save();
-        // Road surface + curb + dashed yellow centerline
-        tctx.fillStyle="#242930";
-        tctx.fillRect(safeDoorX-4,roadY-8,dockX-safeDoorX+46,18);
-        tctx.strokeStyle="#58626e";tctx.lineWidth=1;
-        tctx.strokeRect(safeDoorX-4,roadY-8,dockX-safeDoorX+46,18);
-        tctx.setLineDash([7,5]);tctx.strokeStyle="#e6c860";tctx.lineWidth=1.2;
-        tctx.beginPath();tctx.moveTo(safeDoorX+2,roadY+1);tctx.lineTo(dockX+36,roadY+1);tctx.stroke();
+        var centerY=road.y+road.h-2;
+        // dashed curb markings along the lower edge of the lane
+        tctx.setLineDash([7,5]);tctx.strokeStyle="#8b96a2";tctx.lineWidth=1;
+        tctx.beginPath();tctx.moveTo(safeDoorX,road.y+2);tctx.lineTo(road.x+road.w-2,road.y+2);tctx.stroke();
         tctx.setLineDash([]);
+
+        // Enclosed loading chute from the BTC station down to the truck's roof hatch.
+        var loadTop=btc.y+btc.h-3;
+        tctx.fillStyle="#56616d";tctx.strokeStyle="#c5ced6";tctx.lineWidth=1;
+        tctx.fillRect(loadX-8,loadTop,16,Math.max(2,roofY-loadTop));
+        tctx.strokeRect(loadX-8,loadTop,16,Math.max(2,roofY-loadTop));
+        tctx.fillStyle="#171c22";tctx.fillRect(loadX-6,loadTop+1,12,Math.max(1,roofY-loadTop-1));
 
         // Phases:
         // 0.00..0.20: Parked at BTC loading dock (rear open, BTC coin loaded into truck, door slams)
@@ -10792,7 +10877,7 @@ function mineTrainClient(cfg) {
           if(u>0.17&&!truckState.snd.loadClose){truckState.snd.loadClose=1;mineSnd("truckDoor");}
           if(u>=0.04&&u<=0.16){
             var lp=clamp((u-0.04)/0.11,0,1);
-            coinPos={x:lerp(dockX+30,dockX+14,lp),y:lerp(btc.y+btc.h-4,roadY-3,lp),phase:"load"};
+            coinPos={x:loadX,y:lerp(loadTop+6,roadY-10*k,lp),phase:"load"};
             if(lp>0.85&&!truckState.snd.loadCoin){truckState.snd.loadCoin=1;mineSnd("coinCrate");}
           }
         }else if(u<0.52){
@@ -10814,7 +10899,7 @@ function mineTrainClient(cfg) {
           if(u>=0.63&&u<=0.77){
             var up=clamp((u-0.63)/0.12,0,1);
             // Smooth continuous carry from truck rear bay into Tangem safe with brief hold at handoff
-            coinPos={x:lerp(safePadX-22,tg.x+56,up*up*(3-2*up)),y:lerp(roadY-2,tg.y+tg.h*0.62,up*up*(3-2*up)),phase:"unload"};
+            coinPos={x:lerp(safePadX-16*k,safeLeft+safeW*0.48,up*up*(3-2*up)),y:safeMidY,phase:"unload"};
             if(up>0.88&&!truckState.snd.uCoin){truckState.snd.uCoin=1;mineSnd("coinCrate");}
           }
           if(u>0.79&&!truckState.snd.sClose){truckState.snd.sClose=1;mineSnd("safeDoor");mineSnd("safeBolts");}
@@ -10826,21 +10911,40 @@ function mineTrainClient(cfg) {
           if(!truckState.snd.dep){truckState.snd.dep=1;mineSnd("truckEngine");}
         }
 
-        // Animated Tangem Safe Door (visibly swings open & shut)
-        var doorX=tg.x+78, doorY=tg.y+5, doorH=Math.max(24,tg.h-10);
+        // Tangem safe in its own bay at the left end of the road.
+        var safeTop=road.y+1, safeBot=road.y+road.h-2, safeH=Math.max(2,safeBot-safeTop);
         tctx.save();
-        tctx.fillStyle="#182028";tctx.fillRect(doorX-4,doorY,10,doorH);
-        tctx.translate(doorX,doorY);
-        tctx.scale(Math.max(0.18,1-safeOpen*0.82),1);
-        tctx.fillStyle="#4b5866";tctx.strokeStyle="#ffd166";tctx.lineWidth=1.4;
-        tctx.fillRect(0,0,11,doorH);tctx.strokeRect(0,0,11,doorH);
-        // Safe dial wheel
-        tctx.fillStyle="#ffd166";tctx.beginPath();tctx.arc(5.5,doorH*0.5,3,0,Math.PI*2);tctx.fill();
+        tctx.beginPath();tctx.rect(road.x,road.y,road.w,road.h);tctx.clip();
+        tctx.fillStyle="#596675";tctx.strokeStyle="#c4ced6";tctx.lineWidth=1.2;
+        rr(tctx,safeLeft,safeTop,safeW,safeH,3);tctx.fill();tctx.stroke();
+        tctx.fillStyle="#101820";
+        tctx.fillRect(safeLeft+4,safeTop+4,safeW-8,Math.max(1,safeH-8));
+        // Belt bridge connecting the safe door to the truck's rear door.
+        var beltY=roadY-5*k+7;
+        beltY=Math.min(beltY,road.y+road.h-4);
+        tctx.fillStyle="#b7c2cc";
+        tctx.fillRect(safeDoorX-1,safeMidY+7,bridgeW+5,3);
+        tctx.fillStyle="#8995a1";
+        for(var brx=safeDoorX+1;brx<safeDoorX+bridgeW+4;brx+=4){
+          tctx.beginPath();tctx.arc(brx,safeMidY+11,1.3,0,Math.PI*2);tctx.fill();
+        }
+
+        // Safe door swings open toward the inside edge.
+        var leafW=(safeW-8)*(1-safeOpen*0.82);
+        tctx.fillStyle="#35414d";tctx.strokeStyle="#ffd166";tctx.lineWidth=1.2;
+        tctx.fillRect(safeLeft+4,safeTop+4,leafW,Math.max(1,safeH-8));
+        if(safeOpen<0.35&&k>0.6){
+          tctx.fillStyle="#ffd166";tctx.font="bold "+Math.max(7,Math.min(10,safeH*0.23)).toFixed(1)+"px Arial";
+          tctx.textAlign="center";tctx.textBaseline="middle";
+          tctx.fillText(play.demo?"DEMO":"TANGEM",safeLeft+4+leafW/2,safeMidY);
+        }
         tctx.restore();
 
-        // Armored Truck (large, crisp, unmistakable: ~58px x 26px)
+        // Armored Truck (large, crisp, unmistakable)
         tctx.save();
+        tctx.beginPath();tctx.rect(road.x,road.y,road.w,road.h);tctx.clip();
         tctx.translate(tx,roadY);
+        tctx.scale(k,k);
         // Ground shadow
         tctx.fillStyle="rgba(0,0,0,0.45)";
         tctx.beginPath();tctx.ellipse(0,8,29,3.5,0,0,Math.PI*2);tctx.fill();
@@ -10882,21 +10986,24 @@ function mineTrainClient(cfg) {
         });
         tctx.restore();
 
+        // Roof loading hatch remains aligned with the BTC loading chute.
+        if(u<0.20){
+          tctx.fillStyle="#171c22";tctx.fillRect(loadX-6,roofY-1,12,3);
+          tctx.fillStyle="#e2eaef";
+          tctx.fillRect(loadX-9,roofY-1,3,2);tctx.fillRect(loadX+6,roofY-1,3,2);
+        }
         // Visible large BTC coin during load or unload handoff
         if(coinPos){
+          var cr=Math.max(3.5,Math.min(6.5,road.h*0.16));
           tctx.save();
-          tctx.fillStyle="#ffd166";tctx.strokeStyle="#7a4600";tctx.lineWidth=1.5;
-          tctx.beginPath();tctx.arc(coinPos.x,coinPos.y,6.5,0,Math.PI*2);tctx.fill();tctx.stroke();
-          tctx.fillStyle="#5a3100";tctx.font="bold 8px Arial";tctx.textAlign="center";tctx.textBaseline="middle";
+          tctx.fillStyle="#ffd166";tctx.strokeStyle="#7a4600";tctx.lineWidth=1.2;
+          tctx.beginPath();tctx.arc(coinPos.x,coinPos.y,cr,0,Math.PI*2);tctx.fill();tctx.stroke();
+          tctx.fillStyle="#5a3100";tctx.font="bold "+(cr*1.2).toFixed(1)+"px Arial";tctx.textAlign="center";tctx.textBaseline="middle";
           tctx.fillText("₿",coinPos.x,coinPos.y+0.5);
           tctx.restore();
         }
-        if(play.demo){
-          tctx.fillStyle="rgba(12,16,22,0.82)";rr(tctx,tx-18,roadY-30,36,11,3);tctx.fill();
-          tctx.fillStyle="#ffd166";tctx.font="bold 8px Arial";tctx.textAlign="center";tctx.textBaseline="middle";
-          tctx.fillText("DEMO",tx,roadY-24.5);
-        }
-        window.__mineTruck={u:+u.toFixed(3),x:+tx.toFixed(1),y:+roadY.toFixed(1),rearOpen:rearOpen,safeOpen:+safeOpen.toFixed(2),coin:coinPos};
+        window.__mineTruck={u:+u.toFixed(3),x:+tx.toFixed(1),y:+roadY.toFixed(1),rearOpen:rearOpen,safeOpen:+safeOpen.toFixed(2),coin:coinPos,
+          road:road,bounds:{x:tx-27*k,y:roadY-18*k,r:tx+30*k,b:roadY+11.5*k}};
         window.__mineTruckContinuity=coinPos;
         tctx.restore();
       }
@@ -10939,20 +11046,6 @@ function mineTrainClient(cfg) {
             tctx.restore();
           }
         }
-        if(play.kind==="tangem"){
-          var tBox=relBox("stTangem");
-          if(tBox&&tBox.w>40){
-            var tx=tBox.x+tBox.w*0.22, ty0=tBox.y+4, ty1=tBox.y+tBox.h-5;
-            tctx.save();
-            tctx.fillStyle="#2f3944";tctx.strokeStyle="#d2a44a";tctx.lineWidth=1;
-            tctx.fillRect(tx-6,ty0,12,Math.max(6,ty1-ty0));
-            tctx.strokeRect(tx-6,ty0,12,Math.max(6,ty1-ty0));
-            var cy=lerp(ty0+4,ty1-4,(time*0.6)%1);
-            tctx.fillStyle="#a87030";tctx.fillRect(tx-4,cy-3,8,6);
-            tctx.fillStyle="#ffd166";tctx.beginPath();tctx.arc(tx,cy,2.1,0,Math.PI*2);tctx.fill();
-            tctx.restore();
-          }
-        }
       }
       function drawFixedMachines(time){
         var activeRep=play.mode==="replay";
@@ -10971,6 +11064,23 @@ function mineTrainClient(cfg) {
           var x=b.x+b.w-28, y=b.y+8;
           tctx.save();
           tctx.globalAlpha=0.95;
+          // Reserved machine bay between the station contents and the right-hand rail.
+          var railRight=document.body.clientWidth-14;
+          var bayRight=Math.min(b.x+b.w-3,railRight-8);
+          var bayLeft=bayRight-17;
+          if(sp[0]==="stUnconfirmed"||sp[0]==="stConfirmed"){
+            // Use the existing station loader and bin; avoid drawing over the bin.
+            tctx.restore();return;
+          }
+          var localLeft=sp[1]==="belt"?-6:sp[1]==="hopper"?-2:sp[1]==="fork"?-4:sp[1]==="elevator"?2:0;
+          var localRight=sp[1]==="belt"?24:sp[1]==="hopper"?20:sp[1]==="fork"?17:sp[1]==="elevator"?14:21;
+          var ms=Math.min(0.75,(bayRight-bayLeft)/(localRight-localLeft),(b.h-18)/25);
+          if(ms<=0){tctx.restore();return;}
+          var targetY=b.y+b.h-3-23*ms;
+          tctx.translate(bayLeft,-0);
+          tctx.translate(0,targetY);
+          tctx.scale(ms,ms);
+          tctx.translate(-x-localLeft,-y);
           if(sp[1]==="crane"){
             tctx.strokeStyle="#d0a24a";tctx.lineWidth=2;
             tctx.beginPath();tctx.moveTo(x,y+22);tctx.lineTo(x,y);tctx.lineTo(x+18,y+4);tctx.stroke();
@@ -11029,7 +11139,23 @@ function mineTrainClient(cfg) {
             if(ev&&ev.btc!=null) btc=Number(ev.btc).toFixed(8).replace(/0+$/,"").replace(/\.$/,"")+" BTC";
           }
         }catch(e){}
-        var x=st.x+3, y=st.y+(big?26:22), w=st.w-6, h=st.y+st.h-y-2;
+        var x=st.x+3, y=st.y+(big?26:22), w=st.w-6;
+        if(!big){
+          var biEl=document.querySelector("#stBtc .btc-info");
+          if(biEl&&getComputedStyle(biEl).visibility!=="hidden"){
+            var infoBottom=y;
+            Array.prototype.forEach.call(biEl.children,function(ch){
+              var cb=ch.getBoundingClientRect();
+              if(cb.height>0&&getComputedStyle(ch).display!=="none"){
+                var bd=document.body.getBoundingClientRect();
+                var bs=bd.width>0?bd.width/Math.max(1,document.body.offsetWidth):1;
+                infoBottom=Math.max(infoBottom,(cb.bottom-bd.top)/bs+2);
+              }
+            });
+            y=infoBottom;
+          }
+        }
+        var h=st.y+st.h-y-2;
         if(h<18)return;
         var ctx=tctx;
         ctx.save();
@@ -11061,7 +11187,7 @@ function mineTrainClient(cfg) {
         ctx.font="bold "+fs+"px Arial";ctx.textBaseline="middle";ctx.textAlign="left";
         var hy=y+(big?12:7);
         ctx.fillStyle=hot?"#ffd98a":"#9aa3ad";
-        var status=running?(demo?"DEMO refinery":"Refinery running"):"Refinery idle";
+        var status=running?(demo?"DEMO refinery":"6 · BTC conversion · refining"):(big?"6 · BTC conversion · refinery idle":"Refinery idle");
         ctx.fillText(status,x+6,hy);
         ctx.textAlign="right";
         var amt="PRL "+prl+" → BTC "+btc+(demo?" (DEMO)":"");
@@ -11133,7 +11259,6 @@ function mineTrainClient(cfg) {
         ctx.fillStyle="#353e47";
         ctx.fillRect(x+12,deck1Y+6,5,botY-deck1Y-6);
         ctx.fillRect(x+w*0.45,deck1Y+6,5,botY-deck1Y-6);
-        ctx.fillRect(x+w*0.66,deck1Y+6,5,botY-deck1Y-6);
 
         // Key connected coordinates (every machine physically touches the next!)
         var elevX=x+w*0.065;
@@ -11201,11 +11326,13 @@ function mineTrainClient(cfg) {
             }
           }
           ctx.strokeStyle="#2a140a";ctx.lineWidth=1.2;rr(ctx,fx-fw/2,fy-fh/2,fw,fh,fh*0.4);ctx.stroke();
-          // Tap spout + short sloped molten trough ending directly over mold conveyor
+          // The continuous pour assembly is drawn after the mold conveyor.
+          if(false){
           ctx.strokeStyle="#586370";ctx.lineWidth=7;ctx.lineCap="round";
           ctx.beginPath();ctx.moveTo(tapX+2,tapY);ctx.lineTo(troughEndX,troughEndY);ctx.stroke();
           ctx.strokeStyle="#23282e";ctx.lineWidth=4;
           ctx.beginPath();ctx.moveTo(tapX+2,tapY);ctx.lineTo(troughEndX,troughEndY);ctx.stroke();
+          }
           label("Smelter",smX+smW*0.5,botY+6);
         })();
 
@@ -11242,7 +11369,7 @@ function mineTrainClient(cfg) {
           ctx.fillStyle="#e0b85a";
           ctx.fillRect(hopCx-hopW*0.22-gateOpen*8,hopBot-2,hopW*0.22,3);
           ctx.fillRect(hopCx+gateOpen*8,hopBot-2,hopW*0.22,3);
-          label("Hopper / Crusher",hopCx,topY-2);
+          label("Hopper / Crusher",hopCx+hopW/2+47,hopTop+9);
         })();
 
         // --- 3. JAW CRUSHER (mouth directly touches Hopper bottom; outlet directly over Belt tail) ---
@@ -11300,6 +11427,69 @@ function mineTrainClient(cfg) {
             ctx.restore();
           }
           label("Mold line",(moldStartX+pressX)*0.5+6,botY+6);
+        })();
+
+        // Continuous cutaway pour channel: furnace port -> tap spout -> sloped trough
+        // -> elbow -> vertical downspout -> receiving mold on the mold conveyor.
+        var pourPts=[[smX+smW*0.24,tapY],[smX,tapY],[smX-9,tapY],[troughEndX,troughEndY],[moldStartX,moldY-4]];
+        function pourPath(head,tail){
+          head=head==null?1:head;tail=tail||0;
+          var lens=[],total=0;
+          for(var j=1;j<pourPts.length;j++){
+            var d=Math.hypot(pourPts[j][0]-pourPts[j-1][0],pourPts[j][1]-pourPts[j-1][1]);
+            lens.push(d);total+=d;
+          }
+          function at(f){
+            var dist=clamp(f,0,1)*total;
+            for(var j=0;j<lens.length;j++){
+              if(dist<=lens[j]||j===lens.length-1){
+                var q=lens[j]?clamp(dist/lens[j],0,1):0;
+                return [lerp(pourPts[j][0],pourPts[j+1][0],q),lerp(pourPts[j][1],pourPts[j+1][1],q)];
+              }
+              dist-=lens[j];
+            }
+            return pourPts[pourPts.length-1];
+          }
+          ctx.beginPath();
+          var p0=at(tail);ctx.moveTo(p0[0],p0[1]);
+          var acc=0;
+          for(var j=0;j<lens.length;j++){
+            acc+=lens[j];
+            var f=total?acc/total:0;
+            if(f>tail&&f<head)ctx.lineTo(pourPts[j+1][0],pourPts[j+1][1]);
+          }
+          var p1=at(head);ctx.lineTo(p1[0],p1[1]);
+        }
+        (function(){
+          ctx.save();
+          ctx.lineJoin="round";ctx.lineCap="butt";
+          // Brackets fastening the channel to the furnace and its lower support.
+          ctx.fillStyle="#3b444e";
+          ctx.fillRect(troughEndX+5,lerp(troughEndY,moldY,0.55),smX-troughEndX-3,4);
+          pourPath();ctx.strokeStyle="#11161b";ctx.lineWidth=14;ctx.stroke();
+          pourPath();ctx.strokeStyle="#b7c2cc";ctx.lineWidth=12;ctx.stroke();
+          pourPath();ctx.strokeStyle="#687585";ctx.lineWidth=9;ctx.stroke();
+          pourPath();ctx.strokeStyle="#211d1a";ctx.lineWidth=7;ctx.stroke();
+
+          // Bolted flange at the smelter wall and coupling on the spout.
+          [smX,smX-9,moldStartX+ (smX-9-moldStartX)*0.5].forEach(function(jx,ji){
+            var jy=ji<2?tapY:lerp(tapY,troughEndY,0.5);
+            ctx.fillStyle="#d2a85e";ctx.strokeStyle="#2b2117";ctx.lineWidth=1;
+            ctx.fillRect(jx-2,jy-8,4,16);ctx.strokeRect(jx-2,jy-8,4,16);
+          });
+          ctx.strokeStyle="#d2a85e";ctx.lineWidth=3;
+          ctx.beginPath();ctx.moveTo(moldStartX-8,lerp(troughEndY,moldY,0.5));ctx.lineTo(moldStartX+8,lerp(troughEndY,moldY,0.5));ctx.stroke();
+
+          // Receiving mold socket, joined to downspout above and conveyor below.
+          ctx.fillStyle="#46515d";ctx.strokeStyle="#c2ccd5";ctx.lineWidth=1.2;
+          ctx.beginPath();
+          ctx.moveTo(moldStartX-12,moldY-12);ctx.lineTo(moldStartX-6,moldY-12);
+          ctx.lineTo(moldStartX-6,moldY-3);ctx.lineTo(moldStartX+6,moldY-3);
+          ctx.lineTo(moldStartX+6,moldY-12);ctx.lineTo(moldStartX+12,moldY-12);
+          ctx.lineTo(moldStartX+10,moldY+1);ctx.lineTo(moldStartX-10,moldY+1);ctx.closePath();
+          ctx.fill();ctx.stroke();
+          ctx.restore();
+          cont.pourPath=pourPts.map(function(q){return [+q[0].toFixed(1),+q[1].toFixed(1)];});
         })();
 
         // --- 6. HYDRAULIC PRESS (straddles the conveyor at pressX; frame behind, ram in front) ---
@@ -11429,14 +11619,35 @@ function mineTrainClient(cfg) {
             cont.units.push({id:i,stage:stage,x:+px.toFixed(1),y:+py.toFixed(1)});
           }
         }
-        // Molten pour stream along trough + straight down into mold whenever activePour is true
+        // Molten metal advances through the same connected channel during every pour.
         if(activePour){
+          var firstPour=1,lastPour=0;
+          for(var mi=0;mi<3;mi++){
+            var mp=(u-mi*0.065-0.48)/0.07;
+            if(mp>=0&&mp<1){
+              firstPour=Math.min(firstPour,mp);
+              lastPour=Math.max(lastPour,mp);
+            }
+          }
+          // Show progress through the channel, then drain the tail as the tap closes.
+          var pourHead=clamp(lastPour/0.38,0,1);
+          var pourTail=clamp((firstPour-0.72)/0.28,0,1);
           ctx.save();
-          ctx.strokeStyle="#ffb838";ctx.lineWidth=3.5;ctx.lineCap="round";
-          ctx.beginPath();ctx.moveTo(tapX+1,tapY);ctx.lineTo(troughEndX,troughEndY);ctx.lineTo(moldStartX,moldY-3);ctx.stroke();
-          ctx.strokeStyle="#fff4b8";ctx.lineWidth=1.5;
-          ctx.beginPath();ctx.moveTo(tapX+1,tapY);ctx.lineTo(troughEndX,troughEndY);ctx.lineTo(moldStartX,moldY-3);ctx.stroke();
+          ctx.lineJoin="round";ctx.lineCap="butt";
+          pourPath(pourHead,pourTail);
+          ctx.strokeStyle="#ff8c19";ctx.lineWidth=7;ctx.stroke();
+          pourPath(pourHead,pourTail);
+          ctx.strokeStyle="#ffb52e";ctx.lineWidth=5;ctx.stroke();
+          ctx.setLineDash([5,6]);ctx.lineDashOffset=-time*32;
+          pourPath(pourHead,pourTail);
+          ctx.strokeStyle="#fff4b8";ctx.lineWidth=2.6;ctx.stroke();
+          ctx.setLineDash([]);
+          if(pourHead>=1){
+            ctx.fillStyle="#ffb52e";
+            ctx.beginPath();ctx.ellipse(moldStartX,moldY-3,9,3,0,0,Math.PI*2);ctx.fill();
+          }
           ctx.restore();
+          cont.pour={head:pourHead,tail:pourTail};
         }
 
         // --- 8. CRATE & FORKLIFT (Far Left on Lower Deck) ---
