@@ -3571,7 +3571,7 @@ function farmBarIsAllClear(alert) {
 }
 
 function fvEsc(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """);
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, """);
 }
 
 function fvNum(v, d, suffix) {
@@ -3758,7 +3758,7 @@ function buildAlertHtml(data, shownText, extra, actions) {
     actions.push(act);
     h += "<a class='btn act' href='farmview://action?i=" + idx + "'>" + fvEsc(act.label) + " (asks to confirm)</a>";
   }
-  h += "<a class='btn sum' href='farmview://summary'>See the last 24 hours of mining & solar</a>";
+  h += "<a class='btn sum' href='farmview://summary'>See the last 24 hours of mining &amp; solar</a>";
   h += "<a class='btn back' href='farmview://close'>Done</a>";
   return fvPage("Farm alerts", h);
 }
