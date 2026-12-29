@@ -4521,101 +4521,180 @@ function mineDefs() {
 // Cartoon excavator facing right toward its ore car on the rail track.
 function mineExcavator(r, idx) {
   const parked = !r.mining;
-  const body = parked ? "#4b535d" : r.body;
-  const body2 = parked ? "#343b44" : r.body2;
-  const steel = parked ? "#5a626c" : "#8b949e";
-  let s = "<svg class='ex" + (parked ? " parked" : "") + "' data-ex='" + idx + "' viewBox='0 0 350 104' preserveAspectRatio='xMinYMax meet' width='100%' height='100%' xmlns='http://www.w3.org/2000/svg'>";
-  const color=r.body;
-  const labels={yurt:"Yurt",printroom:"Print Room",wildcat1:"Wildcat 1",wildcat2:"Wildcat 2"};
-  const cname=labels[r.key]||r.short;
-  s += "<g class='solarRig concentrator' data-concentrator='"+idx+"' opacity='"+(parked?".55":"1")+"'>";
-  s += "<rect class='concFrame' x='1' y='2' width='101' height='99' rx='7' fill='"+color+"' fill-opacity='.07' stroke='"+color+"' stroke-opacity='.65' stroke-width='1.5'/>";
-  // Heliostat rows feed one dedicated focusing dish for this rig.
-  var mirrorPts=[[14,12],[36,12],[15,30]];
+  const body = parked ? "#59636e" : r.body;
+  const body2 = parked ? "#3c444e" : r.body2;
+  const steel = parked ? "#7d8792" : "#aab4bf";
+  const color = r.body;
+  const dark = "#17191d";
+  let s = "<svg class='ex" + (parked ? " parked" : "") + "' data-ex='" + idx + "' viewBox='0 0 176 150' preserveAspectRatio='none' width='100%' height='100%' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>";
+  s += "<g class='sceneFlip'><g class='quarryBack'></g>";
+
+  // Concentrator drawn facing right, then turned toward the rock face.
+  s += "<g class='solarRig concentrator' data-concentrator='" + idx + "' opacity='" + (parked ? ".72" : "1") + "'>";
+  s += "<rect class='concFrame' x='0' y='0' width='1' height='1' fill='none' style='display:none'/>";
+  const mirrorPts=[[14,12],[36,12],[15,30]];
   s += "<g class='heliostats'>";
-  mirrorPts.forEach(function(mp){
-    s += "<path d='M"+mp[0]+","+mp[1]+" v9 m-4,0 h8' stroke='#69727c' stroke-width='2'/>";
+  mirrorPts.forEach(mp => {
+    s += "<path d='M"+mp[0]+","+mp[1]+" v10 m-5,0 h10' stroke='#89939e' stroke-width='2'/>";
     s += "<path class='heliostatMirror' d='M"+(mp[0]-9)+","+(mp[1]-4)+" L"+(mp[0]+9)+","+(mp[1]-2)+" L"+(mp[0]+7)+","+(mp[1]+4)+" L"+(mp[0]-10)+","+(mp[1]+3)+" Z' fill='#9ed8ff' stroke='#d9f3ff' stroke-width='1.2'/>";
   });
-  s += "</g>";
-  s += "<g class='heliostatField'>";
-  var fieldPts=[[-26,14],[-8,14],[-26,34],[-8,34],[-26,54],[-8,54]];
-  fieldPts.forEach(function(mp){
-    s += "<path d='M"+mp[0]+","+mp[1]+" v8 m-3,0 h6' stroke='#69727c' stroke-width='1.8'/>";
+  s += "</g><g class='heliostatField'>";
+  const fieldPts=[[-10,14],[-10,34],[-10,54],[16,52]];
+  fieldPts.forEach(mp=>{
+    s += "<path d='M"+mp[0]+","+mp[1]+" v8 m-4,0 h8' stroke='#89939e' stroke-width='1.7'/>";
     s += "<path class='fieldMirror' data-x='"+mp[0]+"' data-y='"+mp[1]+"' d='M"+(mp[0]-8)+","+(mp[1]-4)+" L"+(mp[0]+8)+","+(mp[1]-2)+" L"+(mp[0]+7)+","+(mp[1]+3)+" L"+(mp[0]-8)+","+(mp[1]+3)+" Z' fill='#9ed8ff' stroke='"+color+"' stroke-width='1.2'/>";
   });
   s += "</g>";
-  s += "<path d='M52,40 L52,65 M38,66 H68' stroke='"+color+"' stroke-width='5' stroke-linecap='round'/>";
-  s += "<path class='heliostatMirror dish' d='M47,5 Q12,35 47,66 Q76,35 47,5 Z' fill='#9ed8ff' stroke='"+color+"' stroke-width='4'/>";
-  s += "<path d='M47,8 Q87,35 47,63 M22,35 H88 M35,22 L85,35 L35,49' fill='none' stroke='"+color+"' stroke-width='1.7'/>";
-  s += "<circle cx='87' cy='35' r='5' fill='"+color+"'/>";
+  s += "<path d='M46,38 L42,68 M51,38 L58,68 M43,57 H56 M32,70 H68 L64,64 H36 Z' fill='#59636e' stroke='"+body2+"' stroke-width='2.4' stroke-linejoin='round'/>";
+  s += "<path d='M44,66 L55,47 M45,52 L57,61' stroke='#c3ccd4' stroke-width='1.2'/>";
+  s += "<path class='heliostatMirror dish' d='M47,5 Q12,35 47,66 Q76,35 47,5 Z' fill='#9ed8ff' stroke='"+color+"' stroke-width='3'/>";
+  s += "<path d='M47,8 Q87,35 47,63 M34,16 Q22,35 34,55 M28,35 H62 M35,20 L62,26 M35,51 L62,45' fill='none' stroke='#53677a' stroke-width='1'/>";
+  s += "<path d='M47,5 L87,35 L47,66 M35,35 H87' fill='none' stroke='"+color+"' stroke-width='1.7'/>";
+  s += "<circle cx='87' cy='35' r='6' fill='"+color+"' fill-opacity='.3'/><circle cx='87' cy='35' r='3.5' fill='"+color+"' stroke='#fff4cf' stroke-width='1'/>";
   s += "<g class='storedBattery' style='display:none' transform='translate(83,53)'>";
-  s += "<rect x='-15' y='-12' width='30' height='24' rx='5' fill='#52d681' opacity='.3' class='batteryGlow'/>";
-  s += "<rect x='-11' y='-8' width='20' height='16' rx='2' fill='#163d32' stroke='#6ee7a0' stroke-width='1.8'/>";
-  s += "<rect x='9' y='-4' width='3' height='8' fill='#6ee7a0'/>";
-  s += "<path d='M1,-6 L-5,1 H0 L-2,6 L5,-1 H0 Z' fill='#b8ffd0'/></g>";
+  s += "<rect x='-13' y='-10' width='26' height='20' rx='4' fill='#52d681' opacity='.3' class='batteryGlow'/>";
+  s += "<rect x='-9' y='-6' width='16' height='12' rx='2' fill='#163d32' stroke='#6ee7a0' stroke-width='1.5'/><path d='M8,-2 h3 v4 h-3' fill='#6ee7a0'/>";
+  s += "<path d='M0,-4 L-4,1 H0 L-2,5 L4,-1 H0 Z' fill='#b8ffd0'/></g></g>";
+
+  s += "<g class='digWork'>";
+  s += "<g class='rock'>";
+  s += "<path d='M-8,94 L-7,25 L2,18 L5,4 L17,0 L25,12 L29,28 L37,35 L36,51 L45,62 L43,94 Z' fill='#625a55' stroke='#211f22' stroke-width='2' stroke-linejoin='round'/>";
+  s += "<path d='M-7,25 L2,18 L5,4 L17,0 L15,22 L3,34 L-7,33 Z M15,22 L25,12 L29,28 L21,40 L8,39 Z M-7,39 L3,34 L8,39 L4,60 L-7,65 Z M21,40 L29,28 L37,35 L36,51 L25,55 L17,48 Z M-7,65 L4,60 L15,68 L10,94 L-8,94 Z M25,55 L36,51 L45,62 L43,94 L29,94 L33,76 Z' fill='#7e746b'/>";
+  s += "<path d='M5,4 L17,0 L25,12 M-7,25 L2,18 M29,28 L37,35 L36,51 M36,51 L45,62' fill='none' stroke='#b0a294' stroke-width='1.4'/>";
+  s += "<path d='M-6,48 H4 M24,22 l3,3 M-3,79 l5,-2 M17,88 l4,1 M31,43 l3,2 M8,24 l2,3 M38,83 l3,-1' stroke='#3d3736' stroke-width='1.5' stroke-linecap='round'/>";
+  s += "<path class='rockCrack' d='M17,2 L13,16 L23,27 L18,41 L27,52 L21,65 L29,73 L22,83 L27,94 M13,16 L3,20 M23,27 L34,34 M18,41 L5,45 M27,52 L39,57 M21,65 L9,70 L2,77 M29,73 L41,70 M22,83 L12,91' fill='none' stroke='#211b1b' stroke-width='2.2' stroke-linejoin='round'/>";
+  s += "<path class='rockGlow' d='M18,41 L27,52 L21,65 L29,73 L22,83 M21,65 L9,70 M29,73 L41,70' fill='none' stroke='"+color+"' stroke-width='1.3' style='display:none'/>";
+  s += "<g class='embeddedGems'>" + minePearlShape(10,30,4.8,"pg p0") + minePearlShape(29,45,4,"pg p1") + minePearlShape(8,57,5.5,"pg p2") + minePearlShape(24,66,7,"pg p1") + minePearlShape(35,79,4.8,"pg p0") + minePearlShape(12,84,5,"pg p2") + "</g>";
+  s += "<g class='rockExposed' style='display:none'><path d='M16,60 L25,55 L34,62 L33,76 L22,81 L14,73 Z' fill='#302724'/>" + minePearlShape(24,67,7.5,"pg") + minePearlShape(32,75,4.5) + "</g>";
+  s += "<g transform='translate(0,-31)'>";
+  s += "<circle class='solarBlast' cx='25' cy='66' r='8' fill='"+color+"' style='display:none'/>";
+  s += "<g class='blastFlash' style='display:none'><path d='M25,49 L29,60 L42,55 L34,65 L47,70 L33,72 L37,85 L27,75 L18,85 L20,72 L7,68 L19,63 L16,52 Z' fill='#fff3b0' stroke='#ffb84d' stroke-width='1.2'/><circle cx='25' cy='66' r='4.5' fill='#fff'/></g>";
   s += "</g>";
-  s += "<g class='digWork' transform='translate(104 0)'>";
-  s += "<rect x='0' y='92' width='190' height='10' rx='2' fill='url(#dirtG)'/>";
-  s += "<g class='rock' transform='translate(-63 0)'>";
-  s += "<path d='M69,93 L72,65 L82,53 L96,56 L106,69 L104,93 Z' fill='#665d58' stroke='#2b292b' stroke-width='2'/>";
-  s += "<path d='M72,65 L82,53 L88,72 L74,79 Z M88,72 L106,69 L104,93 L91,88 Z' fill='#82776c'/>";
-  s += "<path class='rockCrack' d='M88,54 L85,65 L93,72 L86,81 L91,93 M85,65 L75,68 M93,72 L103,76' fill='none' stroke='#17151a' stroke-width='2.5' style='display:none'/>";
-  s += "<path class='rockGlow' d='M88,54 L85,65 L93,72 L86,81 L91,93' fill='none' stroke='"+color+"' stroke-width='1' style='display:none'/>";
-  s += "<circle class='solarBlast' cx='88' cy='70' r='8' fill='"+color+"' style='display:none'/>";
-  s += "<g class='rockExposed' style='display:none'>"+minePearlShape(87,72,6.5)+minePearlShape(94,80,4.8)+"</g>";
-  s += "</g>";
-  s += "<rect x='4' y='76' width='62' height='16' rx='8' fill='#161b22' stroke='" + steel + "' stroke-width='1.5'/>";
-  for (let i = 0; i < 4; i++) s += "<circle cx='" + (13 + i * 14.5) + "' cy='84' r='4.2' fill='#30363d' stroke='" + steel + "' stroke-width='1'/>";
-  s += "<rect x='6' y='56' width='60' height='21' rx='4' fill='" + body + "'/>";
-  s += "<rect x='6' y='71' width='60' height='6' fill='" + body2 + "'/>";
-  s += "<rect x='2' y='58' width='12' height='16' rx='3' fill='" + body2 + "'/>";
-  s += "<path d='M36,56 L36,34 L56,34 L62,56 Z' fill='" + (parked ? "#3a414b" : "#1f2933") + "' stroke='" + body + "' stroke-width='2'/>";
-  s += "<path d='M40,38 L53,38 L57,52 L40,52 Z' fill='" + (parked ? "#2a313a" : "#9fd3ff") + "' fill-opacity='" + (parked ? "1" : "0.75") + "'/>";
-  s += "<rect x='16' y='46' width='16' height='10' rx='2' fill='" + body2 + "'/>";
-  if (parked) {
-    s += "<text x='26' y='30' font-size='11' font-weight='700' fill='#8b949e' font-family='-apple-system,sans-serif'>z</text><text x='32' y='22' font-size='8' font-weight='700' fill='#6e7681' font-family='-apple-system,sans-serif'>z</text>";
+  s += "<g class='blastDebris' style='display:none'>";
+  for(let di=0;di<7;di++) s += "<path class='debrisBit' d='M-2,-1.5 L1.5,-2 L2.5,1 L-1,2.2 Z' fill='"+(di%2?"#c2ad91":"#8e8073")+"' stroke='#302a27' stroke-width='.5'/>";
+  s += "</g></g>";
+
+  // Detailed tracked excavator. The initial transform is replaced by the animation.
+  s += "<ellipse cx='34' cy='94' rx='36' ry='3' fill='#000' opacity='.4'/>";
+  s += "<rect x='1' y='75' width='68' height='18' rx='9' fill='#202328' stroke='#090b0e' stroke-width='2'/>";
+  s += "<rect x='4' y='77' width='62' height='14' rx='7' fill='none' stroke='"+steel+"' stroke-width='1.8' stroke-dasharray='2.5 2.5'/>";
+  s += "<path d='M12,84 H57' stroke='"+body2+"' stroke-width='5' stroke-linecap='round'/>";
+  for(let i=0;i<5;i++){
+    const x=11+i*11.5;
+    s += "<circle cx='"+x+"' cy='84' r='"+(i===0||i===4?5.3:4.2)+"' fill='#3a4149' stroke='"+steel+"' stroke-width='1.3'/><circle cx='"+x+"' cy='84' r='1.5' fill='"+body+"'/>";
   }
-  s += "<line class='boom1' x1='58' y1='60' x2='90' y2='30' stroke='" + body2 + "' stroke-width='11' stroke-linecap='round'/>";
-  s += "<line class='boom2' x1='58' y1='60' x2='90' y2='30' stroke='" + body + "' stroke-width='7' stroke-linecap='round'/>";
-  s += "<line class='stick1' x1='90' y1='30' x2='116' y2='76' stroke='" + body2 + "' stroke-width='9' stroke-linecap='round'/>";
-  s += "<line class='stick2' x1='90' y1='30' x2='116' y2='76' stroke='" + body + "' stroke-width='5.5' stroke-linecap='round'/>";
-  s += "<circle class='elbow' cx='90' cy='30' r='2.8' fill='#0d1117' stroke='" + steel + "'/>";
-  s += "<g class='bucket' transform='translate(116,76)'>" +
-    "<path d='M-11,-7 L-10,5 L-5,11 L10,10 L12,-4 L7,-4 L6,3 L-5,3 L-6,-7 Z' fill='#3d444d' stroke='#0d1117' stroke-width='1'/>" +
-    "<g class='scoop' style='display:none'>" + minePearlShape(-5, -6, 5.8) + minePearlShape(5, -7, 6.3) + minePearlShape(0, -1, 6.5) + "</g>" +
-    "<path d='M-11,-4 L-10,5 L-5,11 L10,10 L12,-3 L8,1 L-6,2 L-8,-5 Z' fill='" + steel + "' stroke='#0d1117' stroke-width='1.2' stroke-linejoin='round'/>" +
-    "<path d='M-7,7 L8,7' stroke='#e6edf3' stroke-opacity='.65' stroke-width='1.2'/>" +
-    "<g class='jaw'><path d='M10,-3 Q15,-8 12,-14 L7,-13 Q10,-7 6,-2 Z' fill='" + steel + "' stroke='#0d1117' stroke-width='1.1' stroke-linejoin='round'/>" +
-    "<path d='M11,-2 l5,1 -4,3 M10,4 l5,2 -5,2 M8,9 l4,3 -6,0' fill='#d0d7de' stroke='#555' stroke-width='.6'/></g></g>";
-  s += "<circle cx='58' cy='60' r='3.2' fill='#0d1117' stroke='" + steel + "'/>";
-  if (r.heat) {
-    s += "<g class='heatw' stroke='#ff9f43' stroke-width='1.6' fill='none' stroke-linecap='round'>" +
-      "<path class='hw h0' d='M22,44 q3,-4 0,-8 q-3,-4 0,-8'/>" +
-      "<path class='hw h1' d='M30,44 q3,-4 0,-8 q-3,-4 0,-8'/>" +
-      "<path class='hw h2' d='M14,44 q3,-4 0,-8 q-3,-4 0,-8'/></g>";
+  s += "<rect x='23' y='71' width='24' height='5' rx='2' fill='#8b949e' stroke='"+dark+"' stroke-width='1'/>";
+  s += "<path d='M12,55 V42 H17 V55' fill='#59616b' stroke='"+dark+"' stroke-width='1.2'/><path d='M10,42 H19' stroke='#c9d1d9' stroke-width='2'/>";
+  s += "<path d='M3,72 L2,57 Q3,52 10,51 H36 L39,73 Z' fill='"+body+"' stroke='"+dark+"' stroke-width='1.5' stroke-linejoin='round'/>";
+  s += "<path d='M2,57 Q2,52 10,51 H13 V72 H3 Z' fill='"+body2+"' stroke='"+dark+"' stroke-width='1.2'/>";
+  s += "<path d='M3,68 H65 V74 H3 Z' fill='"+body2+"' stroke='"+dark+"' stroke-width='1.2'/>";
+  s += "<path d='M17,55 H32 M17,58.5 H32 M17,62 H32' stroke='"+dark+"' stroke-width='1.3' opacity='.7'/>";
+  s += "<path d='M16,66 H21 M23,66 H28 M30,66 H34' stroke='#17191d' stroke-width='2'/>";
+  s += "<path d='M35,71 L34,36 Q34,33 38,33 H54 L62,54 L62,71 Z' fill='"+body+"' stroke='"+dark+"' stroke-width='1.6' stroke-linejoin='round'/>";
+  s += "<path d='M37,37 H52 L58,52 V60 H37 Z' fill='"+(parked?"#303842":"#9ed4ee")+"' stroke='#26313b' stroke-width='1.2'/>";
+  s += "<path d='M40,52 L40,44 H44 V50 H51 V57 H40 Z' fill='#34404b'/><circle cx='46' cy='43' r='2.6' fill='"+(parked?"#53606c":"#f5d27d")+"'/>";
+  if(!parked)s += "<path d='M49,38 L43,49 M53,40 L49,47' stroke='#fff' stroke-width='1.7' opacity='.75'/>";
+  s += "<path d='M38,62 H59 M38,62 V69 H59' fill='none' stroke='"+body2+"' stroke-width='1.2'/><path d='M52,63 H56' stroke='"+dark+"' stroke-width='1.2'/>";
+  s += "<path d='M31,33 H57 L58,30 H33 Z' fill='"+body+"' stroke='"+dark+"' stroke-width='1.2'/>";
+  s += "<rect x='38' y='26.5' width='6' height='3.5' rx='1.5' fill='"+(parked?"#6e7681":"#ffb020")+"' stroke='"+dark+"' stroke-width='.7'/>";
+  s += "<circle cx='61' cy='63' r='2.2' fill='"+(parked?"#8b949e":"#fff3b0")+"' stroke='"+dark+"' stroke-width='.7'/>";
+  s += "<path d='M48,74 H57 M47,77 H56' stroke='#c9d1d9' stroke-width='1.5'/>";
+
+  if(parked)s += "<g class='parkedZ'></g>";
+
+  const arm=(cls,w1,w2)=>
+    "<line class='"+cls+"1' x1='58' y1='60' x2='90' y2='30' stroke='"+dark+"' stroke-width='"+(w1+2.5)+"' stroke-linecap='round'/>"+
+    "<line class='"+cls+"2' x1='58' y1='60' x2='90' y2='30' stroke='"+body+"' stroke-width='"+w1+"' stroke-linecap='round'/>"+
+    "<line class='"+cls+"Hi' x1='58' y1='60' x2='90' y2='30' stroke='"+body2+"' stroke-width='"+w2+"' stroke-linecap='round'/>";
+  s += arm("boom",10,2.2);
+  s += arm("stick",7.5,1.6);
+  for(const p of ["pA","pB","pC"]){
+    s += "<line class='"+p+"Rod' x1='0' y1='0' x2='0' y2='0' stroke='#e1e7ed' stroke-width='2.2' stroke-linecap='round'/>";
+    s += "<line class='"+p+"Cyl' x1='0' y1='0' x2='0' y2='0' stroke='"+(parked?"#30363d":"#59636d")+"' stroke-width='4.6' stroke-linecap='round'/>";
+  }
+  s += "<circle class='elbow' cx='90' cy='30' r='3.3' fill='#30363d' stroke='"+steel+"' stroke-width='1.4'/>";
+  s += "<g class='bucket' transform='translate(116,76)'>"+
+    "<path d='M-12,-8 L-12,5 Q-10,12 -3,12 H11 L13,-5 H8 L7,3 H-5 L-6,-8 Z' fill='#343b43' stroke='"+dark+"' stroke-width='1.2'/>"+
+    "<g class='scoop' style='display:none'>"+minePearlShape(-5,-6,5.8)+minePearlShape(5,-7,6.3)+minePearlShape(0,-1,6.5)+"</g>"+
+    "<path d='M-12,-5 L-11,5 Q-9,11 -3,11 H11 L12,-2 L8,1 L-6,2 L-8,-5 Z' fill='"+steel+"' stroke='"+dark+"' stroke-width='1.3' stroke-linejoin='round'/>"+
+    "<path d='M-7,5 H7 M-5,8 H6' stroke='#49535e' stroke-width='1.3'/>"+
+    "<path d='M-8,10 l-1,5 4,-4 M-1,11 l0,5 3,-5 M6,11 l1,5 3,-5' fill='#f0f3f6' stroke='"+dark+"' stroke-width='.7'/>"+
+    "<g class='jaw'><path d='M10,-3 Q15,-8 12,-14 L7,-13 Q10,-7 6,-2 Z' fill='"+steel+"' stroke='"+dark+"' stroke-width='1.1'/></g>"+
+    "<circle cx='0' cy='-5' r='2.2' fill='#30363d' stroke='#d0d7de' stroke-width='1'/></g>";
+  s += "<circle cx='58' cy='60' r='3.6' fill='#30363d' stroke='"+steel+"' stroke-width='1.5'/>";
+  if(r.heat){
+    s += "<g class='heatw' stroke='#ff9f43' stroke-width='1.6' fill='none' stroke-linecap='round'><path class='hw h0' d='M22,44 q3,-4 0,-8 q-3,-4 0,-8'/><path class='hw h1' d='M14,37 q3,-4 0,-8'/></g>";
   }
   s += "</g>";
-  s += "<g class='solarBeams' style='display:none'>";
-  s += "<g class='solarRays'>";
-  mirrorPts.forEach(function(mp){
-    s += "<line class='solarRay' x1='"+mp[0]+"' y1='"+mp[1]+"' x2='87' y2='35' stroke='"+color+"' stroke-width='1.5' opacity='.65'/>";
-  });
-  fieldPts.forEach(function(mp){
-    s += "<line class='solarRay' x1='"+mp[0]+"' y1='"+mp[1]+"' x2='87' y2='35' stroke='"+color+"' stroke-width='1' opacity='.5'/>";
-  });
-  s += "</g>";
-  s += "<line class='solarGlow' x1='87' y1='35' x2='192' y2='70' stroke='"+color+"' stroke-width='12' stroke-linecap='round' opacity='.35'/>";
-  s += "<line class='solarCore' x1='87' y1='35' x2='192' y2='70' stroke='#fff8d6' stroke-width='4' stroke-linecap='round'/>";
-  s += "</g>";
+
+  s += "<g class='solarBeams' style='display:none'><g class='solarRays'>";
+  mirrorPts.forEach(mp=>{s += "<line class='solarRay' x1='"+mp[0]+"' y1='"+mp[1]+"' x2='87' y2='35' stroke='"+color+"' stroke-width='1.5' opacity='.65'/>";});
+  fieldPts.forEach(mp=>{s += "<line class='solarRay' x1='"+mp[0]+"' y1='"+mp[1]+"' x2='87' y2='35' stroke='"+color+"' stroke-width='1' opacity='.5'/>";});
+  s += "</g><line class='solarGlow' x1='87' y1='35' x2='25' y2='70' stroke='"+color+"' stroke-width='12' stroke-linecap='round' opacity='.35'/>";
+  s += "<line class='solarCore' x1='87' y1='35' x2='25' y2='70' stroke='#fff8d6' stroke-width='4' stroke-linecap='round'/></g>";
   s += "<g class='batteryFeed' style='display:none'><path d='M83,53 L87,35' fill='none' stroke='"+color+"' stroke-width='3' stroke-linejoin='round'/></g>";
-  s += "<g pointer-events='none'>";
-  s += "<text class='concLabel' x='51' y='79' text-anchor='middle' font-size='13' font-weight='800' fill='"+color+"' font-family='-apple-system,sans-serif'>"+fvEsc(cname)+"</text>";
-  s += "<text class='concLabel' x='51' y='98' text-anchor='middle' font-size='14' font-weight='800' fill='"+color+"' font-family='-apple-system,sans-serif'>"+fvEsc(mineWText(r.w,r.approx))+"</text>";
-  s += "</g>";
-  s += "</svg>";
+  s += "</g></svg>";
   return s;
 }
+
+function mineEnergyPanel(r, data, idx) {
+  const fm = flowModel(data || {});
+  const solar = fm.solar || {};
+  const key = r.key === "yurt" ? "yurt" : (r.key === "printroom" ? "printroom" : "wildcat");
+  const specs = {
+    yurt: {name:"Hot Water Shed", cap:32, volts:36},
+    printroom: {name:"Power Station", cap:90, volts:48},
+    wildcat: {name:"Wildcat shared", cap:60, volts:48}
+  };
+  const spec=specs[key], b=(fm.banks||{})[key]||{};
+  const night=solar.night===true || ((num(solar.total_kw)??0)<=0.05 && data.weather_is_day===false);
+  const kw=num(solar[key+"_kw"]), daily=num(data[key+"_pv_today_kwh"]);
+  const approx=key==="wildcat"?solar.wildcat_approx===true:solar[key+"_approx"]!==false;
+  const pre=approx?"\u2248":"";
+  const soc=num(b.soc_pct), rate=num(b.rate_kw), dir=String(b.direction||"");
+  const col=flowSocColor(soc);
+  const level=soc==null?0:Math.max(0,Math.min(100,soc));
+  const remain=soc==null?"n/a":(spec.cap*level/100).toFixed(level>0&&spec.cap*level/100<10?1:0);
+  let rateText="rate n/a";
+  if(rate!=null){
+    if(dir==="charging"){
+      const h=num(b.hours_to_full);
+      rateText="\u2191"+flowKw(rate)+" "+(String(b.time_text||"")==="Full"||(h!=null&&h<=0)?"full":(h!=null?flowHours(h)+" to full":"charging"));
+    }else if(dir==="discharging"){
+      const h=num(b.hours_to_empty);
+      rateText="\u2193"+flowKw(rate)+" "+(h!=null?flowHours(h)+" to empty":"discharging");
+    }else if(dir)rateText="steady";
+    else rateText=flowKw(rate);
+  }
+  const solarOn=!night&&kw!=null&&kw>.02;
+  const beamOn=!!r.mining;
+  const beamW=beamOn?r.w:0;
+  const wire=(kind,on,power,color,path)=>{
+    const p=num(power)||0;
+    const dur=Math.max(.45,Math.min(2.8,1.8/Math.sqrt(Math.max(.15,Math.abs(power)||0))));
+    const width=on?Math.min(3.6,1.3+Math.sqrt(p)*.65):1.2;
+    return "<path d='"+path+"' fill='none' stroke='"+(on?color:"#46505c")+"' stroke-width='"+width.toFixed(1)+"'/>"+
+      (on?"<path class='energyFlow "+kind+"' d='"+path+"' fill='none' stroke='#fff6cf' stroke-width='1.2' stroke-dasharray='3 7' style='animation-duration:"+dur.toFixed(2)+"s'/>":"");
+  };
+  // Coordinates are percentages stretched over the energy strip.
+  let wires="<svg class='energyWires' data-solar-on='"+(solarOn?"1":"0")+"' data-solar-kw='"+(kw||0)+"' viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true'>";
+  wires += wire("solarWire",solarOn,kw,"#f2cc60","M10,24 V69");
+  wires += "</svg>";
+
+  const panel="<svg viewBox='0 0 27 20' width='27' height='20'><path d='M4,2 H25 L22,15 H1 Z' fill='"+(night?"#223047":(solarOn?"#1d64ad":"#30465c"))+"' stroke='"+(night?"#68778a":"#b8d8f0")+"' stroke-width='1'/><path d='M10,2 L8,15 M18,2 L15,15 M2.5,8.5 H23.5 M12,15 V19 M7,19 H18' fill='none' stroke='"+(night?"#526174":"#b8d8f0")+"' stroke-width='.8'/></svg>";
+  const battery="<svg viewBox='0 0 15 27' width='15' height='27'><rect x='5' y='0' width='5' height='3' rx='1' fill='#b1bac5'/><rect x='1.5' y='2.5' width='12' height='23' rx='2' fill='#111820' stroke='"+col+"' stroke-width='1.5'/><rect class='energyBattFill' x='3.3' y='"+(23.7-19.4*level/100).toFixed(2)+"' width='8.4' height='"+(19.4*level/100).toFixed(2)+"' fill='"+col+"'/></svg>";
+  const beamText=beamOn?(r.w==null?"n/a":mineWText(beamW,r.approx)):"off";
+  return "<div class='energy' data-energy='"+key+"' title='"+fvEsc(spec.name+" "+spec.cap+" kWh · "+spec.volts+"V")+"'>"+wires+
+    "<div class='enRow enSolar'><span class='enIcon'>"+panel+"</span><b class='enSolarKw'>"+fvEsc(kw==null?"n/a":pre+kw.toFixed(2)+" kW")+"</b>"+
+      "<span class='enToday'>today "+fvEsc(daily==null?"n/a":pre+daily.toFixed(1)+" kWh")+"</span></div>"+
+    "<div class='enBatt'><span class='enIcon'>"+battery+"</span><div class='enValues'>"+
+      "<div class='enLine'><b style='color:"+col+"'>"+fvEsc(soc==null?"n/a":Math.round(soc)+"%")+"</b> "+fvEsc((soc==null?"":"\u2248")+remain+"/"+spec.cap+" kWh")+"</div>"+
+      "<div class='enLine enRate'>"+fvEsc(rateText)+"</div></div>"+
+      "<div class='enBeam'><span>beam</span><b>"+fvEsc(beamText)+"</b></div></div>"+
+    "<svg class='energyOut' viewBox='0 0 176 12' preserveAspectRatio='none' aria-hidden='true' data-on='"+(beamOn&&num(r.w)!=null&&r.w>0?"1":"0")+"' data-power='"+(num(r.w)||0)+"' data-color='"+r.body+"'></svg>"+
+    "</div>";
+}
+
 function minePileSvg(r, maxPrl) {
   const prl = r.prl24;
   let s = "<svg viewBox='0 0 84 70' width='84' height='70' xmlns='http://www.w3.org/2000/svg'>";
@@ -4807,18 +4886,19 @@ function buildMineHtml(data, acceptedPct, now) {
     "<path d='M15,6 L20,10 L25,6 M12,20 L17,14 M28,19 L22,13 M16,17 L20,12.5' fill='none' stroke='" + accCol + "' stroke-width='1.6' stroke-linecap='round'/></svg>";
   const totalWTxt = m.totalW == null ? "n/a" : mineWText(m.totalW, m.totalApprox) + (m.totalPartial ? "+" : "");
 
-  const digFarmPv = num(data.farm_pv_kw) != null ? num(data.farm_pv_kw) : num(data.total_pv_kw);
+  const digFlowSolar = flowModel(data).solar || {};
+  const digFarmPv = num(digFlowSolar.total_kw) != null ? num(digFlowSolar.total_kw) : (num(data.farm_pv_kw) != null ? num(data.farm_pv_kw) : num(data.total_pv_kw));
   const digSolar = digFarmPv != null ? digFarmPv : num(data.wildcat_pv_kw);
-  const digNight = digSolar != null && digSolar <= 0;
+  const digNight = digFlowSolar.night === true || (digSolar != null && digSolar <= 0);
   const digIcon = digNight
     ? "<svg viewBox='0 0 16 16'><path d='M11 1.5A6.5 6.5 0 1 0 14.5 11A5.3 5.3 0 0 1 11 1.5Z' fill='#c9d5ef'/></svg>"
     : "<svg viewBox='0 0 16 16'><circle cx='8' cy='8' r='"+(digSolar>0?(2.8+2.2*Math.min(1,digSolar/20)):3)+"' fill='"+(digSolar>0?"#ffd54a":"#68717c")+"'/><path d='M8 0V2M8 14V16M0 8H2M14 8H16M2.3 2.3L3.7 3.7M12.3 12.3L13.7 13.7M2.3 13.7L3.7 12.3M12.3 3.7L13.7 2.3' stroke='"+(digSolar>0?"#ffd54a":"#68717c")+"' opacity='"+(digSolar>0?(.35+.65*Math.min(1,digSolar/20)):.25)+"'/></svg>";
   const digSource = digSolar == null ? "solar n/a" : digSolar.toFixed(1)+" kW solar · "+(digNight ? "beam: stored solar (battery)" : "beam: concentrated sunlight");
   let sites = "<div class='digtitle' id='digSolar'><span>1 · Solar dig sites</span><span class='digsolar'>"+digIcon+fvEsc(digSource)+"</span></div>";
   m.rigs.forEach((r, i) => {
-    const stateLbl = r.mining ? "" : r.state;
+    const stateLbl = r.mining ? (r.heat ? "" : "mining") : r.state;
     const hrTxt = r.mining ? mineHrText(r.hr) : (r.hr == null && r.state === "n/a" ? "n/a" : "0 PH/s");
-    sites += "<div class='site" + (r.mining ? "" : " parked") + "' data-rig='" + r.key + "'>" +
+    sites += "<div class='site" + (r.mining ? "" : " parked") + "' style='--rig:"+r.body+"' data-rig='" + r.key + "'>" +
       "<div class='leftcol'><div class='info'>" +
         "<div class='nm' style='color:" + r.body + "'>" + fvEsc(r.name) + (stateLbl ? " <span class='badge b-" + fvEsc(stateLbl) + "'>" + fvEsc(stateLbl) + "</span>" : "") + (r.heat ? " <span class='badge b-heat'>\u2668 heat</span>" : "") + "</div>" +
         "<div class='readings'><span class='hr" + (r.mining ? "" : " dim") + "'>" + fvEsc(hrTxt) + "</span>" +
@@ -4826,7 +4906,7 @@ function buildMineHtml(data, acceptedPct, now) {
       "</div>" +
       "<div class='pile" + (r.prl24 != null && r.prl24 <= 0 ? " empty" : "") + "'>" + minePileSvg(r, maxPrl) +
       "<div class='pl24'>" + fvEsc(r.prl24 == null ? "n/a" : r.prl24.toFixed(1) + " PRL") + "<span class='plsep'> · </span>" + fvEsc((r.usd24 == null ? "n/a" : "$" + r.usd24.toFixed(2)) + " /24h") + "</div></div></div>" +
-      "<div class='mach'>" + mineExcavator(r, i) + "</div>" +
+      mineEnergyPanel(r, data, i) + "<div class='mach'>" + mineExcavator(r, i) + "</div>" +
       "</div>";
   });
 
@@ -4880,28 +4960,59 @@ function buildMineHtml(data, acceptedPct, now) {
     return b + "</div>";
   }
 
+ 
+  const artOpen="<svg class='stationArt' viewBox='0 0 100 60' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' aria-hidden='true'>";
+  const nearPay=payPct!=null&&payPct>=80;
+  const unArt=artOpen+
+    "<path d='M12,54 H52 M18,54 L23,44 M46,54 L41,44' stroke='#9b8054' stroke-width='4' stroke-linecap='round'/>"+
+    "<circle cx='32' cy='26' r='22' fill='#f5efd9' stroke='#c99b43' stroke-width='5'/>"+
+    "<circle cx='32' cy='26' r='17.5' fill='none' stroke='#ffb020' stroke-width='2.5' stroke-dasharray='"+((maturePct||0)*.69115).toFixed(2)+" 110' transform='rotate(-90 32 26)'/>"+
+    [0,1,2,3,4,5,6,7,8,9,10,11].map(i=>{const a=i*Math.PI/6;return "<path d='M"+(32+Math.cos(a)*14).toFixed(1)+","+(26+Math.sin(a)*14).toFixed(1)+" L"+(32+Math.cos(a)*16).toFixed(1)+","+(26+Math.sin(a)*16).toFixed(1)+"' stroke='#5c4b32' stroke-width='1.5'/>";}).join("")+
+    "<g class='clockMinute'><path d='M32,26 V13' stroke='#28231d' stroke-width='3' stroke-linecap='round'/></g>"+
+    "<g class='clockSecond'><path d='M32,30 V10' stroke='#d9534f' stroke-width='1.6' stroke-linecap='round'/></g><circle cx='32' cy='26' r='2.5' fill='#28231d'/>"+
+    (unconf!=null&&unconf>0?"<g class='idleGem'>"+minePearlShape(73,29,8,"pg p0")+minePearlShape(85,32,6,"pg p1")+"</g>":"")+
+    "<path d='M60,34 H96 L90,55 H66 Z' fill='#80613a' stroke='#d6b678' stroke-width='1.5'/><path d='M58,33 H98 M63,43 H93' stroke='#e6c88f' stroke-width='2.5'/></svg>";
+
+  const confArt=artOpen+
+    (confirmed!=null&&confirmed>0?"<g class='idleGem'>"+minePearlShape(25,23,8,"pg p1")+minePearlShape(39,20,9,"pg p0")+minePearlShape(53,24,7,"pg p2")+"</g>":"")+
+    "<path d='M8,27 H70 L63,55 H15 Z' fill='#28577e' stroke='#8dc6f5' stroke-width='1.7'/>"+
+    "<path d='M6,26 H72' stroke='#c5e4ff' stroke-width='4' stroke-linecap='round'/>"+
+    "<rect x='27' y='34' width='25' height='13' rx='2' fill='#17324b'/><path d='M32,40 l5,4 10,-9' fill='none' stroke='#8ee0a5' stroke-width='2.5'/>"+
+    "<rect class='confMeter' x='78' y='5' width='14' height='50' rx='3' fill='#101a26' stroke='"+(nearPay?"#ffe08a":"#78b8ee")+"' stroke-width='1.5'/>"+
+    "<rect x='81' y='"+(52-44*Math.min(100,payPct||0)/100).toFixed(1)+"' width='8' height='"+(44*Math.min(100,payPct||0)/100).toFixed(1)+"' rx='1' fill='"+(nearPay?"#ffd166":"#58a6ff")+"'/>"+
+    "<path d='M77,10 H93 M75,21 H78 M75,32 H78 M75,43 H78' stroke='#e6edf3' stroke-width='1.2'/></svg>";
+
+  const payArt=artOpen+
+    "<path d='M10,52 V30 M36,52 V30 M45,52 V30 M69,52 V30' stroke='#82909d' stroke-width='3'/>"+
+    [4,39].map((x,i)=>"<path d='M"+x+",8 H"+(x+32)+" L"+(x+24)+",30 H"+(x+19)+" V36 H"+(x+13)+" V30 H"+(x+8)+" Z' fill='"+(i?"#347c56":"#438e61")+"' stroke='#a5dfb8' stroke-width='1.4'/><path d='M"+(x-1)+",8 H"+(x+33)+"' stroke='#e0f5e7' stroke-width='3'/><path d='M"+(x+6)+",14 H"+(x+26)+"' stroke='#24533a' stroke-width='2'/>").join("")+
+    "<rect x='3' y='45' width='73' height='8' rx='4' fill='#303841' stroke='#89949e'/>"+
+    "<g class='beltRollers'><path d='M10,49 H70' stroke='#c3ccd4' stroke-width='3' stroke-dasharray='3 5'/></g>"+
+    "<path d='M87,32 V56 M80,56 H95' stroke='#89949e' stroke-width='3'/>"+
+    "<rect x='79' y='4' width='17' height='32' rx='5' fill='#0b0e12' stroke='#aab3bd' stroke-width='1.3'/>"+
+    "<circle class='"+(balanceReady?"":"idleLamp")+"' cx='87.5' cy='13' r='4.5' fill='"+(balanceReady?"#55352b":"#ffb020")+"'/>"+
+    "<circle class='"+(balanceReady?"idleLamp":"")+"' cx='87.5' cy='26' r='4.5' fill='"+(balanceReady?"#52d681":"#244532")+"'/></svg>";
+
   const stations =
     "<div class='pipeline' id='minePipeline'>" +
     "<div class='station st-un' id='stUnconfirmed'>" +
-      "<div class='shead'><div class='stitle'>2 \u00b7 Unconfirmed <span class='subname'>HeroMiners</span> <span class='poolstamp'>" + fvEsc(poolStamp) + "</span></div>" +
-      "<div class='stline'><b>" + fvEsc(amt(unconf)) + "</b> <span>" + fvEsc(matureText) + "</span>" +
-      "<span class='rightmeta'>" + clock + fvEsc(matureEta) + "</span></div></div>" +
-      "<div class='railslot' id='railUn'></div>" + mineBin("binUn", unconf, false) +
+      "<div class='shead'><div class='stitle'>2 \u00b7 Unconfirmed<span class='rightmeta'>" + fvEsc(pool.stale ? "stale "+poolStamp.replace(/^stale /,"") : poolStamp) + "</span></div>" +
+      "<div class='stline'><b>" + fvEsc(amt(unconf)) + "</b><span class='rightmeta'>" + fvEsc(pendingN==null?"n/a blocks":pendingN+(pendingN===1?" block":" blocks")) + (confs!=null&&depth!=null?" \u00b7 "+confs+"/"+depth:"") + "</span></div></div>" +
+      "<div class='railslot' id='railUn'></div>" + mineBin("binUn", unconf, false) + "<div class='artbox'>"+unArt+"</div>" +
     "</div>" +
     "<div class='station st-conf' id='stConfirmed'>" +
-      "<div class='shead'><div class='stitle'>3 \u00b7 Confirmed balance <span class='subname'>waiting for payout</span></div>" +
-      "<div class='stline'><b>" + fvEsc(amt(confirmed)) + "</b><span> / " + fvEsc(amt(threshold)) + " threshold</span>" +
+      "<div class='shead'><div class='stitle'>3 \u00b7 Confirmed balance</div>" +
+      "<div class='stline'><b>" + fvEsc(amt(confirmed)) + "</b><span> / " + fvEsc(amt(threshold)) + "</span>" +
         "<span class='pct'>" + (payPct == null ? "n/a" : Math.floor(payPct) + "%") + "</span></div>" +
       "<div class='confmeta'><div class='progress'><i style='width:" + (payPct == null ? 0 : Math.min(100, payPct)).toFixed(1) + "%'></i></div>" +
       (pool.reward_scheme === "pps+" ? "<span class='sttiny'>PPS+: most rewards go directly here</span>" : "") + "</div></div>" +
-      "<div class='railslot' id='railConf'></div>" + mineBin("binConf", confirmed, true) +
+      "<div class='railslot' id='railConf'></div>" + mineBin("binConf", confirmed, true) + "<div class='artbox "+(nearPay?"nearPay":"")+"'>"+confArt+"</div>" +
     "</div>" +
     "<div class='station st-pay' id='stPayout'>" +
-      "<div class='railslot payrail' id='railPay'></div>" +
+      "<div class='railslot payrail' id='railPay'></div>" + "<div class='artbox'>"+payArt+"</div>" +
       "<div class='shead'><div class='stitle'>4 \u00b7 Payout <span class='paybadge'>" + (balanceReady ? "threshold reached" : (confirmed != null && threshold != null ? "waiting for threshold" : "n/a")) + "</span>" +
         "<span class='rightmeta'>" + fvEsc(paidText) + "</span></div>" +
       "<div class='stline'>Last <b>" + fvEsc(amt(lastAmt)) + "</b> \u00b7 " + fvEsc(minePoolTime(lastPay.time_iso, refNow)) +
-        "<span class='rightmeta'>Next " + fvEsc(nextPay) + "</span></div></div>" +
+        "<span class='rightmeta'>Next " + fvEsc(pool.payments_halted!==true && pool.next_payout_estimate_iso ? "≈ "+minePoolTime(pool.next_payout_estimate_iso,refNow) : nextPay) + "</span></div></div>" +
     "</div>" +
     "</div>";
   // SafeTrade vault building and BTC conversion station.
@@ -4919,7 +5030,7 @@ function buildMineHtml(data, acceptedPct, now) {
 
   // Four vertical columns receive gems dropped directly from the car.
   const vaultCols = [-15, -5, 5, 15];
-  let bank = "<svg id='vaultSvg' class='bank' viewBox='0 0 374 158' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>";
+  let bank = "<svg id='vaultSvg' class='bank' viewBox='104 40 166 118' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>";
   bank += "<path d='M4,24 L187,1 L370,24 Z' fill='url(#bankStone)' stroke='#e1d2ae' stroke-width='1.2'/>" +
     "<text x='187' y='19' text-anchor='middle' font-size='10' font-weight='800' letter-spacing='2' fill='#2b2419' font-family='Georgia,serif'>SAFETRADE BANK</text>" +
     "<rect x='4' y='23' width='366' height='5' fill='#d1bd94'/>" +
@@ -4932,6 +5043,7 @@ function buildMineHtml(data, acceptedPct, now) {
     "<circle cx='187' cy='116' r='21' fill='#353037' stroke='#a99a7b' stroke-width='1'/>" +
     "<path d='M187,97 V135 M168,116 H206 M174,103 L200,129 M174,129 L200,103' stroke='#d6c49d' stroke-width='2'/>" +
     "<circle cx='187' cy='116' r='6' fill='#e0cda4' stroke='#4a4033'/>";
+  bank += "<circle class='vaultIdle' cx='187' cy='100' r='2.5' fill='#fff4c2'/>";
   for(let bi=0;bi<12;bi++){
     const an=bi*Math.PI/6;
     bank += "<circle cx='"+(187+Math.cos(an)*25).toFixed(1)+"' cy='"+(116+Math.sin(an)*25).toFixed(1)+"' r='1.5' fill='#f0dfb9'/>";
@@ -4943,10 +5055,6 @@ function buildMineHtml(data, acceptedPct, now) {
     "<path d='M40,67 L46,70 V106 L40,104 Z' fill='url(#vaultSteel)' stroke='#e0cda4'/>" +
     "<path d='M345,104 V71 Q345,67 338,67 H334 V104 Z' fill='#090b0e' stroke='#d1bd94' stroke-width='2'/>" +
     "<path d='M334,67 L326,70 V106 L334,104 Z' fill='url(#vaultSteel)' stroke='#e0cda4'/>";
-
-  // Capacity markings on the interior wall.
-  bank += "<path d='M112,108 H262' stroke='" + fillCol + "' stroke-width='1.3' stroke-dasharray='5 3'/>" +
-    "<text x='89' y='111' fill='" + fillCol + "' font-size='8.5' font-family='-apple-system,system-ui,sans-serif'>CAP</text>";
 
   // Base pile represents the actual SafeTrade balance; new deliveries settle directly below the car.
   const vaultSpots = [];
@@ -4986,6 +5094,10 @@ function buildMineHtml(data, acceptedPct, now) {
     }
     return out;
   }
+  bank += "<path d='M108,75 L187,42 L266,75 Z' fill='url(#bankStone)' stroke='#e1d2ae' stroke-width='2'/>" +
+    "<path d='M108,77 H266' stroke='#e1d2ae' stroke-width='5'/>" +
+    "<rect x='110' y='80' width='12' height='72' fill='url(#bankColumn)'/><rect x='252' y='80' width='12' height='72' fill='url(#bankColumn)'/>" +
+    "<circle class='idleLamp' cx='187' cy='63' r='5' fill='#ffe08a'/>";
   bank += extraBase;
   if(m.pearl==null) bank += "<text x='187' y='137' text-anchor='middle' fill='#c9d1d9' font-size='12'>n/a</text>";
   bank += "</svg>";
@@ -4999,11 +5111,10 @@ function buildMineHtml(data, acceptedPct, now) {
 
   const vault = "<div class='vault' id='stVault'>" +
     "<div class='chest' id='mineChest'>" + bank + "</div>" +
-    "<div class='vinfo'><div class='vtop'><span class='vt'>5 \u00b7 SafeTrade vault</span><b class='vbal'>" + fvEsc(pearlTxt) + "</b>" +
+    "<div class='vinfo'><div class='vtop'><span class='vt'>5 \u00b7 SafeTrade vault</span><b class='vbal'>" + fvEsc(pearlTxt) + "</b></div>" +
+    "<div class='vmeta'><span>Cap " + (cap == null ? "n/a" : cap.toFixed(0) + " PRL") + " \u00b7 ~1 week" + (fill != null && fill > 100 ? " \u00b7 OVER CAP" : "") + "</span>" +
       "<span class='vfill' style='color:" + fillCol + "'>" + (fill == null ? "n/a" : Math.round(fill) + "%") + "</span></div>" +
     "<div class='vgauge'><i style='width:" + (fill == null ? 0 : Math.min(100, fill)).toFixed(1) + "%;background:" + fillCol + "'></i></div>" +
-    "<div class='vmeta'><span>Cap " + (cap == null ? "n/a" : cap.toFixed(0) + " PRL") + " \u00b7 ~1 week" + (fill != null && fill > 100 ? " \u00b7 OVER CAP" : "") + "</span>" +
-      "<span>" + fvEsc(pearlUsdTxt) + " USDT" + (qtcTxt ? " \u00b7 " + fvEsc(qtcTxt) : "") + "</span></div>" +
     "</div>" +
     "<div class='vleft'>" + fvEsc(sellTxt).replace(" \u00b7 ", "<br>") + "</div>" +
     "<div class='vright'>Farm 24h: " + fvEsc(m.prl24 == null ? "n/a" : m.prl24.toFixed(1) + " PRL") + "<br>" + fvEsc(m.usd24 == null ? "n/a" : "$" + m.usd24.toFixed(2)) + "</div>" +
@@ -5058,29 +5169,19 @@ function buildMineHtml(data, acceptedPct, now) {
   }
 
   let counter = "<svg class='counter' viewBox='0 0 96 70' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>";
-  if (hasConversion || hasColdTransfer) {
-    counter += "<path d='M5,20 L10,8 H86 L91,20 Z' fill='#c77b16' stroke='#f5b451'/>" +
-      "<path d='M5,20 H91 V27 Q80,34 70,27 Q59,34 48,27 Q37,34 26,27 Q15,34 5,27 Z' fill='#a65d10'/>" +
-      "<rect x='8' y='29' width='80' height='25' fill='#241d15' stroke='#8a6330'/>" +
-      "<rect x='4' y='51' width='88' height='6' rx='1' fill='#c9974c'/>" +
-      "<rect x='8' y='57' width='80' height='11' fill='#78512a' stroke='#b78843'/>" +
-      "<g id='counterGem'>" + minePearlShape(27, 41, 8) + "</g>" +
-      "<path d='M40,41 H53 M49,37 L54,41 L49,45' fill='none' stroke='#f0d7ad' stroke-width='1.6'/>";
-  } else {
-    // A quiet station with its shutters closed and the signal at red.
-    counter += "<path d='M3,20 L13,8 H83 L93,20 Z' fill='#3b424b' stroke='#6e7681'/>" +
-      "<rect x='8' y='20' width='75' height='47' fill='#1b2027' stroke='#59616c'/>" +
-      "<rect x='14' y='26' width='32' height='41' fill='#252c35' stroke='#69727d'/>" +
-      "<path d='M14,33 H46 M14,40 H46 M14,47 H46 M14,54 H46 M14,61 H46' stroke='#59616c' stroke-width='1.5'/>" +
-      "<rect x='52' y='28' width='24' height='20' fill='#11161c' stroke='#59616c'/>" +
-      "<path d='M4,68 H93' stroke='#69727d' stroke-width='2'/>";
-  }
-  counter += "<rect x='78' y='34' width='3' height='33' fill='#8b949e'/>" +
-    "<rect x='71' y='27' width='17' height='27' rx='4' fill='#0b0e12' stroke='#8b949e'/>" +
-    "<circle cx='79.5' cy='34' r='4' fill='" + (hasConversion ? "#492522" : "#ff4d4d") + "'/>" +
-    "<circle cx='79.5' cy='46.5' r='4' fill='" + (hasConversion ? "#52d681" : "#234333") + "'/>";
-  counter += "<g id='counterCoins' style='display:none'>" +
-    mineBtcCoin(59, 46, 9) + mineBtcCoin(49, 53, 8) + mineBtcCoin(65, 57, 8) + "</g></svg>";
+  counter += "<rect x='5' y='59' width='65' height='8' rx='2' fill='#59636e' stroke='#aab3bd'/>" +
+    "<path d='M10,59 V9 H65 V59 H56 V18 H20 V59 Z' fill='"+(hasConversion||hasColdTransfer?"#b77d2c":"#687585")+"' stroke='#c0c8d1' stroke-width='1.4'/>" +
+    "<rect x='7' y='4' width='61' height='10' rx='3' fill='"+(hasConversion||hasColdTransfer?"#e0a33c":"#8591a0")+"' stroke='#d0d7de'/>" +
+    "<g class='"+(hasConversion||hasColdTransfer?"pressActive":"pressIdle")+"'><rect x='33' y='14' width='10' height='23' fill='#d0d7de'/><rect x='25' y='34' width='26' height='10' rx='2' fill='#3f4b59' stroke='#c9d1d9' stroke-width='1.3'/></g>" +
+    "<path d='M22,55 H54 V59 H22 Z' fill='#303943' stroke='#aab3bd'/>" +
+    "<g class='pressGear'><circle cx='64' cy='25' r='8' fill='#303943' stroke='#d0d7de' stroke-width='3' stroke-dasharray='3 2'/><circle cx='64' cy='25' r='2.5' fill='#d0d7de'/></g>";
+  if(hasConversion||hasColdTransfer)counter += "<g id='counterGem'>"+minePearlShape(38,49,6)+"</g>";
+  else counter += "<text x='38' y='29' text-anchor='middle' font-size='0'> </text>";
+  counter += "<rect x='83' y='35' width='4' height='31' fill='#8b949e'/>" +
+    "<rect x='76' y='13' width='18' height='34' rx='5' fill='#0b0e12' stroke='#aab3bd' stroke-width='1.3'/>" +
+    "<circle class='"+(hasConversion?"":"idleLamp")+"' cx='85' cy='23' r='5' fill='"+(hasConversion?"#492522":"#ff4d4d")+"'/>" +
+    "<circle cx='85' cy='37' r='5' fill='"+(hasConversion?"#52d681":"#234333")+"'/>" +
+    "<g id='counterCoins' style='display:none'>"+mineBtcCoin(38,49,8)+"</g></svg>";
 
   const exchangeBtc = num(tangem.safetrade_btc) != null ? Math.max(0, num(tangem.safetrade_btc)) :
     (num(vx.btc_balance) != null ? Math.max(0, num(vx.btc_balance)) : null);
@@ -5102,7 +5203,7 @@ function buildMineHtml(data, acceptedPct, now) {
   } else if (hasColdTransfer) {
     btcText = "<div class='btcline'>6 \u00b7 BTC conversion: " + fvEsc(btcFmt(coldTransferEvent.btc)) + " \u2192 Tangem</div>";
   } else {
-    btcText = "<div class='btcline btc-title-vacant'><b>6 \u00b7 BTC conversion:</b> vacant (no conversions yet)</div>";
+    btcText = "<div class='btcline btc-title-vacant'><b>6 \u00b7 BTC conversion</b> <span class='vacantTag'>vacant</span></div>";
   }
   const btcTitle = "";
   btcText += "<div class='btcsub btc-split'><span>SafeTrade: " + fvEsc(btcFmt(exchangeBtc)) + "</span><span>" +
@@ -5155,6 +5256,8 @@ function buildMineHtml(data, acceptedPct, now) {
   [[7,6],[92,6],[7,60],[92,60]].forEach(p=>{
     safe += "<circle cx='"+p[0]+"' cy='"+p[1]+"' r='1.3' fill='#d1d9e0'/>";
   });
+  safe += "<circle class='idleLamp' cx='86' cy='12' r='2.8' fill='"+(hasColdTransfer?"#52d681":"#79b8ff")+"'/>";
+  safe += "<g class='safeDial'><circle cx='20' cy='17' r='7' fill='#596675' stroke='#d0d7de' stroke-width='1.2'/><path d='M20,12 V17 L24,19' fill='none' stroke='#fff' stroke-width='1.4'/></g>";
   safe += "</svg>";
 
   const tangemStation = "<div class='station st-tangem' id='stTangem'>" +
@@ -5222,12 +5325,12 @@ function buildMineHtml(data, acceptedPct, now) {
     "<g id='trackGroup'></g><g id='couplingGroup'></g>" + cars + loco +
     "<g id='fallingGems'></g>" + mineCoinTemplate() + "<g></g><g id='gemTemplate' style='display:none'>" + minePearlShape(0, 0, 6.2) + "</g></svg>";
 
-  const mineFarmPv = num(data.farm_pv_kw) != null ? num(data.farm_pv_kw) : num(data.total_pv_kw);
+  const mineFarmPv = num(digFlowSolar.total_kw) != null ? num(digFlowSolar.total_kw) : (num(data.farm_pv_kw) != null ? num(data.farm_pv_kw) : num(data.total_pv_kw));
   const mineSolarKw = mineFarmPv != null ? mineFarmPv : num(data.wildcat_pv_kw);
   const cfg = {
     total: liveTotal,
     cycle: cycleSec,
-    solar: { kw: mineSolarKw, night: mineSolarKw != null && mineSolarKw <= 0 },
+    solar: { kw: mineSolarKw, night: digFlowSolar.night === true || (mineSolarKw != null && mineSolarKw <= 0) },
     rigs: m.rigs.map(r => ({ active: !!(r.mining && r.hr > 0), hr: r.mining && r.hr > 0 ? r.hr : 0, w: num(r.w), color: r.body }))
   };
 
@@ -5517,6 +5620,11 @@ function buildMineHtml(data, acceptedPct, now) {
    "@media(max-height:760px){.hd h1{font-size:15px}.kp span{font-size:10px}.railslot,.payrail{height:26px}.bin{height:14px}.vault{height:112px}.btcRail,.tangemRail{height:24px}.tangem-main{height:45px}.btc-main,.st-btc .btc-main{height:40px}.st-pay{padding-top:17px}.pipeline{gap:2px}}";
 
   css += ".digtitle{display:flex;align-items:center;justify-content:space-between;gap:4px;height:14px;line-height:14px;white-space:nowrap}.digsolar{display:flex;align-items:center;gap:3px;font-size:9px;font-weight:500;color:#b9c4d1}.digsolar svg{width:12px;height:12px;flex:none}.mach svg.ex .stockpile{overflow:visible}";
+  css += "\nhtml,body{overflow:hidden!important}\nbody{height:100%;}\n.hd{flex:none;align-items:center;padding:calc(2px + env(safe-area-inset-top)) 8px 2px;gap:4px}\n.hd>div:first-child{flex:1;min-width:0}\n.hd h1{font-size:15px;line-height:17px;gap:4px}\n.hd h1 svg{width:15px;height:15px}\n.hd h1 .t{font-size:10px}\n.kp{margin-top:1px;gap:4px;flex-wrap:nowrap}\n.kp span{font-size:10px;line-height:14px;padding:0 5px}\n.kp .hs{width:19px;height:13px}\n.sound-toggle{width:28px;height:28px;font-size:14px}\n.x{height:26px;line-height:26px;min-width:26px}\n.mine-head-actions{align-items:center;gap:5px}\n\n.mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:14px minmax(0,1fr) minmax(0,1fr);column-gap:28px;row-gap:4px;padding:0 3px;flex:0 0 57vh;height:57vh;min-height:0}\n.digtitle{grid-column:1/-1;height:14px;line-height:14px;font-size:11px;padding:0 2px}\n.digsolar{font-size:9.5px}\n.site{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;position:relative;border:1px solid #39424e;border-top:2px solid var(--rig);border-radius:8px;background:linear-gradient(180deg,#172231,#211d1b);overflow:hidden}\n.site.parked{opacity:.88}\n.leftcol{display:grid;width:100%;flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;padding:2px 5px 1px;align-content:start;background:#131b25}\n.nm,.leftcol .readings,.leftcol .pl24{grid-column:1!important;max-width:100%;width:100%;white-space:nowrap;overflow:hidden}\n.nm{grid-row:1;font-size:10.5px;line-height:13px}\n.leftcol .readings{grid-row:2;display:flex;align-items:baseline;justify-content:space-between;gap:3px}\n.readings .hr{font-size:13px;line-height:15px}\n.readings .pw{font-size:10px}\n.pw .pl{color:#b4bec9}\n.leftcol .pl24{grid-row:3;font-size:10px;line-height:12px;color:#d0d7de}\n.pile.empty .pl24,.leftcol .pl24{color:#c3ccd5}\n.badge{font-size:9px;padding:0 3px;line-height:12px;vertical-align:0}\n.b-mining{background:#173d2b;color:#72df9a}\n\n.energy{position:relative;flex:none;height:43px;padding:1px 4px 0;background:#101722;border-top:1px solid #2b333e;border-bottom:1px solid #39424e;z-index:2}\n.energyWires{position:absolute;left:0;top:0;width:100%;height:43px;pointer-events:none;z-index:0}\n.enRow{position:relative;display:flex;align-items:center;gap:4px;height:14px;white-space:nowrap;font-size:9.5px;line-height:14px}\n.enSolar{justify-content:space-between;color:#c9d1d9}\n.enSolar b{color:#f2cc60;margin-right:auto}\n.enIcon{width:27px;flex:none;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}\n.enSolar .enIcon svg{width:27px;height:14px}\n.enBatt{position:relative;display:flex;align-items:center;gap:4px;height:27px;z-index:1}\n.enBatt .enIcon svg{width:15px;height:25px}\n.enValues{flex:1;min-width:0}\n.enLine{font-size:9.5px;line-height:13px;white-space:nowrap;color:#e0e6ed}\n.enRate{color:#b8c8dc;font-size:9px;line-height:12px}\n.enBeam{flex:none;text-align:right;font-size:8.5px;line-height:11px;color:#b8c0ca;border-left:1px solid #3b4654;padding-left:4px}\n.enBeam span,.enBeam b{display:block;white-space:nowrap}\n.enBeam b{font-size:10px;color:var(--rig)}\n.energyOut{display:none}\n.energyBridge{position:absolute;pointer-events:none;z-index:1;overflow:visible}\n.energyFlow{animation:energyDash 1s linear infinite}\n@keyframes energyDash{to{stroke-dashoffset:-10}}\n\n.mach{flex:1;min-height:0;width:100%;height:auto;max-height:none;position:relative;align-self:stretch;z-index:1!important}\n.mach svg.ex{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}\n\n.pipeline{display:flex;flex-direction:column;gap:2px;padding:0 4px;margin-top:9px;flex:none}\n.station,.vault{margin-left:4px;margin-right:4px;border-radius:6px}\n.pipeline .station{height:5.57vh;flex:none;padding:0;margin:0;overflow:hidden}\n.shead,.pipeline .shead{position:absolute;left:86px;right:24px;top:19px;padding:0;margin:0;display:flex;flex-direction:column;justify-content:center}\n.stitle,.stline{display:flex;align-items:center;line-height:13px;min-height:13px;font-size:10.5px;white-space:nowrap;gap:4px;background:none;padding:0}\n.stitle{font-size:10.5px;font-weight:700}\n.stline b{font-size:11.5px}\n.stline>*{flex:none}\n.rightmeta{font-size:9px;margin-left:auto}\n.poolstamp{font-size:9px}\n.subname,.confmeta .sttiny{display:none}\n.shead .clock{display:none}\n.artbox{position:absolute;left:20px;top:1px;bottom:1px;width:63px;display:flex;align-items:center;justify-content:center;pointer-events:none}\n.stationArt{width:63px;height:100%;display:block;overflow:visible}\n.railslot,.payrail{position:absolute;left:0;right:0;top:0;height:18px;margin:0}\n\n.pipeline .st-un,.pipeline .st-conf{height:5.57vh}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:116px}\n.bin{position:absolute;right:22px;bottom:4px;top:auto;width:90px;height:24px;margin:0;z-index:11!important}\n.binwall{background:linear-gradient(#303b48,#1c2430)}\n.bingem{width:10px!important;height:15px!important;top:1px!important}\n.binfront{height:12px}\n.binna{line-height:23px}\n#stConfirmed .confmeta{position:absolute;left:auto;right:0;top:0;width:0;height:0;overflow:hidden}\n#stConfirmed .progress{height:3px;margin:0}\n#stConfirmed .confmeta{display:none}\n.nearPay .confMeter{animation:meterGlow 1.2s ease-in-out infinite}\n\n.pipeline .st-pay{padding-top:0;margin-top:0}\n.paybadge{font-size:9px;margin-left:2px}\n\n.vault{display:block;position:relative;flex:none;height:7.7vh;margin:2px 4px 0;padding:0;border:1px solid #796333;border-radius:6px;background:linear-gradient(180deg,#211c15,#14171e);overflow:hidden}\n.vault .chest{position:absolute;left:50%;top:12px;bottom:0;width:132px;margin-left:-66px;height:auto}\n.vault .chest svg{width:132px;height:100%;display:block}\n.vault .vinfo{position:absolute;left:22px;right:auto;top:18px;width:100px;display:flex;flex-direction:column;justify-content:center;gap:1px}\n.vtop{display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:13px}\n.vault .vt{font-size:10px;line-height:13px}\n.vault .vbal{font-size:14px;line-height:16px}\n.vault .vfill{position:absolute;right:auto;left:0;top:30px;font-size:10px}\n.vault .vgauge{position:absolute;left:calc(50% + 72px);top:34px;width:91px;height:7px;margin:0}\n.vault .vinfo:after{content:none}\n.vault .vmeta{position:absolute;left:calc(100% + 144px);top:20px;width:91px;display:flex;flex-direction:column;gap:12px;font-size:9px;line-height:11px;white-space:normal}\n.vtop,.vmeta,.vleft,.vright{background:none}\n.vault .vleft,.vault .vright{display:none}\n\n.st-btc,.st-tangem{flex:none;margin:2px 4px 0;height:5.57vh;padding:0;overflow:hidden;position:relative}\n.btcRail,.tangemRail{position:absolute;top:0;left:0;right:0;height:18px}\n.btcTrough{position:absolute;left:86px;right:23px;top:16px;height:2px;margin:0;background:#303640}\n.btc-main,.st-btc .btc-main,.st-btc:not(.vacant) .btc-main,.st-btc .btc-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;background:none;border:0}\n.st-btc .btc-main .counterbox{position:absolute;left:24px;top:1px;width:60px}\n.st-btc .btc-main .counter{display:block;width:60px;height:calc(5.57vh - 3px)}\n.st-btc .btc-main .btc-info{position:absolute;left:88px;right:23px;top:18px;padding:0}\n.st-btc:not(.vacant) .btc-main .btc-info{right:75px}\n.st-btc .btc-main .chartbox{position:absolute;right:23px;top:17px;width:48px}\n.btcchart{width:48px;height:22px}\n.chartbox>div{display:none}\n.vacantTag{font-size:9px;color:#ff8a80;font-weight:500;margin-left:4px}\n.tangem-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none}\n.tangem-safe{position:absolute;left:21px;top:1px;width:64px}\n.tangem-safe svg{width:64px;height:calc(5.57vh - 3px)}\n.tangem-info{position:absolute;left:90px;right:23px;top:18px}\n.tangem-title{line-height:13px}\n.tangem-title span{font-size:9px}\n.tangem-balance{line-height:13px}\n.tangem-balance b{font-size:11.5px}\n.tangem-balance span{font-size:10px}\n.btcline,.st-btc .btcline,.st-btc:not(.vacant) .btcline{font-size:10.5px;line-height:13px;background:none}\n.btcsub,.st-btc .btcsub,.st-btc:not(.vacant) .btcsub,.st-tangem .btcsub{font-size:9.5px;line-height:12px;background:none}\n.st-btc .btcsub:last-child,.st-tangem .btcsub{display:none}\n.tangem-balance,.btcline,.btcsub,.stitle,.stline{background:none}\n\n.clockMinute,.clockSecond,.pressGear,.safeDial{transform-box:view-box;transform-origin:32px 26px;animation:idleSpin 12s linear infinite}\n.clockSecond{animation:idleTick 12s steps(12,end) infinite}\n.clockMinute{animation-duration:60s}\n.pressGear{transform-origin:64px 25px;animation-duration:5s}\n.safeDial{transform-origin:20px 17px;animation:dialTurn 4s ease-in-out infinite}\n.idleGem{animation:idleBob 2.4s ease-in-out infinite}\n.idleLamp{animation:idleLamp 1.6s ease-in-out infinite}\n.beltRollers{animation:none}\n.beltRollers path{animation:beltMove 1s linear infinite}\n.pressIdle{animation:pressIdle 3s ease-in-out infinite}\n.pressActive{animation:pressActive 1s ease-in-out infinite}\n#vaultDoor{animation:none}\n.vaultIdle{animation:dialTurn 5s ease-in-out infinite;transform-origin:187px 116px}\n.vgauge i{background-image:linear-gradient(90deg,transparent,#ffffff88,transparent);background-size:40px 100%;background-repeat:no-repeat;animation:gaugeSweep 2.8s linear infinite}\n@keyframes idleSpin{to{transform:rotate(360deg)}}\n@keyframes idleTick{to{transform:rotate(360deg)}}\n@keyframes dialTurn{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(15deg)}}\n@keyframes idleBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}\n@keyframes idleLamp{0%,100%{opacity:1}50%{opacity:.4}}\n@keyframes beltMove{to{stroke-dashoffset:-8}}\n@keyframes pressIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}\n@keyframes pressActive{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}\n@keyframes gaugeSweep{from{background-position:-40px 0}to{background-position:140px 0}}\n@keyframes meterGlow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 4px #ffd166)}}\n@media(prefers-reduced-motion:reduce){.clockMinute,.clockSecond,.pressGear,.safeDial,.idleGem,.idleLamp,.beltRollers path,.pressIdle,.pressActive,.vaultIdle,.vgauge i,.nearPay .confMeter,.energyFlow{animation:none!important}}\n\n.ft{height:calc(13px + env(safe-area-inset-bottom));margin:1px 0 0;padding:1px 8px 0;line-height:11px;overflow:hidden}\n.ft .capline{font-size:9px}\n.ft .hintline{display:none}\n";
+  css += "\n.pipeline{margin-top:8px}\n.shead,.pipeline .shead,.pipeline .st-un .shead,.pipeline .st-conf .shead{left:89px;right:23px;top:18px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:105px}\n.bin{right:22px;width:79px;height:25px;bottom:3px}\n.stitle,.stline{line-height:13px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{gap:2px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:wrap;align-content:flex-start;height:27px;line-height:13px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{top:6px;bottom:2px;justify-content:center}\n.pipeline .shead{top:17px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead,.pipeline .st-pay .shead{top:17px}\n\n.vault .chest{left:21px;top:1px;bottom:1px;width:108px;margin-left:0}\n.vault .vinfo{left:137px;right:23px;top:15px;width:auto;gap:3px}\n.vtop{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:5px}\n.vault .vt{font-size:11px;line-height:15px}\n.vault .vbal{font-size:15px;line-height:17px;flex:none}\n.vault .vgauge{position:static;width:100%;height:7px;margin:1px 0}\n.vault .vmeta{position:static;display:flex;flex-direction:row;justify-content:space-between;gap:3px;width:100%;font-size:10px;line-height:12px;white-space:nowrap}\n.vault .vfill{position:static;font-size:11px}\n\n.energyWires{left:0;top:0;width:100%;height:43px}\n";
+  css += "\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:119px}\n.bin{width:96px;right:21px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:nowrap;height:auto}\n.rightmeta{font-size:9.5px}\n";
+  css += "\nhtml,body{height:100%;min-height:0!important}\nbody{padding-bottom:env(safe-area-inset-bottom)}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:1px}\n.mine{flex:0 0 56.6vh;height:56.6vh}\n.pipeline{margin-top:7px;gap:2px}\n.pipeline .station,.st-btc,.st-tangem{height:5.45vh}\n.vault{height:7.55vh}\n.energy{padding-left:7px;padding-bottom:2px;height:44px}\n.ft{height:13px;margin:0;padding:1px 8px 0;flex:none}\n";
+  css += "\n.vault .vinfo{top:20px;gap:2px}\n.vault .vt{line-height:14px}\n.vault .vbal{line-height:15px}\n.vault .chest{top:2px}\n";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
   const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine<span class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</span></h1>" +
     "<div class='kp'><span style='color:#a78bfa'>\u26cf " + fvEsc(m.farmPh == null ? "n/a" : m.farmPh.toFixed(2) + " PH/s") + "</span>" +
@@ -5588,8 +5696,8 @@ function mineTrainClient(cfg) {
     for (var s = 4; s < path.len; s += 12) {
       var p = path.at(s);
       var nx = -p.fy, ny = p.fx;
-      ties += "<line x1='" + (p.x - nx * 11).toFixed(1) + "' y1='" + (p.y - ny * 11).toFixed(1) +
-        "' x2='" + (p.x + nx * 11).toFixed(1) + "' y2='" + (p.y + ny * 11).toFixed(1) + "' stroke='#6b513c' stroke-width='3'/>";
+      ties += "<line x1='" + (p.x - nx * 5.5).toFixed(1) + "' y1='" + (p.y - ny * 5.5).toFixed(1) +
+        "' x2='" + (p.x + nx * 5.5).toFixed(1) + "' y2='" + (p.y + ny * 5.5).toFixed(1) + "' stroke='#6b513c' stroke-width='2'/>";
     }
     function shifted(o) {
       return points.map(function (p, i) {
@@ -5598,9 +5706,9 @@ function mineTrainClient(cfg) {
         return (i ? "L" : "M") + (p[0] - dy / l * o).toFixed(1) + "," + (p[1] + dx / l * o).toFixed(1);
       }).join(" ");
     }
-    return "<path d='" + d + "' fill='none' stroke='#1b2028' stroke-width='27' stroke-linejoin='round'/>" + ties +
-      "<path d='" + shifted(-6) + "' fill='none' stroke='#8b949e' stroke-width='1.6' stroke-linejoin='round'/>" +
-      "<path d='" + shifted(6) + "' fill='none' stroke='#8b949e' stroke-width='1.6' stroke-linejoin='round'/>";
+    return "<path d='" + d + "' fill='none' stroke='#1b2028' stroke-width='14' stroke-linejoin='round'/>" + ties +
+      "<path d='" + shifted(-3.3) + "' fill='none' stroke='#8b949e' stroke-width='1.6' stroke-linejoin='round'/>" +
+      "<path d='" + shifted(3.3) + "' fill='none' stroke='#8b949e' stroke-width='1.6' stroke-linejoin='round'/>";
   }
 
   var C=cfg.cycle||1;
@@ -5618,8 +5726,9 @@ function mineTrainClient(cfg) {
   var activeCars=[];
   cfg.rigs.forEach(function(r,i){if(r.active)activeCars.push(i);});
   activeCars.sort(function(a,b){return b-a;}); // nearest locomotive first
-  var spacing=41;
+  var spacing=22;
   var offsets=cars.map(function(c,i){return (4-i)*spacing;});
+  var TRAIN_SCALE=.62;
 
   var ex=Array.prototype.slice.call(document.querySelectorAll(".ex")).map(function(svg){
     return {svg:svg,boom:[svg.querySelector(".boom1"),svg.querySelector(".boom2")],
@@ -5633,13 +5742,13 @@ function mineTrainClient(cfg) {
     var old=site&&site.querySelector(".pile svg");
     var pile=old||document.createElementNS(NS,"svg");
     pile.setAttribute("class","stockpile");
-    pile.setAttribute("x","120");pile.setAttribute("y","38");
-    pile.setAttribute("width","68");pile.setAttribute("height","57");
+    pile.setAttribute("x","104");pile.setAttribute("y","27");
+    pile.setAttribute("width","57");pile.setAttribute("height","69");
     pile.setAttribute("preserveAspectRatio","xMidYMax meet");
     pile.setAttribute("overflow","visible");
     var ground=document.createElementNS(NS,"ellipse");
-    ground.setAttribute("cx","154");ground.setAttribute("cy","94");
-    ground.setAttribute("rx","32");ground.setAttribute("ry","3.5");
+    ground.setAttribute("cx","132");ground.setAttribute("cy","94");
+    ground.setAttribute("rx","29");ground.setAttribute("ry","3.5");
     ground.setAttribute("fill","#55412e");
     e.scene=e.svg.querySelector(".digWork");
     // The excavator turns between the freshly blasted rock on its left
@@ -5660,7 +5769,7 @@ function mineTrainClient(cfg) {
     added.setAttribute("class","stockAdded");
     e.scene.insertBefore(added,e.excBody);
     e.pile=pile;e.added=added;
-    e.drop=[105,57];
+    e.drop=[96,57];
 
     var device=document.createElementNS(NS,"g");
     device.setAttribute("class","concDevice");
@@ -5718,46 +5827,103 @@ function mineTrainClient(cfg) {
   });
 
   function measure(){
-    ex.forEach(function(e){
+    ex.forEach(function(e,i){
       var box=e.svg.parentNode.getBoundingClientRect();
       if(box.width>0&&box.height>0){
-        var width=Math.max(300,104*box.width/box.height);
-        e.svg.setAttribute("viewBox","0 0 "+width.toFixed(2)+" 104");
-        // Keep the loader close enough to the pile by distributing spare width.
-        var cw=Math.max(104,Math.min(139,width-342));
-        e.scene.setAttribute("transform","translate("+(cw+3).toFixed(2)+" 0)");
-        e.concOffset=cw-101;
-        var ct="translate("+e.concOffset.toFixed(2)+" 1) scale(1 .77)";
+        var bw=box.width,bh=box.height;
+        e.svg.setAttribute("viewBox","0 0 "+bw.toFixed(2)+" "+bh.toFixed(2));
+        var night=!!(cfg.solar&&cfg.solar.night);
+        var sc=Math.min(bw/211,(bh-39)/96);
+        sc=Math.max(.5,sc);
+        var sy=bh-94*sc-3;
+        e.sc=sc;
+        e.scene.setAttribute("transform","translate(1 "+sy.toFixed(2)+") scale("+sc.toFixed(4)+")");
+        var flip=e.svg.querySelector(".sceneFlip");
+        e.mirror=i%2===1;
+        flip.setAttribute("transform",e.mirror?"translate("+bw.toFixed(2)+" 0) scale(-1 1)":"");
+
+        var c=Math.min(.78,(bh*.43)/70);
+        var tx=bw-2-18*c;
+        var ct="translate("+tx.toFixed(2)+" 1) scale("+(-c).toFixed(4)+" "+c.toFixed(4)+")";
         e.concDevice.setAttribute("transform",ct);
         e.svg.querySelector(".solarRays").setAttribute("transform",ct);
         e.svg.querySelector(".batteryFeed").setAttribute("transform",ct);
-        var frame=e.svg.querySelector(".concFrame");
-        frame.setAttribute("width",(cw-1).toFixed(2));
-        Array.prototype.forEach.call(e.svg.querySelectorAll(".concLabel"),function(t){
-          t.setAttribute("x",(cw/2).toFixed(2));
-          t.setAttribute("font-size",cw>=130?"17":"14");
-          t.removeAttribute("textLength");
-          try{
-            if(t.getComputedTextLength()>cw-8){
-              t.setAttribute("textLength",(cw-8).toFixed(2));
-              t.setAttribute("lengthAdjust","spacingAndGlyphs");
-            }
-          }catch(err){}
-        });
+        e.concOffset=0;
+        e.source=[tx-87*c,1+35*c];
+
+        var back=e.svg.querySelector(".quarryBack");
+        var groundY=bh-3;
+        back.innerHTML="<rect x='0' y='0' width='"+bw+"' height='"+bh+"' fill='"+(night?"#142033":"#29445b")+"'/>"+
+          (night?"<circle cx='"+(bw*.16)+"' cy='"+(bh*.13)+"' r='7' fill='#d6def0'/><circle cx='"+(bw*.16+3)+"' cy='"+(bh*.13-2)+"' r='7' fill='#142033'/>"+
+          "<path d='M"+(bw*.34)+",9 h1 M"+(bw*.45)+",20 h1 M"+(bw*.28)+",27 h1 M9,"+(bh*.28)+" h1' stroke='#c9d5ef' stroke-width='1.5'/>":
+          "<circle cx='"+(bw*.17)+"' cy='"+(bh*.15)+"' r='11' fill='#ffda70' opacity='.9'/><path d='M"+(bw*.30)+",18 q8,-8 16,0 q10,-3 13,4 h-31 Z' fill='#d7e7ef' opacity='.65'/>")+
+          "<path d='M0,"+(bh*.43)+" L"+(bw*.15)+","+(bh*.30)+" L"+(bw*.30)+","+(bh*.39)+" L"+(bw*.48)+","+(bh*.25)+" L"+(bw*.65)+","+(bh*.40)+" L"+(bw*.82)+","+(bh*.29)+" L"+bw+","+(bh*.38)+" V"+bh+" H0 Z' fill='"+(night?"#202b3c":"#536575")+"'/>"+
+          "<path d='M0,"+(bh*.59)+" Q"+(bw*.25)+","+(bh*.45)+" "+(bw*.5)+","+(bh*.56)+" T"+bw+","+(bh*.51)+" V"+bh+" H0 Z' fill='"+(night?"#2b2c32":"#6d6252")+"'/>"+
+          "<path d='M0,"+(bh*.72)+" L"+(bw*.28)+","+(bh*.66)+" L"+(bw*.55)+","+(bh*.73)+" L"+bw+","+(bh*.64)+" M0,"+(bh*.84)+" L"+(bw*.4)+","+(bh*.78)+" L"+bw+","+(bh*.82)+"' fill='none' stroke='"+(night?"#39363a":"#847462")+"' stroke-width='3'/>"+
+          "<path d='M0,"+groundY+" H"+bw+" V"+bh+" H0 Z' fill='#70543a'/>"+
+          "<path d='M0,"+groundY+" H"+bw+"' stroke='#a48561' stroke-width='1.5'/>"+
+          "<path d='M"+(bw*.08)+","+(groundY+1)+" h8 M"+(bw*.4)+","+(groundY+2)+" h12 M"+(bw*.75)+","+(groundY+1)+" h9' stroke='#3e3025' stroke-width='1.5'/>";
+
+        // Wire from the battery strip above the scene to this rig's concentrator.
+        var site=e.svg.closest(".site"),energy=site.querySelector(".energyOut");
+        var wireOn=energy&&energy.getAttribute("data-on")==="1";
+        var power=energy?Number(energy.getAttribute("data-power"))/1000:0;
+        var wc=e.svg.querySelector(".solarCore").getAttribute("stroke")||"#f2cc60";
+        var energyPanel=site.querySelector(".energy");
+        var ew=energyPanel.querySelector(".energyWires");
+        var ep=energyPanel.getBoundingClientRect();
+        function erel(sel){
+          var q=energyPanel.querySelector(sel).getBoundingClientRect();
+          return {x:q.left-ep.left,y:q.top-ep.top,r:q.right-ep.left,b:q.bottom-ep.top,cx:(q.left+q.right)/2-ep.left,cy:(q.top+q.bottom)/2-ep.top};
+        }
+        var solarIcon=erel(".enSolar svg"),battIcon=erel(".enBatt svg"),beamInfo=erel(".enBeam");
+        var solarAttrs=ew.getAttribute("data-solar-on"),solarPower=Number(ew.getAttribute("data-solar-kw")||0);
+        var sp=solarAttrs==="1";
+        var sd=Math.max(.45,Math.min(2.8,1.8/Math.sqrt(Math.max(.15,solarPower))));
+        var bd=Math.max(.45,Math.min(2.8,1.8/Math.sqrt(Math.max(.15,power))));
+        var solarPath="M"+solarIcon.x.toFixed(1)+","+solarIcon.cy.toFixed(1)+" H2 V"+battIcon.cy.toFixed(1)+" H"+battIcon.x.toFixed(1);
+        var outPath="M"+battIcon.cx.toFixed(1)+","+battIcon.b.toFixed(1)+" V"+ep.height.toFixed(1);
+        // A branch connects the battery to the displayed beam demand.
+        var beamPath="M"+battIcon.cx.toFixed(1)+","+(ep.height-1).toFixed(1)+" H"+beamInfo.cx.toFixed(1)+" V"+beamInfo.b.toFixed(1);
+        ew.setAttribute("viewBox","0 0 "+ep.width.toFixed(1)+" "+ep.height.toFixed(1));
+        ew.innerHTML=
+          "<path d='"+solarPath+"' fill='none' stroke='"+(sp?"#f2cc60":"#59636e")+"' stroke-width='"+(sp?(1.4+Math.min(1.5,solarPower*.4)).toFixed(1):1.2)+"'/>"+
+          (sp?"<path class='energyFlow solarWire' d='"+solarPath+"' fill='none' stroke='#fff6cf' stroke-width='1.2' stroke-dasharray='3 7' style='animation-duration:"+sd.toFixed(2)+"s'/>":"")+
+          "<path d='"+outPath+"' fill='none' stroke='"+(wireOn?wc:"#59636e")+"' stroke-width='"+(wireOn?"2":"1.2")+"'/>"+
+          '';
+        var oldWire=flip.querySelector(".batterySceneWire");
+        if(oldWire)oldWire.remove();
+        var wireX=e.mirror?17:20;
+        // The panel's battery is always on the visual left; map that edge into local coordinates.
+        var startX=e.mirror?bw-17:17;
+        var endX=tx-49*c,endY=1+68*c;
+        var d="M"+startX+",0 V5 H"+(bw-5)+" V"+(endY+5).toFixed(1)+" H"+endX.toFixed(1)+" V"+endY.toFixed(1);
+        if(e.mirror){
+          // Keep the physical route along the top edge, then down beside the concentrator.
+          d="M"+startX+",0 V4 H"+(bw-4)+" V"+(endY+5).toFixed(1)+" H"+endX.toFixed(1)+" V"+endY.toFixed(1);
+        }
+        var wg=document.createElementNS(NS,"g");
+        wg.setAttribute("class","batterySceneWire");
+        var dur=Math.max(.45,Math.min(2.8,1.8/Math.sqrt(Math.max(.15,power))));
+        wg.innerHTML="<path d='"+d+"' fill='none' stroke='"+(wireOn?wc:"#59636e")+"' stroke-width='"+(wireOn?(1.5+Math.min(1.8,power*.8)).toFixed(1):1.2)+"'/>"+
+          (wireOn?"<path class='energyFlow batteryWire' d='"+d+"' fill='none' stroke='#fff4c2' stroke-width='1.3' stroke-dasharray='3 7' style='animation-duration:"+dur.toFixed(2)+"s'/>":"");
+        flip.insertBefore(wg,back.nextSibling);
+        void wireX;
       }
     });
-    var W=document.body.clientWidth,H=Math.max(document.body.scrollHeight,window.innerHeight);
+    var W=document.body.clientWidth,H=Math.max(window.innerHeight,document.body.scrollHeight);
     layer.setAttribute("width",W);layer.setAttribute("height",H);
     layer.style.width=W+"px";layer.style.height=H+"px";
     railLayer.setAttribute("width",W);railLayer.setAttribute("height",H);
     railLayer.style.width=W+"px";railLayer.style.height=H+"px";
     var sites=Array.prototype.slice.call(document.querySelectorAll(".site")).map(rect);
-    var R=W-23,L=23,rad=13;
+    var R=W-14,L=14,rad=8;
     var un=rect("railUn"),conf=rect("railConf"),pay=rect("railPay"),btc=rect("btcRail"),tangemRail=rect("tangemRail");
     var bank=rect(vaultSvg),center=svgPoint(vaultSvg,187,90);
-    var vy=svgPoint(vaultSvg,187,88)[1];
+    var vy=rect("stVault").y+9;
     var top=sites[0].y+5;
-    var pts=[[R,top]],marks={};
+    var middle=(sites[0].r+sites[1].x)/2;
+    var pts=[[middle,top]],marks={};
     function downTo(y){pts.push([pts[pts.length-1][0],y-rad]);}
     function curve(cx,cy,x,y){
       var a=pts[pts.length-1];
@@ -5770,11 +5936,17 @@ function mineTrainClient(cfg) {
       curve(x,y,x+dir*rad,y);
     }
     function endTurn(y,nextY,dir){
-      // Turn from a horizontal segment into a downward segment.
       var x=dir<0?L:R;
       pts.push([x-dir*rad,y]);
       curve(x,y,x,y+rad);
     }
+
+    // Leave the central loading siding through the narrow corridor below the dig sites.
+    var exitY=sites[3].b+4;
+    pts.push([middle,exitY-4]);
+    curve(middle,exitY,middle+4,exitY);
+    pts.push([R-4,exitY]);
+    curve(R,exitY,R,exitY+4);
     turnIn(un.cy,-1);
     marks.un=pathOf(pts).len;marks.unStartX=R-rad;
     endTurn(un.cy,conf.cy,-1);
@@ -5799,24 +5971,21 @@ function mineTrainClient(cfg) {
       var rightward=name==="conf"||name==="vault"||name==="tangem";
       return marks[name]+(rightward?x-marks[name+"StartX"]:marks[name+"StartX"]-x);
     }
-    // Position the center of the active cars near the center of each station.
-    var avg=0;
-    activeCars.forEach(function(i){avg+=offsets[i];});
-    avg=activeCars.length?avg/activeCars.length:offsets[1];
+    function stopAt(name,centerX){return atStation(name,centerX)+spacing*2;}
 
-    function stopAt(name,centerX){
-      // Find a locomotive position that keeps as much of the train as possible on this segment.
-      // Lay out by aligning the leading active car first, then adjust toward the average.
-      // Center the complete train on the station so every car is above its bin.
-      return atStation(name,centerX)+spacing*2;
+    // Two cars serve each row, one for the left rig and one for the right rig.
+    var home=sites.map(function(site,i){
+      var mach=rect(document.querySelectorAll(".site .mach")[i]);
+      return mach.b-(i%2===0?43:12)-top;
+    });
+    var locoHome=Math.min(sites[3].b-top-2,home[3]+spacing);
+    // Keep the locomotive before the exit curve.
+    if(home[3]+spacing>sites[3].b-top-3){
+      var shift=(home[3]+spacing)-(sites[3].b-top-3);
+      home[3]-=shift;
+      home[2]-=shift;
+      locoHome=home[3]+spacing;
     }
-
-    // Park every vehicle beside the dig sites, keeping the locomotive clear of station text.
-    var firstY=sites[0].y+31;
-    var locoY=sites[sites.length-1].b-15;
-    var lastY=locoY-42;
-    var home=sites.map(function(site,i){return lerp(firstY,lastY,i/(sites.length-1))-top;});
-    var locoHome=locoY-top;
 
     var unBin=rect("binUn"),confBin=rect("binConf"),counter=rect("btcCounter");
     var counterSvg=document.querySelector("#btcCounter svg");
@@ -5825,8 +5994,8 @@ function mineTrainClient(cfg) {
     var trough=btcTrough?rect(btcTrough):counter;
 
     var stops={
-      un:stopAt("un",W/2),
-      conf:stopAt("conf",W/2),
+      un:stopAt("un",unBin.cx),
+      conf:stopAt("conf",confBin.cx),
       pay:stopAt("pay",W/2),
       vault:stopAt("vault",center[0]),
       btc:stopAt("btc",W/2),
@@ -5835,22 +6004,13 @@ function mineTrainClient(cfg) {
     var vaultCarStops=cars.map(function(c,i){return atStation("vault",center[0])+offsets[i];});
 
     function railSignal(x,y,open,id){
-      // Closed red crossing bars show that the station has track access but no trip.
       var color=open?"#52d681":"#ff4d4d";
-      var out="<g id='"+id+"'>";
-      if(!open){
-        out+="<path d='M"+x+","+(y-12)+" V"+(y+12)+"' stroke='#15191f' stroke-width='7'/>"+
-          "<path d='M"+x+","+(y-12)+" V"+(y+12)+"' stroke='#f2d8cf' stroke-width='3.5'/>"+
-          "<path d='M"+x+","+(y-10)+" V"+(y+10)+"' stroke='#e54848' stroke-width='3.5' stroke-dasharray='4 4'/>";
-      }
-      out+="<circle cx='"+(x+10)+"' cy='"+(y-9)+"' r='5' fill='#0b0e12' stroke='#aab3bd' stroke-width='1'/>"+
-        "<circle cx='"+(x+10)+"' cy='"+(y-9)+"' r='3.2' fill='"+color+"'/></g>";
-      return out;
+      return "<g id='"+id+"'><circle cx='"+x+"' cy='"+y+"' r='3.5' fill='"+color+"' stroke='#0b0e12' stroke-width='1.5'/></g>";
     }
     track.innerHTML=railSvg(pts)+
-      railSignal(R-48,btc.cy,visitBtc,"btcSignal")+
-      railSignal(L+36,tangemRail.cy,!!cfg.coldTransfer,"tangemSignal")+
-      "<path d='M"+(R-7)+","+(tangemRail.cy-11)+" V"+(tangemRail.cy+11)+"' stroke='#c9d1d9' stroke-width='4'/>";
+      railSignal(R-20,btc.cy,visitBtc,"btcSignal")+
+      railSignal(L+20,tangemRail.cy,!!cfg.coldTransfer,"tangemSignal")+
+      "<path d='M"+(R-7)+","+(tangemRail.cy-6)+" V"+(tangemRail.cy+6)+"' stroke='#c9d1d9' stroke-width='3'/>";
     G={path:path,home:home,locoHome:locoHome,stops:stops,vaultCarStops:vaultCarStops,
       un:un,conf:conf,pay:pay,unBin:unBin,confBin:confBin,center:center,vy:vy,
       intake:intake,trough:trough,counter:counter,bank:bank,atStation:atStation,tangemSafe:rect(document.querySelector(".tangem-main"))};
@@ -5859,16 +6019,9 @@ function mineTrainClient(cfg) {
       var x=Number(el.getAttribute("data-x")),y=Number(el.getAttribute("data-y"));
       el._screen=svgPoint(vaultSvg,x,y);el._x=x;
     });
-
     ex.forEach(function(e,i){
       var hp=path.at(home[i]);
-      var m=e.svg.getScreenCTM(),b=document.body.getBoundingClientRect();
-      if(!m)return;
-      var inv=m.inverse(),pt=layer.createSVGPoint();
-      pt.x=hp.x+b.left;pt.y=hp.y-43+b.top;
-      void pt;void inv;
-      // The excavator always dumps onto the stockpile beside its own rig.
-      e.drop=[105,57];
+      e.drop=[96,57];
       e.homeScreen=[hp.x,hp.y];
     });
   }
@@ -5883,7 +6036,7 @@ function mineTrainClient(cfg) {
   }
 
   function excavatorPose(e,p){
-    var start=[86,62],above=[88,65],dig=[86,82],drag=[92,83],curl=[91,77],lift=[108,43];
+    var start=[86,62],above=[88,65],dig=[86,82],drag=[92,83],curl=[91,77],lift=[100,46];
     var drop=e.drop||[158,40],q,gem=false,tilt=0,jaw=35;
     function mix(a,b,t){t=ease(t);return [lerp(a[0],b[0],t),lerp(a[1],b[1],t)];}
     if(p<.12){q=mix(start,above,p/.12);tilt=lerp(0,-20,ease(p/.12));}
@@ -5910,10 +6063,11 @@ function mineTrainClient(cfg) {
   function drawEx(e,pose){
     var turn=pose.turn==null?-1:pose.turn;
     if(Math.abs(turn)<.06)turn=turn<0?-.06:.06;
-    if(e.excBody)e.excBody.setAttribute("transform","translate(80 0) scale("+turn.toFixed(3)+" 1) translate(-34 0)");
+    if(e.excBody)e.excBody.setAttribute("transform","translate(70 0) scale("+turn.toFixed(3)+" 1) translate(-34 0)");
     var bx=58,by=60,dx=pose.x-bx,dy=pose.y-by,d=Math.max(1,Math.hypot(dx,dy));
     var drop=e.drop||[158,40];
-    var reach=Math.max(100,Math.hypot(drop[0]-bx,drop[1]-by)+8);
+    var liftReach=Math.hypot(100-bx,46-by)+2;
+    var reach=Math.max(liftReach,Math.hypot(drop[0]-bx,drop[1]-by)+4);
     var l1=reach*.53,l2=reach*.49,dd=Math.min(d,l1+l2-.1);
     var a=Math.atan2(dy,dx),c=clamp((l1*l1+dd*dd-l2*l2)/(2*l1*dd),-1,1);
     var ang=a-Math.acos(c),kx=bx+Math.cos(ang)*l1,ky=by+Math.sin(ang)*l1;
@@ -5923,6 +6077,22 @@ function mineTrainClient(cfg) {
     e.elbow.setAttribute("cx",kx.toFixed(2));e.elbow.setAttribute("cy",ky.toFixed(2));
     e.bucket.setAttribute("transform","translate("+wx.toFixed(2)+","+(wy-3).toFixed(2)+") rotate("+pose.tilt.toFixed(1)+")");
     e.jaw.setAttribute("transform","rotate("+(pose.jaw||0).toFixed(1)+" 10 -2)");
+    var pistons=[
+      ["pA",40,65,lerp(bx,kx,.48),lerp(by,ky,.48)],
+      ["pB",lerp(bx,kx,.55),lerp(by,ky,.55)+4,lerp(kx,wx,.22),lerp(ky,wy,.22)],
+      ["pC",lerp(kx,wx,.35)+3,lerp(ky,wy,.35),wx-2,wy-6]
+    ];
+    pistons.forEach(function(q){
+      var rod=e.svg.querySelector("."+q[0]+"Rod"),cyl=e.svg.querySelector("."+q[0]+"Cyl");
+      if(rod&&cyl){
+        setLine(rod,q[1],q[2],q[3],q[4]);
+        setLine(cyl,q[1],q[2],lerp(q[1],q[3],.58),lerp(q[2],q[4],.58));
+      }
+    });
+    [["boom",bx,by,kx,ky],["stick",kx,ky,wx,wy-3]].forEach(function(q){
+      var hi=e.svg.querySelector("."+q[0]+"Hi");
+      if(hi)setLine(hi,q[1],q[2],q[3],q[4]);
+    });
     show(e.scoop,pose.gem);
     e.scoop.setAttribute("transform","scale(.62)");
   }
@@ -6073,7 +6243,7 @@ function mineTrainClient(cfg) {
     if(!enabled)return;
     // The drawing faces right. Mirror it when the loader stands to the right.
     var dir=-p.side;
-    var ls=l.id==="unconfirmedLoader"?.78:.90;
+    var ls=l.id==="unconfirmedLoader"?.48:.50;
     l.body.setAttribute("transform","translate("+p.x.toFixed(2)+","+(p.floor-14*ls).toFixed(2)+") scale("+(dir*ls)+","+ls+")");
     var ax=p.x+dir*8,ay=p.floor-26;
     setLine(l.armDark,ax,ay,p.bx,p.by);
@@ -6177,7 +6347,7 @@ function mineTrainClient(cfg) {
 
     function orient(el,p){
       var right=p.fx>.35;
-      el.setAttribute("transform","translate("+p.x.toFixed(2)+","+p.y.toFixed(2)+")"+(right?"":" scale(-1,1)"));
+      el.setAttribute("transform","translate("+p.x.toFixed(2)+","+p.y.toFixed(2)+") scale("+(right?TRAIN_SCALE:-TRAIN_SCALE)+","+TRAIN_SCALE+")");
       return right?1:-1;
     }
     var locoPos=G.path.at(head);
@@ -6466,14 +6636,12 @@ function mineTrainClient(cfg) {
     baseBinConf.forEach(function(g,i){show(g,i<baseBinConf.length-confBaseRemove);});
 
     chutes.forEach(function(ch,i){
-      var enabled=!!cfg.rigs[i].active;
+      var enabled=!!cfg.rigs[i].active && active && name==="pay";
       show(ch.root,enabled);
       if(!enabled)return;
       var pos=stationCar("pay",i);
-      var top=G.confBin.b+2;
-      var bottom=pos.y-25;
-      var scaleY=Math.max(.65,(bottom-top)/15);
-      ch.root.setAttribute("transform","translate("+pos.x.toFixed(2)+","+top.toFixed(2)+") scale(1,"+scaleY.toFixed(3)+")");
+      var top=pos.y-7;
+      ch.root.setAttribute("transform","translate("+pos.x.toFixed(2)+","+top.toFixed(2)+") scale(.48,.48)");
       var held=false,opened=0;
       if(active&&cfg.payout&&f>=T.pay&&f<T.toVault){
         var n=payoutCount(i),pu=(f-T.pay)/(T.toVault-T.pay);
@@ -6497,7 +6665,7 @@ function mineTrainClient(cfg) {
       }
       var up=loaderPose(unCar,G.unBin.cy,unV,loaderSide(unCar.x));
       up.floor=G.unBin.b-1;
-      drawLoader(unLoader,up,true);
+      drawLoader(unLoader,up,active&&unTime>=0);
 
       var vaultCar=convCar>=0?G.path.at(G.vaultCarStops[convCar]-offsets[convCar]):G.path.at(S.vault);
       var vaultV=-1;
@@ -6516,7 +6684,7 @@ function mineTrainClient(cfg) {
       }
     }else{
       var parkedUn=stationCar("un",0),parkedVault=G.path.at(S.vault);
-      drawLoader(unLoader,loaderPose(parkedUn,G.unBin.cy,-1,1),true);
+      drawLoader(unLoader,loaderPose(parkedUn,G.unBin.cy,-1,1),false);
       var idleVault=loaderPose(parkedVault,svgPoint(vaultSvg,187,141)[1],-1,-1);
       idleVault.floor=svgPoint(vaultSvg,187,151)[1];
       drawLoader(vaultLoader,idleVault,vaultReload);
@@ -7062,11 +7230,11 @@ function mineTrainClient(cfg) {
     currentPose={head:head,cars:vehicleS.slice()};
     var locoPos = G.path.at(head);
     var right = locoPos.fx > .35;
-    loco.setAttribute("transform", "translate(" + locoPos.x.toFixed(2) + "," + locoPos.y.toFixed(2) + ")" + (right ? "" : " scale(-1,1)"));
+    loco.setAttribute("transform", "translate(" + locoPos.x.toFixed(2) + "," + locoPos.y.toFixed(2) + ") scale(" + (right ? TRAIN_SCALE : -TRAIN_SCALE) + "," + TRAIN_SCALE + ")");
     cars.forEach(function (car, i) {
       var cp = G.path.at(vehicleS[i]);
       var r = cp.fx > .35;
-      car.setAttribute("transform", "translate(" + cp.x.toFixed(2) + "," + cp.y.toFixed(2) + ")" + (r ? "" : " scale(-1,1)"));
+      car.setAttribute("transform", "translate(" + cp.x.toFixed(2) + "," + cp.y.toFixed(2) + ") scale(" + (r ? TRAIN_SCALE : -TRAIN_SCALE) + "," + TRAIN_SCALE + ")");
       car.querySelector(".carlabel").setAttribute("transform", r ? "" : "scale(-1,1)");
     });
     var links = "";
@@ -7134,7 +7302,7 @@ function mineTrainClient(cfg) {
       var r=g.getBoundingClientRect();
       if(r.height>0)top=Math.min(top,r.top-body.top);
     });
-    if(!isFinite(top))top=svgPoint(e.scene,154,88)[1];
+    if(!isFinite(top))top=svgPoint(e.scene,132,88)[1];
     return top;
   }
 
@@ -7177,7 +7345,7 @@ function mineTrainClient(cfg) {
         if(p>.78&&p<.86)spread=ease((p-.78)/.08);
         else if(p>=.86)spread=1-ease((p-.86)/.14);
       }
-      show(m,(e.concOffset||0)>=36||j%2===1);
+      show(m,true);
       m.setAttribute("transform","rotate("+((j%2?-1:1)*12*spread).toFixed(2)+" "+m.getAttribute("data-x")+" "+m.getAttribute("data-y")+")");
     });
     var power=r&&r.w!=null?Math.max(0,r.w):0;
@@ -7185,13 +7353,11 @@ function mineTrainClient(cfg) {
     var glow=svg.querySelector(".solarGlow"),core=svg.querySelector(".solarCore"),blast=svg.querySelector(".solarBlast");
     show(blast,on);
     if(on){
-      var co=e.concOffset||0;
-      var sourceX=co+(night?96:87),sourceY=1+(night?53:35)*.77;
+      var source=e.source||[87,35];
       [glow,core].forEach(function(line){
-        line.setAttribute("x1",sourceX);line.setAttribute("y1",sourceY);
-        var wm=e.scene.transform.baseVal.consolidate();
-        var dx=wm?wm.matrix.e:104;
-        line.setAttribute("x2",(dx+22).toFixed(2));line.setAttribute("y2","70");
+        line.setAttribute("x1",source[0].toFixed(2));line.setAttribute("y1",source[1].toFixed(2));
+        var wm=e.scene.transform.baseVal.consolidate().matrix;
+        line.setAttribute("x2",(wm.a*25+wm.e).toFixed(2));line.setAttribute("y2",(wm.d*35+wm.f).toFixed(2));
       });
       glow.setAttribute("stroke",r.color);
       glow.setAttribute("stroke-width",(2+18*strength).toFixed(2));
@@ -7209,8 +7375,24 @@ function mineTrainClient(cfg) {
       blast.setAttribute("opacity",flashing?"1":".7");
     }
     var cracked=on&&p>=.08&&p<.94;
-    show(svg.querySelector(".rockCrack"),cracked);
+    show(svg.querySelector(".rockCrack"),true);
     show(svg.querySelector(".rockGlow"),cracked&&p<.3);
+    var flash=svg.querySelector(".blastFlash"),debris=svg.querySelector(".blastDebris");
+    var burst=on&&p<.20;
+    show(flash,burst&&p<.12);
+    show(debris,burst);
+    if(burst){
+      flash.setAttribute("opacity",(1-p/.14).toFixed(2));
+      Array.prototype.forEach.call(debris.children,function(bit,k){
+        var u=p/.20;
+        var vx=12+(k*7)%29;
+        var vy=-15-(k*11)%22;
+        var xx=25+vx*u;
+        var yy=35+vy*u+75*u*u;
+        bit.setAttribute("transform","translate("+xx.toFixed(1)+" "+Math.min(92,yy).toFixed(1)+") rotate("+(k*47+u*160).toFixed(0)+")");
+      });
+      debris.setAttribute("opacity",Math.min(1,(1-p/.20)*2).toFixed(2));
+    }
     show(svg.querySelector(".rockExposed"),on&&p>=.12&&p<.32);
     battery.querySelector(".batteryGlow").setAttribute("opacity",on?(.25+.55*strength).toFixed(2):".08");
   }
@@ -7222,7 +7404,7 @@ function mineTrainClient(cfg) {
     e.stockKey=key;
     var h="";
     for(var k=0;k<n;k++){
-      h+="<g transform='translate("+(147+(k%2)*12)+","+(k<2?57:49)+") scale(.72)'>"+digAddedTemplate+"</g>";
+      h+="<g transform='translate("+(126+(k%2)*12)+","+(k<2?57:49)+") scale(.72)'>"+digAddedTemplate+"</g>";
     }
     e.added.innerHTML=h;
     // Use the actual top of the stockpile after measuring.
@@ -7255,7 +7437,7 @@ function mineTrainClient(cfg) {
       pose.gem=p>.30&&p<.70;
       drawEx(e,pose);
       drawSolar(i,p,time);
-      var origin=svgPoint(e.scene,151,e.drop[1]+7);
+      var origin=svgPoint(e.scene,132,e.drop[1]+7);
       var landing=Math.max(origin[1]+3,pileTop(e)+2);
       if(landing-origin[1]>22)landing=origin[1]+22;
       if(p>=.70&&p<.86&&usedShares<sharePool.length){
@@ -7285,11 +7467,15 @@ function mineTrainClient(cfg) {
     digLoaders.forEach(function(l,i){
       var e=ex[i],r=cfg.rigs[i];
       if(!G||!e)return;
-      var pile=svgPoint(e.scene,166,82);
+      var axis=G.path.at(G.home[i]).x;
+      var flipX=function(xx){return e.mirror?2*axis-xx:xx;};
+      var pile=[flipX(svgPoint(e.scene,143,82)[0]),svgPoint(e.scene,143,82)[1]];
       var ground=svgPoint(e.scene,0,94)[1];
       var car=G.path.at(G.home[i]);
-      var rightPile=svgPoint(e.scene,184,78);
-      var idleX=Math.min(car.x-35,Math.max(rightPile[0]+23,(rightPile[0]+car.x)/2));
+      var rightPile=[flipX(svgPoint(e.scene,157,78)[0]),svgPoint(e.scene,157,78)[1]];
+      var actualCar=car;
+      car={x:axis,y:car.y};
+      var idleX=Math.min(car.x-32,Math.max(rightPile[0]+17,(rightPile[0]+car.x)/2));
       var x=idleX,y=ground,dir=-1;
       var bx=idleX-22,by=ground-17,tilt=0,held=false;
       var loaded=0;
@@ -7351,13 +7537,15 @@ function mineTrainClient(cfg) {
         }
       }
       show(l.root,true);
-      var ls=.55;
-      l.body.setAttribute("transform","translate("+x.toFixed(2)+","+(y-14*ls).toFixed(2)+") scale("+(dir*ls)+","+ls+")");
-      var ax=x+dir*5,ay=y-15;
-      setLine(l.armDark,ax,ay,bx,by);
-      setLine(l.arm,ax,ay,bx,by);
-      setLine(l.piston,ax,ay+3,(ax+bx)/2,(ay+by)/2+2);
-      l.bucket.setAttribute("transform","translate("+bx.toFixed(2)+","+by.toFixed(2)+") scale("+(dir*.72)+",.72) rotate("+tilt.toFixed(1)+")");
+      var ls=.78;
+      var fd=e.mirror?-dir:dir;
+      var fx=flipX(x),fbx=flipX(bx);
+      l.body.setAttribute("transform","translate("+fx.toFixed(2)+","+(y-14*ls).toFixed(2)+") scale("+(fd*ls)+","+ls+")");
+      var ax=fx+fd*8,ay=y-21;
+      setLine(l.armDark,ax,ay,fbx,by);
+      setLine(l.arm,ax,ay,fbx,by);
+      setLine(l.piston,ax,ay+4,(ax+fbx)/2,(ay+by)/2+3);
+      l.bucket.setAttribute("transform","translate("+fbx.toFixed(2)+","+by.toFixed(2)+") scale("+(fd*.9)+",.9) rotate("+tilt.toFixed(1)+")");
       show(l.held,held);
       l.root.setAttribute("opacity",r.active?"1":".55");
       if(v>=0&&r.active){
