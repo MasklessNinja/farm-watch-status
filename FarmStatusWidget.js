@@ -5365,7 +5365,7 @@ function buildMineHtml(data, acceptedPct, now) {
     const conv = data.btc_conversion_last || data.btc_conversion;
     if (conv && conv.time && num(conv.btc) > 0) list.push({ kind: "conversion", time: conv.time, btc: num(conv.btc), prl: num(conv.prl), id: conv.id || null });
     const tr = tangem.last_transfer || tangem.transfer;
-    if (tr && tr.time && num(tr.btc) > 0) list.push({ kind: "tangem", time: tr.time, btc: num(tr.btc), id: tr.id || null });
+    if (tr && tr.time && num(tr.btc) >= 0.005) list.push({ kind: "tangem", time: tr.time, btc: num(tr.btc), id: tr.id || null });
     list.forEach(e => { e.labelTime = minePoolTime(e.time, refNow); e.ms = Date.parse(e.time); });
     return list.filter(e => isFinite(e.ms));
   })();
@@ -5636,7 +5636,8 @@ function buildMineHtml(data, acceptedPct, now) {
   css += "\nhtml,body{overflow:hidden!important}\nbody{height:100%;}\n.hd{flex:none;align-items:center;padding:calc(2px + env(safe-area-inset-top)) 8px 2px;gap:4px}\n.hd>div:first-child{flex:1;min-width:0}\n.hd h1{font-size:15px;line-height:17px;gap:4px}\n.hd h1 svg{width:15px;height:15px}\n.hd h1 .t{font-size:10px}\n.kp{margin-top:1px;gap:4px;flex-wrap:nowrap}\n.kp span{font-size:10px;line-height:14px;padding:0 5px}\n.kp .hs{width:19px;height:13px}\n.sound-toggle{width:28px;height:28px;font-size:14px}\n.x{height:26px;line-height:26px;min-width:26px}\n.mine-head-actions{align-items:center;gap:5px}\n\n.mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:14px minmax(0,1fr) minmax(0,1fr);column-gap:28px;row-gap:4px;padding:0 3px;flex:0 0 62vh;height:62vh;min-height:0}\n.digtitle{grid-column:1/-1;height:14px;line-height:14px;font-size:11px;padding:0 2px}\n.digsolar{font-size:9.5px}\n.site{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;position:relative;border:1px solid #39424e;border-top:2px solid var(--rig);border-radius:8px;background:linear-gradient(180deg,#172231,#211d1b);overflow:hidden}\n.site.parked{opacity:.88}\n.leftcol{display:grid;width:100%;flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;padding:2px 5px 1px;align-content:start;background:#131b25}\n.nm,.leftcol .readings,.leftcol .pl24{grid-column:1!important;max-width:100%;width:100%;white-space:nowrap;overflow:hidden}\n.nm{grid-row:1;font-size:10.5px;line-height:13px}\n.leftcol .readings{grid-row:2;display:flex;align-items:baseline;justify-content:space-between;gap:3px}\n.readings .hr{font-size:13px;line-height:15px}\n.readings .pw{font-size:10px}\n.pw .pl{color:#b4bec9}\n.leftcol .pl24{grid-row:3;font-size:10px;line-height:12px;color:#d0d7de}\n.pile.empty .pl24,.leftcol .pl24{color:#c3ccd5}\n.badge{font-size:9px;padding:0 3px;line-height:12px;vertical-align:0}\n.b-mining{background:#173d2b;color:#72df9a}\n\n.energy{position:relative;flex:none;height:39px;padding:1px 4px 0;background:#101722;border-top:1px solid #2b333e;border-bottom:1px solid #39424e;z-index:2}\n.energyWires{position:absolute;left:0;top:0;width:100%;height:39px;pointer-events:none;z-index:0}\n.enRow{position:relative;display:flex;align-items:center;gap:4px;height:13px;white-space:nowrap;font-size:9.5px;line-height:13px}\n.enSolar{justify-content:space-between;color:#c9d1d9}\n.enSolar b{color:#f2cc60;margin-right:auto}\n.enIcon{width:27px;flex:none;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}\n.enSolar .enIcon svg{width:27px;height:13px}\n.enBatt{position:relative;display:flex;align-items:center;gap:4px;height:24px;z-index:1}\n.enBatt .enIcon svg{width:15px;height:25px}\n.enValues{flex:1;min-width:0}\n.enLine{font-size:9.5px;line-height:13px;white-space:nowrap;color:#e0e6ed}\n.enRate{color:#b8c8dc;font-size:9px;line-height:12px}\n.enBeam{flex:none;text-align:right;font-size:8.5px;line-height:11px;color:#b8c0ca;border-left:1px solid #3b4654;padding-left:4px}\n.enBeam span,.enBeam b{display:block;white-space:nowrap}\n.enBeam b{font-size:10px;color:var(--rig)}\n.energyOut{display:none}\n.energyBridge{position:absolute;pointer-events:none;z-index:1;overflow:visible}\n.energyFlow{animation:energyDash 1s linear infinite}\n@keyframes energyDash{to{stroke-dashoffset:-10}}\n\n.mach{flex:1;min-height:0;width:100%;height:auto;max-height:none;position:relative;align-self:stretch;z-index:1!important}\n.mach svg.ex{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}\n\n.pipeline{display:flex;flex-direction:column;gap:2px;padding:0 4px;margin-top:9px;flex:none}\n.station,.vault{margin-left:4px;margin-right:4px;border-radius:6px}\n.pipeline .station{height:5.57vh;flex:none;padding:0;margin:0;overflow:hidden}\n.shead,.pipeline .shead{position:absolute;left:86px;right:24px;top:19px;padding:0;margin:0;display:flex;flex-direction:column;justify-content:center}\n.stitle,.stline{display:flex;align-items:center;line-height:13px;min-height:13px;font-size:10.5px;white-space:nowrap;gap:4px;background:none;padding:0}\n.stitle{font-size:10.5px;font-weight:700}\n.stline b{font-size:11.5px}\n.stline>*{flex:none}\n.rightmeta{font-size:9px;margin-left:auto}\n.poolstamp{font-size:9px}\n.subname,.confmeta .sttiny{display:none}\n.shead .clock{display:none}\n.artbox{position:absolute;left:20px;top:1px;bottom:1px;width:63px;display:flex;align-items:center;justify-content:center;pointer-events:none}\n.stationArt{width:63px;height:100%;display:block;overflow:visible}\n.railslot,.payrail{position:absolute;left:0;right:0;top:0;height:18px;margin:0}\n\n.pipeline .st-un,.pipeline .st-conf{height:5.57vh}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:116px}\n.bin{position:absolute;right:22px;bottom:4px;top:auto;width:90px;height:24px;margin:0;z-index:11!important}\n.binwall{background:linear-gradient(#303b48,#1c2430)}\n.bingem{width:10px!important;height:15px!important;top:1px!important}\n.binfront{height:12px}\n.binna{line-height:23px}\n#stConfirmed .confmeta{position:absolute;left:auto;right:0;top:0;width:0;height:0;overflow:hidden}\n#stConfirmed .progress{height:3px;margin:0}\n#stConfirmed .confmeta{display:none}\n.nearPay .confMeter{animation:meterGlow 1.2s ease-in-out infinite}\n\n.pipeline .st-pay{padding-top:0;margin-top:0}\n.paybadge{font-size:9px;margin-left:2px}\n\n.vault{display:block;position:relative;flex:none;height:7.7vh;margin:2px 4px 0;padding:0;border:1px solid #796333;border-radius:6px;background:linear-gradient(180deg,#211c15,#14171e);overflow:hidden}\n.vault .chest{position:absolute;left:50%;top:12px;bottom:0;width:132px;margin-left:-66px;height:auto}\n.vault .chest svg{width:132px;height:100%;display:block}\n.vault .vinfo{position:absolute;left:22px;right:auto;top:18px;width:100px;display:flex;flex-direction:column;justify-content:center;gap:1px}\n.vtop{display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:13px}\n.vault .vt{font-size:10px;line-height:13px}\n.vault .vbal{font-size:14px;line-height:16px}\n.vault .vfill{position:absolute;right:auto;left:0;top:30px;font-size:10px}\n.vault .vgauge{position:absolute;left:calc(50% + 72px);top:34px;width:91px;height:7px;margin:0}\n.vault .vinfo:after{content:none}\n.vault .vmeta{position:absolute;left:calc(100% + 144px);top:20px;width:91px;display:flex;flex-direction:column;gap:12px;font-size:9px;line-height:11px;white-space:normal}\n.vtop,.vmeta,.vleft,.vright{background:none}\n.vault .vleft,.vault .vright{display:none}\n\n.st-btc,.st-tangem{flex:none;margin:2px 4px 0;height:5.57vh;padding:0;overflow:hidden;position:relative}\n.btcRail,.tangemRail{position:absolute;top:0;left:0;right:0;height:18px}\n.btcTrough{position:absolute;left:86px;right:23px;top:16px;height:2px;margin:0;background:#303640}\n.btc-main,.st-btc .btc-main,.st-btc:not(.vacant) .btc-main,.st-btc .btc-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;background:none;border:0}\n.st-btc .btc-main .counterbox{position:absolute;left:24px;top:1px;width:60px}\n.st-btc .btc-main .counter{display:block;width:60px;height:calc(5.57vh - 3px)}\n.st-btc .btc-main .btc-info{position:absolute;left:88px;right:23px;top:18px;padding:0}\n.st-btc:not(.vacant) .btc-main .btc-info{right:75px}\n.st-btc .btc-main .chartbox{position:absolute;right:23px;top:17px;width:48px}\n.btcchart{width:48px;height:22px}\n.chartbox>div{display:none}\n.vacantTag{font-size:9px;color:#ff8a80;font-weight:500;margin-left:4px}\n.tangem-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none}\n.tangem-safe{position:absolute;left:21px;top:1px;width:64px}\n.tangem-safe svg{width:64px;height:calc(5.57vh - 3px)}\n.tangem-info{position:absolute;left:90px;right:23px;top:18px}\n.tangem-title{line-height:13px}\n.tangem-title span{font-size:9px}\n.tangem-balance{line-height:13px}\n.tangem-balance b{font-size:11.5px}\n.tangem-balance span{font-size:10px}\n.btcline,.st-btc .btcline,.st-btc:not(.vacant) .btcline{font-size:10.5px;line-height:13px;background:none}\n.btcsub,.st-btc .btcsub,.st-btc:not(.vacant) .btcsub,.st-tangem .btcsub{font-size:9.5px;line-height:12px;background:none}\n.st-btc .btcsub:last-child,.st-tangem .btcsub{display:none}\n.tangem-balance,.btcline,.btcsub,.stitle,.stline{background:none}\n\n.clockMinute,.clockSecond,.pressGear,.safeDial{transform-box:view-box;transform-origin:32px 26px;animation:idleSpin 12s linear infinite}\n.clockSecond{animation:idleTick 12s steps(12,end) infinite}\n.clockMinute{animation-duration:60s}\n.pressGear{transform-origin:64px 25px;animation-duration:5s}\n.safeDial{transform-origin:20px 17px;animation:dialTurn 4s ease-in-out infinite}\n.idleGem{animation:idleBob 2.4s ease-in-out infinite}\n.idleLamp{animation:idleLamp 1.6s ease-in-out infinite}\n.beltRollers{animation:none}\n.beltRollers path{animation:beltMove 1s linear infinite}\n.pressIdle{animation:pressIdle 3s ease-in-out infinite}\n.pressActive{animation:pressActive 1s ease-in-out infinite}\n#vaultDoor{animation:none}\n.vaultIdle{animation:dialTurn 5s ease-in-out infinite;transform-origin:187px 116px}\n.vgauge i{background-image:linear-gradient(90deg,transparent,#ffffff88,transparent);background-size:40px 100%;background-repeat:no-repeat;animation:gaugeSweep 2.8s linear infinite}\n@keyframes idleSpin{to{transform:rotate(360deg)}}\n@keyframes idleTick{to{transform:rotate(360deg)}}\n@keyframes dialTurn{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(15deg)}}\n@keyframes idleBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}\n@keyframes idleLamp{0%,100%{opacity:1}50%{opacity:.4}}\n@keyframes beltMove{to{stroke-dashoffset:-8}}\n@keyframes pressIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}\n@keyframes pressActive{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}\n@keyframes gaugeSweep{from{background-position:-40px 0}to{background-position:140px 0}}\n@keyframes meterGlow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 4px #ffd166)}}\n@media(prefers-reduced-motion:reduce){.clockMinute,.clockSecond,.pressGear,.safeDial,.idleGem,.idleLamp,.beltRollers path,.pressIdle,.pressActive,.vaultIdle,.vgauge i,.nearPay .confMeter,.energyFlow{animation:none!important}}\n\n.ft{height:calc(13px + env(safe-area-inset-bottom));margin:1px 0 0;padding:1px 8px 0;line-height:11px;overflow:hidden}\n.ft .capline{font-size:9px}\n.ft .hintline{display:none}\n";
   css += "\n.pipeline{margin-top:8px}\n.shead,.pipeline .shead,.pipeline .st-un .shead,.pipeline .st-conf .shead{left:89px;right:23px;top:18px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:105px}\n.bin{right:22px;width:79px;height:25px;bottom:3px}\n.stitle,.stline{line-height:13px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{gap:2px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:wrap;align-content:flex-start;height:27px;line-height:13px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{top:6px;bottom:2px;justify-content:center}\n.pipeline .shead{top:17px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead,.pipeline .st-pay .shead{top:17px}\n\n.vault .chest{left:21px;top:1px;bottom:1px;width:108px;margin-left:0}\n.vault .vinfo{left:137px;right:23px;top:15px;width:auto;gap:3px}\n.vtop{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:5px}\n.vault .vt{font-size:11px;line-height:15px}\n.vault .vbal{font-size:15px;line-height:17px;flex:none}\n.vault .vgauge{position:static;width:100%;height:7px;margin:1px 0}\n.vault .vmeta{position:static;display:flex;flex-direction:row;justify-content:space-between;gap:3px;width:100%;font-size:10px;line-height:12px;white-space:nowrap}\n.vault .vfill{position:static;font-size:11px}\n\n.energyWires{left:0;top:0;width:100%;height:43px}\n";
   css += "\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:119px}\n.bin{width:96px;right:21px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:nowrap;height:auto}\n.rightmeta{font-size:9.5px}\n";
-  css += "\nhtml,body{height:100%;min-height:0!important}\nbody{padding-bottom:env(safe-area-inset-bottom)}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:1px}\n.mine{flex:0 0 58.5vh;height:58.5vh}\n.pipeline{margin-top:5px;gap:2px}\n.pipeline .station,.st-btc,.st-tangem{height:4.95vh}.st-btc,.st-btc.vacant{height:8.6vh}.st-btc .counterbox,.st-btc .chartbox{visibility:hidden}.mine{flex-basis:58.5vh;height:58.5vh}.vault{height:6.7vh}\n.energy{padding-left:7px;padding-bottom:1px;height:39px}\n.ft{height:13px;margin:0;padding:1px 8px 0;flex:none}\n.site,.station,.vault{touch-action:manipulation;-webkit-tap-highlight-color:rgba(242,204,96,0.22);position:relative;z-index:5}\nbody.refineryOpen .mine{flex-basis:31vh!important;height:31vh!important}\nbody.refineryOpen .pipeline .station,body.refineryOpen .st-tangem{height:4.1vh!important}\nbody.refineryOpen .vault{height:5.2vh!important}\nbody.refineryOpen .st-btc,body.refineryOpen .st-btc.vacant{height:33vh!important}\nbody.refineryOpen .btcRail{height:22px!important}\nbody.refineryOpen .st-btc .btc-main{visibility:hidden}\n.sound-badge{font-size:9px;font-weight:700;line-height:1;padding:2px 5px;border-radius:6px;background:#1d2633;color:#9aa6b2;border:1px solid #354150;white-space:nowrap;pointer-events:none}\n.sound-badge.on{background:#173d2b;color:#72df9a;border-color:#2ea043}\n.sound-badge.retry{background:#4a3410;color:#ffd166;border-color:#d29922}";
+  css += "\nhtml,body{height:100%;min-height:0!important}\nbody{padding-bottom:env(safe-area-inset-bottom)}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:1px}\n.mine{flex:0 0 58.5vh;height:58.5vh}\n.pipeline{margin-top:5px;gap:2px}\n.pipeline .station,.st-btc,.st-tangem{height:4.95vh}.st-btc,.st-btc.vacant{height:8.6vh}.st-btc .counterbox,.st-btc .chartbox{visibility:hidden}.mine{flex-basis:58.5vh;height:58.5vh}.vault{height:6.7vh}\n.energy{padding-left:7px;padding-bottom:1px;height:39px}\n.ft{height:13px;margin:0;padding:1px 8px 0;flex:none}\n.site,.station,.vault{touch-action:manipulation;-webkit-tap-highlight-color:rgba(242,204,96,0.22);position:relative;z-index:5}\nbody.refineryOpen .mine{flex-basis:28vh!important;height:28vh!important}\nbody.refineryOpen .pipeline .station,body.refineryOpen .st-tangem{height:4.0vh!important}\nbody.refineryOpen .vault{height:5.0vh!important}\nbody.refineryOpen .st-btc,body.refineryOpen .st-btc.vacant{height:36.5vh!important}\nbody.refineryOpen .btcRail{height:22px!important}\nbody.refineryOpen .st-btc .btc-main{visibility:hidden}\n.sound-badge{font-size:9px;font-weight:700;line-height:1;padding:2px 5px;border-radius:6px;background:#1d2633;color:#9aa6b2;border:1px solid #354150;white-space:nowrap;pointer-events:none}\n.sound-badge.on{background:#173d2b;color:#72df9a;border-color:#2ea043}\n.sound-badge.retry{background:#4a3410;color:#ffd166;border-color:#d29922}";
+  css += ".idleGem,.vaultgems,.spark,.glint,.pg,.hw,.safeDial,.vaultIdle,.pressIdle,.pressGear,.idleLamp,.vgauge i{animation:none!important}.idleGem{transform:none!important}";
   css += "\nhtml,body{height:100%;height:100dvh}body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column} .hd{padding-top:2px;flex:none} .mine{flex:1 1 auto;height:auto!important;min-height:0} .pipeline,.vault,.st-btc,.st-tangem,.ft{flex:none}";
   css += "\n.vault .vinfo{top:20px;gap:2px}\n.vault .vt{line-height:14px}\n.vault .vbal{line-height:15px}\n.vault .chest{top:2px}\n";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
@@ -5698,6 +5699,15 @@ function mineTrainClient(cfg) {
 
   function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
   function ease(t){t=clamp(t,0,1);return t*t*(3-2*t);}
+  // Trapezoidal speed profile: accelerate over the first 22%, cruise, brake over the last 22%.
+  // Distance fraction is a function of time fraction, so speed is continuous and never jumps.
+  function trapProfile(u){
+    u=clamp(u,0,1);
+    var a=0.22, vc=1/(1-a);
+    if(u<a) return 0.5*vc*u*u/a;
+    if(u>1-a){var v=1-u; return 1-0.5*vc*v*v/a;}
+    return vc*(u-a/2);
+  }
   function lerp(a,b,t){return a+(b-a)*t;}
   function rect(id){
     var el=typeof id==="string"?document.getElementById(id):id;
@@ -6331,15 +6341,15 @@ function mineTrainClient(cfg) {
     if(name==="load"){
       head=G.locoHome;
     }else if(name==="toUn"){
-      head=lerp(G.locoHome,S.un,ease(u));
+      head=lerp(G.locoHome,S.un,trapProfile(u));
     }else if(name==="un")head=S.un;
-    else if(name==="toConf")head=lerp(S.un,S.conf,ease(u));
+    else if(name==="toConf")head=lerp(S.un,S.conf,trapProfile(u));
     else if(name==="conf")head=S.conf;
-    else if(name==="toPay")head=lerp(S.conf,S.pay,ease(u));
+    else if(name==="toPay")head=lerp(S.conf,S.pay,trapProfile(u));
     else if(name==="pay")head=S.pay;
     else if(name==="toVault"){
       var first=activeCars.length?G.vaultCarStops[activeCars[0]]:S.vault;
-      head=lerp(S.pay,cfg.payout?first:S.vault,ease(u));
+      head=lerp(S.pay,cfg.payout?first:S.vault,trapProfile(u));
     }else if(name==="vault"){
       var uv=clamp(u/vaultSplit,0,1);
       var nv=Math.max(1,activeCars.length),idx=Math.min(nv-1,Math.floor(uv*nv)),local=(uv*nv)-idx;
@@ -6351,23 +6361,23 @@ function mineTrainClient(cfg) {
       if(!cfg.payout)head=S.vault;
     }else if(name==="toBtc"){
       var endV=activeCars.length&&cfg.payout?G.vaultCarStops[activeCars[activeCars.length-1]]:S.vault;
-      head=visitBtc&&cfg.payout?lerp(endV,S.btc,ease(u)):endV;
+      head=visitBtc&&cfg.payout?lerp(endV,S.btc,trapProfile(u)):endV;
     }else if(name==="btc"){
       head=visitBtc&&cfg.payout?S.btc:(activeCars.length&&cfg.payout?G.vaultCarStops[activeCars[activeCars.length-1]]:S.vault);
     }else if(name==="toTangem"){
-      head=cfg.payout?lerp(S.btc,S.tangem,ease(u)):S.vault;
+      head=cfg.payout?lerp(S.btc,S.tangem,trapProfile(u)):S.vault;
     }else if(name==="tangem"){
       head=cfg.payout?S.tangem:S.vault;
     }else if(name==="back"){
       var endS=coldOn&&cfg.payout?S.tangem:(visitBtc&&cfg.payout?S.btc:(activeCars.length&&cfg.payout?G.vaultCarStops[activeCars[activeCars.length-1]]:S.vault));
-      head=lerp(endS,G.locoHome,ease(u));
+      head=lerp(endS,G.locoHome,trapProfile(u));
     }else if(name==="parked"){
       head=G.locoHome;
     }
     // If there is no recorded payout, wait at Payout and return without inventing a delivery.
     if(active&&!cfg.payout&&f>=T.toVault){
       var backU=clamp((f-T.toVault)/(1-T.toVault),0,1);
-      head=lerp(S.pay,G.locoHome,ease(backU));
+      head=lerp(S.pay,G.locoHome,trapProfile(backU));
     }
     // Strictly rigid consist: every car is always at fixed arc-length behind head.
     vehicleS=carDuring(head);
@@ -7317,6 +7327,68 @@ function mineTrainClient(cfg) {
       tone(180*pitch,0.12,0.07*vol,"square",70*pitch,jit,true);
       noise(0.22,0.035*vol,3200*pitch,"highpass",jit+0.04);
       tone(2200*pitch,0.18,0.02*vol,"sine",900*pitch,jit+0.05,true);
+    }else if(kind==="loaderDump"){
+      // steel bucket tipping: hydraulic hiss, then rubble + gem rattle into the steel car
+      noise(0.18,0.030*vol,2100*pitch,"bandpass",jit);
+      noise(0.30,0.055*vol,900*pitch,"bandpass",jit+0.10);
+      for(var ld=0;ld<4;ld++) tone((700+ld*160)*pitch*rnd(0.94,1.06),0.06,0.030*vol,"triangle",0,jit+0.14+ld*rnd(0.04,0.08));
+      tone(150*pitch,0.20,0.040*vol,"sine",70*pitch,jit+0.12);
+    }else if(kind==="gateHydraulic"){
+      tone(260*pitch,0.45,0.022*vol,"sawtooth",330*pitch,jit);
+      noise(0.40,0.020*vol,1700*pitch,"bandpass",jit+0.03);
+    }else if(kind==="hopperPour"){
+      noise(0.55,0.050*vol,1100*pitch,"bandpass",jit);
+      for(var hp=0;hp<5;hp++) tone((1200+hp*210)*pitch*rnd(0.92,1.08),0.05,0.026*vol,"sine",0,jit+0.06+hp*rnd(0.06,0.11));
+      tone(190*pitch,0.30,0.030*vol,"triangle",120*pitch,jit+0.30);
+    }else if(kind==="hopperGate"){
+      tone(180*pitch,0.10,0.045*vol,"square",110*pitch,jit);
+      noise(0.08,0.040*vol,1500*pitch,"bandpass",jit+0.01);
+    }else if(kind==="jawGrind"){
+      noise(0.50,0.060*vol,520*pitch,"lowpass",jit,true);
+      tone(62*pitch,0.50,0.050*vol,"sawtooth",48*pitch,jit,true);
+      for(var jg=0;jg<3;jg++) noise(0.05,0.050*vol,2400*pitch,"highpass",jit+0.10+jg*rnd(0.09,0.15),true);
+    }else if(kind==="beltRumble"){
+      noise(0.70,0.030*vol,300*pitch,"lowpass",jit);
+      tone(84*pitch,0.65,0.020*vol,"triangle",90*pitch,jit);
+      noise(0.05,0.020*vol,1900*pitch,"bandpass",jit+0.30);
+    }else if(kind==="smelterRoar"){
+      noise(0.90,0.050*vol,380*pitch,"lowpass",jit);
+      tone(58*pitch,0.90,0.040*vol,"sawtooth",66*pitch,jit);
+      noise(0.60,0.020*vol,1200*pitch,"bandpass",jit+0.15);
+    }else if(kind==="pourSizzle"){
+      noise(0.70,0.040*vol,5200*pitch,"highpass",jit);
+      noise(0.50,0.025*vol,2800*pitch,"bandpass",jit+0.08);
+      tone(1400*pitch,0.30,0.010*vol,"sine",900*pitch,jit+0.1);
+    }else if(kind==="coolHiss"){
+      noise(0.80,0.035*vol,6400*pitch,"highpass",jit);
+      tone(3200*pitch,0.40,0.008*vol,"sine",2600*pitch,jit+0.1);
+    }else if(kind==="pressThunk"){
+      tone(120*pitch,0.16,0.090*vol,"sine",45*pitch,jit,true);
+      noise(0.06,0.060*vol,1800*pitch,"bandpass",jit,true);
+      tone(1900*pitch,0.22,0.022*vol,"sine",1200*pitch,jit+0.03,true);
+    }else if(kind==="coinCrate"){
+      tone(2100*pitch,0.08,0.050*vol,"sine",0,jit,true);
+      tone(2800*pitch,0.12,0.030*vol,"triangle",0,jit+0.03,true);
+      noise(0.05,0.025*vol,900*pitch,"bandpass",jit,true);
+    }else if(kind==="truckEngine"){
+      tone(46*pitch,0.80,0.045*vol,"sawtooth",78*pitch,jit);
+      noise(0.80,0.030*vol,220*pitch,"lowpass",jit);
+    }else if(kind==="truckDoor"){
+      tone(110*pitch,0.22,0.090*vol,"sine",40*pitch,jit,true);
+      noise(0.09,0.060*vol,760*pitch,"lowpass",jit,true);
+      tone(420*pitch,0.06,0.030*vol,"square",260*pitch,jit+0.02,true);
+    }else if(kind==="truckBrake"){
+      noise(0.50,0.045*vol,3600*pitch,"highpass",jit);
+      tone(150*pitch,0.20,0.014*vol,"sine",80*pitch,jit+0.05);
+    }else if(kind==="safeBolts"){
+      for(var sb=0;sb<3;sb++){ tone((520-sb*60)*pitch,0.07,0.040*vol,"square",300*pitch,jit+sb*rnd(0.10,0.15),true); noise(0.04,0.030*vol,2200*pitch,"bandpass",jit+sb*0.12,true); }
+    }else if(kind==="safeDoor"){
+      tone(90*pitch,0.40,0.060*vol,"sine",60*pitch,jit,true);
+      noise(0.30,0.020*vol,600*pitch,"lowpass",jit+0.02);
+    }else if(kind==="railSwitch"){
+      noise(0.05,0.055*vol,1500*pitch,"bandpass",jit);
+      tone(190*pitch,0.08,0.035*vol,"square",120*pitch,jit+0.01);
+      noise(0.05,0.045*vol,1100*pitch,"bandpass",jit+0.09);
     }else if(kind==="coin"){
       v=pickVariant(kind,3);
       if(v===0){
@@ -7627,7 +7699,7 @@ function mineTrainClient(cfg) {
     if (kind === "share") return Math.max(10, digLoadDuration());
     if (kind === "maturity") return 13;
     if (kind === "deposit") return 13;
-    if (kind === "conversion") return 24;
+    if (kind === "conversion") return 28;
     if (kind === "tangem") return 22;
     return 24;
   }
@@ -8070,7 +8142,7 @@ function mineTrainClient(cfg) {
     // Fractions of the existing train timeline used for each real step.
     if (kind === "payout") return lerp(.46, .735, u);
     if (kind === "deposit") return lerp(.60, .735, u);
-    if (kind === "conversion") return lerp(.64, .828, u);
+    if (kind === "conversion") return lerp(.730, .828, u);
     if (kind === "tangem") return lerp(.74, .912, u);
     return 0;
   }
@@ -8150,11 +8222,10 @@ function mineTrainClient(cfg) {
     }
 
     if (play.mode === "replay" && kind === "share") {
-      var elapsedShare=u*play.duration;
-      var st=updateLoadState(elapsedShare,play.duration);
-      drawShares(time,0,clamp((elapsedShare%1.8)/1.8,0,.999));
-      drawDigLoaders(st.v>=0?st.v:-1);
-      if(u>.25)accent("share",play.start+":share");
+      var unP=play.shareUnPose||parkedPose("un");
+      placeTrain(unP.head,unP.cars);
+      state.phase="un";
+      if(u>.15)accent("share",play.start+":share");
       return;
     }
 
@@ -8201,7 +8272,7 @@ function mineTrainClient(cfg) {
     return Math.max(2.6, d/95 + 1.6);
   }
   function blendTrain(a,b,u){
-    var e=ease(u);
+    var e=trapProfile(u);
     var h=lerp(a.head,b.head,e);
     return {head:h,cars:cars.map(function(c,i){return h-offsets[i];})};
   }
@@ -8265,7 +8336,7 @@ function mineTrainClient(cfg) {
     var homeL=G.path.at(G.locoHome);
     var cx=homeL.x;
     var right=(i%2)===1, lower=i>=2;
-    var sy=top+h-21;
+    var sy=top+h-7;
     var rad=10;
     var deepX=right?left+w-6:left+6;
     var pts=[[deepX,sy]];
@@ -8469,7 +8540,7 @@ function mineTrainClient(cfg) {
       }
       return st;
     }
-    var e=ease(u);
+    var e=trapProfile(u);
     var q=lerp(ph.from,ph.to,e);
     window.__mineSidingPose=sidingPose(ph.rig,q);
     st.v=-1;
@@ -8499,12 +8570,15 @@ function mineTrainClient(cfg) {
         return;
       }
       window.__mineLoadState.active=false;
+      window.__mineSidingPose=null;
       if(elapsed<play.prelude){
-        drawTravel(parkedPose("home"),play.payoutMainStart,(elapsed-digLoadLen())/(play.prelude-digLoadLen()),time,true);
+        var destPose=play.kind==="share"?play.shareUnPose:play.payoutMainStart;
+        drawTravel(parkedPose("home"),destPose,(elapsed-digLoadLen())/(play.prelude-digLoadLen()),time,true);
         return;
       }
     }
     window.__mineLoadState.active=false;
+    window.__mineSidingPose=null;
     var mainDur=play.duration-(play.prelude||0);
     renderMain(clamp((elapsed-(play.prelude||0))/mainDur,0,1),time);
   }
@@ -8875,6 +8949,10 @@ function mineTrainClient(cfg) {
         play.payoutMainStart=copyTrain(currentPose);
         play.prelude=digLoadLen()+travelDuration(parkedPose("home"),play.payoutMainStart);
         play.duration+=play.prelude;
+      }else if(kind==="share"&&activeCars.length){
+        play.shareUnPose=parkedPose("un");
+        play.prelude=digLoadLen()+travelDuration(parkedPose("home"),play.shareUnPose);
+        play.duration=play.prelude+4.2;
       }
       renderSequence(play.start);
       play.stepStart=copyTrain(currentPose);
@@ -9199,7 +9277,7 @@ function mineTrainClient(cfg) {
       function easeIO(t){t=Math.max(0,Math.min(1,fin(t,0)));return t*t*(3-2*t);}
       function lerp(a,b,t){return a+(b-a)*t;}
 
-      var VALID_GEM_CONTAINERS={rock:1,rubble:1,bucket:1,pile:1,hopper:1,car:1,chute:1,belt:1,crusher:1,mold:1,press:1,crate:1,bin:1,elevator:1};
+      var VALID_GEM_CONTAINERS={rock:1,rubble:1,bucket:1,pile:1,hopper:1,car:1,chute:1,belt:1,crusher:1,mold:1,press:1,crate:1,bin:1,elevator:1,unload:1,refinery:1};
       window.__mineGemAudit={total:0,freeCount:0,freeSites:[],byContainer:{}};
       function recordGemContainer(container){
         var a=window.__mineGemAudit;
@@ -9213,6 +9291,7 @@ function mineTrainClient(cfg) {
       }
       function drawGem(ctx,x,y,s,rot,glow,container){
         recordGemContainer(container);
+        s=fin(s,2)*1.28;
         ctx.save();
         ctx.translate(x,y);
         ctx.rotate(rot||0);
@@ -10289,6 +10368,8 @@ function mineTrainClient(cfg) {
         trainPuffs.push({x:x,y:y,vx:vx,vy:vy,age:0,life:kind==="brake"?0.55:0.95,size:kind==="brake"?1.8:2.2,kind:kind});
       }
       function svgCarFill(carEl,idx){
+        var cg=window.__mineCargo;
+        if(cg&&cg.fill&&cg.fill[idx]!=null)return cg.fill[idx];
         var ls=window.__mineLoadState;
         if(ls&&ls.active&&ls.carFill&&ls.carFill[idx]!=null)return ls.carFill[idx];
         if(!carEl)return 0;
@@ -10327,12 +10408,17 @@ function mineTrainClient(cfg) {
         lastTrainSpeed=speed;
         if(lp) lastTrain=lp;
 
+        try{ updateCargo(dt); }catch(err){}
         var carPositions=(currentPose&&G&&currentPose.cars)?currentPose.cars.map(function(cs){return posePoint(cs);}):[];
         var sidingPoseNow=window.__mineSidingPose;
         if(sidingPoseNow&&sidingPoseNow.loco){
           lp={x:sidingPoseNow.loco.x,y:sidingPoseNow.loco.y,flip:sidingPoseNow.loco.flip};
           carPositions=sidingPoseNow.cars.map(function(c){return c?{x:c.x,y:c.y,flip:c.flip}:null;});
         }
+        if(play.mode==="replay"&&play.kind==="tangem"){
+          if(!window.__tangemFreeze&&lp) window.__tangemFreeze={lp:{x:lp.x,y:lp.y,flip:lp.flip},cars:carPositions.map(function(c){return c?{x:c.x,y:c.y,flip:c.flip}:null;})};
+          if(window.__tangemFreeze){lp=window.__tangemFreeze.lp;carPositions=window.__tangemFreeze.cars;}
+        }else window.__tangemFreeze=null;
         window.__mineTrainScreenData={
           loco:lp?{x:lp.x,y:lp.y}:null,
           cars:carPositions.map(function(c){return c?{x:c.x,y:c.y}:null;}),
@@ -10427,7 +10513,7 @@ function mineTrainClient(cfg) {
               for(var gi=0;gi<nGems;gi++){
                 var gx=-8+gi*(16/Math.max(1,nGems-1||1));
                 var gy=-11-mh*(0.45+0.25*Math.sin(gi*1.7));
-                drawGem(tctx,gx,gy,2.4,time*0.6+idx+gi,gi%2===0,"car");
+                drawGem(tctx,gx,gy,3.2,time*0.6+idx+gi,gi%2===0,"car");
               }
             }
             // Shaded steel car walls + ribs
@@ -10526,6 +10612,303 @@ function mineTrainClient(cfg) {
         refSound[key]=1;
         try{ if(typeof playSound==="function") playSound(kind); }catch(e){}
       }
+
+      // ===== oak227u: persistent cargo, detailed unloading, refinery flow, armored truck, synced sounds =====
+      function mineSnd(kind){ try{ if(typeof window.__minePlaySound==="function") window.__minePlaySound(kind); }catch(e){} }
+      var cargoState={fill:[0,0,0,0],key:"",unloaded:false,unloadU:0,destSeg:"",lastFill:[0,0,0,0],snd:{}};
+      window.__mineCargo=cargoState;
+      function cargoDestSeg(kind){
+        if(kind==="share")return "un";
+        if(kind==="maturity")return "conf";
+        if(kind==="payout")return "vault";
+        if(kind==="deposit")return "vault";
+        if(kind==="conversion")return "btc";
+        return "";
+      }
+      function updateCargo(dt){
+        var cg=cargoState;
+        var key=play.mode+":"+play.kind+":"+(play.start||0)+":"+(play.demo?1:0);
+        var ls=window.__mineLoadState;
+        if(play.mode!=="replay"){
+          if(cg.key!=="idle"){cg.key="idle";}
+          // parked/waiting: cars are empty unless a previous replay left them loaded and not yet unloaded; clear only when idle
+          for(var z=0;z<4;z++) cg.fill[z]=0;
+          cg.unloadU=0; cg.unloaded=false;
+          return;
+        }
+        if(cg.key!==key){
+          cg.key=key; cg.unloadU=0; cg.unloaded=false; cg.snd={};
+          var carries=(play.kind==="deposit"||play.kind==="conversion");
+          for(var q=0;q<4;q++) cg.fill[q]=carries?0.66:0;
+        }
+        if(ls&&ls.active&&ls.carFill){
+          for(var i=0;i<4;i++){
+            if(ls.parkedRig===i) cg.fill[i]=clamp(ls.carFill[i]||0,0,1);
+          }
+        }
+        var seg=play.segment||"";
+        var dest=cargoDestSeg(play.kind);
+        var ph=(typeof state!=="undefined"&&state&&state.phase)||"";
+        if(dest&&seg==="step"&&ph===dest){
+          cg.unloadU=clamp(cg.unloadU+(dt||0.016)/2.2,0,1);
+          var drop=clamp((cg.unloadU-0.25)/0.6,0,1);
+          if(!cg.unloadBase) cg.unloadBase=cg.fill.slice();
+          for(var j=0;j<4;j++) cg.fill[j]=(cg.unloadBase[j]||0)*(1-drop);
+          if(cg.unloadU>=1){cg.unloaded=true; for(var k2=0;k2<4;k2++) cg.fill[k2]=0;}
+        } else if(cg.unloaded){
+          for(var k3=0;k3<4;k3++) cg.fill[k3]=0;
+        }
+        if(!(dest&&seg==="step"&&ph===dest)) cg.unloadBase=null;
+        window.__mineCargoAudit={fill:cg.fill.slice(),seg:seg,ph:ph,kind:play.kind,unloadU:cg.unloadU};
+      }
+      function drawUnloadDetail(time){
+        var cg=cargoState;
+        if(play.mode!=="replay")return;
+        var seg=play.segment||"";
+        var dest=cargoDestSeg(play.kind);
+        var ph=(typeof state!=="undefined"&&state&&state.phase)||"";
+        if(!dest||seg!==step||ph!==dest||cg.unloadU<=0)return;
+        var td=window.__mineTrainScreenData;
+        if(!td||!td.cars)return;
+        var u=cg.unloadU;
+        var binId={un:"binUn",conf:"binConf",pay:"stVault",vault:"stVault",btc:"stBtc"}[dest];
+        var bin=relBox(binId);
+        if(!cg.snd.gate&&u>0.05){cg.snd.gate=1;mineSnd("gateHydraulic");}
+        if(!cg.snd.pour&&u>0.25){cg.snd.pour=1;mineSnd("hopperPour");}
+        tctx.save();
+        td.cars.forEach(function(c,i){
+          if(!c)return;
+          var base=(cg.unloadBase&&cg.unloadBase[i])||0;
+          if(base<=0.03&&cg.fill[i]<=0.03&&u<0.9)return;
+          // bottom-dump gate: two doors swing open under the car
+          var open=clamp(u/0.25,0,1)*(u>0.88?clamp((1-u)/0.12,0,1):1);
+          tctx.save();
+          tctx.translate(c.x,c.y+4);
+          tctx.strokeStyle="#d0d7de";tctx.lineWidth=1.2;
+          tctx.fillStyle="#6e7884";
+          tctx.save();tctx.rotate(open*1.1);tctx.fillRect(-10,0,10,2.4);tctx.strokeRect(-10,0,10,2.4);tctx.restore();
+          tctx.save();tctx.rotate(-open*1.1);tctx.fillRect(0,0,10,2.4);tctx.strokeRect(0,0,10,2.4);tctx.restore();
+          tctx.restore();
+          // gems fall straight down from the gate into the container below
+          if(u>0.25&&u<0.9&&bin){
+            var targetY=bin.y+Math.min(bin.h*0.6,14);
+            for(var g=0;g<3;g++){
+              var ph=((u-0.25)*3+g*0.33+i*0.17)%1;
+              var gy=lerp(c.y+7,targetY,ph*ph);
+              var gx=c.x+(g-1)*2.2;
+              // keep x inside bin horizontally if bin is wide
+              if(gx<bin.x+3)gx=bin.x+3; if(gx>bin.x+bin.w-3)gx=bin.x+bin.w-3;
+              drawGem(tctx,gx,gy,3.4,ph*2+g,true,"unload");
+            }
+          }
+        });
+        tctx.restore();
+      }
+      function drawRefineryFlow(time){
+        var st=relBox("stBtc");
+        if(!st||st.w<40)return;
+        var running=play.mode==="replay"&&play.kind==="conversion";
+        if(!running)return;
+        var elapsed=Math.max(0,clockNow-play.start);
+        var refDur=Math.max(0.1,(play.outDur||0)+play.duration);
+        var u=clamp(elapsed/refDur,0,1);
+        var big=st.h>120;
+        var x=st.x+3, y=st.y+(big?30:26), w=st.w-6;
+        var rows=big?2:1;
+        function stage(i){
+          if(rows===1){var cw=w/6;return {x:x+cw*i+cw/2,y:y+st.h*0.45};}
+          var col=i%3, rw=Math.floor(i/3), cw3=w/3;
+          return {x:x+cw3*col+cw3/2, y:y+rw*(st.h*0.38)+(st.h*0.22)};
+        }
+        // continuous chain of handoffs: each unit leaves previous stage and arrives at next, with a short hold
+        var links=[[0,1,0.10,0.20],[1,2,0.30,0.38],[2,3,0.46,0.54],[3,4,0.62,0.70],[4,5,0.80,0.88]];
+        var sndMap=["conveyor","jawGrind","beltRumble","smelterRoar","pourSizzle"];
+        window.__mineRefFlow=[];
+        tctx.save();
+        for(var L=0;L<links.length;L++){
+          var a=stage(links[L][0]), b=stage(links[L][1]);
+          // visible connector
+          var t0=links[L][2], t1=links[L][3];
+          if(u<t0||u>t1+0.04)continue;
+          var p=clamp((u-t0)/(t1-t0),0,1);
+          p=p*p*(3-2*p);
+          if(!cargoState.snd["ref"+L]){cargoState.snd["ref"+L]=1;mineSnd(sndMap[L]);}
+          for(var n=0;n<3;n++){
+            var pn=clamp(p-n*0.12,0,1);
+            var px=lerp(a.x,b.x,pn), py=lerp(a.y+8,b.y-6,pn);
+            if(L>=3){
+              // BTC coins after smelting
+              tctx.fillStyle="#ffd166";tctx.strokeStyle="#7a4e00";tctx.lineWidth=1.2;
+              tctx.beginPath();tctx.arc(px,py,big?6:4.2,0,Math.PI*2);tctx.fill();tctx.stroke();
+              tctx.fillStyle="#7a4e00";tctx.font="bold "+(big?7:5)+"px sans-serif";tctx.textAlign="center";tctx.fillText("B",px,py+2);
+            }else{
+              drawGem(tctx,px,py,big?4.6:3.4,pn*3,true,"refinery");
+            }
+            window.__mineRefFlow.push({x:px,y:py,link:L});
+          }
+        }
+        if(u>0.90&&!cargoState.snd.press){cargoState.snd.press=1;mineSnd("pressThunk");}
+        if(u>0.94&&!cargoState.snd.crate){cargoState.snd.crate=1;mineSnd("coinCrate");}
+        if(u>0.96&&!cargoState.snd.fork){cargoState.snd.fork=1;mineSnd("forklift");}
+        tctx.restore();
+      }
+      var truckState={key:"",snd:{}};
+      function drawArmoredTruck(time){
+        var running=play.mode==="replay"&&play.kind==="tangem";
+        if(!running){truckState.key="";window.__mineTruck=null;window.__mineTruckContinuity=null;return;}
+        var btc=relBox("stBtc"), tg=relBox("stTangem");
+        if(!btc||!tg)return;
+        var key=String(play.start);
+        if(truckState.key!==key){truckState.key=key;truckState.snd={};}
+        var elapsed=Math.max(0,clockNow-play.start);
+        var dur=Math.max(10,(play.outDur||0)+play.duration);
+        var u=clamp(elapsed/dur,0,1);
+
+        // Asphalt road running horizontally along Tangem approach from BTC loading dock (right) to Tangem Safe (left)
+        var roadY=tg.y+15;
+        var dockX=tg.x+tg.w-52;
+        var safeDoorX=tg.x+86;
+        var safePadX=tg.x+124; // truck stops right beside the Tangem safe door
+        tctx.save();
+        // Road surface + curb + dashed yellow centerline
+        tctx.fillStyle="#242930";
+        tctx.fillRect(safeDoorX-4,roadY-8,dockX-safeDoorX+46,18);
+        tctx.strokeStyle="#58626e";tctx.lineWidth=1;
+        tctx.strokeRect(safeDoorX-4,roadY-8,dockX-safeDoorX+46,18);
+        tctx.setLineDash([7,5]);tctx.strokeStyle="#e6c860";tctx.lineWidth=1.2;
+        tctx.beginPath();tctx.moveTo(safeDoorX+2,roadY+1);tctx.lineTo(dockX+36,roadY+1);tctx.stroke();
+        tctx.setLineDash([]);
+
+        // Phases:
+        // 0.00..0.20: Parked at BTC loading dock (rear open, BTC coin loaded into truck, door slams)
+        // 0.20..0.52: Smooth trapezoidal drive leftward to safePadX + brake & backup beep
+        // 0.52..0.84: Parked at safePadX: rear door opens, safe bolts unlock, safe door swings open, BTC coin moves smoothly into safe, doors close
+        // 0.84..1.00: Smooth departure back toward BTC dock
+        var tx=dockX, facingLeft=true, rearOpen=false, safeOpen=0, wheelSpin=0;
+        var coinPos=null;
+        if(u<0.20){
+          tx=dockX; rearOpen=u<0.17;
+          if(u>0.03&&!truckState.snd.loadDoor){truckState.snd.loadDoor=1;mineSnd("truckDoor");}
+          if(u>0.17&&!truckState.snd.loadClose){truckState.snd.loadClose=1;mineSnd("truckDoor");}
+          if(u>=0.04&&u<=0.16){
+            var lp=clamp((u-0.04)/0.11,0,1);
+            coinPos={x:lerp(dockX+30,dockX+14,lp),y:lerp(btc.y+btc.h-4,roadY-3,lp),phase:"load"};
+            if(lp>0.85&&!truckState.snd.loadCoin){truckState.snd.loadCoin=1;mineSnd("coinCrate");}
+          }
+        }else if(u<0.52){
+          var dp=(u-0.20)/0.32;
+          tx=lerp(dockX,safePadX,trapProfile(dp));
+          wheelSpin=dp*28;
+          if(!truckState.snd.eng){truckState.snd.eng=1;mineSnd("truckEngine");}
+          if(dp>0.74&&!truckState.snd.brk){truckState.snd.brk=1;mineSnd("truckBrake");}
+          if(dp>0.82&&!truckState.snd.beep){truckState.snd.beep=1;mineSnd("backupBeep");}
+        }else if(u<0.84){
+          tx=safePadX;
+          rearOpen=(u>=0.54&&u<=0.80);
+          if(u>=0.56&&u<0.63) safeOpen=(u-0.56)/0.07;
+          else if(u>=0.63&&u<=0.78) safeOpen=1;
+          else if(u>0.78&&u<=0.84) safeOpen=1-(u-0.78)/0.06;
+          if(u>0.54&&!truckState.snd.uDoor){truckState.snd.uDoor=1;mineSnd("truckDoor");}
+          if(u>0.56&&!truckState.snd.bolts){truckState.snd.bolts=1;mineSnd("safeBolts");}
+          if(u>0.59&&!truckState.snd.sOpen){truckState.snd.sOpen=1;mineSnd("safeDoor");}
+          if(u>=0.63&&u<=0.77){
+            var up=clamp((u-0.63)/0.12,0,1);
+            // Smooth continuous carry from truck rear bay into Tangem safe with brief hold at handoff
+            coinPos={x:lerp(safePadX-22,tg.x+56,up*up*(3-2*up)),y:lerp(roadY-2,tg.y+tg.h*0.62,up*up*(3-2*up)),phase:"unload"};
+            if(up>0.88&&!truckState.snd.uCoin){truckState.snd.uCoin=1;mineSnd("coinCrate");}
+          }
+          if(u>0.79&&!truckState.snd.sClose){truckState.snd.sClose=1;mineSnd("safeDoor");mineSnd("safeBolts");}
+          if(u>0.81&&!truckState.snd.uDoorClose){truckState.snd.uDoorClose=1;mineSnd("truckDoor");}
+        }else{
+          var rp=(u-0.84)/0.16;
+          tx=lerp(safePadX,dockX,trapProfile(rp));
+          facingLeft=false; wheelSpin=-rp*18;
+          if(!truckState.snd.dep){truckState.snd.dep=1;mineSnd("truckEngine");}
+        }
+
+        // Animated Tangem Safe Door (visibly swings open & shut)
+        var doorX=tg.x+78, doorY=tg.y+5, doorH=Math.max(24,tg.h-10);
+        tctx.save();
+        tctx.fillStyle="#182028";tctx.fillRect(doorX-4,doorY,10,doorH);
+        tctx.translate(doorX,doorY);
+        tctx.scale(Math.max(0.18,1-safeOpen*0.82),1);
+        tctx.fillStyle="#4b5866";tctx.strokeStyle="#ffd166";tctx.lineWidth=1.4;
+        tctx.fillRect(0,0,11,doorH);tctx.strokeRect(0,0,11,doorH);
+        // Safe dial wheel
+        tctx.fillStyle="#ffd166";tctx.beginPath();tctx.arc(5.5,doorH*0.5,3,0,Math.PI*2);tctx.fill();
+        tctx.restore();
+
+        // Armored Truck (large, crisp, unmistakable: ~58px x 26px)
+        tctx.save();
+        tctx.translate(tx,roadY);
+        // Ground shadow
+        tctx.fillStyle="rgba(0,0,0,0.45)";
+        tctx.beginPath();tctx.ellipse(0,8,29,3.5,0,0,Math.PI*2);tctx.fill();
+        // Cab is on right (+x), rear doors on left (-x): truck backs up leftward to safe, then drives forward rightward away.
+        // Rear cargo box (armored olive-steel with silver trim)
+        tctx.fillStyle="#4f5e4d";tctx.strokeStyle="#e2eaef";tctx.lineWidth=1.3;
+        rr(tctx,-22,-17,36,21,2);tctx.fill();tctx.stroke();
+        // Armored side panels & rivets
+        tctx.fillStyle="#3a4739";tctx.fillRect(-19,-14,30,6);
+        tctx.fillStyle="#9fb0bd";tctx.fillRect(-21,-1,34,2);
+        // Gold BTC emblem on side
+        tctx.fillStyle="#ffd166";tctx.font="bold 8px Arial";tctx.textAlign="center";tctx.textBaseline="middle";
+        tctx.fillText("₿ BTC",-4,-6);
+        // Armored cab (on left side since facing left; rear door on right when loading, wait—rear is left when backing to safe!)
+        // Draw cab on RIGHT (+14..+28) so rear cargo doors are on the LEFT (-22), directly facing the Tangem Safe!
+        tctx.fillStyle="#39463b";tctx.strokeStyle="#e2eaef";tctx.lineWidth=1.2;
+        rr(tctx,14,-13,14,17,2);tctx.fill();tctx.stroke();
+        // Armored windshield
+        tctx.fillStyle="#9fd6ff";tctx.fillRect(19,-11,7,6);
+        // Headlight
+        tctx.fillStyle="#fff3b0";tctx.fillRect(27,-4,2.5,4);
+        // Flashing amber roof beacon
+        var blink=Math.sin(time*14)>0;
+        tctx.fillStyle=blink?"#ffb703":"#7a5200";
+        tctx.beginPath();tctx.arc(18,-15,2.5,0,Math.PI*2);tctx.fill();
+        // Rear armored door (on left face x=-22)
+        if(rearOpen){
+          tctx.fillStyle="#151b16";tctx.fillRect(-22,-15,4,17);
+          tctx.fillStyle="#6c7c6a";tctx.strokeStyle="#e2eaef";tctx.lineWidth=1;
+          tctx.fillRect(-27,-16,5,19);tctx.strokeRect(-27,-16,5,19);
+        }
+        // Heavy rubber tires with rotating hubcaps
+        [-13,19].forEach(function(wx){
+          tctx.save();tctx.translate(wx,5);tctx.rotate(-wheelSpin);
+          tctx.fillStyle="#121417";tctx.beginPath();tctx.arc(0,0,5.2,0,Math.PI*2);tctx.fill();
+          tctx.fillStyle="#9aa6b2";tctx.beginPath();tctx.arc(0,0,2.4,0,Math.PI*2);tctx.fill();
+          tctx.strokeStyle="#252c34";tctx.lineWidth=1;tctx.beginPath();tctx.moveTo(-2.4,0);tctx.lineTo(2.4,0);tctx.stroke();
+          tctx.restore();
+        });
+        tctx.restore();
+
+        // Visible large BTC coin during load or unload handoff
+        if(coinPos){
+          tctx.save();
+          tctx.fillStyle="#ffd166";tctx.strokeStyle="#7a4600";tctx.lineWidth=1.5;
+          tctx.beginPath();tctx.arc(coinPos.x,coinPos.y,6.5,0,Math.PI*2);tctx.fill();tctx.stroke();
+          tctx.fillStyle="#5a3100";tctx.font="bold 8px Arial";tctx.textAlign="center";tctx.textBaseline="middle";
+          tctx.fillText("₿",coinPos.x,coinPos.y+0.5);
+          tctx.restore();
+        }
+        if(play.demo){
+          tctx.fillStyle="rgba(12,16,22,0.82)";rr(tctx,tx-18,roadY-30,36,11,3);tctx.fill();
+          tctx.fillStyle="#ffd166";tctx.font="bold 8px Arial";tctx.textAlign="center";tctx.textBaseline="middle";
+          tctx.fillText("DEMO",tx,roadY-24.5);
+        }
+        window.__mineTruck={u:+u.toFixed(3),x:+tx.toFixed(1),y:+roadY.toFixed(1),rearOpen:rearOpen,safeOpen:+safeOpen.toFixed(2),coin:coinPos};
+        window.__mineTruckContinuity=coinPos;
+        tctx.restore();
+      }
+      function syncedStepSounds(){
+        if(play.mode!=="replay")return;
+        var ls=window.__mineLoadState;
+        var s=cargoState.snd;
+        if(ls&&ls.active&&ls.departing&&!s.horn){s.horn=1;mineSnd("trainHorn");mineSnd("couplerClank");}
+        if(ls&&ls.active&&ls.braking&&!s.brk){s.brk=1;mineSnd("brakeHiss");}
+        if(ls&&ls.active&&!ls.braking&&!ls.departing){s.brk=0;}
+      }
+
       function drawStationMachines(time){
         // Draw enclosed station transfer chutes/elevators anchored to real stations when active.
         if(play.mode!=="replay")return;
@@ -10624,15 +11007,20 @@ function mineTrainClient(cfg) {
         var running=play.mode==="replay"&&play.kind==="conversion";
         var u=0;
         if(running){
-          var elapsed=Math.max(0,clockNow-play.start);
-          var refDur=Math.max(0.1,(play.outDur||0)+play.duration);
-          u=clamp(elapsed/refDur,0,1);
+          // Start refinery strictly once the train arrives at BTC (uStep >= (T.btc-0.730)/(0.828-0.730))
+          var stepElapsed=Math.max(0,clockNow-play.start-(play.outDur||0));
+          var uStep=clamp(stepElapsed/Math.max(0.1,play.duration),0,1);
+          var btcStart=(T.btc-0.730)/(0.828-0.730);
+          if(play.segment==="step"&&uStep>=btcStart){
+            u=clamp((uStep-btcStart)/(1-btcStart),0,1);
+          }else if(play.segment==="return"){
+            u=1;
+          }
         }
         var demo=running&&!!play.demo;
-        var hot=running;
+        var hot=running&&u>0.001;
         var big=st.h>120;
-        // amounts
-        var prl="—", btc="—", amtTag="";
+        var prl="—", btc="—";
         try{
           var ev=(typeof newConversion!=="undefined"&&newConversion)?newConversion:null;
           if(!ev && typeof data!=="undefined" && data && data.btc_conversion_last) ev=data.btc_conversion_last;
@@ -10640,538 +11028,450 @@ function mineTrainClient(cfg) {
             if(ev&&ev.prl!=null) prl=Number(ev.prl).toFixed(2)+" PRL";
             if(ev&&ev.btc!=null) btc=Number(ev.btc).toFixed(8).replace(/0+$/,"").replace(/\.$/,"")+" BTC";
           }
-          if(demo) amtTag="DEMO";
         }catch(e){}
-        var x=st.x+3, y=st.y+(big?30:26), w=st.w-6, h=st.y+st.h-y-2;
-        if(h<20)return;
+        var x=st.x+3, y=st.y+(big?26:22), w=st.w-6, h=st.y+st.h-y-2;
+        if(h<18)return;
         var ctx=tctx;
         ctx.save();
-        ctx.beginPath();ctx.rect(st.x,st.y-(big?26:8),st.w,st.h-(big?0:14)+ (big?26:8));ctx.clip();
+        ctx.beginPath();ctx.rect(st.x,st.y-(big?24:6),st.w,st.h+(big?24:6));ctx.clip();
 
-        // ---------- backdrop: factory wall, floor, pipes ----------
+        // Factory backdrop
         rr(ctx,x,y,w,h,6);
         var wall=ctx.createLinearGradient(0,y,0,y+h);
-        wall.addColorStop(0,hot?"#3b2c22":"#23262b");
-        wall.addColorStop(0.55,hot?"#2a201a":"#1a1d22");
-        wall.addColorStop(1,"#0e0f12");
+        wall.addColorStop(0,hot?"#3a2b20":"#22262c");
+        wall.addColorStop(0.55,hot?"#281e18":"#191c22");
+        wall.addColorStop(1,"#0e1014");
         ctx.fillStyle=wall;ctx.fill();
-        ctx.strokeStyle=hot?"#b9853a":"#4b515a";ctx.lineWidth=1.2;ctx.stroke();
-        // brick courses on the back wall
+        ctx.strokeStyle=hot?"#c89242":"#48505a";ctx.lineWidth=1.2;ctx.stroke();
+
         ctx.save();rr(ctx,x,y,w,h,6);ctx.clip();
-        ctx.strokeStyle=hot?"rgba(255,190,120,0.07)":"rgba(255,255,255,0.035)";ctx.lineWidth=1;
+        ctx.strokeStyle=hot?"rgba(255,190,120,0.065)":"rgba(255,255,255,0.03)";ctx.lineWidth=1;
         var bh=big?11:7;
         for(var by=y+bh;by<y+h;by+=bh){ctx.beginPath();ctx.moveTo(x,by);ctx.lineTo(x+w,by);ctx.stroke();}
-        // overhead pipe
-        var pipe=ctx.createLinearGradient(0,y+3,0,y+9);
-        pipe.addColorStop(0,"#8d99a6");pipe.addColorStop(0.5,"#4d5863");pipe.addColorStop(1,"#2a3138");
-        ctx.fillStyle=pipe;ctx.fillRect(x+2,y+3,w-4,big?6:4);
         ctx.restore();
 
-        var floorY=y+h-(big?16:9);
-        var fl=ctx.createLinearGradient(0,floorY,0,y+h);
-        fl.addColorStop(0,"#4a4038");fl.addColorStop(0.25,"#332c27");fl.addColorStop(1,"#1a1715");
-        ctx.fillStyle=fl;ctx.fillRect(x+1,floorY,w-2,y+h-floorY-1);
+        var floorY=y+h-(big?12:6);
+        var flGrad=ctx.createLinearGradient(0,floorY,0,y+h);
+        flGrad.addColorStop(0,"#4a4038");flGrad.addColorStop(0.3,"#312a25");flGrad.addColorStop(1,"#181513");
+        ctx.fillStyle=flGrad;ctx.fillRect(x+1,floorY,w-2,y+h-floorY-1);
         ctx.strokeStyle="rgba(255,220,170,0.18)";ctx.beginPath();ctx.moveTo(x+1,floorY);ctx.lineTo(x+w-1,floorY);ctx.stroke();
 
-        // header strip
-        var fs=big?12:8.5;
+        // Header
+        var fs=big?11.5:8;
         ctx.font="bold "+fs+"px Arial";ctx.textBaseline="middle";ctx.textAlign="left";
-        var hy=y+(big?15:8);
+        var hy=y+(big?12:7);
         ctx.fillStyle=hot?"#ffd98a":"#9aa3ad";
-        var status=hot?(demo?"DEMO refinery":"Refinery running"):"Refinery idle";
-        ctx.fillText(status,x+6,hy-(big?7:0));
+        var status=running?(demo?"DEMO refinery":"Refinery running"):"Refinery idle";
+        ctx.fillText(status,x+6,hy);
         ctx.textAlign="right";
-        var amt="PRL in "+prl+"    BTC out "+btc+(demo?"   (DEMO amounts)":"");
-        if(demo&&prl==="—") amt="PRL in —    BTC out —   (DEMO · no real conversion yet)";
+        var amt="PRL "+prl+" → BTC "+btc+(demo?" (DEMO)":"");
         ctx.fillStyle=hot?"#fff1cc":"#8b949e";
-        if(big){ctx.textAlign="left";} ctx.fillText(amt,big?x+6:x+w-6,big?hy+8:hy);
+        ctx.fillText(amt,x+w-6,hy);
 
-        function easeS(a,b,v){ if(b<=a) return v>=b?1:0; var t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); }
-        function shadow(cx,cy,rx,ry){ctx.fillStyle="rgba(0,0,0,0.38)";ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();}
+        function easeS(a,b,v){if(b<=a)return v>=b?1:0;var t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);}
         function metal(x0,y0,x1,y1,a,b,c){var g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,a);g.addColorStop(0.5,b);g.addColorStop(1,c);return g;}
         function label(txt,cx,ly){
-          ctx.font=(big?"bold 10.5px":"bold 7px")+" Arial";ctx.textAlign="center";ctx.textBaseline="middle";
-          var tw=ctx.measureText(txt).width+8;
-          ctx.fillStyle="rgba(8,10,13,0.72)";rr(ctx,cx-tw/2,ly-(big?7:5),tw,big?14:10,3);ctx.fill();
+          if(!big)return;
+          ctx.font="bold 9px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+          var tw=ctx.measureText(txt).width+6;
+          ctx.fillStyle="rgba(8,10,13,0.78)";rr(ctx,cx-tw/2,ly-6,tw,12,3);ctx.fill();
           ctx.fillStyle="#f1e2c2";ctx.fillText(txt,cx,ly);
         }
         function frag(px,py,s,col){
-          ctx.fillStyle=col||"#b9a6ff";
-          ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px-s*0.3,py-s);ctx.lineTo(px+s*0.8,py-s*0.5);ctx.lineTo(px+s*0.4,py+s*0.8);ctx.closePath();ctx.fill();
-          ctx.fillStyle="rgba(255,255,255,0.45)";ctx.fillRect(px-s*0.3,py-s*0.6,s*0.4,s*0.3);
+          ctx.fillStyle=col||"#c4b0ff";
+          ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px-s*0.3,py-s);ctx.lineTo(px+s*0.85,py-s*0.45);ctx.lineTo(px+s*0.35,py+s*0.85);ctx.closePath();ctx.fill();
+          ctx.strokeStyle="#ffffff";ctx.lineWidth=0.5;ctx.stroke();
         }
         function btcCoin(cx,cy,r,cool){
-          // cool 0 = orange hot, 1 = gold
           ctx.save();
-          ctx.fillStyle="rgba(0,0,0,0.35)";ctx.beginPath();ctx.ellipse(cx+1,cy+r*0.45,r,r*0.42,0,0,Math.PI*2);ctx.fill();
-          var g=ctx.createRadialGradient(cx-r*0.35,cy-r*0.4,r*0.1,cx,cy,r);
-          if(cool<1){
-            g.addColorStop(0,cool<0.5?"#fff2b0":"#fff0b8");
-            g.addColorStop(0.6,cool<0.5?"#ff8a2a":"#f6b23c");
-            g.addColorStop(1,cool<0.5?"#c2410c":"#a86510");
+          var g=ctx.createRadialGradient(cx-r*0.35,cy-r*0.35,r*0.1,cx,cy,r);
+          if(cool<0.95){
+            g.addColorStop(0,"#fff4b8");
+            g.addColorStop(0.55,cool<0.5?"#ff8c28":"#f5b438");
+            g.addColorStop(1,cool<0.5?"#c23b08":"#9e5d0c");
           }else{
-            g.addColorStop(0,"#fff6cf");g.addColorStop(0.55,"#f2b53c");g.addColorStop(1,"#9c5e0c");
+            g.addColorStop(0,"#fff8d6");g.addColorStop(0.55,"#f4b93e");g.addColorStop(1,"#995a0a");
           }
           ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
-          ctx.strokeStyle="#ffe6a3";ctx.lineWidth=Math.max(0.6,r*0.1);ctx.stroke();
-          ctx.strokeStyle="rgba(120,70,10,0.6)";ctx.beginPath();ctx.arc(cx,cy,r*0.76,0,Math.PI*2);ctx.stroke();
-          ctx.fillStyle=cool<0.5?"#fff4d0":"#fff8e0";
-          ctx.font="bold "+Math.max(6,r*1.25).toFixed(1)+"px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
-          ctx.fillText("₿",cx,cy+r*0.05);
-          if(cool<0.6){
-            ctx.globalCompositeOperation="lighter";
-            var gg=safeRadial(ctx,cx,cy,0.5,cx,cy,r*2.2);
-            safeStop(gg,0,"rgba(255,140,40,"+(0.45*(1-cool))+")");safeStop(gg,1,"rgba(255,80,0,0)");
-            ctx.fillStyle=gg;ctx.beginPath();ctx.arc(cx,cy,r*2.2,0,Math.PI*2);ctx.fill();
-          }
+          ctx.strokeStyle="#fff0b3";ctx.lineWidth=Math.max(0.8,r*0.14);ctx.stroke();
+          ctx.fillStyle="#5a3100";
+          ctx.font="bold "+Math.max(6.5,r*1.25).toFixed(1)+"px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+          ctx.fillText("₿",cx,cy+0.5);
           ctx.restore();
         }
 
-        // Strict sequential physical stage progress: no stage fires before material arrives from the prior stage
-        var pFeed=hot?easeS(0.00,0.16,u):0;
-        var pCrush=hot?easeS(0.16,0.34,u):0;
-        var pBelt=hot?easeS(0.32,0.50,u):0;
-        var pFurn=hot?easeS(0.48,0.65,u):0;
-        var pPour=hot?easeS(0.64,0.79,u):0;
-        var pCool=hot?easeS(0.77,0.85,u):0;
-        var pPress=hot?easeS(0.83,0.90,u):0;
-        var pOut=hot?easeS(0.89,0.95,u):0;
-        var pFork=hot?easeS(0.94,1.00,u):0;
+        // Continuity tracker for audit (tracks each of the 3 conserved units across stages)
+        var cont={u:u,big:big,units:[]};
 
-        var rows=big?2:1;
-        var top=hy+(big?16:9);
-        var labH=big?16:10;
-        var rowH=(floorY-top)/rows;
-        function area(i){
-          // returns {x,y,w,h,floor}
-          if(rows===1){
-            var cw=w/6;
-            return {x:x+cw*i, y:top, w:cw, h:rowH, floor:floorY};
-          }
-          var col=i%3, rw=Math.floor(i/3);
-          var cw3=w/3;
-          var ry=top+rw*rowH;
-          return {x:x+cw3*col, y:ry, w:cw3, h:rowH, floor:ry+rowH-labH};
+        if(!big){
+          // Compact idle/collapsed linear miniature: Hopper->Crusher->Belt->Smelter->Molds->Press->Crate
+          var my=y+h-6, mh=Math.max(12,h-16);
+          ctx.fillStyle="#3a4552";
+          ctx.beginPath();ctx.moveTo(x+12,my-mh);ctx.lineTo(x+38,my-mh);ctx.lineTo(x+31,my-mh*0.45);ctx.lineTo(x+19,my-mh*0.45);ctx.closePath();ctx.fill();
+          ctx.fillStyle="#586472";ctx.fillRect(x+16,my-mh*0.45,18,mh*0.45);
+          ctx.strokeStyle="#3b444e";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x+34,my-4);ctx.lineTo(x+w*0.46,my-mh*0.55);ctx.stroke();
+          ctx.fillStyle="#9c4c28";ctx.fillRect(x+w*0.46,my-mh*0.85,w*0.14,mh*0.85);
+          ctx.fillStyle="#22120b";ctx.fillRect(x+w*0.49,my-mh*0.45,w*0.08,mh*0.35);
+          ctx.fillStyle="#454f5b";ctx.fillRect(x+w*0.60,my-7,w*0.16,7);
+          ctx.fillStyle="#6c7885";ctx.fillRect(x+w*0.77,my-mh*0.85,w*0.09,mh*0.85);
+          ctx.fillStyle="#b8823c";ctx.fillRect(x+w*0.88,my-10,12,10);
+          ctx.fillStyle="#e0a020";ctx.fillRect(x+w*0.93,my-9,11,9);
+          window.__mineRefContinuity=cont;
+          ctx.restore();
+          return;
         }
-        var S=big?1:0.62;
 
-        // ================= 1 bucket elevator + hopper =================
+        // ===== EXPANDED CONNECTED TWO-DECK ZIGZAG PRODUCTION LINE =====
+        // Upper deck (Left -> Right): Bucket Elevator -> Hopper (directly over Crusher) -> Belt Conveyor -> Smelter Top Mouth
+        // Lower deck (Right -> Left): Smelter Tap Spout -> Short Molten Trough -> Mold Conveyor (runs under Press) -> Short Eject Belt -> Crate -> Forklift
+        var topY=hy+14, botY=floorY, H=botY-topY;
+        var deck1Y=topY+H*0.47;
+
+        // Upper deck steel I-beam & support columns
+        ctx.fillStyle=metal(0,deck1Y,0,deck1Y+6,"#6c7884","#444e59","#232930");
+        ctx.fillRect(x+6,deck1Y,w*0.66,6);
+        ctx.fillStyle="#353e47";
+        ctx.fillRect(x+12,deck1Y+6,5,botY-deck1Y-6);
+        ctx.fillRect(x+w*0.45,deck1Y+6,5,botY-deck1Y-6);
+        ctx.fillRect(x+w*0.66,deck1Y+6,5,botY-deck1Y-6);
+
+        // Key connected coordinates (every machine physically touches the next!)
+        var elevX=x+w*0.065;
+        var hopCx=x+w*0.185, hopTop=topY+6, hopBot=topY+H*0.21, hopW=w*0.145;
+        var crushTop=hopBot, crushBot=deck1Y-8, crushW=w*0.135; // Hopper sits directly on Crusher mouth!
+        var beltX0=hopCx, beltY0=deck1Y-4; // Belt tail sits directly beneath Crusher outlet!
+        var beltX1=x+w*0.76, beltY1=deck1Y-12; // Belt head sits directly over Smelter charging funnel!
+        var smX=x+w*0.70, smW=w*0.25, smTop=deck1Y-4, smBot=botY;
+        var smMouthX=beltX1, smMouthY=smTop;
+        var tapX=smX, tapY=botY-H*0.27; // Smelter tap spout on left face of smelter
+        var troughEndX=x+w*0.60, troughEndY=botY-H*0.22; // Short trough ends directly over Mold Conveyor!
+        var moldY=botY-10; // Mold conveyor surface
+        var moldStartX=troughEndX, pressX=x+w*0.36; // Mold conveyor runs directly under Hydraulic Press!
+        var ejectX0=pressX-w*0.04, ejectX1=x+w*0.20, ejectY=moldY; // Short output conveyor from Press to Crate!
+        var crateCx=x+w*0.185, crateW=w*0.085, crateH=18; // Crate sits directly beneath eject belt end!
+
+        // Stage sound triggers (one-shot per conversion replay)
+        var snd=cargoState.snd;
+        function refSnd(k,kind){if(hot&&!snd["r2_"+k]){snd["r2_"+k]=1;mineSnd(kind);}}
+
+        // --- 1. SMELTER FURNACE (background masonry; right side spanning Upper -> Lower deck) ---
         (function(){
-          var a=area(0), cx=a.x+a.w*(big?0.62:0.55), fl=a.floor;
-          var hw=a.w*(big?0.46:0.62), hh=(fl-a.y)*(big?0.42:0.5);
-          var hTop=fl-hh-(fl-a.y)*0.22;
-          shadow(cx,fl+2,hw*0.7,3*S+1);
-          // hopper legs
-          ctx.strokeStyle="#6b7682";ctx.lineWidth=Math.max(1.5,3*S);
-          ctx.beginPath();ctx.moveTo(cx-hw*0.38,hTop+hh);ctx.lineTo(cx-hw*0.46,fl);ctx.moveTo(cx+hw*0.38,hTop+hh);ctx.lineTo(cx+hw*0.46,fl);ctx.stroke();
-          // hopper body
-          ctx.fillStyle=metal(cx-hw/2,0,cx+hw/2,0,"#9aa6b2","#5d6975","#2f3842");
-          ctx.beginPath();ctx.moveTo(cx-hw/2,hTop);ctx.lineTo(cx+hw/2,hTop);ctx.lineTo(cx+hw*0.2,hTop+hh);ctx.lineTo(cx-hw*0.2,hTop+hh);ctx.closePath();ctx.fill();
-          ctx.strokeStyle="#c9d3dc";ctx.lineWidth=1;ctx.stroke();
-          ctx.fillStyle="#1a1f25";
-          ctx.beginPath();ctx.moveTo(cx-hw/2+3,hTop+2);ctx.lineTo(cx+hw/2-3,hTop+2);ctx.lineTo(cx+hw*0.16,hTop+hh-2);ctx.lineTo(cx-hw*0.16,hTop+hh-2);ctx.closePath();ctx.fill();
-          // Gems only appear in hopper AFTER the elevator actually delivers them (pFeed>0.22), and drain as crusher eats them
-          var hopLevel=hot?clamp((pFeed-0.22)/0.78,0,1)*(1-pCrush*0.85):0;
-          var nGem=Math.round(hopLevel*4);
-          for(var gi=0;gi<nGem;gi++) drawGem(ctx,cx+(gi-1.5)*4.5*S+1,hTop+hh*0.52+(gi%2)*3*S,3.2*S+0.8,gi,true,"hopper");
-          // rim highlight
-          ctx.fillStyle="#d7b15a";ctx.fillRect(cx-hw/2,hTop-2,hw,Math.max(2,3*S));
-          // bucket elevator on the left
-          var ex0=a.x+a.w*(big?0.16:0.14);
-          var eTop=hTop-4, eBot=fl-2;
-          ctx.fillStyle=metal(ex0-7*S-3,0,ex0+7*S+3,0,"#4b5560","#7d8995","#343c45");
-          ctx.fillRect(ex0-7*S-2,eTop,14*S+4,eBot-eTop);
-          ctx.strokeStyle="#aab4be";ctx.lineWidth=0.8;ctx.strokeRect(ex0-7*S-2,eTop,14*S+4,eBot-eTop);
-          // wheels
-          [eTop+5,eBot-5].forEach(function(wy){
-            ctx.save();ctx.translate(ex0,wy);ctx.rotate(hot?time*4:0);
-            ctx.fillStyle="#c3ccd5";ctx.beginPath();ctx.arc(0,0,4.5*S+1,0,Math.PI*2);ctx.fill();
-            ctx.strokeStyle="#2b333c";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-4*S,0);ctx.lineTo(4*S,0);ctx.moveTo(0,-4*S);ctx.lineTo(0,4*S);ctx.stroke();
+          // Chimney on far right
+          var chX=smX+smW*0.70, chW=smW*0.18;
+          ctx.fillStyle=metal(chX,0,chX+chW,0,"#7e4a35","#543022","#2d1912");
+          ctx.fillRect(chX,topY+4,chW,smTop-topY+2);
+          ctx.fillStyle="#241510";ctx.fillRect(chX-2,topY+2,chW+4,4);
+          // Charging funnel on top directly under belt head pulley
+          ctx.fillStyle="#4c5763";
+          ctx.beginPath();
+          ctx.moveTo(smMouthX-14,smMouthY-2);ctx.lineTo(smMouthX+14,smMouthY-2);
+          ctx.lineTo(smMouthX+8,smMouthY+8);ctx.lineTo(smMouthX-8,smMouthY+8);
+          ctx.closePath();ctx.fill();
+          ctx.strokeStyle="#aab5c0";ctx.lineWidth=1;ctx.stroke();
+          // Brick body
+          ctx.fillStyle=metal(smX,0,smX+smW,0,"#b05b32","#873f20","#532411");
+          rr(ctx,smX,smTop+4,smW,smBot-smTop-4,3);ctx.fill();
+          ctx.strokeStyle="#3d1a0c";ctx.lineWidth=1;ctx.stroke();
+          // Iron bands
+          ctx.fillStyle="#3c444d";
+          ctx.fillRect(smX-1,smTop+22,smW+2,4);
+          ctx.fillRect(smX-1,botY-24,smW+2,4);
+          // Firebox window
+          var fx=smX+smW*0.5, fy=botY-(botY-smTop)*0.40, fw=smW*0.52, fh=(botY-smTop)*0.30;
+          ctx.fillStyle="#180c08";rr(ctx,fx-fw/2,fy-fh/2,fw,fh,fh*0.4);ctx.fill();
+          var smeltHot=hot&&u>=0.34&&u<=0.78;
+          if(smeltHot){
+            refSnd("smelt","smelterRoar");
+            ctx.save();rr(ctx,fx-fw/2,fy-fh/2,fw,fh,fh*0.4);ctx.clip();
+            var mg=ctx.createLinearGradient(0,fy+fh/2,0,fy-fh/2);
+            mg.addColorStop(0,"#fff4b0");mg.addColorStop(0.5,"#ff9824");mg.addColorStop(1,"#b32408");
+            ctx.fillStyle=mg;ctx.fillRect(fx-fw/2,fy-fh/2,fw,fh);
+            for(var fi=0;fi<4;fi++){
+              var flx=fx-fw*0.33+fi*fw*0.22;
+              var flh=fh*(0.45+0.35*Math.abs(Math.sin(time*10+fi*1.7)));
+              ctx.fillStyle=fi%2?"#ffe880":"#ff781e";
+              ctx.beginPath();ctx.moveTo(flx-5,fy+fh/2);ctx.quadraticCurveTo(flx+Math.sin(time*12+fi)*2,fy+fh/2-flh,flx+5,fy+fh/2);ctx.fill();
+            }
             ctx.restore();
-          });
-          // buckets climbing, carrying gems while feeding
-          var nb=big?5:3;
+            // Chimney smoke
+            for(var si=0;si<4;si++){
+              var age=(time*0.45+si*0.25)%1;
+              ctx.fillStyle="rgba(180,180,186,"+(0.36*(1-age))+")";
+              ctx.beginPath();ctx.arc(chX+chW/2+Math.sin(age*5+si)*3+age*5,topY-age*16,2+age*6,0,Math.PI*2);ctx.fill();
+            }
+          }
+          ctx.strokeStyle="#2a140a";ctx.lineWidth=1.2;rr(ctx,fx-fw/2,fy-fh/2,fw,fh,fh*0.4);ctx.stroke();
+          // Tap spout + short sloped molten trough ending directly over mold conveyor
+          ctx.strokeStyle="#586370";ctx.lineWidth=7;ctx.lineCap="round";
+          ctx.beginPath();ctx.moveTo(tapX+2,tapY);ctx.lineTo(troughEndX,troughEndY);ctx.stroke();
+          ctx.strokeStyle="#23282e";ctx.lineWidth=4;
+          ctx.beginPath();ctx.moveTo(tapX+2,tapY);ctx.lineTo(troughEndX,troughEndY);ctx.stroke();
+          label("Smelter",smX+smW*0.5,botY+6);
+        })();
+
+        // --- 2. BUCKET ELEVATOR + INTAKE HOPPER (directly over Crusher) ---
+        (function(){
+          var eTop=hopTop, eBot=deck1Y-2;
+          ctx.fillStyle="#242b33";ctx.fillRect(elevX-7,eTop,14,eBot-eTop);
+          ctx.strokeStyle="#6c7885";ctx.lineWidth=1;ctx.strokeRect(elevX-7,eTop,14,eBot-eTop);
+          // Short chute from elevator top into hopper top
+          ctx.fillStyle="#505b66";
+          ctx.beginPath();ctx.moveTo(elevX+7,eTop+2);ctx.lineTo(hopCx-hopW*0.36,eTop+6);ctx.lineTo(hopCx-hopW*0.36,eTop+13);ctx.lineTo(elevX+7,eTop+10);ctx.closePath();ctx.fill();
+          // Moving elevator buckets
+          var nb=5, elevOn=hot&&u<0.28;
           for(var bi=0;bi<nb;bi++){
-            var bt=((bi/nb)+(hot&&pFeed<1?time*0.35:0))%1;
+            var bt=((bi/nb)+(elevOn?time*0.42:0))%1;
             var byy=eBot-6-bt*(eBot-eTop-12);
-            ctx.fillStyle="#d2a24a";ctx.fillRect(ex0-4*S,byy,8*S+1,4*S+1);
-            ctx.strokeStyle="#5a3d12";ctx.lineWidth=0.6;ctx.strokeRect(ex0-4*S,byy,8*S+1,4*S+1);
-            if(hot&&pFeed<1&&bt>0.15) drawGem(ctx,ex0,byy-2,2.6*S+0.6,bi,false,"bucket");
+            ctx.fillStyle="#d2a24a";ctx.fillRect(elevX-5,byy,10,4.5);
           }
-          // chute from elevator head into hopper
-          ctx.fillStyle=metal(0,eTop,0,eTop+8,"#b7c1cb","#6d7884","#3b444e");
-          ctx.beginPath();ctx.moveTo(ex0+6*S,eTop+2);ctx.lineTo(cx-hw/2+2,hTop+2);ctx.lineTo(cx-hw/2+2,hTop+7);ctx.lineTo(ex0+6*S,eTop+9);ctx.closePath();ctx.fill();
-          if(hot&&pFeed>0&&pFeed<1){
-            var ft=(time*1.6)%1;
-            drawGem(ctx,lerp(ex0+6*S,cx-hw*0.35,ft),lerp(eTop+5,hTop+5,ft),2.6*S+0.6,ft*3,false,"chute");
-            refAccent(play.start+":elev","conveyor");
-          }
-          label(big?"Bucket elevator → hopper":"hopper",a.x+a.w/2,fl+labH/2+1);
+          // Hopper funnel (open front cutaway so gems inside are clearly visible)
+          ctx.fillStyle=metal(hopCx-hopW/2,0,hopCx+hopW/2,0,"#98a5b2","#5e6a77","#333b44");
+          ctx.beginPath();
+          ctx.moveTo(hopCx-hopW/2,hopTop);ctx.lineTo(hopCx+hopW/2,hopTop);
+          ctx.lineTo(hopCx+hopW*0.22,hopBot);ctx.lineTo(hopCx-hopW*0.22,hopBot);
+          ctx.closePath();ctx.fill();
+          ctx.fillStyle="#12161c";
+          ctx.beginPath();
+          ctx.moveTo(hopCx-hopW/2+3,hopTop+2);ctx.lineTo(hopCx+hopW/2-3,hopTop+2);
+          ctx.lineTo(hopCx+hopW*0.18,hopBot-1);ctx.lineTo(hopCx-hopW*0.18,hopBot-1);
+          ctx.closePath();ctx.fill();
+          ctx.fillStyle="#d9b25a";ctx.fillRect(hopCx-hopW/2,hopTop-2,hopW,3);
+          // Sliding hopper gate at bottom (opens when gems drop into crusher)
+          var gateOpen=hot&&u>=0.08&&u<=0.34?1:0;
+          if(gateOpen) refSnd("hgate","hopperGate");
+          ctx.fillStyle="#e0b85a";
+          ctx.fillRect(hopCx-hopW*0.22-gateOpen*8,hopBot-2,hopW*0.22,3);
+          ctx.fillRect(hopCx+gateOpen*8,hopBot-2,hopW*0.22,3);
+          label("Hopper / Crusher",hopCx,topY-2);
         })();
 
-        // ================= 2 jaw crusher =================
+        // --- 3. JAW CRUSHER (mouth directly touches Hopper bottom; outlet directly over Belt tail) ---
         (function(){
-          var a=area(1), cx=a.x+a.w/2, fl=a.floor;
-          var cw=a.w*(big?0.62:0.7), ch=(fl-a.y)*(big?0.62:0.7);
-          var top0=fl-ch;
-          shadow(cx,fl+2,cw*0.6,3*S+1);
-          // open crusher housing: side plates and a dark throat so the jaws read
-          ctx.fillStyle=metal(cx-cw/2,0,cx+cw/2,0,"#8b97a3","#55616c","#2a323b");
-          rr(ctx,cx-cw/2,top0+ch*0.16,cw,ch*0.84,3);ctx.fill();
-          ctx.strokeStyle="#c5d0da";ctx.lineWidth=1.2;ctx.stroke();
-          ctx.fillStyle="#0c1014";
-          ctx.beginPath();
-          ctx.moveTo(cx-cw*0.34,top0+ch*0.22);
-          ctx.lineTo(cx+cw*0.30,top0+ch*0.22);
-          ctx.lineTo(cx+cw*0.16,fl-ch*0.12);
-          ctx.lineTo(cx-cw*0.18,fl-ch*0.12);
-          ctx.closePath();ctx.fill();
-          // hopper lip above the throat
-          ctx.fillStyle=metal(cx-cw*0.4,0,cx+cw*0.4,0,"#d7b15a","#a67c2d","#6d4e16");
-          ctx.beginPath();
-          ctx.moveTo(cx-cw*0.42,top0+ch*0.02);
-          ctx.lineTo(cx+cw*0.42,top0+ch*0.02);
-          ctx.lineTo(cx+cw*0.30,top0+ch*0.22);
-          ctx.lineTo(cx-cw*0.34,top0+ch*0.22);
-          ctx.closePath();ctx.fill();
-          // fixed jaw (left) with teeth
-          var jx=cx-cw*0.26;
-          ctx.fillStyle=metal(jx-8,0,jx+8,0,"#f4f7fa","#b7c2cc","#6d7884");
-          ctx.beginPath();ctx.moveTo(jx-cw*0.10,top0+ch*0.26);ctx.lineTo(jx+cw*0.08,top0+ch*0.26);ctx.lineTo(jx+cw*0.03,fl-ch*0.14);ctx.lineTo(jx-cw*0.14,fl-ch*0.14);ctx.closePath();ctx.fill();
-          ctx.strokeStyle="#eef3f7";ctx.lineWidth=1;ctx.stroke();
-          ctx.fillStyle="#3e4852";
-          for(var tj=0;tj<5;tj++){var ty=top0+ch*0.32+tj*ch*0.09;ctx.beginPath();ctx.moveTo(jx+cw*0.06,ty);ctx.lineTo(jx+cw*0.12,ty+ch*0.035);ctx.lineTo(jx+cw*0.05,ty+ch*0.07);ctx.fill();}
-          // swing jaw, pivots at top, chewing
-          var chew=hot&&u>0.11&&u<0.32?(0.5+0.5*Math.sin(time*11)):0;
-          ctx.save();
-          ctx.translate(cx+cw*0.24,top0+ch*0.28);
-          ctx.rotate(-0.12-chew*0.16);
-          ctx.fillStyle=metal(-6,0,8,0,"#ffffff","#c5d0da","#74808c");
-          ctx.fillRect(-cw*0.08,0,cw*0.16,ch*0.58);
-          ctx.strokeStyle="#f7fbff";ctx.lineWidth=1;ctx.strokeRect(-cw*0.08,0,cw*0.16,ch*0.58);
-          ctx.fillStyle="#5d6873";
-          for(var tt=0;tt<4;tt++){ctx.beginPath();ctx.moveTo(-cw*0.07,ch*0.08+tt*ch*0.11);ctx.lineTo(-cw*0.12,ch*0.12+tt*ch*0.11);ctx.lineTo(-cw*0.07,ch*0.16+tt*ch*0.11);ctx.fill();}
+          var cw=crushW, ch=crushBot-crushTop;
+          // Back cutaway housing
+          ctx.fillStyle="#181c22";rr(ctx,hopCx-cw/2,crushTop,cw,ch,3);ctx.fill();
+          ctx.strokeStyle="#8b98a6";ctx.lineWidth=1.4;rr(ctx,hopCx-cw/2,crushTop,cw,ch,3);ctx.stroke();
+          var chewing=hot&&u>=0.12&&u<=0.40;
+          if(chewing) refSnd("crush","jawGrind");
+          var chew=chewing?(0.5+0.5*Math.sin(time*14)):0;
+          // Fixed left jaw
+          ctx.fillStyle=metal(hopCx-cw*0.35,0,hopCx-cw*0.15,0,"#dce3ea","#8e9aa6","#49535e");
+          ctx.beginPath();ctx.moveTo(hopCx-cw*0.36,crushTop+3);ctx.lineTo(hopCx-cw*0.14,crushTop+3);ctx.lineTo(hopCx-cw*0.08,crushBot-2);ctx.lineTo(hopCx-cw*0.30,crushBot-2);ctx.closePath();ctx.fill();
+          // Moving right jaw
+          ctx.save();ctx.translate(hopCx+cw*0.26,crushTop+3);ctx.rotate(-0.10-chew*0.22);
+          ctx.fillStyle=metal(-6,0,6,0,"#ffffff","#bcc7d2","#6c7885");
+          ctx.fillRect(-cw*0.10,0,cw*0.18,ch-5);
           ctx.restore();
-          // flywheel
-          ctx.save();ctx.translate(cx+cw*0.36,top0+ch*0.3);ctx.rotate(hot?time*6:0);
-          ctx.strokeStyle="#c8a35a";ctx.lineWidth=Math.max(1.5,2.5*S);ctx.beginPath();ctx.arc(0,0,cw*0.13,0,Math.PI*2);ctx.stroke();
-          ctx.beginPath();ctx.moveTo(-cw*0.13,0);ctx.lineTo(cw*0.13,0);ctx.moveTo(0,-cw*0.13);ctx.lineTo(0,cw*0.13);ctx.stroke();
+          // Flywheel on right side
+          ctx.save();ctx.translate(hopCx+cw*0.44,crushTop+ch*0.38);ctx.rotate(chewing?time*8:0);
+          ctx.strokeStyle="#d6ad52";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.stroke();
+          ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(7,0);ctx.moveTo(0,-7);ctx.lineTo(0,7);ctx.stroke();
           ctx.restore();
-          // gems being chewed + fragments
-          if(hot&&u>0.10&&u<0.34){
-            // Whole gem drops strictly downward through jaws; crushed fragments fall strictly downward onto discharge chute
-            var gy=lerp(top0+ch*0.20,fl-ch*0.28,pCrush);
-            if(pCrush<0.65) drawGem(ctx,cx-cw*0.02,gy,Math.max(2.2,4.8*S*(1-pCrush*0.55)),0.3,true,"crusher");
-            if(pCrush>0.28){
-              for(var fi=0;fi<6;fi++){
-                var ph=clamp((pCrush-0.28)/0.72*1.4 - fi*0.12,0,1);
-                if(ph>0&&ph<1){
-                  var fy=lerp(fl-ch*0.30,fl-3,ph*ph);
-                  frag(cx-cw*0.10+fi*cw*0.04, fy, 1.6*S+0.5, fi%2?"#d7c4ff":"#9b8cff");
-                }
-              }
-            }
-            ctx.fillStyle="rgba(205,195,175,"+(0.25+0.15*chew)+")";
-            ctx.beginPath();ctx.arc(cx,fl-ch*0.16,cw*0.22*(0.8+0.2*Math.sin(time*5)),0,Math.PI*2);ctx.fill();
-            refAccent(play.start+":crunch","crunch");
-          }
-          // discharge pile
-          if(hot&&pCrush>0.2){
-            ctx.fillStyle="#8f86c9";
-            ctx.beginPath();ctx.ellipse(cx,fl-2,cw*0.26*pCrush,3*S+1,0,Math.PI,0);ctx.fill();
-          }
-          label("Jaw crusher",cx,fl+labH/2+1);
         })();
 
-        // ================= 3 inclined belt conveyor =================
-        var beltEnd=null;
+        // --- 4. BELT CONVEYOR (tail directly under Crusher outlet -> head directly over Smelter funnel) ---
         (function(){
-          var a=area(2), fl=a.floor;
-          var x0=a.x+a.w*0.06, x1=a.x+a.w*0.94;
-          var y0=fl-(fl-a.y)*0.18, y1=fl-(fl-a.y)*(big?0.62:0.55);
-          beltEnd={x:x1,y:y1};
-          // supports
-          ctx.strokeStyle="#5c6772";ctx.lineWidth=Math.max(1.2,2.4*S);
-          ctx.beginPath();ctx.moveTo(x0+8,y0+4);ctx.lineTo(x0+8,fl);ctx.moveTo((x0+x1)/2,(y0+y1)/2+4);ctx.lineTo((x0+x1)/2,fl);ctx.stroke();
-          // belt band
+          var beltOn=hot&&u>=0.20&&u<=0.58;
+          if(beltOn) refSnd("belt","beltRumble");
           ctx.lineCap="round";
-          ctx.strokeStyle="#1d2228";ctx.lineWidth=Math.max(5,11*S);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
-          ctx.strokeStyle="#3b444e";ctx.lineWidth=Math.max(3,7*S);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
-          // moving belt cleats
-          var ang=Math.atan2(y1-y0,x1-x0), len=Math.hypot(x1-x0,y1-y0);
-          var nC=big?9:6;
-          for(var ci=0;ci<nC;ci++){
-            var ct=((ci/nC)+(hot?time*0.25:0))%1;
-            var px=x0+Math.cos(ang)*len*ct, py=y0+Math.sin(ang)*len*ct;
-            ctx.strokeStyle="rgba(200,210,220,0.45)";ctx.lineWidth=1;
-            ctx.beginPath();ctx.moveTo(px-Math.sin(ang)*4*S,py+Math.cos(ang)*4*S);ctx.lineTo(px+Math.sin(ang)*4*S,py-Math.cos(ang)*4*S);ctx.stroke();
-          }
-          // rollers underneath, rotating
-          var nR=big?6:4;
+          ctx.strokeStyle="#1a1f26";ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(beltX0,beltY0);ctx.lineTo(beltX1,beltY1);ctx.stroke();
+          ctx.strokeStyle="#3b4550";ctx.lineWidth=5.5;ctx.beginPath();ctx.moveTo(beltX0,beltY0);ctx.lineTo(beltX1,beltY1);ctx.stroke();
+          // Rollers rotating at belt speed
+          var nR=8;
           for(var ri=0;ri<=nR;ri++){
-            var rt=ri/nR;
-            var rx=lerp(x0,x1,rt), ry=lerp(y0,y1,rt)+Math.max(4,7*S);
-            ctx.save();ctx.translate(rx,ry);ctx.rotate(hot?time*5:0);
-            ctx.fillStyle=metal(-3,0,3,0,"#e0e6ec","#8d99a5","#454f59");ctx.beginPath();ctx.arc(0,0,Math.max(2.2,3.6*S),0,Math.PI*2);ctx.fill();
-            ctx.strokeStyle="#2a3138";ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(-3*S,0);ctx.lineTo(3*S,0);ctx.stroke();
+            var rt=ri/nR, rx=lerp(beltX0,beltX1,rt), ry=lerp(beltY0,beltY1,rt)+4.5;
+            ctx.save();ctx.translate(rx,ry);ctx.rotate(beltOn?time*7:0);
+            ctx.fillStyle="#9aa6b2";ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
+            ctx.strokeStyle="#252c34";ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(-2.5,0);ctx.lineTo(2.5,0);ctx.stroke();
             ctx.restore();
           }
-          // Crushed ore pieces strictly locked to the inclined belt surface, moving monotonically left->right into furnace chute
-          if(hot&&pBelt>0.01&&pBelt<0.99){
-            for(var oi=0;oi<5;oi++){
-              var ot=clamp(pBelt*1.35-oi*0.12,0,1);
-              if(ot>0&&ot<1){
-                var ox=lerp(x0+2,x1-2,ot), oy=lerp(y0,y1,ot)-Math.max(3,5*S);
-                frag(ox,oy,2.1*S+0.7,oi%2?"#c9b8ff":"#8f80e6");
-              }
-            }
-            refAccent(play.start+":conv","conveyor");
-          }
-          ctx.lineCap="butt";
-          label("Belt conveyor",a.x+a.w/2,fl+labH/2+1);
+          label("Belt conveyor",lerp(beltX0,beltX1,0.52),beltY0-18);
         })();
 
-        // ================= 4 furnace / smelter =================
-        var furnaceMouth=null;
+        // --- 5. MOLD CONVEYOR (Right -> Left, runs from under Smelter Trough straight under Press) + EJECT CONVEYOR ---
         (function(){
-          var a=area(rows===1?3:3), cx=a.x+a.w*(big?0.42:0.5), fl=a.floor;
-          var fw=a.w*(big?0.56:0.66), fh=(fl-a.y)*(big?0.66:0.74);
-          var top0=fl-fh;
-          shadow(cx,fl+2,fw*0.65,3*S+1);
-          // tall stack
-          var sx=cx+fw*0.28, sw=Math.max(5,9*S);
-          ctx.fillStyle=metal(sx,0,sx+sw,0,"#8a5a3c","#6b4128","#3e2517");
-          ctx.fillRect(sx,a.y+(big?2:0),sw,top0-a.y+(big?6:2));
-          ctx.fillStyle="#3a2418";ctx.fillRect(sx-2,a.y+(big?2:0),sw+4,3);
-          // brick body
-          ctx.fillStyle=metal(cx-fw/2,0,cx+fw/2,0,"#a35a36","#7a3f24","#4a2414");
-          rr(ctx,cx-fw/2,top0,fw,fh,3);ctx.fill();
-          ctx.save();rr(ctx,cx-fw/2,top0,fw,fh,3);ctx.clip();
-          ctx.strokeStyle="rgba(40,18,10,0.55)";ctx.lineWidth=0.8;
-          var br=Math.max(4,7*S);
-          for(var yy=top0+br, row=0;yy<fl;yy+=br,row++){
-            ctx.beginPath();ctx.moveTo(cx-fw/2,yy);ctx.lineTo(cx+fw/2,yy);ctx.stroke();
-            for(var xx=cx-fw/2+(row%2?br:0);xx<cx+fw/2;xx+=br*1.6){ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx,yy+br);ctx.stroke();}
-          }
-          ctx.restore();
-          // iron bands
-          ctx.fillStyle="#3b4148";ctx.fillRect(cx-fw/2-1,top0+fh*0.25,fw+2,Math.max(2,3*S));ctx.fillRect(cx-fw/2-1,top0+fh*0.78,fw+2,Math.max(2,3*S));
-          // glowing mouth
-          var mx=cx, my=top0+fh*0.55, mw=fw*0.5, mh=fh*0.34;
-          furnaceMouth={x:mx,y:my};
-          ctx.fillStyle="#1a0c06";rr(ctx,mx-mw/2,my-mh/2,mw,mh,mh*0.45);ctx.fill();
-          // Smelter only ignites once crushed ore arrives from the belt conveyor (u>=0.46)
-          if(hot&&u>=0.46&&u<=0.84){
-            var flick=0.7+0.3*Math.sin(time*13)*Math.sin(time*7.3);
-            ctx.save();rr(ctx,mx-mw/2,my-mh/2,mw,mh,mh*0.45);ctx.clip();
-            var mg=ctx.createLinearGradient(0,my+mh/2,0,my-mh/2);
-            mg.addColorStop(0,"#fff1a8");mg.addColorStop(0.45,"#ff9a2e");mg.addColorStop(1,"#b3260a");
-            ctx.fillStyle=mg;ctx.fillRect(mx-mw/2,my-mh/2,mw,mh);
-            // flames
-            for(var fi2=0;fi2<4;fi2++){
-              var fx=mx-mw*0.35+fi2*mw*0.23;
-              var fh2=mh*(0.45+0.35*Math.abs(Math.sin(time*9+fi2*1.7)));
-              ctx.fillStyle=fi2%2?"rgba(255,230,120,0.85)":"rgba(255,120,30,0.8)";
-              ctx.beginPath();ctx.moveTo(fx-mw*0.09,my+mh/2);ctx.quadraticCurveTo(fx+Math.sin(time*11+fi2)*2,my+mh/2-fh2,fx+mw*0.09,my+mh/2);ctx.fill();
-            }
+          // Mold conveyor track from moldStartX+10 to ejectX1
+          ctx.fillStyle="#222830";ctx.fillRect(ejectX1,moldY,moldStartX+14-ejectX1,6);
+          ctx.strokeStyle="#6a7684";ctx.lineWidth=1;ctx.strokeRect(ejectX1,moldY,moldStartX+14-ejectX1,6);
+          var beltMove2=hot&&u>=0.52&&u<=0.92;
+          for(var rx=ejectX1+6;rx<=moldStartX+10;rx+=14){
+            ctx.save();ctx.translate(rx,moldY+7.5);ctx.rotate(beltMove2?-time*6:0);
+            ctx.fillStyle="#9aa6b2";ctx.beginPath();ctx.arc(0,0,2.5,0,Math.PI*2);ctx.fill();
             ctx.restore();
-            ctx.save();ctx.globalCompositeOperation="lighter";
-            var glow=safeRadial(ctx,mx,my,1,mx,my,fw*0.9);
-            safeStop(glow,0,"rgba(255,150,50,"+(0.45*flick)+")");safeStop(glow,1,"rgba(255,60,0,0)");
-            ctx.fillStyle=glow;ctx.beginPath();ctx.arc(mx,my,fw*0.9,0,Math.PI*2);ctx.fill();
-            ctx.restore();
-            // heat shimmer lines
-            ctx.strokeStyle="rgba(255,220,170,0.22)";ctx.lineWidth=1;
-            for(var sh=0;sh<3;sh++){
-              ctx.beginPath();
-              for(var k=0;k<=8;k++){
-                var syy=my-mh/2-4-k*(big?3:1.6)-sh*3;
-                var sxx=mx-mw*0.3+sh*mw*0.3+Math.sin(time*6+k*0.9+sh)*2;
-                if(k===0)ctx.moveTo(sxx,syy);else ctx.lineTo(sxx,syy);
-              }
-              ctx.stroke();
-            }
-            // smoke from stack
-            for(var si=0;si<5;si++){
-              var age=(time*0.45+si*0.2)%1;
-              var px=sx+sw/2+Math.sin(age*5+si)*4+age*6;
-              var py=a.y+(big?2:0)-age*(big?22:8);
-              ctx.fillStyle="rgba(170,170,175,"+(0.38*(1-age))+")";
-              ctx.beginPath();ctx.arc(px,py,2+age*(big?7:3),0,Math.PI*2);ctx.fill();
-            }
-            if(u>0.42)refAccent(play.start+":furn","furnace");
           }
-          ctx.strokeStyle="#2a160c";ctx.lineWidth=1.2;rr(ctx,mx-mw/2,my-mh/2,mw,mh,mh*0.45);ctx.stroke();
-          label(big?"Smelter furnace":"furnace",a.x+a.w/2,fl+labH/2+1);
+          label("Mold line",(moldStartX+pressX)*0.5+6,botY+6);
         })();
 
-        // ================= 5 tilting crucible + molds =================
-        var moldPts=[];
+        // --- 6. HYDRAULIC PRESS (straddles the conveyor at pressX; frame behind, ram in front) ---
+        var pressStroke=0;
         (function(){
-          var a=area(rows===1?4:4), fl=a.floor;
-          var cx=a.x+a.w*(big?0.28:0.3);
-          var cw=a.w*(big?0.26:0.3), ch=(fl-a.y)*(big?0.34:0.4);
-          var tilt=hot?(pPour>0&&pPour<1?Math.sin(Math.PI*pPour)*0.95:0):0;
-          var cy=fl-(fl-a.y)*(big?0.5:0.5);
-          shadow(cx,fl+2,cw,3*S+1);
-          // stand
-          ctx.strokeStyle="#6b7682";ctx.lineWidth=Math.max(1.2,2.5*S);
-          ctx.beginPath();ctx.moveTo(cx-cw*0.6,cy);ctx.lineTo(cx-cw*0.6,fl);ctx.moveTo(cx+cw*0.6,cy);ctx.lineTo(cx+cw*0.6,fl);ctx.stroke();
+          var pw=w*0.11, ph=H*0.42, pTop=botY-ph;
+          // Back pillars
+          ctx.fillStyle=metal(pressX-pw/2,0,pressX+pw/2,0,"#8d99a6","#525d68","#2a323a");
+          ctx.fillRect(pressX-pw/2,pTop,6,ph);
+          ctx.fillRect(pressX+pw/2-6,pTop,6,ph);
+          ctx.fillRect(pressX-pw/2,pTop,pw,8);
+          // Anvil flush with conveyor
+          ctx.fillStyle="#3a434c";ctx.fillRect(pressX-pw*0.36,moldY-1,pw*0.72,5);
+          // Compute ram stroke synced to each of the 3 coins arriving at pressX
+          if(hot){
+            for(var ui=0;ui<3;ui++){
+              var uPressStart=0.66+ui*0.065, uPressEnd=uPressStart+0.055;
+              if(u>=uPressStart&&u<=uPressEnd){
+                var sp=(u-uPressStart)/(uPressEnd-uPressStart);
+                pressStroke=Math.max(pressStroke,Math.sin(Math.PI*sp));
+                if(sp>0.35) refSnd("press"+ui,"pressThunk");
+              }
+            }
+          }
+          var ramTravel=pressStroke*(moldY-pTop-22);
+          ctx.fillStyle="#c9a24a";ctx.fillRect(pressX-5,pTop+8,10,9);
+          ctx.fillStyle="#d5dde4";ctx.fillRect(pressX-3,pTop+17,6,8+ramTravel);
+          ctx.fillStyle="#aeb8c2";ctx.fillRect(pressX-pw*0.30,pTop+23+ramTravel,pw*0.60,6);
+          if(pressStroke>0.5){
+            ctx.fillStyle="rgba(235,240,245,0.55)";
+            ctx.beginPath();ctx.arc(pressX-pw*0.35,moldY-4-pressStroke*8,3.5,0,Math.PI*2);ctx.arc(pressX+pw*0.35,moldY-4-pressStroke*8,3.5,0,Math.PI*2);ctx.fill();
+          }
+          label("Press",pressX,botY+6);
+        })();
+
+        // --- 7. CONSERVED MATERIAL FLOW (3 distinct units tracked continuously from start to finish!) ---
+        // Each unit i (0,1,2) is staggered by 0.065 so you clearly watch:
+        //  [0.00..0.09] Bucket elevator up -> short chute into Hopper
+        //  [0.09..0.15] Rest in Hopper -> drop straight down through open gate into Crusher jaws
+        //  [0.15..0.24] Crushed downward through jaws -> transforms into purple ore fragments on Belt tail
+        //  [0.24..0.40] Rides Belt Conveyor smoothly at belt speed -> tips off head pulley straight down into Smelter mouth
+        //  [0.40..0.48] Inside Smelter (smelting; furnace roaring)
+        //  [0.48..0.55] Molten gold stream flows along short trough & pours straight down into Mold at moldStartX
+        //  [0.55..0.66] Mold indexes leftward along Mold Conveyor to Press anvil (cooling orange -> gold blank)
+        //  [0.66..0.715] Paused under Press anvil while ram stamps ₿ coin!
+        //  [0.715..0.81] Stamped ₿ coin rides Short Eject Conveyor leftward to ejectX1 -> drops straight down into Crate!
+        var coinsInCrate=0;
+        var activePour=false;
+        if(hot){
+          for(var i=0;i<3;i++){
+            var dtU=i*0.065;
+            var lu=u-dtU;
+            if(lu<0) continue;
+            var px=0, py=0, stage="none";
+            if(lu<0.07){
+              // Bucket elevator straight up
+              var p=lu/0.07;
+              px=elevX; py=lerp(deck1Y-8,hopTop+4,p); stage="elevator";
+              drawGem(ctx,px,py,3.8,0.2,true,"elevator");
+            }else if(lu<0.10){
+              // Short horizontal chute into hopper
+              var p=(lu-0.07)/0.03;
+              px=lerp(elevX+5,hopCx,p); py=lerp(hopTop+5,hopTop+10,p); stage="chute";
+              drawGem(ctx,px,py,3.8,p,true,"chute");
+            }else if(lu<0.15){
+              // Inside hopper -> drops straight down through open gate into crusher mouth
+              var p=(lu-0.10)/0.05;
+              px=hopCx; py=lerp(hopTop+10,crushTop+4,p*p); stage="hopper";
+              drawGem(ctx,px,py,4.0,0,true,"hopper");
+            }else if(lu<0.23){
+              // Straight down through jaw crusher
+              var p=(lu-0.15)/0.08;
+              px=hopCx; py=lerp(crushTop+4,beltY0-4,p); stage="crusher";
+              if(p<0.55){
+                drawGem(ctx,px,py,Math.max(2.6,4.0*(1-p*0.45)),p*2,true,"crusher");
+              }else{
+                frag(px-3,py,2.8,"#dfd0ff");frag(px+2.5,py-1,2.6,"#a896ff");frag(px,py+2,2.4,"#c6b4ff");
+              }
+            }else if(lu<0.38){
+              // Rides belt conveyor left -> right at exact belt speed
+              var p=(lu-0.23)/0.15;
+              px=lerp(beltX0,beltX1,p); py=lerp(beltY0,beltY1,p)-5; stage="belt";
+              frag(px-3,py,2.8,"#dfd0ff");frag(px+2.5,py-0.5,2.6,"#a896ff");frag(px,py+1.5,2.4,"#c6b4ff");
+            }else if(lu<0.42){
+              // Drops straight down from belt head pulley into smelter charging funnel
+              var p=(lu-0.38)/0.04;
+              px=smMouthX; py=lerp(beltY1-4,smMouthY+10,p*p); stage="smelter_in";
+              frag(px-2,py,2.6,"#dfd0ff");frag(px+2,py,2.4,"#a896ff");
+            }else if(lu<0.48){
+              // Inside smelter (hidden in firebox; furnace is roaring)
+              stage="smelting";
+            }else if(lu<0.55){
+              // Molten gold flows down short trough and pours straight down into mold at moldStartX
+              var p=(lu-0.48)/0.07;
+              activePour=true;
+              refSnd("pour"+i,"pourSizzle");
+              // Draw mold cup sitting at moldStartX filling with molten gold
+              ctx.fillStyle="#3a434d";ctx.fillRect(moldStartX-9,moldY-5,18,6);
+              ctx.fillStyle="#ff9a26";ctx.fillRect(moldStartX-7,moldY-4,14,4*clamp(p*1.3,0,1));
+              px=moldStartX; py=moldY-3; stage="pour";
+            }else if(lu<0.66){
+              // Mold conveyor indexes leftward from moldStartX to pressX while cooling orange -> gold
+              var p=(lu-0.55)/0.11;
+              if(p>0.35) refSnd("cool"+i,"coolHiss");
+              px=lerp(moldStartX,pressX,p); py=moldY-4; stage="mold";
+              ctx.fillStyle="#3a434d";ctx.fillRect(px-9,moldY-5,18,6);
+              btcCoin(px,py,5.2,clamp(p*0.85,0.1,0.9));
+            }else if(lu<0.715){
+              // Paused on press anvil being stamped
+              px=pressX; py=moldY-4; stage="press";
+              btcCoin(px,py,5.5,1);
+            }else if(lu<0.79){
+              // Stamped ₿ coin rides short eject belt leftward to ejectX1
+              var p=(lu-0.715)/0.075;
+              px=lerp(ejectX0,ejectX1,p); py=ejectY-5; stage="eject";
+              btcCoin(px,py,5.5,1);
+            }else if(lu<0.82){
+              // Drops straight down a short distance into crate
+              var p=(lu-0.79)/0.03;
+              px=crateCx; py=lerp(ejectY-5,botY-crateH+2,p*p); stage="crate_drop";
+              btcCoin(px,py,5.5,1);
+              if(p>0.7) refSnd("crate"+i,"coinCrate");
+            }else{
+              coinsInCrate++;
+              stage="in_crate";
+            }
+            cont.units.push({id:i,stage:stage,x:+px.toFixed(1),y:+py.toFixed(1)});
+          }
+        }
+        // Molten pour stream along trough + straight down into mold whenever activePour is true
+        if(activePour){
           ctx.save();
-          ctx.translate(cx,cy);ctx.rotate(tilt);
-          ctx.fillStyle=metal(-cw/2,0,cw/2,0,"#6d7782","#3e474f","#232a31");
-          ctx.beginPath();ctx.moveTo(-cw/2,-ch/2);ctx.lineTo(cw/2,-ch/2);ctx.lineTo(cw*0.36,ch/2);ctx.lineTo(-cw*0.36,ch/2);ctx.closePath();ctx.fill();
-          ctx.strokeStyle="#c2ccd5";ctx.lineWidth=1;ctx.stroke();
-          // Molten gold only fills crucible after furnace smelts it (u>=0.58)
-          ctx.fillStyle=hot&&u>=0.58?"#ffb52e":"#3a2a1a";
-          ctx.beginPath();ctx.ellipse(0,-ch/2,cw*0.46,ch*0.14,0,0,Math.PI*2);ctx.fill();
-          if(hot&&u>=0.58){ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.ellipse(-cw*0.1,-ch/2,cw*0.18,ch*0.05,0,0,Math.PI*2);ctx.fill();}
+          ctx.strokeStyle="#ffb838";ctx.lineWidth=3.5;ctx.lineCap="round";
+          ctx.beginPath();ctx.moveTo(tapX+1,tapY);ctx.lineTo(troughEndX,troughEndY);ctx.lineTo(moldStartX,moldY-3);ctx.stroke();
+          ctx.strokeStyle="#fff4b8";ctx.lineWidth=1.5;
+          ctx.beginPath();ctx.moveTo(tapX+1,tapY);ctx.lineTo(troughEndX,troughEndY);ctx.lineTo(moldStartX,moldY-3);ctx.stroke();
           ctx.restore();
-          // Molds row positioned directly under the crucible spout trajectory
-          var m0=a.x+a.w*(big?0.48:0.50), m1=a.x+a.w*0.95;
-          var my=fl-(big?8:5);
-          var nm=3;
-          ctx.fillStyle=metal(0,my-6,0,my+5,"#7b8691","#4a545e","#272e36");
-          rr(ctx,m0-3,my-(big?7:4),m1-m0+6,big?14:9,2);ctx.fill();
-          for(var mi=0;mi<nm;mi++){
-            var mx=m0+(mi+0.5)*(m1-m0)/nm;
-            moldPts.push({x:mx,y:my});
-            ctx.fillStyle="#161a1f";ctx.beginPath();ctx.ellipse(mx,my,Math.max(4,(m1-m0)/nm*0.36),big?4:2.5,0,0,Math.PI*2);ctx.fill();
-          }
-          // Pour stream lands directly inside each mold cavity sequentially (zero pouring into empty space)
-          if(hot&&pPour>0.04&&pPour<0.96){
-            var lipx=cx+Math.cos(tilt)*cw*0.46+Math.sin(tilt)*ch*0.42;
-            var lipy=cy+Math.sin(tilt)*cw*0.46-Math.cos(tilt)*ch*0.42;
-            var targetIdx=Math.min(nm-1,Math.floor(pPour*nm));
-            var tx=moldPts[targetIdx].x;
-            ctx.save();ctx.globalCompositeOperation="lighter";
-            var sg=ctx.createLinearGradient(lipx,lipy,tx,my);
-            sg.addColorStop(0,"#fff4b0");sg.addColorStop(1,"#ff9a1f");
-            ctx.strokeStyle=sg;ctx.lineWidth=Math.max(2,3.6*S);ctx.lineCap="round";
-            ctx.beginPath();ctx.moveTo(lipx,lipy);ctx.quadraticCurveTo(tx,lipy+6,tx,my-1);ctx.stroke();
-            ctx.restore();
-          }
-          // Mold cavities fill with molten gold as poured, then cool from glowing orange -> solid gold (no premature coins!)
-          if(hot&&pPour>0.12&&pOut<0.95){
-            var cool=clamp(pCool,0,1);
-            moldPts.forEach(function(m,i){
-              var filled=clamp((pPour*nm-i),0,1);
-              if(filled>0.15){
-                if(cool<0.35){
-                  ctx.fillStyle="rgba(255,155,35,"+(0.6+0.4*filled)+")";
-                  ctx.beginPath();ctx.ellipse(m.x,m.y,Math.max(3.5,(m1-m0)/nm*0.32*filled),big?3.5:2.2,0,0,Math.PI*2);ctx.fill();
-                }else{
-                  btcCoin(m.x,m.y-(big?2:1),big?6.5:3.4,cool);
-                }
-              }
-            });
-          }
-          label(big?"Crucible & molds":"ladle",a.x+a.w*0.42,fl+labH/2+1);
-        })();
+        }
 
-        // ================= 6 hydraulic press, out conveyor, crate, forklift =================
+        // --- 8. CRATE & FORKLIFT (Far Left on Lower Deck) ---
         (function(){
-          var a=area(5), fl=a.floor;
-          var px=a.x+a.w*(big?0.16:0.2);
-          var pw=a.w*(big?0.24:0.3), ph=(fl-a.y)*(big?0.8:0.85);
-          var top0=fl-ph;
-          shadow(px,fl+2,pw*0.7,3*S+1);
-          // press frame
-          ctx.fillStyle=metal(px-pw/2,0,px+pw/2,0,"#8e9aa6","#56616c","#2b333b");
-          ctx.fillRect(px-pw/2,top0,pw*0.16,ph);
-          ctx.fillRect(px+pw*0.34,top0,pw*0.16,ph);
-          ctx.fillStyle=metal(0,top0,0,top0+8,"#b9c3cc","#6f7b87","#3c454e");
-          ctx.fillRect(px-pw/2,top0,pw,Math.max(4,ph*0.14));
-          // hydraulic cylinder
-          ctx.fillStyle="#c9a24a";ctx.fillRect(px-pw*0.1,top0+ph*0.12,pw*0.2,ph*0.16);
-          var stroke=0;
-          if(hot&&u>0.76&&u<0.88){ stroke=(0.5-0.5*Math.cos(time*7))*ph*0.22; }
-          ctx.fillStyle=metal(px-3,0,px+3,0,"#f0f3f6","#aab4be","#5d6873");
-          ctx.fillRect(px-pw*0.06,top0+ph*0.26,pw*0.12,ph*0.18+stroke);
-          // ram head
-          ctx.fillStyle=metal(px-pw*0.25,0,px+pw*0.25,0,"#d5dde4","#7d8995","#3e4852");
-          ctx.fillRect(px-pw*0.26,top0+ph*0.42+stroke,pw*0.52,Math.max(3,ph*0.08));
-          // anvil
-          ctx.fillStyle="#3a434c";ctx.fillRect(px-pw*0.3,fl-Math.max(4,ph*0.1),pw*0.6,Math.max(4,ph*0.1));
-          // Blank only appears on press anvil once cooled and transferred to press (pCool>=0.85)
-          if(hot&&pCool>=0.85&&pOut<0.35) btcCoin(px,fl-Math.max(4,ph*0.1)-(big?6:3),big?6.5:3.4,clamp(pPress,0.4,1));
-          if(hot&&u>0.76&&u<0.88){
-            refAccent(play.start+":press","press");
-            for(var st2=0;st2<3;st2++){
-              var sag=(time*0.9+st2*0.33)%1;
-              ctx.fillStyle="rgba(230,235,240,"+(0.45*(1-sag))+")";
-              ctx.beginPath();ctx.arc(px+pw*0.3+sag*6,fl-ph*0.2-sag*(big?22:10),2+sag*4*S,0,Math.PI*2);ctx.fill();
-            }
+          var pFork=hot?easeS(0.88,1.00,u):0;
+          var fkHome=x+w*0.035;
+          var fkX=lerp(fkHome,crateCx-crateW/2-18,easeS(0,0.30,pFork));
+          var lift=easeS(0.35,0.85,pFork);
+          var cX=crateCx-crateW/2, cY=botY-crateH-lift*22;
+          if(pFork>0.05) refSnd("fork","forklift");
+          // Wooden crate
+          ctx.fillStyle=metal(cX,cY,cX+crateW,cY+crateH,"#c48e48","#8c5c26","#5c3812");
+          ctx.fillRect(cX,cY,crateW,crateH);
+          ctx.strokeStyle="#e5be7e";ctx.lineWidth=1;ctx.strokeRect(cX,cY,crateW,crateH);
+          // Conserved BTC coins visibly stacked in crate
+          for(var ci=0;ci<coinsInCrate;ci++){
+            btcCoin(cX+6+ci*8,cY-2,4.4,1);
           }
-          // out conveyor
-          var c0=px+pw*0.45, c1=a.x+a.w*(big?0.66:0.66);
-          var cy=fl-(big?9:5);
-          ctx.fillStyle="#1f252b";ctx.fillRect(c0,cy,c1-c0,Math.max(3,5*S));
-          ctx.fillStyle="#9aa6b2";
-          for(var rr2=0;rr2<4;rr2++){
-            var rx=c0+4+((hot?time*14:0)+rr2*(c1-c0)/4)%Math.max(1,c1-c0-4);
-            ctx.beginPath();ctx.arc(rx,cy+Math.max(3,5*S)+2,Math.max(1.4,2.2*S),0,Math.PI*2);ctx.fill();
-          }
-          // crate
-          var kx=a.x+a.w*(big?0.68:0.67), kw=a.w*(big?0.13:0.14), kh=big?16:9;
-          var crateLift=pFork>0.15?easeS(0.15,0.45,pFork):0;
-          var crateMove=easeS(0.45,0.9,pFork);
-          // train car target: outgoing car on the BTC rail above the station
-          var carTarget=null;
-          try{
-            var carsEls=document.querySelectorAll("#trainLayer .tcar");
-            var best=null;
-            Array.prototype.forEach.call(carsEls,function(c){
-              var b=c.getBoundingClientRect();
-              if(b.width>0&&(!best||b.left<best.left))best=b;
-            });
-            if(best){var body=document.body.getBoundingClientRect();carTarget={x:best.left-body.left+best.width/2,y:best.top-body.top+best.height/2};}
-          }catch(e){}
-          var crateX=kx, crateY=fl-kh;
-          if(hot&&pOut>0&&pOut<1){
-            for(var ci2=0;ci2<3;ci2++){
-              var ct2=clamp(pOut*1.3-ci2*0.15,0,1);
-              if(ct2>0&&ct2<1) btcCoin(lerp(c0,kx+kw/2,ct2),cy-(big?6:3),big?6:3.2,1);
-            }
-            refAccent(play.start+":out","conveyor");
-          }
-          var coinsInCrate=hot&&pOut>=1;
-          // forklift
-          var fkHome=a.x+a.w*(big?0.78:0.80);
-          var fkX=lerp(fkHome,kx+kw+2,easeS(0.0,0.15,pFork));
-          if(pFork>0.45) fkX=lerp(kx+kw+2, carTarget?clamp(carTarget.x+18,a.x+a.w*0.62,a.x+a.w-fwSafe()):fkHome, crateMove);
-          function fwSafe(){return a.w*(big?0.16:0.18);}
-          var carried = hot&&pFork>0.15;
-          if(carried){
-            crateX=fkX-kw-2;
-            // Forklift raises the crate smoothly along its mast (never floating detached above the mast!)
-            var maxLift=big?Math.min(44,(fl-a.y)*0.55):12;
-            crateY=fl-kh-(crateLift*maxLift);
-          }
-          // crate drawing
-          ctx.fillStyle=metal(crateX,crateY,crateX+kw,crateY+kh,"#c08a45","#8a5a26","#5a3814");
-          ctx.fillRect(crateX,crateY,kw,kh);
-          ctx.strokeStyle="#e2b878";ctx.lineWidth=1;ctx.strokeRect(crateX,crateY,kw,kh);
-          ctx.strokeStyle="rgba(60,35,10,0.6)";ctx.beginPath();ctx.moveTo(crateX,crateY+kh/2);ctx.lineTo(crateX+kw,crateY+kh/2);ctx.moveTo(crateX+kw/2,crateY);ctx.lineTo(crateX+kw/2,crateY+kh);ctx.stroke();
-          if(coinsInCrate&&pFork<0.95){btcCoin(crateX+kw*0.3,crateY-1,big?4.5:2.6,1);btcCoin(crateX+kw*0.7,crateY-1,big?4.5:2.6,1);}
-          // forklift body
-          var fw2=a.w*(big?0.13:0.14), fh2=big?18:10;
-          ctx.fillStyle=metal(fkX,fl-fh2,fkX+fw2,fl,"#ffd166","#e0a020","#9a6710");
-          rr(ctx,fkX,fl-fh2,fw2,fh2*0.7,2);ctx.fill();
-          ctx.fillStyle="#2b333c";ctx.fillRect(fkX+fw2*0.45,fl-fh2*1.45,fw2*0.5,fh2*0.8);
-          ctx.fillStyle="#9fd3ef";ctx.fillRect(fkX+fw2*0.52,fl-fh2*1.35,fw2*0.34,fh2*0.45);
+          // Forklift facing right toward crate
+          var fw=16, fh=14;
+          ctx.fillStyle=metal(fkX,botY-fh,fkX+fw,botY,"#ffd166","#e09f1f","#98660e");
+          rr(ctx,fkX,botY-fh,fw,fh*0.72,2);ctx.fill();
+          ctx.fillStyle="#283038";ctx.fillRect(fkX+1,botY-fh*1.4,fw*0.55,fh*0.75);
+          ctx.fillStyle="#9fd3ef";ctx.fillRect(fkX+3,botY-fh*1.3,fw*0.36,fh*0.42);
           ctx.fillStyle="#111";
-          ctx.beginPath();ctx.arc(fkX+fw2*0.25,fl-2,Math.max(2,3.4*S+1),0,Math.PI*2);ctx.arc(fkX+fw2*0.8,fl-2,Math.max(2,3.4*S+1),0,Math.PI*2);ctx.fill();
-          // telescopic mast and forks always reach the crate bottom
-          ctx.strokeStyle="#cfd6dd";ctx.lineWidth=Math.max(1.4,2.2*S);
-          var forkY=carried?crateY+kh:fl-2;
-          var mastTop=Math.min(fl-fh2*1.5, forkY-kh-3);
-          ctx.beginPath();ctx.moveTo(fkX-1,fl-1);ctx.lineTo(fkX-1,mastTop);ctx.stroke();
-          ctx.beginPath();ctx.moveTo(fkX-1,forkY);ctx.lineTo(fkX-kw-3,forkY);ctx.stroke();
-          if(hot&&pFork>0.05&&pFork<0.95&&Math.floor(time*3)%2===0) refAccent(play.start+":fork"+Math.floor(time*1.5),"forklift");
-          label(big?"Press & forklift":"press",a.x+a.w*0.55,fl+labH/2+1);
+          ctx.beginPath();ctx.arc(fkX+4,botY-2,3,0,Math.PI*2);ctx.arc(fkX+fw-3,botY-2,3,0,Math.PI*2);ctx.fill();
+          // Mast & forks always reaching crate bottom
+          var forkY=cY+crateH;
+          ctx.strokeStyle="#d0d7de";ctx.lineWidth=2;
+          ctx.beginPath();ctx.moveTo(fkX+fw+1,botY-1);ctx.lineTo(fkX+fw+1,Math.min(botY-fh*1.5,forkY-crateH-4));ctx.stroke();
+          ctx.beginPath();ctx.moveTo(fkX+fw+1,forkY);ctx.lineTo(cX+crateW-2,forkY);ctx.stroke();
+          label("Crate / Forklift",x+w*0.12,botY+6);
         })();
 
+        window.__mineRefContinuity=cont;
         ctx.restore();
       }
 
@@ -11248,6 +11548,10 @@ function mineTrainClient(cfg) {
         try{ drawStationMachines(time); }catch(err){ try{showMineError(err);}catch(e){} }
         try{ drawFixedMachines(time); }catch(err){ try{showMineError(err);}catch(e){} }
         try{ drawRefinery(time); }catch(err){ try{showMineError(err);}catch(e){} }
+        try{ drawUnloadDetail(time); }catch(err){}
+        try{ refineryFlowSounds(); }catch(err){}
+        try{ drawArmoredTruck(time); }catch(err){}
+        try{ syncedStepSounds(); }catch(err){}
         var spent=performance.now()-t0;
         frameAcc+=spent;frames++;
         if(frames>=30){frameMs=frameAcc/frames;frameAcc=0;frames=0;window.__mineFxFrameMs=frameMs;}
