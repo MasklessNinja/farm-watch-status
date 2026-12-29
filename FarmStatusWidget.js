@@ -5636,7 +5636,7 @@ function buildMineHtml(data, acceptedPct, now) {
   css += "\nhtml,body{overflow:hidden!important}\nbody{height:100%;}\n.hd{flex:none;align-items:center;padding:calc(2px + env(safe-area-inset-top)) 8px 2px;gap:4px}\n.hd>div:first-child{flex:1;min-width:0}\n.hd h1{font-size:15px;line-height:17px;gap:4px}\n.hd h1 svg{width:15px;height:15px}\n.hd h1 .t{font-size:10px}\n.kp{margin-top:1px;gap:4px;flex-wrap:nowrap}\n.kp span{font-size:10px;line-height:14px;padding:0 5px}\n.kp .hs{width:19px;height:13px}\n.sound-toggle{width:28px;height:28px;font-size:14px}\n.x{height:26px;line-height:26px;min-width:26px}\n.mine-head-actions{align-items:center;gap:5px}\n\n.mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:14px minmax(0,1fr) minmax(0,1fr);column-gap:28px;row-gap:4px;padding:0 3px;flex:0 0 57vh;height:57vh;min-height:0}\n.digtitle{grid-column:1/-1;height:14px;line-height:14px;font-size:11px;padding:0 2px}\n.digsolar{font-size:9.5px}\n.site{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;position:relative;border:1px solid #39424e;border-top:2px solid var(--rig);border-radius:8px;background:linear-gradient(180deg,#172231,#211d1b);overflow:hidden}\n.site.parked{opacity:.88}\n.leftcol{display:grid;width:100%;flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;padding:2px 5px 1px;align-content:start;background:#131b25}\n.nm,.leftcol .readings,.leftcol .pl24{grid-column:1!important;max-width:100%;width:100%;white-space:nowrap;overflow:hidden}\n.nm{grid-row:1;font-size:10.5px;line-height:13px}\n.leftcol .readings{grid-row:2;display:flex;align-items:baseline;justify-content:space-between;gap:3px}\n.readings .hr{font-size:13px;line-height:15px}\n.readings .pw{font-size:10px}\n.pw .pl{color:#b4bec9}\n.leftcol .pl24{grid-row:3;font-size:10px;line-height:12px;color:#d0d7de}\n.pile.empty .pl24,.leftcol .pl24{color:#c3ccd5}\n.badge{font-size:9px;padding:0 3px;line-height:12px;vertical-align:0}\n.b-mining{background:#173d2b;color:#72df9a}\n\n.energy{position:relative;flex:none;height:43px;padding:1px 4px 0;background:#101722;border-top:1px solid #2b333e;border-bottom:1px solid #39424e;z-index:2}\n.energyWires{position:absolute;left:0;top:0;width:100%;height:43px;pointer-events:none;z-index:0}\n.enRow{position:relative;display:flex;align-items:center;gap:4px;height:14px;white-space:nowrap;font-size:9.5px;line-height:14px}\n.enSolar{justify-content:space-between;color:#c9d1d9}\n.enSolar b{color:#f2cc60;margin-right:auto}\n.enIcon{width:27px;flex:none;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}\n.enSolar .enIcon svg{width:27px;height:14px}\n.enBatt{position:relative;display:flex;align-items:center;gap:4px;height:27px;z-index:1}\n.enBatt .enIcon svg{width:15px;height:25px}\n.enValues{flex:1;min-width:0}\n.enLine{font-size:9.5px;line-height:13px;white-space:nowrap;color:#e0e6ed}\n.enRate{color:#b8c8dc;font-size:9px;line-height:12px}\n.enBeam{flex:none;text-align:right;font-size:8.5px;line-height:11px;color:#b8c0ca;border-left:1px solid #3b4654;padding-left:4px}\n.enBeam span,.enBeam b{display:block;white-space:nowrap}\n.enBeam b{font-size:10px;color:var(--rig)}\n.energyOut{display:none}\n.energyBridge{position:absolute;pointer-events:none;z-index:1;overflow:visible}\n.energyFlow{animation:energyDash 1s linear infinite}\n@keyframes energyDash{to{stroke-dashoffset:-10}}\n\n.mach{flex:1;min-height:0;width:100%;height:auto;max-height:none;position:relative;align-self:stretch;z-index:1!important}\n.mach svg.ex{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}\n\n.pipeline{display:flex;flex-direction:column;gap:2px;padding:0 4px;margin-top:9px;flex:none}\n.station,.vault{margin-left:4px;margin-right:4px;border-radius:6px}\n.pipeline .station{height:5.57vh;flex:none;padding:0;margin:0;overflow:hidden}\n.shead,.pipeline .shead{position:absolute;left:86px;right:24px;top:19px;padding:0;margin:0;display:flex;flex-direction:column;justify-content:center}\n.stitle,.stline{display:flex;align-items:center;line-height:13px;min-height:13px;font-size:10.5px;white-space:nowrap;gap:4px;background:none;padding:0}\n.stitle{font-size:10.5px;font-weight:700}\n.stline b{font-size:11.5px}\n.stline>*{flex:none}\n.rightmeta{font-size:9px;margin-left:auto}\n.poolstamp{font-size:9px}\n.subname,.confmeta .sttiny{display:none}\n.shead .clock{display:none}\n.artbox{position:absolute;left:20px;top:1px;bottom:1px;width:63px;display:flex;align-items:center;justify-content:center;pointer-events:none}\n.stationArt{width:63px;height:100%;display:block;overflow:visible}\n.railslot,.payrail{position:absolute;left:0;right:0;top:0;height:18px;margin:0}\n\n.pipeline .st-un,.pipeline .st-conf{height:5.57vh}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:116px}\n.bin{position:absolute;right:22px;bottom:4px;top:auto;width:90px;height:24px;margin:0;z-index:11!important}\n.binwall{background:linear-gradient(#303b48,#1c2430)}\n.bingem{width:10px!important;height:15px!important;top:1px!important}\n.binfront{height:12px}\n.binna{line-height:23px}\n#stConfirmed .confmeta{position:absolute;left:auto;right:0;top:0;width:0;height:0;overflow:hidden}\n#stConfirmed .progress{height:3px;margin:0}\n#stConfirmed .confmeta{display:none}\n.nearPay .confMeter{animation:meterGlow 1.2s ease-in-out infinite}\n\n.pipeline .st-pay{padding-top:0;margin-top:0}\n.paybadge{font-size:9px;margin-left:2px}\n\n.vault{display:block;position:relative;flex:none;height:7.7vh;margin:2px 4px 0;padding:0;border:1px solid #796333;border-radius:6px;background:linear-gradient(180deg,#211c15,#14171e);overflow:hidden}\n.vault .chest{position:absolute;left:50%;top:12px;bottom:0;width:132px;margin-left:-66px;height:auto}\n.vault .chest svg{width:132px;height:100%;display:block}\n.vault .vinfo{position:absolute;left:22px;right:auto;top:18px;width:100px;display:flex;flex-direction:column;justify-content:center;gap:1px}\n.vtop{display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:13px}\n.vault .vt{font-size:10px;line-height:13px}\n.vault .vbal{font-size:14px;line-height:16px}\n.vault .vfill{position:absolute;right:auto;left:0;top:30px;font-size:10px}\n.vault .vgauge{position:absolute;left:calc(50% + 72px);top:34px;width:91px;height:7px;margin:0}\n.vault .vinfo:after{content:none}\n.vault .vmeta{position:absolute;left:calc(100% + 144px);top:20px;width:91px;display:flex;flex-direction:column;gap:12px;font-size:9px;line-height:11px;white-space:normal}\n.vtop,.vmeta,.vleft,.vright{background:none}\n.vault .vleft,.vault .vright{display:none}\n\n.st-btc,.st-tangem{flex:none;margin:2px 4px 0;height:5.57vh;padding:0;overflow:hidden;position:relative}\n.btcRail,.tangemRail{position:absolute;top:0;left:0;right:0;height:18px}\n.btcTrough{position:absolute;left:86px;right:23px;top:16px;height:2px;margin:0;background:#303640}\n.btc-main,.st-btc .btc-main,.st-btc:not(.vacant) .btc-main,.st-btc .btc-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;background:none;border:0}\n.st-btc .btc-main .counterbox{position:absolute;left:24px;top:1px;width:60px}\n.st-btc .btc-main .counter{display:block;width:60px;height:calc(5.57vh - 3px)}\n.st-btc .btc-main .btc-info{position:absolute;left:88px;right:23px;top:18px;padding:0}\n.st-btc:not(.vacant) .btc-main .btc-info{right:75px}\n.st-btc .btc-main .chartbox{position:absolute;right:23px;top:17px;width:48px}\n.btcchart{width:48px;height:22px}\n.chartbox>div{display:none}\n.vacantTag{font-size:9px;color:#ff8a80;font-weight:500;margin-left:4px}\n.tangem-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none}\n.tangem-safe{position:absolute;left:21px;top:1px;width:64px}\n.tangem-safe svg{width:64px;height:calc(5.57vh - 3px)}\n.tangem-info{position:absolute;left:90px;right:23px;top:18px}\n.tangem-title{line-height:13px}\n.tangem-title span{font-size:9px}\n.tangem-balance{line-height:13px}\n.tangem-balance b{font-size:11.5px}\n.tangem-balance span{font-size:10px}\n.btcline,.st-btc .btcline,.st-btc:not(.vacant) .btcline{font-size:10.5px;line-height:13px;background:none}\n.btcsub,.st-btc .btcsub,.st-btc:not(.vacant) .btcsub,.st-tangem .btcsub{font-size:9.5px;line-height:12px;background:none}\n.st-btc .btcsub:last-child,.st-tangem .btcsub{display:none}\n.tangem-balance,.btcline,.btcsub,.stitle,.stline{background:none}\n\n.clockMinute,.clockSecond,.pressGear,.safeDial{transform-box:view-box;transform-origin:32px 26px;animation:idleSpin 12s linear infinite}\n.clockSecond{animation:idleTick 12s steps(12,end) infinite}\n.clockMinute{animation-duration:60s}\n.pressGear{transform-origin:64px 25px;animation-duration:5s}\n.safeDial{transform-origin:20px 17px;animation:dialTurn 4s ease-in-out infinite}\n.idleGem{animation:idleBob 2.4s ease-in-out infinite}\n.idleLamp{animation:idleLamp 1.6s ease-in-out infinite}\n.beltRollers{animation:none}\n.beltRollers path{animation:beltMove 1s linear infinite}\n.pressIdle{animation:pressIdle 3s ease-in-out infinite}\n.pressActive{animation:pressActive 1s ease-in-out infinite}\n#vaultDoor{animation:none}\n.vaultIdle{animation:dialTurn 5s ease-in-out infinite;transform-origin:187px 116px}\n.vgauge i{background-image:linear-gradient(90deg,transparent,#ffffff88,transparent);background-size:40px 100%;background-repeat:no-repeat;animation:gaugeSweep 2.8s linear infinite}\n@keyframes idleSpin{to{transform:rotate(360deg)}}\n@keyframes idleTick{to{transform:rotate(360deg)}}\n@keyframes dialTurn{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(15deg)}}\n@keyframes idleBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}\n@keyframes idleLamp{0%,100%{opacity:1}50%{opacity:.4}}\n@keyframes beltMove{to{stroke-dashoffset:-8}}\n@keyframes pressIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}\n@keyframes pressActive{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}\n@keyframes gaugeSweep{from{background-position:-40px 0}to{background-position:140px 0}}\n@keyframes meterGlow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 4px #ffd166)}}\n@media(prefers-reduced-motion:reduce){.clockMinute,.clockSecond,.pressGear,.safeDial,.idleGem,.idleLamp,.beltRollers path,.pressIdle,.pressActive,.vaultIdle,.vgauge i,.nearPay .confMeter,.energyFlow{animation:none!important}}\n\n.ft{height:calc(13px + env(safe-area-inset-bottom));margin:1px 0 0;padding:1px 8px 0;line-height:11px;overflow:hidden}\n.ft .capline{font-size:9px}\n.ft .hintline{display:none}\n";
   css += "\n.pipeline{margin-top:8px}\n.shead,.pipeline .shead,.pipeline .st-un .shead,.pipeline .st-conf .shead{left:89px;right:23px;top:18px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:105px}\n.bin{right:22px;width:79px;height:25px;bottom:3px}\n.stitle,.stline{line-height:13px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{gap:2px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:wrap;align-content:flex-start;height:27px;line-height:13px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{top:6px;bottom:2px;justify-content:center}\n.pipeline .shead{top:17px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead,.pipeline .st-pay .shead{top:17px}\n\n.vault .chest{left:21px;top:1px;bottom:1px;width:108px;margin-left:0}\n.vault .vinfo{left:137px;right:23px;top:15px;width:auto;gap:3px}\n.vtop{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:5px}\n.vault .vt{font-size:11px;line-height:15px}\n.vault .vbal{font-size:15px;line-height:17px;flex:none}\n.vault .vgauge{position:static;width:100%;height:7px;margin:1px 0}\n.vault .vmeta{position:static;display:flex;flex-direction:row;justify-content:space-between;gap:3px;width:100%;font-size:10px;line-height:12px;white-space:nowrap}\n.vault .vfill{position:static;font-size:11px}\n\n.energyWires{left:0;top:0;width:100%;height:43px}\n";
   css += "\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:119px}\n.bin{width:96px;right:21px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:nowrap;height:auto}\n.rightmeta{font-size:9.5px}\n";
-  css += "\nhtml,body{height:100%;min-height:0!important}\nbody{padding-bottom:env(safe-area-inset-bottom)}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:1px}\n.mine{flex:0 0 56.6vh;height:56.6vh}\n.pipeline{margin-top:7px;gap:2px}\n.pipeline .station,.st-btc,.st-tangem{height:5.45vh}.st-btc,.st-btc.vacant{height:11.2vh}.st-btc .counterbox,.st-btc .chartbox{visibility:hidden}.mine{flex-basis:52.2vh;height:52.2vh}.vault{height:7.1vh}\n.vault{height:7.55vh}\n.energy{padding-left:7px;padding-bottom:2px;height:44px}\n.ft{height:13px;margin:0;padding:1px 8px 0;flex:none}\n.site,.station,.vault{touch-action:manipulation;-webkit-tap-highlight-color:rgba(242,204,96,0.22);position:relative;z-index:5}\nbody.refineryOpen .btcRail{height:22px!important}\nbody.refineryOpen .st-btc .btc-main{visibility:hidden}\n.sound-badge{font-size:9px;font-weight:700;line-height:1;padding:2px 5px;border-radius:6px;background:#1d2633;color:#9aa6b2;border:1px solid #354150;white-space:nowrap;pointer-events:none}\n.sound-badge.on{background:#173d2b;color:#72df9a;border-color:#2ea043}\n.sound-badge.retry{background:#4a3410;color:#ffd166;border-color:#d29922}";
+  css += "\nhtml,body{height:100%;min-height:0!important}\nbody{padding-bottom:env(safe-area-inset-bottom)}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:1px}\n.mine{flex:0 0 56.6vh;height:56.6vh}\n.pipeline{margin-top:7px;gap:2px}\n.pipeline .station,.st-btc,.st-tangem{height:5.45vh}.st-btc,.st-btc.vacant{height:11.2vh}.st-btc .counterbox,.st-btc .chartbox{visibility:hidden}.mine{flex-basis:52.2vh;height:52.2vh}.vault{height:7.1vh}\n.vault{height:7.55vh}\n.energy{padding-left:7px;padding-bottom:2px;height:44px}\n.ft{height:13px;margin:0;padding:1px 8px 0;flex:none}\n.site,.station,.vault{touch-action:manipulation;-webkit-tap-highlight-color:rgba(242,204,96,0.22);position:relative;z-index:5}\nbody.refineryOpen .mine{flex-basis:31vh!important;height:31vh!important}\nbody.refineryOpen .pipeline .station,body.refineryOpen .st-tangem{height:4.1vh!important}\nbody.refineryOpen .vault{height:5.2vh!important}\nbody.refineryOpen .st-btc,body.refineryOpen .st-btc.vacant{height:33vh!important}\nbody.refineryOpen .btcRail{height:22px!important}\nbody.refineryOpen .st-btc .btc-main{visibility:hidden}\n.sound-badge{font-size:9px;font-weight:700;line-height:1;padding:2px 5px;border-radius:6px;background:#1d2633;color:#9aa6b2;border:1px solid #354150;white-space:nowrap;pointer-events:none}\n.sound-badge.on{background:#173d2b;color:#72df9a;border-color:#2ea043}\n.sound-badge.retry{background:#4a3410;color:#ffd166;border-color:#d29922}";
   css += "\nhtml,body{height:100%;height:100dvh}body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column} .hd{padding-top:2px;flex:none} .mine{flex:1 1 auto;height:auto!important;min-height:0} .pipeline,.vault,.st-btc,.st-tangem,.ft{flex:none}";
   css += "\n.vault .vinfo{top:20px;gap:2px}\n.vault .vt{line-height:14px}\n.vault .vbal{line-height:15px}\n.vault .chest{top:2px}\n";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
@@ -8500,38 +8500,90 @@ function mineTrainClient(cfg) {
   var elVault=document.getElementById("stVault");
   var elBtc=document.getElementById("stBtc");
   var elTangem=document.getElementById("stTangem");
-  function applyRefineryHeights(e){
-    var u=ease(clamp(e,0,1));
-    var vh=window.innerHeight||844;
-    // Reserve space for header + footer + gaps so layout stays inside window.innerHeight without body scaling
-    var hd=document.querySelector(".hd"), ft=document.querySelector(".ft");
-    var avail=Math.max(360, vh-(hd?hd.offsetHeight:48)-(ft?ft.offsetHeight:15)-20);
-    // Proportions sum to ~0.98 of avail at both u=0 and u=1; stBtc expands to ~33% of viewport height
-    var mineH=Math.round(avail*lerp(0.515,0.315,u));
-    var stH=Math.round(avail*lerp(0.056,0.043,u));
-    var vaultH=Math.round(avail*lerp(0.080,0.056,u));
-    var btcH=Math.round(Math.min(vh*0.34, avail*lerp(0.118,0.365,u)));
-    var tanH=Math.round(avail*lerp(0.056,0.043,u));
-    if(elMine){elMine.style.flexBasis=mineH+"px";elMine.style.height=mineH+"px";}
+  // Refinery layout endpoints:
+  //  - closed: the plain CSS layout (identical to the 12907a5 build), no inline sizes.
+  //  - fully open: the original body.refineryOpen CSS rules, no inline sizes.
+  // Inline px sizes are used ONLY while animating between the two, measured from the
+  // CURRENT viewport each time, so Scriptable's loadHTML-at-small-size followed by
+  // present() can never leave stale pixel heights behind.
+  var refineryClosedPx=null, refineryOpenPx=null, refineryVpKey="";
+  function viewportKey(){return (window.innerWidth||0)+"x"+(window.innerHeight||0);}
+  function clearRefineryInline(){
+    if(elMine){elMine.style.flexBasis="";elMine.style.removeProperty("height");}
+    elPipeStations.forEach(function(el){el.style.removeProperty("height");});
+    if(elVault)elVault.style.removeProperty("height");
+    if(elBtc)elBtc.style.removeProperty("height");
+    if(elTangem)elTangem.style.removeProperty("height");
+  }
+  function snapshotHeights(){
+    var sts=[];
     elPipeStations.forEach(function(el){
       if(el.id==="stBtc"||el.id==="stTangem")return;
-      el.style.height=stH+"px";
+      sts.push(el.getBoundingClientRect().height);
     });
-    if(elVault)elVault.style.height=vaultH+"px";
-    if(elBtc)elBtc.style.height=btcH+"px";
-    if(elTangem)elTangem.style.height=tanH+"px";
+    return {
+      mine:elMine?elMine.getBoundingClientRect().height:0,
+      sts:sts,
+      vault:elVault?elVault.getBoundingClientRect().height:0,
+      btc:elBtc?elBtc.getBoundingClientRect().height:0,
+      tangem:elTangem?elTangem.getBoundingClientRect().height:0
+    };
+  }
+  function measureEndpoints(){
+    var wasOpen=document.body.classList.contains("refineryOpen");
+    clearRefineryInline();
+    document.body.classList.remove("refineryOpen");
+    refineryClosedPx=snapshotHeights();
+    document.body.classList.add("refineryOpen");
+    refineryOpenPx=snapshotHeights();
+    document.body.classList.toggle("refineryOpen",wasOpen);
+    refineryVpKey=viewportKey();
+  }
+  function setMineH(v){
+    if(!elMine)return;
+    var px=v.toFixed(2)+"px";
+    elMine.style.flexBasis=px;
+    elMine.style.setProperty("height",px,"important");
+  }
+  function applyRefineryHeights(e){
+    var raw=clamp(e,0,1);
+    refineryVpKey=viewportKey();
+    if(raw<=0){
+      clearRefineryInline();
+      document.body.classList.remove("refineryOpen");
+      return;
+    }
+    if(raw>=1){
+      clearRefineryInline();
+      document.body.classList.add("refineryOpen");
+      return;
+    }
+    if(!refineryClosedPx||!refineryOpenPx)measureEndpoints();
+    var u=ease(raw);
+    var c=refineryClosedPx, o=refineryOpenPx;
+    setMineH(lerp(c.mine,o.mine,u));
+    var k=0;
+    elPipeStations.forEach(function(el){
+      if(el.id==="stBtc"||el.id==="stTangem")return;
+      el.style.setProperty("height",lerp(c.sts[k]||0,o.sts[k]||0,u).toFixed(2)+"px","important");k++;
+    });
+    if(elVault)elVault.style.setProperty("height",lerp(c.vault,o.vault,u).toFixed(2)+"px","important");
+    if(elBtc)elBtc.style.setProperty("height",lerp(c.btc,o.btc,u).toFixed(2)+"px","important");
+    if(elTangem)elTangem.style.setProperty("height",lerp(c.tangem,o.tangem,u).toFixed(2)+"px","important");
     document.body.classList.toggle("refineryOpen",u>0.12);
   }
   function syncRefineryLayout(dt){
     var want=(play.mode==="replay"&&play.kind==="conversion")?1:0;
-    var step=Math.min(0.04, Math.max(0.001, dt||0.016))/1.35; // smooth 1.45s expand/collapse -> <=2.8px/frame vertical shift
+    var step=Math.min(0.04, Math.max(0.001, dt||0.016))/1.35;
     var next=refineryExpand;
     if(want>refineryExpand) next=Math.min(1,refineryExpand+step);
     else if(want<refineryExpand) next=Math.max(0,refineryExpand-step);
-    var changed=Math.abs(next-refineryExpand)>1e-5||(want===1&&!refineryOpenState)||(want===0&&refineryOpenState&&next===0);
+    var resized=refineryVpKey!==viewportKey();
+    var changed=Math.abs(next-refineryExpand)>1e-5||(want===1&&!refineryOpenState)||(want===0&&refineryOpenState&&next===0)||resized;
     if(changed){
       refineryExpand=next;
       refineryOpenState=refineryExpand>0.12;
+      if(resized){refineryClosedPx=null;refineryOpenPx=null;}
       applyRefineryHeights(refineryExpand);
       fitMineViewport();
       measure();
