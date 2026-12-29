@@ -3746,7 +3746,7 @@ function farmBarIsAllClear(alert) {
 }
 
 function fvEsc(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&" + "quot;");
+  return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, "&" + "quot;");
 }
 
 function fvNum(v, d, suffix) {
@@ -3987,7 +3987,7 @@ function buildAlertHtml(data, shownText, extra, actions) {
     actions.push(act);
     h += "<a class='btn act' href='farmview://action?i=" + idx + "'>" + fvEsc(act.label) + " (asks to confirm)</a>";
   }
-  h += "<a class='btn sum' href='farmview://summary'>See the last 24 hours of mining &amp; solar</a>";
+  h += "<a class='btn sum' href='farmview://summary'>See the last 24 hours of mining & solar</a>";
   h += "<a class='btn back' href='farmview://close'>Done</a>";
   return fvPage("Farm alerts", h);
 }
@@ -4391,10 +4391,47 @@ function mineExcavator(r, idx) {
   const body = parked ? "#4b535d" : r.body;
   const body2 = parked ? "#343b44" : r.body2;
   const steel = parked ? "#5a626c" : "#8b949e";
-  let s = "<svg class='ex" + (parked ? " parked" : "") + "' data-ex='" + idx + "' viewBox='0 0 150 104' preserveAspectRatio='xMaxYMid meet' width='100%' height='100%' xmlns='http://www.w3.org/2000/svg'>";
-  s += "<rect x='0' y='92' width='150' height='10' rx='2' fill='url(#dirtG)'/>";
-  s += "<path d='M96,92 L102,80 L116,76 L128,83 L134,92 Z' fill='" + (parked ? "#2b2622" : "#4a382a") + "'/>";
-  if (!parked) s += minePearlShape(116, 85, 5.5) + minePearlShape(128, 86, 4.8);
+  let s = "<svg class='ex" + (parked ? " parked" : "") + "' data-ex='" + idx + "' viewBox='0 0 350 104' preserveAspectRatio='xMinYMax meet' width='100%' height='100%' xmlns='http://www.w3.org/2000/svg'>";
+  const color=r.body;
+  const labels={yurt:"Yurt",printroom:"Print Room",wildcat1:"Wildcat 1",wildcat2:"Wildcat 2"};
+  const cname=labels[r.key]||r.short;
+  s += "<g class='solarRig concentrator' data-concentrator='"+idx+"' opacity='"+(parked?".55":"1")+"'>";
+  s += "<rect class='concFrame' x='1' y='2' width='101' height='99' rx='7' fill='"+color+"' fill-opacity='.07' stroke='"+color+"' stroke-opacity='.65' stroke-width='1.5'/>";
+  // Heliostat rows feed one dedicated focusing dish for this rig.
+  var mirrorPts=[[14,12],[36,12],[15,30]];
+  s += "<g class='heliostats'>";
+  mirrorPts.forEach(function(mp){
+    s += "<path d='M"+mp[0]+","+mp[1]+" v9 m-4,0 h8' stroke='#69727c' stroke-width='2'/>";
+    s += "<path class='heliostatMirror' d='M"+(mp[0]-9)+","+(mp[1]-4)+" L"+(mp[0]+9)+","+(mp[1]-2)+" L"+(mp[0]+7)+","+(mp[1]+4)+" L"+(mp[0]-10)+","+(mp[1]+3)+" Z' fill='#9ed8ff' stroke='#d9f3ff' stroke-width='1.2'/>";
+  });
+  s += "</g>";
+  s += "<g class='heliostatField'>";
+  var fieldPts=[[-26,14],[-8,14],[-26,34],[-8,34],[-26,54],[-8,54]];
+  fieldPts.forEach(function(mp){
+    s += "<path d='M"+mp[0]+","+mp[1]+" v8 m-3,0 h6' stroke='#69727c' stroke-width='1.8'/>";
+    s += "<path class='fieldMirror' data-x='"+mp[0]+"' data-y='"+mp[1]+"' d='M"+(mp[0]-8)+","+(mp[1]-4)+" L"+(mp[0]+8)+","+(mp[1]-2)+" L"+(mp[0]+7)+","+(mp[1]+3)+" L"+(mp[0]-8)+","+(mp[1]+3)+" Z' fill='#9ed8ff' stroke='"+color+"' stroke-width='1.2'/>";
+  });
+  s += "</g>";
+  s += "<path d='M52,40 L52,65 M38,66 H68' stroke='"+color+"' stroke-width='5' stroke-linecap='round'/>";
+  s += "<path class='heliostatMirror dish' d='M47,5 Q12,35 47,66 Q76,35 47,5 Z' fill='#9ed8ff' stroke='"+color+"' stroke-width='4'/>";
+  s += "<path d='M47,8 Q87,35 47,63 M22,35 H88 M35,22 L85,35 L35,49' fill='none' stroke='"+color+"' stroke-width='1.7'/>";
+  s += "<circle cx='87' cy='35' r='5' fill='"+color+"'/>";
+  s += "<g class='storedBattery' style='display:none' transform='translate(83,53)'>";
+  s += "<rect x='-15' y='-12' width='30' height='24' rx='5' fill='#52d681' opacity='.3' class='batteryGlow'/>";
+  s += "<rect x='-11' y='-8' width='20' height='16' rx='2' fill='#163d32' stroke='#6ee7a0' stroke-width='1.8'/>";
+  s += "<rect x='9' y='-4' width='3' height='8' fill='#6ee7a0'/>";
+  s += "<path d='M1,-6 L-5,1 H0 L-2,6 L5,-1 H0 Z' fill='#b8ffd0'/></g>";
+  s += "</g>";
+  s += "<g class='digWork' transform='translate(104 0)'>";
+  s += "<rect x='0' y='92' width='190' height='10' rx='2' fill='url(#dirtG)'/>";
+  s += "<g class='rock' transform='translate(-63 0)'>";
+  s += "<path d='M69,93 L72,65 L82,53 L96,56 L106,69 L104,93 Z' fill='#665d58' stroke='#2b292b' stroke-width='2'/>";
+  s += "<path d='M72,65 L82,53 L88,72 L74,79 Z M88,72 L106,69 L104,93 L91,88 Z' fill='#82776c'/>";
+  s += "<path class='rockCrack' d='M88,54 L85,65 L93,72 L86,81 L91,93 M85,65 L75,68 M93,72 L103,76' fill='none' stroke='#17151a' stroke-width='2.5' style='display:none'/>";
+  s += "<path class='rockGlow' d='M88,54 L85,65 L93,72 L86,81 L91,93' fill='none' stroke='"+color+"' stroke-width='1' style='display:none'/>";
+  s += "<circle class='solarBlast' cx='88' cy='70' r='8' fill='"+color+"' style='display:none'/>";
+  s += "<g class='rockExposed' style='display:none'>"+minePearlShape(87,72,6.5)+minePearlShape(94,80,4.8)+"</g>";
+  s += "</g>";
   s += "<rect x='4' y='76' width='62' height='16' rx='8' fill='#161b22' stroke='" + steel + "' stroke-width='1.5'/>";
   for (let i = 0; i < 4; i++) s += "<circle cx='" + (13 + i * 14.5) + "' cy='84' r='4.2' fill='#30363d' stroke='" + steel + "' stroke-width='1'/>";
   s += "<rect x='6' y='56' width='60' height='21' rx='4' fill='" + body + "'/>";
@@ -4425,10 +4462,27 @@ function mineExcavator(r, idx) {
       "<path class='hw h1' d='M30,44 q3,-4 0,-8 q-3,-4 0,-8'/>" +
       "<path class='hw h2' d='M14,44 q3,-4 0,-8 q-3,-4 0,-8'/></g>";
   }
+  s += "</g>";
+  s += "<g class='solarBeams' style='display:none'>";
+  s += "<g class='solarRays'>";
+  mirrorPts.forEach(function(mp){
+    s += "<line class='solarRay' x1='"+mp[0]+"' y1='"+mp[1]+"' x2='87' y2='35' stroke='"+color+"' stroke-width='1.5' opacity='.65'/>";
+  });
+  fieldPts.forEach(function(mp){
+    s += "<line class='solarRay' x1='"+mp[0]+"' y1='"+mp[1]+"' x2='87' y2='35' stroke='"+color+"' stroke-width='1' opacity='.5'/>";
+  });
+  s += "</g>";
+  s += "<line class='solarGlow' x1='87' y1='35' x2='192' y2='70' stroke='"+color+"' stroke-width='12' stroke-linecap='round' opacity='.35'/>";
+  s += "<line class='solarCore' x1='87' y1='35' x2='192' y2='70' stroke='#fff8d6' stroke-width='4' stroke-linecap='round'/>";
+  s += "</g>";
+  s += "<g class='batteryFeed' style='display:none'><path d='M83,53 L87,35' fill='none' stroke='"+color+"' stroke-width='3' stroke-linejoin='round'/></g>";
+  s += "<g pointer-events='none'>";
+  s += "<text class='concLabel' x='51' y='79' text-anchor='middle' font-size='13' font-weight='800' fill='"+color+"' font-family='-apple-system,sans-serif'>"+fvEsc(cname)+"</text>";
+  s += "<text class='concLabel' x='51' y='98' text-anchor='middle' font-size='14' font-weight='800' fill='"+color+"' font-family='-apple-system,sans-serif'>"+fvEsc(mineWText(r.w,r.approx))+"</text>";
+  s += "</g>";
   s += "</svg>";
   return s;
 }
-
 function minePileSvg(r, maxPrl) {
   const prl = r.prl24;
   let s = "<svg viewBox='0 0 84 70' width='84' height='70' xmlns='http://www.w3.org/2000/svg'>";
@@ -4620,13 +4674,20 @@ function buildMineHtml(data, acceptedPct, now) {
     "<path d='M15,6 L20,10 L25,6 M12,20 L17,14 M28,19 L22,13 M16,17 L20,12.5' fill='none' stroke='" + accCol + "' stroke-width='1.6' stroke-linecap='round'/></svg>";
   const totalWTxt = m.totalW == null ? "n/a" : mineWText(m.totalW, m.totalApprox) + (m.totalPartial ? "+" : "");
 
-  let sites = "<div class='digtitle'>1 · Dig sites</div>";
+  const digFarmPv = num(data.farm_pv_kw) != null ? num(data.farm_pv_kw) : num(data.total_pv_kw);
+  const digSolar = digFarmPv != null ? digFarmPv : num(data.wildcat_pv_kw);
+  const digNight = digSolar != null && digSolar <= 0;
+  const digIcon = digNight
+    ? "<svg viewBox='0 0 16 16'><path d='M11 1.5A6.5 6.5 0 1 0 14.5 11A5.3 5.3 0 0 1 11 1.5Z' fill='#c9d5ef'/></svg>"
+    : "<svg viewBox='0 0 16 16'><circle cx='8' cy='8' r='"+(digSolar>0?(2.8+2.2*Math.min(1,digSolar/20)):3)+"' fill='"+(digSolar>0?"#ffd54a":"#68717c")+"'/><path d='M8 0V2M8 14V16M0 8H2M14 8H16M2.3 2.3L3.7 3.7M12.3 12.3L13.7 13.7M2.3 13.7L3.7 12.3M12.3 3.7L13.7 2.3' stroke='"+(digSolar>0?"#ffd54a":"#68717c")+"' opacity='"+(digSolar>0?(.35+.65*Math.min(1,digSolar/20)):.25)+"'/></svg>";
+  const digSource = digSolar == null ? "solar n/a" : digSolar.toFixed(1)+" kW solar · "+(digNight ? "beam: stored solar (battery)" : "beam: concentrated sunlight");
+  let sites = "<div class='digtitle' id='digSolar'><span>1 · Solar dig sites</span><span class='digsolar'>"+digIcon+fvEsc(digSource)+"</span></div>";
   m.rigs.forEach((r, i) => {
     const stateLbl = r.mining ? "" : r.state;
     const hrTxt = r.mining ? mineHrText(r.hr) : (r.hr == null && r.state === "n/a" ? "n/a" : "0 PH/s");
     sites += "<div class='site" + (r.mining ? "" : " parked") + "' data-rig='" + r.key + "'>" +
       "<div class='leftcol'><div class='info'>" +
-        "<div class='nm'>" + fvEsc(r.name) + (stateLbl ? " <span class='badge b-" + fvEsc(stateLbl) + "'>" + fvEsc(stateLbl) + "</span>" : "") + (r.heat ? " <span class='badge b-heat'>\u2668 heat</span>" : "") + "</div>" +
+        "<div class='nm' style='color:" + r.body + "'>" + fvEsc(r.name) + (stateLbl ? " <span class='badge b-" + fvEsc(stateLbl) + "'>" + fvEsc(stateLbl) + "</span>" : "") + (r.heat ? " <span class='badge b-heat'>\u2668 heat</span>" : "") + "</div>" +
         "<div class='readings'><span class='hr" + (r.mining ? "" : " dim") + "'>" + fvEsc(hrTxt) + "</span>" +
         "<span class='pw'><span class='w'>" + fvEsc(mineWText(r.w, r.approx)) + "</span> <span class='pl'>PL " + fvEsc(r.pl || "n/a") + "</span></span></div>" +
       "</div>" +
@@ -4993,7 +5054,7 @@ function buildMineHtml(data, acceptedPct, now) {
     [4,3,2,1,0].forEach(function (k) {
       load += "<g class='loadgem' data-load='" + k + "' style='display:none'>" + minePearlShape(spots[k][0], spots[k][1], 5.6) + "</g>";
     });
-    cars += "<g class='tcar' data-car='" + i + "'" + (active ? "" : " opacity='0.7'") + ">" +
+    cars += "<g class='tcar' data-car='" + i + "'>" +
       "<g class='body'><g class='tip'>" +
       "<path d='M-18,-7 L18,-7 L16,-3 L-16,-3 Z' fill='#302820'/>" +
       "<g class='load'>" + load + "</g>" +
@@ -5028,10 +5089,13 @@ function buildMineHtml(data, acceptedPct, now) {
     "<g id='trackGroup'></g><g id='couplingGroup'></g>" + cars + loco +
     "<g id='fallingGems'></g>" + mineCoinTemplate() + "<g></g><g id='gemTemplate' style='display:none'>" + minePearlShape(0, 0, 6.2) + "</g></svg>";
 
+  const mineFarmPv = num(data.farm_pv_kw) != null ? num(data.farm_pv_kw) : num(data.total_pv_kw);
+  const mineSolarKw = mineFarmPv != null ? mineFarmPv : num(data.wildcat_pv_kw);
   const cfg = {
     total: liveTotal,
     cycle: cycleSec,
-    rigs: m.rigs.map(r => ({ active: !!(r.mining && r.hr > 0), hr: r.mining && r.hr > 0 ? r.hr : 0 }))
+    solar: { kw: mineSolarKw, night: mineSolarKw != null && mineSolarKw <= 0 },
+    rigs: m.rigs.map(r => ({ active: !!(r.mining && r.hr > 0), hr: r.mining && r.hr > 0 ? r.hr : 0, w: num(r.w), color: r.body }))
   };
 
   cfg.payout = !!(lastAmt != null && lastAmt > 0) || balanceReady;
@@ -5293,6 +5357,33 @@ function buildMineHtml(data, acceptedPct, now) {
   css += ".bin{z-index:5}.bingem{z-index:6}";
 
   css += ".shead{position:relative;z-index:5}";
+
+  css += "" +
+   ".station,.vault,.mine,.pipeline,#binUn,#binConf,.bin,#confirmedPlatform{z-index:0!important}" +
+   "#railLayer{position:absolute;left:0;top:0;pointer-events:none;z-index:10!important;overflow:hidden}" +
+   ".bin{z-index:11!important}" +
+   ".mach{z-index:12!important}" +
+   "#trainLayer{z-index:20!important;pointer-events:none;isolation:isolate}" +
+   ".hd{position:relative;z-index:30}" +
+   ".shead{position:relative;z-index:auto!important}" +
+   ".stitle,.stline,.stsub,.sttiny,.tangem-balance,.btcline,.btcsub,.vtop,.vmeta,.vleft,.vright,.leftcol .nm,.leftcol .readings,.leftcol .pl24{text-shadow:0 1px 2px #080b10,0 0 3px #080b10}" +
+   ".stitle,.stline,.tangem-title,.tangem-balance,.btcline,.btcsub,.vtop,.vmeta,.vleft,.vright{background:rgba(13,17,23,.78);border-radius:3px}" +
+   ".st-pay{padding-top:20px}" +
+   ".st-btc .btc-main,.tangem-main{margin-top:3px}" +
+   ".leftcol{width:124px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:0;align-content:center}" +
+   ".nm,.leftcol .readings,.leftcol .pl24{grid-column:1!important;max-width:124px}" +
+   ".nm{grid-row:1;font-size:10px;line-height:12px}.leftcol .readings{grid-row:2}.leftcol .pl24{grid-row:3;font-size:10px;line-height:12px}" +
+   ".site{min-height:0;overflow:visible}.mach{align-self:stretch;height:auto}" +
+   ".mach svg.ex{position:absolute;left:0;top:0;width:100%;height:100%}" +
+   ".ft{flex:none;height:calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;white-space:normal;overflow:hidden;line-height:11px;padding:2px 8px calc(0px + env(safe-area-inset-bottom));display:block}" +
+   ".ft .capline,.ft .hintline{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:11px;line-height:11px}" +
+   ".ft .capline{color:#c9d1d9;font-size:9.5px;font-weight:600}.ft .hintline{color:#8b949e;font-size:8.5px}" +
+   "#demoBadge{position:fixed;z-index:100;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;pointer-events:none;background:#ffb020;color:#15100a;border:2px solid #fff1c2;border-radius:8px;padding:2px 10px;font-size:13px;line-height:16px;font-weight:900;letter-spacing:.8px;box-shadow:0 2px 10px #000c;white-space:nowrap}" +
+   "#demoBadge small{font-size:10px;letter-spacing:0;font-weight:800;margin-left:5px}" +
+   "body.demoRunning #demoBadge{display:block}" +
+   "@media(max-height:760px){.hd h1{font-size:15px}.kp span{font-size:10px}.railslot,.payrail{height:26px}.bin{height:14px}.vault{height:112px}.btcRail,.tangemRail{height:24px}.tangem-main{height:45px}.btc-main,.st-btc .btc-main{height:40px}.st-pay{padding-top:17px}.pipeline{gap:2px}}";
+
+  css += ".digtitle{display:flex;align-items:center;justify-content:space-between;gap:4px;height:14px;line-height:14px;white-space:nowrap}.digsolar{display:flex;align-items:center;gap:3px;font-size:9px;font-weight:500;color:#b9c4d1}.digsolar svg{width:12px;height:12px;flex:none}.mach svg.ex .stockpile{overflow:visible}";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
   const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine<span class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</span></h1>" +
     "<div class='kp'><span style='color:#a78bfa'>\u26cf " + fvEsc(m.farmPh == null ? "n/a" : m.farmPh.toFixed(2) + " PH/s") + "</span>" +
@@ -5313,6 +5404,11 @@ function mineTrainClient(cfg) {
   var NS = "http://www.w3.org/2000/svg";
   var layer = document.getElementById("trainLayer");
   var track = document.getElementById("trackGroup");
+  var railLayer=document.createElementNS(NS,"svg");
+  railLayer.setAttribute("id","railLayer");
+  railLayer.setAttribute("aria-hidden","true");
+  layer.parentNode.insertBefore(railLayer,layer);
+  railLayer.appendChild(track);
   var couplings = document.getElementById("couplingGroup");
   var falling = document.getElementById("fallingGems");
   var loco = document.getElementById("tloco");
@@ -5399,6 +5495,49 @@ function mineTrainClient(cfg) {
       scoop:svg.querySelector(".scoop"),jaw:svg.querySelector(".jaw")};
   });
 
+  ex.forEach(function(e,i){
+    var site=e.svg.closest(".site");
+    var old=site&&site.querySelector(".pile svg");
+    var pile=old||document.createElementNS(NS,"svg");
+    pile.setAttribute("class","stockpile");
+    pile.setAttribute("x","120");pile.setAttribute("y","38");
+    pile.setAttribute("width","68");pile.setAttribute("height","57");
+    pile.setAttribute("preserveAspectRatio","xMidYMax meet");
+    pile.setAttribute("overflow","visible");
+    var ground=document.createElementNS(NS,"ellipse");
+    ground.setAttribute("cx","154");ground.setAttribute("cy","94");
+    ground.setAttribute("rx","32");ground.setAttribute("ry","3.5");
+    ground.setAttribute("fill","#55412e");
+    e.scene=e.svg.querySelector(".digWork");
+    // The excavator turns between the freshly blasted rock on its left
+    // and its own stockpile on its right.
+    e.excBody=document.createElementNS(NS,"g");
+    e.excBody.setAttribute("class","excBody");
+    var rock=e.scene.querySelector(".rock");
+    var node=rock.nextSibling;
+    while(node){
+      var next=node.nextSibling;
+      e.excBody.appendChild(node);
+      node=next;
+    }
+    e.scene.appendChild(e.excBody);
+    e.scene.insertBefore(ground,e.excBody);
+    e.scene.insertBefore(pile,e.excBody);
+    var added=document.createElementNS(NS,"g");
+    added.setAttribute("class","stockAdded");
+    e.scene.insertBefore(added,e.excBody);
+    e.pile=pile;e.added=added;
+    e.drop=[105,57];
+
+    var device=document.createElementNS(NS,"g");
+    device.setAttribute("class","concDevice");
+    var conc=e.svg.querySelector(".concentrator");
+    Array.prototype.slice.call(conc.children).forEach(function(ch){
+      if(!ch.classList.contains("concFrame"))device.appendChild(ch);
+    });
+    conc.appendChild(device);e.concDevice=device;
+  });
+
   var gemTemplate=document.getElementById("gemTemplate").innerHTML;
   var coinTemplate=document.getElementById("coinTemplate").innerHTML;
   var pool=[];
@@ -5431,6 +5570,9 @@ function mineTrainClient(cfg) {
   }
   function drop(x,y0,y1,u,seed,coin,scale,soundId,soundKind){
     if(u<0||u>=1)return;
+    // Only short, straight-down releases are visible.
+    if(y1<y0)y1=y0;
+    if(y1-y0>24)y1=y0+24;
     if(soundId)soundFrame[soundId]={u:u,kind:soundKind||"gem"};
     var p=dropPoint(x,y0,y1,u,seed,coin?3:4);
     particle(p[0],p[1],p[2],coin,scale);
@@ -5443,9 +5585,39 @@ function mineTrainClient(cfg) {
   });
 
   function measure(){
+    ex.forEach(function(e){
+      var box=e.svg.parentNode.getBoundingClientRect();
+      if(box.width>0&&box.height>0){
+        var width=Math.max(300,104*box.width/box.height);
+        e.svg.setAttribute("viewBox","0 0 "+width.toFixed(2)+" 104");
+        // Keep the loader close enough to the pile by distributing spare width.
+        var cw=Math.max(104,Math.min(139,width-342));
+        e.scene.setAttribute("transform","translate("+(cw+3).toFixed(2)+" 0)");
+        e.concOffset=cw-101;
+        var ct="translate("+e.concOffset.toFixed(2)+" 1) scale(1 .77)";
+        e.concDevice.setAttribute("transform",ct);
+        e.svg.querySelector(".solarRays").setAttribute("transform",ct);
+        e.svg.querySelector(".batteryFeed").setAttribute("transform",ct);
+        var frame=e.svg.querySelector(".concFrame");
+        frame.setAttribute("width",(cw-1).toFixed(2));
+        Array.prototype.forEach.call(e.svg.querySelectorAll(".concLabel"),function(t){
+          t.setAttribute("x",(cw/2).toFixed(2));
+          t.setAttribute("font-size",cw>=130?"17":"14");
+          t.removeAttribute("textLength");
+          try{
+            if(t.getComputedTextLength()>cw-8){
+              t.setAttribute("textLength",(cw-8).toFixed(2));
+              t.setAttribute("lengthAdjust","spacingAndGlyphs");
+            }
+          }catch(err){}
+        });
+      }
+    });
     var W=document.body.clientWidth,H=Math.max(document.body.scrollHeight,window.innerHeight);
     layer.setAttribute("width",W);layer.setAttribute("height",H);
     layer.style.width=W+"px";layer.style.height=H+"px";
+    railLayer.setAttribute("width",W);railLayer.setAttribute("height",H);
+    railLayer.style.width=W+"px";railLayer.style.height=H+"px";
     var sites=Array.prototype.slice.call(document.querySelectorAll(".site")).map(rect);
     var R=W-23,L=23,rad=13;
     var un=rect("railUn"),conf=rect("railConf"),pay=rect("railPay"),btc=rect("btcRail"),tangemRail=rect("tangemRail");
@@ -5561,8 +5733,9 @@ function mineTrainClient(cfg) {
       if(!m)return;
       var inv=m.inverse(),pt=layer.createSVGPoint();
       pt.x=hp.x+b.left;pt.y=hp.y-43+b.top;
-      var q=pt.matrixTransform(inv);
-      e.drop=[q.x,q.y];
+      void pt;void inv;
+      // The excavator always dumps onto the stockpile beside its own rig.
+      e.drop=[105,57];
       e.homeScreen=[hp.x,hp.y];
     });
   }
@@ -5577,7 +5750,7 @@ function mineTrainClient(cfg) {
   }
 
   function excavatorPose(e,p){
-    var start=[105,62],above=[116,65],dig=[113,84],drag=[126,85],curl=[123,77],lift=[111,43];
+    var start=[86,62],above=[88,65],dig=[86,82],drag=[92,83],curl=[91,77],lift=[108,43];
     var drop=e.drop||[158,40],q,gem=false,tilt=0,jaw=35;
     function mix(a,b,t){t=ease(t);return [lerp(a[0],b[0],t),lerp(a[1],b[1],t)];}
     if(p<.12){q=mix(start,above,p/.12);tilt=lerp(0,-20,ease(p/.12));}
@@ -5594,10 +5767,17 @@ function mineTrainClient(cfg) {
       gem=p<.735;
     }
     else if(p<1){var z=(p-.80)/.20;q=mix(drop,start,z);tilt=lerp(78,0,ease(z));jaw=35;}
-    return {x:q[0],y:q[1],gem:gem,tilt:tilt,jaw:jaw};
+    var turn=-1;
+    if(p>=.36&&p<.54)turn=-Math.cos(Math.PI*ease((p-.36)/.18));
+    else if(p>=.54&&p<.82)turn=1;
+    else if(p>=.82)turn=Math.cos(Math.PI*ease((p-.82)/.18));
+    return {x:q[0],y:q[1],gem:gem,tilt:tilt,jaw:jaw,turn:turn};
   }
 
   function drawEx(e,pose){
+    var turn=pose.turn==null?-1:pose.turn;
+    if(Math.abs(turn)<.06)turn=turn<0?-.06:.06;
+    if(e.excBody)e.excBody.setAttribute("transform","translate(80 0) scale("+turn.toFixed(3)+" 1) translate(-34 0)");
     var bx=58,by=60,dx=pose.x-bx,dy=pose.y-by,d=Math.max(1,Math.hypot(dx,dy));
     var drop=e.drop||[158,40];
     var reach=Math.max(100,Math.hypot(drop[0]-bx,drop[1]-by)+8);
@@ -5611,6 +5791,7 @@ function mineTrainClient(cfg) {
     e.bucket.setAttribute("transform","translate("+wx.toFixed(2)+","+(wy-3).toFixed(2)+") rotate("+pose.tilt.toFixed(1)+")");
     e.jaw.setAttribute("transform","rotate("+(pose.jaw||0).toFixed(1)+" 10 -2)");
     show(e.scoop,pose.gem);
+    e.scoop.setAttribute("transform","scale(.62)");
   }
 
   var stationEls={un:document.getElementById("stUnconfirmed"),conf:document.getElementById("stConfirmed"),
@@ -5894,16 +6075,6 @@ function mineTrainClient(cfg) {
             var land=release+fall;
             if(land>loadDur)continue;
             if(t>=land)landed++;
-            if(t>=release&&t<land){
-              drawEx(e,excavatorPose(e,phasesDrop[k]));
-              var origin=svgPoint(e.bucket,k===0?-4:4,2);
-              // Keep the released gem within the cart opening; both ends share the same x.
-              var x=origin[0];
-              var target=G.home[i];
-              var hp=G.path.at(target);
-              var endY=hp.y-(k===0?9:15);
-              drop(x,origin[1],endY,(t-release)/fall,n*2+k,false,.95,'ex-'+i+'-'+n+'-'+k,'gem');
-            }
           }
         }
         var visible=Math.min(5,landed);
@@ -6037,8 +6208,9 @@ function mineTrainClient(cfg) {
                 var stored=extraIndex<extras.length?extras[extraIndex]:null;
                 // When the visible pile reaches capacity, gems still land on its surface.
                 var target=stored?stored._screen:surfacePoint(deliveryIndex);
-                // Keep every drop vertical by releasing from the same x as its landing point.
-                if(mf>=0&&mf<1)drop(target[0],cp.y+7,target[1],mf,m+i,false,1,'vault-'+i+'-'+m,'vault');
+                // Release straight down from the bottom of this car.
+                var releaseX=cp.x+[-8,8,0,-4,4][m%5];
+                if(mf>=0&&mf<1)drop(releaseX,cp.y+7,Math.max(cp.y+7,target[1]),mf,m+i,false,1,'vault-'+i+'-'+m,'vault');
                 if(mf>=1)deliveredNow++;
               }
               if(conv){
@@ -6264,6 +6436,7 @@ function mineTrainClient(cfg) {
     var arrived=document.getElementById("tangemArrived");
     if(arrived)show(arrived,!!(coldOn&&active&&cfg.payout&&f>=T.tangem+(T.back-T.tangem)*.55));
 
+    currentPose={head:head,cars:vehicleS.slice()};
     state={time:time,cycle:C,phase:name,counts:counts,loco:[locoPos.x,locoPos.y],
       cars:positions.map(function(p){return [p.x,p.y];}),
       vaultBase:document.querySelectorAll(".vaultbase").length,
@@ -6378,7 +6551,7 @@ function mineTrainClient(cfg) {
   }
   function voice(duration,volume,priority){
     if(!canSound())return null;
-    if(voices.length>=maxVoices){
+    if(voices.length+(typeof solarHums!=="undefined"?Object.keys(solarHums).length:0)>=maxVoices){
       if(!priority)return null;
       var old=voices.find(function(v){return v.background;})||voices.find(function(v){return !v.priority;});
       if(!old)return null;
@@ -6392,7 +6565,7 @@ function mineTrainClient(cfg) {
     g.gain.exponentialRampToValueAtTime(.0001,now+duration);
     g.connect(master);
     var v={gain:g,sources:[],priority:!!priority,remaining:0};
-    voices.push(v);peakVoices=Math.max(peakVoices,voices.length);
+    voices.push(v);peakVoices=Math.max(peakVoices,voices.length+(typeof solarHums!=="undefined"?Object.keys(solarHums).length:0));
     return v;
   }
   function startSource(v,src,duration){
@@ -6478,6 +6651,7 @@ function mineTrainClient(cfg) {
   function stopAudio(){
     if(!actx)return;
     try{
+      if(typeof stopAllSolarHums==="function")stopAllSolarHums();
       engineGain.gain.cancelScheduledValues(actx.currentTime);
       engineGain.gain.setValueAtTime(0,actx.currentTime);
       master.gain.cancelScheduledValues(actx.currentTime);
@@ -6538,6 +6712,7 @@ function mineTrainClient(cfg) {
   }
 
   function updateSound(time){
+    if(probing)return;
     var frame=soundFrame;
     if(!canSound()||manual){
       previousDrops=frame;
@@ -6615,7 +6790,8 @@ function mineTrainClient(cfg) {
   window.mineAudioState=function(){
     return {enabled:soundEnabled,context:actx?actx.state:null,voices:voices.length,peakVoices:peakVoices,
       maxVoices:maxVoices,storageWorks:storageWorks,closed:audioClosed,counts:Object.assign({},soundCounts),
-      engine:engineGain?engineGain.gain.value:0};
+      engine:engineGain?engineGain.gain.value:0,
+      solarHums:typeof solarHums!=="undefined"?Object.keys(solarHums).map(function(i){return {rig:Number(i),watts:solarHums[i].watts,frequency:solarHums[i].frequency,volume:solarHums[i].volume};}):[]};
   };
 
 
@@ -6652,7 +6828,7 @@ function mineTrainClient(cfg) {
   var resizeTimer=null;
   window.addEventListener("resize",function(){
     clearTimeout(resizeTimer);
-    resizeTimer=setTimeout(function(){measure();render(state.time||0);},80);
+    resizeTimer=setTimeout(function(){measure();if(clockNow!=null)applyScene(clockNow);},80);
   });
   // The looping trip is replaced by the real-state director.
 
@@ -6724,8 +6900,14 @@ function mineTrainClient(cfg) {
     else text = "Last step · " + when;
     return (demo ? "DEMO · " : "Last action · ") + text;
   }
-  function setCaption(text) {
-    if (caption) caption.textContent = text;
+  var capLine=document.createElement("span"),hintLine=document.createElement("span");
+  capLine.className="capline";hintLine.className="hintline";
+  hintLine.textContent="Tap a station to replay its step";
+  if(caption){caption.textContent="";caption.appendChild(capLine);caption.appendChild(hintLine);}
+  function setCaption(text){
+    var suffix=" · Tap a station to replay its step";
+    if(text.slice(-suffix.length)===suffix)text=text.slice(0,-suffix.length);
+    if(capLine.textContent!==text)capLine.textContent=text;
   }
   function parkFor(kind) {
     if (kind === "tangem") return "tangem";
@@ -6744,6 +6926,7 @@ function mineTrainClient(cfg) {
   }
 
   function placeTrain(head, vehicleS) {
+    currentPose={head:head,cars:vehicleS.slice()};
     var locoPos = G.path.at(head);
     var right = locoPos.fx > .35;
     loco.setAttribute("transform", "translate(" + locoPos.x.toFixed(2) + "," + locoPos.y.toFixed(2) + ")" + (right ? "" : " scale(-1,1)"));
@@ -6787,40 +6970,270 @@ function mineTrainClient(cfg) {
     });
   }
 
+  function parkTrainHold(){
+    var p=play.hold||parkedPose(realPark());
+    parkTrain(play.parkBefore||realPark());
+    placeTrain(p.head,p.cars);
+  }
   function realPark() {
     var latest = latestEvent(cfg.events);
     return latest ? parkFor(latest.kind) : "vault";
   }
 
-  function drawShares(time, strength) {
-    var usedShares = 0;
-    ex.forEach(function (e, i) {
-      var r = cfg.rigs[i];
-      if (!r || !r.active) {
-        drawEx(e, { x: 116, y: 84, gem: false, tilt: -30, jaw: 35 });
-        return;
-      }
-      var period = clamp(2.4 / Math.sqrt(Math.max(.1, r.hr)), 1.4, 4.2);
-      var p = ((time / period) + i * .23) % 1;
-      var pose = excavatorPose(e, p);
-      // Smaller share gems stay in the bucket along the short local swing.
-      pose.gem = p > .30 && p < .78;
-      drawEx(e, pose);
-      if (p > .70 && p < .96 && usedShares < sharePool.length) {
-        var origin = svgPoint(e.bucket, 0, 4);
-        var u = (p - .70) / .26;
-        var y = origin[1] + 16 * u * u;
-        var g = sharePool[usedShares++];
-        show(g, true);
-        g.setAttribute("transform", "translate(" + origin[0].toFixed(2) + "," + y.toFixed(2) + ") scale(.42)");
+  // Dig-site wheel loaders: stockpile -> train car parked at the siding.
+  var digLoaderLayer=document.createElementNS(NS,"g");
+  digLoaderLayer.setAttribute("id","digLoaders");
+  layer.insertBefore(digLoaderLayer,falling);
+  var digLoaders=ex.map(function(e,i){
+    var l=makeLoader("digLoader"+i,cfg.rigs[i].active?"#45b7d1":"#59616b",cfg.rigs[i].active?"#26788f":"#3d444d");
+    digLoaderLayer.appendChild(l.root);
+    return l;
+  });
+  var digAddedTemplate=gemTemplate;
+
+  function pileTop(e){
+    var pile=e.pile;
+    var b=pile.getBoundingClientRect();
+    var body=document.body.getBoundingClientRect();
+    var gems=pile.querySelectorAll("use");
+    var top=Infinity;
+    Array.prototype.forEach.call(gems,function(g){
+      var r=g.getBoundingClientRect();
+      if(r.height>0)top=Math.min(top,r.top-body.top);
+    });
+    if(!isFinite(top))top=svgPoint(e.scene,154,88)[1];
+    return top;
+  }
+
+  function drawSolar(i,p,time){
+    ex[i].solarPhase=p;
+    var e=ex[i],r=cfg.rigs[i],svg=e.svg;
+    var solar=cfg.solar||{kw:null,night:false};
+    var night=!!solar.night;
+    var level=solar.kw!=null?clamp(solar.kw/20,0,1):0;
+    var on=!!(r&&r.active);
+    var beams=svg.querySelector(".solarBeams");
+    var battery=svg.querySelector(".storedBattery");
+    show(beams,on);show(battery,night);
+    show(svg.querySelector(".batteryFeed"),night&&on);
+    var mp=[[14,12],[36,12],[15,30]];
+    Array.prototype.forEach.call(svg.querySelectorAll(".heliostatMirror"),function(m,j){
+      var bright=night||solar.kw==null?0:level;
+      var c1=[42,55,70],c2=night?[170,210,190]:[225,246,255];
+      var mixAmt=bright>0?(.25+.75*bright):((night&&on)?.22:0);
+      var c=c1.map(function(v,k){return Math.round(lerp(v,c2[k],mixAmt));});
+      m.setAttribute("fill","rgb("+c.join(",")+")");
+      if(j<3){
+        m.setAttribute("stroke",bright?"#e8f8ff":"#46515e");
+        var tilt=0;
+        if(on){
+          // Each cycle the active mirrors sweep toward the focusing point.
+          var spread=0;
+          if(p>.78&&p<.86)spread=ease((p-.78)/.08);
+          else if(p>=.86)spread=1-ease((p-.86)/.14);
+          tilt=(j%2?-1:1)*12*spread;
+        }
+        m.setAttribute("transform","rotate("+tilt.toFixed(2)+" "+mp[j][0]+" "+mp[j][1]+")");
       }
     });
-    for (var k = usedShares; k < sharePool.length; k++) show(sharePool[k], false);
+    Array.prototype.forEach.call(svg.querySelectorAll(".fieldMirror"),function(m,j){
+      var base=svg.querySelector(".heliostatMirror");
+      m.setAttribute("fill",base.getAttribute("fill"));
+      var spread=0;
+      if(on){
+        if(p>.78&&p<.86)spread=ease((p-.78)/.08);
+        else if(p>=.86)spread=1-ease((p-.86)/.14);
+      }
+      show(m,(e.concOffset||0)>=36||j%2===1);
+      m.setAttribute("transform","rotate("+((j%2?-1:1)*12*spread).toFixed(2)+" "+m.getAttribute("data-x")+" "+m.getAttribute("data-y")+")");
+    });
+    var power=r&&r.w!=null?Math.max(0,r.w):0;
+    var strength=clamp(power/2000,0,1);
+    var glow=svg.querySelector(".solarGlow"),core=svg.querySelector(".solarCore"),blast=svg.querySelector(".solarBlast");
+    show(blast,on);
+    if(on){
+      var co=e.concOffset||0;
+      var sourceX=co+(night?96:87),sourceY=1+(night?53:35)*.77;
+      [glow,core].forEach(function(line){
+        line.setAttribute("x1",sourceX);line.setAttribute("y1",sourceY);
+        var wm=e.scene.transform.baseVal.consolidate();
+        var dx=wm?wm.matrix.e:104;
+        line.setAttribute("x2",(dx+22).toFixed(2));line.setAttribute("y2","70");
+      });
+      glow.setAttribute("stroke",r.color);
+      glow.setAttribute("stroke-width",(2+18*strength).toFixed(2));
+      core.setAttribute("stroke-width",(1+5*strength).toFixed(2));
+      var charging=p>.86;
+      glow.setAttribute("opacity",(charging?.18+.25*strength:.2+.55*strength).toFixed(2));
+      core.setAttribute("opacity",(.45+.55*strength).toFixed(2));
+      Array.prototype.forEach.call(svg.querySelectorAll(".solarRay"),function(ray){
+        show(ray,!night);
+        ray.setAttribute("stroke-width",(.6+1.8*strength).toFixed(2));
+        ray.setAttribute("opacity",(.15+.55*Math.max(level,.15)*(.4+.6*strength)).toFixed(2));
+      });
+      var flashing=p<.23;
+      blast.setAttribute("r",((flashing?5:3)+(flashing?12:5)*strength).toFixed(2));
+      blast.setAttribute("opacity",flashing?"1":".7");
+    }
+    var cracked=on&&p>=.08&&p<.94;
+    show(svg.querySelector(".rockCrack"),cracked);
+    show(svg.querySelector(".rockGlow"),cracked&&p<.3);
+    show(svg.querySelector(".rockExposed"),on&&p>=.12&&p<.32);
+    battery.querySelector(".batteryGlow").setAttribute("opacity",on?(.25+.55*strength).toFixed(2):".08");
+  }
+
+  function setStockGrowth(e,n,taken){
+    n=Math.max(0,Math.min(3,n));
+    var key=n+"-"+(taken?1:0);
+    if(e.stockKey===key)return;
+    e.stockKey=key;
+    var h="";
+    for(var k=0;k<n;k++){
+      h+="<g transform='translate("+(147+(k%2)*12)+","+(k<2?57:49)+") scale(.72)'>"+digAddedTemplate+"</g>";
+    }
+    e.added.innerHTML=h;
+    // Use the actual top of the stockpile after measuring.
+    e.added.removeAttribute("transform");
+    positionStockGrowth(e);
+  }
+  function positionStockGrowth(e){
+    var m=e.scene.getScreenCTM();
+    if(!m)return;
+    var top=pileTop(e);
+    var body=document.body.getBoundingClientRect();
+    var q=e.svg.createSVGPoint();q.x=m.e;q.y=top+body.top;
+    var local=q.matrixTransform(m.inverse());
+    e.added.setAttribute("transform","translate(0,"+(local.y-2-57).toFixed(2)+")");
+  }
+
+  function drawShares(time,strength,fixedPhase){
+    var usedShares=0;
+    ex.forEach(function(e,i){
+      var r=cfg.rigs[i];
+      if(!r||!r.active){
+        drawEx(e,{x:86,y:82,gem:false,tilt:-30,jaw:35});
+        drawSolar(i,0,time);
+        setStockGrowth(e,0,false);
+        return;
+      }
+      var period=clamp(2.4/Math.sqrt(Math.max(.1,r.hr)),1.4,4.2);
+      var p=fixedPhase!=null?fixedPhase:(((time/period)+i*.23)%1);
+      var pose=excavatorPose(e,p);
+      pose.gem=p>.30&&p<.70;
+      drawEx(e,pose);
+      drawSolar(i,p,time);
+      var origin=svgPoint(e.scene,151,e.drop[1]+7);
+      var landing=Math.max(origin[1]+3,pileTop(e)+2);
+      if(landing-origin[1]>22)landing=origin[1]+22;
+      if(p>=.70&&p<.86&&usedShares<sharePool.length){
+        var u=(p-.70)/.16;
+        var y;
+        if(u<.72)y=origin[1]+(landing-origin[1])*Math.pow(u/.72,2);
+        else y=landing-Math.sin(Math.PI*(u-.72)/.28)*1.6;
+        var g=sharePool[usedShares++];
+        show(g,true);
+        g.setAttribute("transform","translate("+origin[0].toFixed(2)+","+y.toFixed(2)+") scale(.42)");
+      }
+      positionStockGrowth(e);
+      setStockGrowth(e,p>=.81?2:1,false);
+    });
+    for(var k=usedShares;k<sharePool.length;k++)show(sharePool[k],false);
     void strength;
   }
 
-  function hideShares() {
-    sharePool.forEach(function (g) { show(g, false); });
+  function hideShares(){sharePool.forEach(function(g){show(g,false);});}
+
+  function digParticle(x,y,coinScale){
+    particle(x,y,0,false,coinScale||.55);
+  }
+
+  // v=-1: idle beside the stockpile. Two loading cycles fill each active car.
+  function drawDigLoaders(v){
+    digLoaders.forEach(function(l,i){
+      var e=ex[i],r=cfg.rigs[i];
+      if(!G||!e)return;
+      var pile=svgPoint(e.scene,166,82);
+      var ground=svgPoint(e.scene,0,94)[1];
+      var car=G.path.at(G.home[i]);
+      var rightPile=svgPoint(e.scene,184,78);
+      var idleX=Math.min(car.x-35,Math.max(rightPile[0]+23,(rightPile[0]+car.x)/2));
+      var x=idleX,y=ground,dir=-1;
+      var bx=idleX-22,by=ground-17,tilt=0,held=false;
+      var loaded=0;
+      if(v>=0&&r.active){
+        var cycles=2;
+        var cv=v>=1?1:(v*cycles)%1;
+        var cycle=Math.min(cycles-1,Math.floor(v*cycles));
+        if(v>=1){cv=1;cycle=cycles-1;}
+        loaded=cycle+(cv>=.82?1:0);
+        if(v>=1)loaded=cycles;
+        var scoopX=rightPile[0]-2;
+        var approachX=Math.min(car.x-30,scoopX+23);
+        var carTop=car.y-25;
+        if(cv<.18){
+          var a=ease(cv/.18);
+          dir=-1;x=lerp(idleX,approachX,a);
+          bx=lerp(idleX-22,scoopX,a);
+          by=lerp(ground-17,rightPile[1]-5,a);
+        }else if(cv<.30){
+          dir=-1;x=approachX;bx=scoopX;
+          by=rightPile[1]-5-5*ease((cv-.18)/.12);
+          held=cv>=.23;tilt=-18;
+        }else if(cv<.65){
+          var b=ease((cv-.30)/.35);
+          dir=cv<.38?-1:1;
+          x=lerp(approachX,car.x-34,b);
+          y=lerp(ground,car.y+12,b*.35);
+          if(dir<0){bx=x-18;by=lerp(rightPile[1]-10,carTop,b);}
+          else{bx=lerp(x+18,car.x,b);by=lerp(rightPile[1]-10,carTop,b);}
+          // Keep the carried bucket continuous while the loader turns around.
+          if(cv<.38){
+            var turn=(cv-.30)/.08;
+            bx=lerp(scoopX,x+0,turn);
+          }else if(cv<.46){
+            var turn2=(cv-.38)/.08;
+            bx=lerp(x,x+18,turn2);
+          }else{
+            bx=lerp(x+18,car.x,ease((cv-.46)/.19));
+          }
+          by=lerp(rightPile[1]-10,carTop,b);
+          held=true;tilt=-12;
+        }else if(cv<.86){
+          dir=1;x=car.x-34;y=lerp(ground,car.y+12,.35);
+          bx=car.x;by=carTop;
+          tilt=lerp(-12,-105,ease((cv-.65)/.12));
+          held=cv<.70;
+          if(cv>=.70&&cv<.82){
+            var fu=(cv-.70)/.12;
+            var endY=car.y-10;
+            digParticle(car.x,carTop+3+(endY-carTop-3)*fu*fu,.58);
+          }
+        }else{
+          var d=ease((cv-.86)/.14);
+          dir=d<.5?1:-1;
+          x=lerp(car.x-34,idleX,d);
+          y=lerp(lerp(ground,car.y+12,.35),ground,d);
+          bx=x+dir*18;by=lerp(carTop,ground-17,d);
+          tilt=lerp(-105,0,d);
+        }
+      }
+      show(l.root,true);
+      var ls=.55;
+      l.body.setAttribute("transform","translate("+x.toFixed(2)+","+(y-14*ls).toFixed(2)+") scale("+(dir*ls)+","+ls+")");
+      var ax=x+dir*5,ay=y-15;
+      setLine(l.armDark,ax,ay,bx,by);
+      setLine(l.arm,ax,ay,bx,by);
+      setLine(l.piston,ax,ay+3,(ax+bx)/2,(ay+by)/2+2);
+      l.bucket.setAttribute("transform","translate("+bx.toFixed(2)+","+by.toFixed(2)+") scale("+(dir*.72)+",.72) rotate("+tilt.toFixed(1)+")");
+      show(l.held,held);
+      l.root.setAttribute("opacity",r.active?"1":".55");
+      if(v>=0&&r.active){
+        Array.prototype.forEach.call(cars[i].querySelectorAll(".loadgem"),function(g){
+          show(g,Number(g.getAttribute("data-load"))<loaded);
+        });
+        if(v>0)setStockGrowth(e,held?1:2,held);
+      }
+    });
   }
 
   function setDoor(angle) {
@@ -6900,7 +7313,7 @@ function mineTrainClient(cfg) {
     return 0;
   }
 
-  function applyScene(time) {
+  function applyCore(time) {
     clockNow = time;
     if (!G) measure();
     var kind = play.kind;
@@ -6931,7 +7344,7 @@ function mineTrainClient(cfg) {
         if (u > .66) accent("tangem", play.start + ":safe");
         cars.forEach(function (car) { car.classList.add("armored"); });
       }
-      if (u >= 1) finishPlay();
+      
       return;
     }
 
@@ -6943,29 +7356,47 @@ function mineTrainClient(cfg) {
     hideShares();
 
     if (play.mode === "replay" && kind === "maturity") {
-      parkTrain(play.parkBefore || "vault");
+      parkTrainHold();
       var clockU = clamp(u / .45, 0, 1);
       pulseClock(clockU);
       var gateU = clamp((u - .42) / .4, 0, 1);
       swingUnGate(gateU);
-      if (gateU > .15 && gateU < .95) {
-        var bin = rect("binUn"), conf = rect("binConf");
-        var gem = sharePool[0];
-        show(gem, true);
-        var y = lerp(bin.y + bin.h * .4, conf.y + conf.h * .45, gateU);
-        gem.setAttribute("transform", "translate(" + bin.cx.toFixed(2) + "," + y.toFixed(2) + ") scale(.7)");
+      if (gateU > 0 && gateU < 1) {
+        var bin=rect("binUn"),conf=rect("binConf");
+        // Matured gems travel between bins inside an enclosed chute.
+        var cx=bin.cx;
+        var top=bin.b,bottom=conf.y-3;
+        makeSvg(fx,"path",{d:"M"+(cx-6)+","+top+" V"+bottom+" H"+(cx+6)+" V"+top+" Z",
+          fill:"#46515e",stroke:"#a0aab5","stroke-width":1});
+        if(gateU>.05&&gateU<.95){
+          var gem=sharePool[0];show(gem,true);
+          var gy;
+          if(gateU<.5){
+            var ga=clamp((gateU-.05)/.4,0,1);
+            gy=lerp(bin.b-10,bin.b+2,ga*ga);
+          }else{
+            var gb=clamp((gateU-.5)/.4,0,1);
+            gy=lerp(conf.y-3,conf.cy,gb*gb);
+          }
+          gem.setAttribute("transform","translate("+cx.toFixed(2)+","+gy.toFixed(2)+") scale(.7)");
+        }
       }
       if (u > .4) accent("maturity", play.start + ":mature");
       drawShares(time);
-      if (u >= 1) finishPlay();
+      
       return;
     }
 
     if (play.mode === "replay" && kind === "share") {
-      parkTrain(play.parkBefore || realPark());
-      drawShares(time * 1.15);
-      if (u > .25) accent("share", play.start + ":share");
-      if (u >= 1) finishPlay();
+      parkTrain("home");
+      var elapsedShare=u*play.duration;
+      if(elapsedShare<2.6){
+        drawShares(time,0,clamp((elapsedShare%1.3)/1.3,0,.999));
+      }else{
+        drawShares(time,0,.9);
+        drawDigLoaders(clamp((elapsedShare-2.6)/(play.duration-2.6),0,1));
+      }
+      if(u>.25)accent("share",play.start+":share");
       return;
     }
 
@@ -6984,34 +7415,358 @@ function mineTrainClient(cfg) {
     }
   }
 
-  function finishPlay() {
-    play.mode = "waiting";
-    play.kind = null;
-    play.demo = false;
-    play.event = null;
-    play.park = realPark();
-    accented = {};
-    director.forceF = 0;
-    var latestDone = latestEvent(cfg.events);
-    setCaption((latestDone ? eventCaption(latestDone, false) + " · waiting" : "Waiting for the next step · shares keep arriving") + " · Tap a station to replay its step");
-    if (play.queued) {
-      var next = play.queued;
-      play.queued = null;
-      startPlay(next.kind, next.demo, next.event);
-    }
+  var currentPose=null;
+  function copyTrain(p){return p?{head:p.head,cars:p.cars.slice()}:null;}
+  function parkedPose(where){
+    if(where==="home")return {head:G.locoHome,cars:G.home.slice()};
+    var head=G.stops[where]!=null?G.stops[where]:G.stops.vault;
+    if(where==="vault"&&activeCars.length)head=G.vaultCarStops[activeCars[activeCars.length-1]];
+    return {head:head,cars:cars.map(function(c,i){return head-offsets[i];})};
+  }
+  function trainDistance(a,b){
+    var d=Math.abs(a.head-b.head);
+    a.cars.forEach(function(c,i){d=Math.max(d,Math.abs(c-b.cars[i]));});
+    return d;
+  }
+  function travelDuration(a,b){
+    var d=trainDistance(a,b);
+    if(d<1)return 0;
+    // Long trips run fast-forward, always following the same continuous track.
+    return .65+1.85*(1-Math.exp(-d/650));
+  }
+  function blendTrain(a,b,u){
+    var e=ease(u);
+    return {head:lerp(a.head,b.head,e),cars:a.cars.map(function(c,i){return lerp(c,b.cars[i],e);})};
+  }
+  function baseScene(){
+    director.forceF=0;director.convert=false;director.visitBtc=false;director.cold=false;
+    render(0);hideShares();
+  }
+  function drawTravel(a,b,u,time,cargo){
+    baseScene();
+    var p=blendTrain(a,b,u);
+    var lp=placeTrain(p.head,p.cars);
+    cars.forEach(function(car,i){
+      Array.prototype.forEach.call(car.querySelectorAll(".loadgem,.carcoins"),function(g){show(g,false);});
+      car.querySelector(".gateL").setAttribute("transform","");
+      car.querySelector(".gateR").setAttribute("transform","");
+      if(cargo&&cfg.rigs[i].active){
+        Array.prototype.forEach.call(car.querySelectorAll(".loadgem"),function(g){
+          show(g,Number(g.getAttribute("data-load"))<2);
+        });
+      }
+    });
+    var moving=u>0&&u<1;
+    loco.classList.toggle("moving",moving);
+    layer.classList.toggle("running",moving);
+    state.time=time;
+    state.phase="travel";
+    state.loco=[lp.x,lp.y];
+    state.cars=p.cars.map(function(c){var q=G.path.at(c);return [q.x,q.y];});
+    soundFrame={};
+    if(!probing)updateSound(time);
+    drawShares(time);
   }
 
-  function startPlay(kind, demo, event) {
-    if (play.mode === "replay") return;
-    play.mode = "replay";
-    play.kind = kind;
-    play.demo = !!demo;
-    play.event = event || null;
-    play.start = clockNow;
-    play.duration = durationFor(kind);
-    play.parkBefore = play.park || realPark();
-    accented = {};
-    setCaption(eventCaption(event || { kind: kind, labelTime: "" }, demo));
+  var probing=false;
+  var DIG_LOAD=4.4;
+  function renderMain(u,time){
+    var ss=play.start,sd=play.duration;
+    // Core animations use a separate normalized interval after any dig-site loading.
+    play.start=time-u*(sd-play.prelude);
+    play.duration=sd-play.prelude;
+    try{applyCore(time);}
+    finally{play.start=ss;play.duration=sd;}
+  }
+  function renderSequence(time){
+    var elapsed=clamp(time-play.start,0,play.duration);
+    if(play.prelude>0){
+      if(elapsed<DIG_LOAD){
+        baseScene();
+        parkTrain("home");
+        if(elapsed<1.8){
+          drawShares(time,0,clamp(elapsed/1.8,0,.999));
+          drawDigLoaders(-1);
+        }else{
+          drawShares(time,0,.9);
+          // Second demo cycle: show the loader collecting from the stockpile.
+          drawDigLoaders(clamp((elapsed-1.8)/(DIG_LOAD-1.8),0,1));
+        }
+        return;
+      }
+      if(elapsed<play.prelude){
+        drawTravel(parkedPose("home"),play.payoutMainStart,(elapsed-DIG_LOAD)/(play.prelude-DIG_LOAD),time,true);
+        return;
+      }
+    }
+    var mainDur=play.duration-(play.prelude||0);
+    renderMain(clamp((elapsed-(play.prelude||0))/mainDur,0,1),time);
+  }
+
+  var demoBadge=document.createElement("div");
+  demoBadge.id="demoBadge";
+  demoBadge.setAttribute("role","status");
+  demoBadge.innerHTML="DEMO<small>simulation</small>";
+  document.body.appendChild(demoBadge);
+
+  function waitingCaption(){
+    var latest=latestEvent(cfg.events);
+    return latest?eventCaption(latest,false)+" · waiting":"Waiting for the next step · shares keep arriving";
+  }
+  function updateDemoBadge(){
+    var on=play.mode==="replay"&&play.demo;
+    document.body.classList.toggle("demoRunning",on);
+    demoBadge.style.display=on?"block":"none";
+  }
+
+
+  // Solar concentrator audio: one hum per mining rig, with cycle-synced effects.
+  var solarHums={},solarAudioLast=[],solarLastBlast=-10;
+  function solarHumCount(){
+    return Object.keys(solarHums).length;
+  }
+  function stopSolarHum(i){
+    var h=solarHums[i];
+    if(!h)return;
+    delete solarHums[i];
+    try{h.osc.stop();h.osc2.stop();}catch(e){}
+    try{h.gain.disconnect();h.osc.disconnect();h.osc2.disconnect();}catch(e){}
+  }
+  function stopAllSolarHums(){
+    Object.keys(solarHums).forEach(stopSolarHum);
+    solarAudioLast=[];
+  }
+  function setSolarHum(i,watts){
+    if(!actx)return;
+    var level=clamp((watts||0)/2000,0,1);
+    var h=solarHums[i];
+    if(!h){
+      if(voices.length+solarHumCount()>=maxVoices){
+        var victim=voices.find(function(v){return !v.priority;});
+        if(!victim)return;
+        try{victim.sources.forEach(function(src){src.stop();});}catch(e){}
+        finishVoice(victim);
+      }
+      var gain=actx.createGain();
+      gain.gain.setValueAtTime(.0001,actx.currentTime);
+      var osc=actx.createOscillator(),osc2=actx.createOscillator();
+      osc.type="sine";osc2.type="triangle";
+      var filter=actx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=420;
+      osc.connect(filter);osc2.connect(filter);filter.connect(gain);gain.connect(master);
+      osc.start();osc2.start();
+      h=solarHums[i]={gain:gain,osc:osc,osc2:osc2,watts:watts,frequency:0,volume:0};
+      soundCounts.solarHum=(soundCounts.solarHum||0)+1;
+      peakVoices=Math.max(peakVoices,voices.length+solarHumCount());
+    }
+    var now=actx.currentTime;
+    var freq=72+78*level+i*3;
+    var vol=(.006+.014*level)/Math.sqrt(Math.max(1,activeCars.length));
+    h.watts=watts;h.frequency=freq;h.volume=vol;
+    oscFreq(h,now,freq,vol);
+  }
+  function oscFreq(h,now,freq,vol){
+    h.osc.frequency.setTargetAtTime(freq,now,.12);
+    h.osc2.frequency.setTargetAtTime(freq*1.5,now,.12);
+    h.gain.gain.setTargetAtTime(vol,now,.12);
+  }
+
+  // Build a compound effect as a single voice so four rigs stay within the cap.
+  function solarVoice(kind,parts,priority){
+    if(!canSound()||probing||manual)return;
+    var duration=0;
+    parts.forEach(function(p){duration=Math.max(duration,(p.delay||0)+p.duration);});
+    var v=voice(duration,.001,priority);
+    if(!v)return;
+    var now=actx.currentTime;
+    v.gain.gain.cancelScheduledValues(now);
+    v.gain.gain.setValueAtTime(1,now);
+    parts.forEach(function(p){
+      var st=now+(p.delay||0),en=st+p.duration;
+      var g=actx.createGain();
+      g.gain.setValueAtTime(.0001,now);
+      g.gain.setValueAtTime(.0001,st);
+      if(p.rise){
+        g.gain.exponentialRampToValueAtTime(Math.max(.0002,p.volume),st+p.duration*.85);
+        g.gain.exponentialRampToValueAtTime(.0001,en);
+      }else{
+        g.gain.exponentialRampToValueAtTime(Math.max(.0002,p.volume),st+.006);
+        g.gain.exponentialRampToValueAtTime(.0001,en);
+      }
+      var src;
+      if(p.noise){
+        src=actx.createBufferSource();src.buffer=noiseBuffer;src.loop=true;
+        var f=actx.createBiquadFilter();f.type=p.type||"bandpass";f.frequency.value=p.freq||900;f.Q.value=p.q||.8;
+        src.connect(f);f.connect(g);
+      }else{
+        src=actx.createOscillator();src.type=p.type||"sine";
+        src.frequency.setValueAtTime(p.freq,st);
+        if(p.end)src.frequency.exponentialRampToValueAtTime(p.end,en);
+        src.connect(g);
+      }
+      g.connect(v.gain);
+      v.sources.push(src);v.remaining++;
+      src.onended=function(){
+        try{src.disconnect();g.disconnect();}catch(e){}
+        v.remaining--;
+        if(v.remaining<=0)finishVoice(v);
+      };
+      src.start(st);src.stop(en+.02);
+    });
+    soundCounts[kind]=(soundCounts[kind]||0)+1;
+  }
+
+  function updateSolarAudio(time){
+    if(!canSound()){
+      if(solarHumCount())stopAllSolarHums();
+      return;
+    }
+    cfg.rigs.forEach(function(r,i){
+      if(!r.active||r.w===0){
+        stopSolarHum(i);solarAudioLast[i]=null;return;
+      }
+      setSolarHum(i,r.w);
+      var period=clamp(2.4/Math.sqrt(Math.max(.1,r.hr)),1.4,4.2);
+      var p=ex[i].solarPhase||0;
+      var prev=solarAudioLast[i];
+      solarAudioLast[i]=p;
+      if(manual||probing||prev==null)return;
+      var delta=p-prev;
+      if(delta<0)delta+=1;
+      if(delta<=0||delta>.5)return;
+      function crossedPhase(at){
+        if(p>=prev)return prev<at&&p>=at;
+        return at>prev||at<=p;
+      }
+      var level=clamp((r.w||0)/2000,0,1);
+      if(crossedPhase(.86)){
+        solarVoice("solarCharge",[{freq:180+100*level,end:620+480*level,duration:Math.min(.55,period*.14),volume:.018+.012*level,type:"sine",rise:true}],false);
+      }
+      if(crossedPhase(0)){
+        // Avoid stacking identical blasts when several rigs fire together.
+        var now=actx.currentTime;
+        if(now-solarLastBlast>.10){
+          solarLastBlast=now;
+          solarVoice("solarBlast",[
+            {noise:true,freq:3200,type:"highpass",duration:.075,volume:.105+.055*level},
+            {freq:1250,end:180,duration:.11,volume:.055+.035*level,type:"sawtooth"},
+            {freq:112,end:38,duration:.48,volume:.15+.07*level,type:"sine",delay:.015}
+          ],true);
+        }
+      }
+      if(crossedPhase(.08)){
+        solarVoice("solarCrumble",[
+          {noise:true,freq:720,type:"bandpass",duration:.08,volume:.045},
+          {noise:true,freq:1100,type:"bandpass",duration:.07,volume:.035,delay:.085},
+          {noise:true,freq:520,type:"lowpass",duration:.10,volume:.040,delay:.16},
+          {noise:true,freq:1350,type:"bandpass",duration:.06,volume:.023,delay:.25}
+        ],false);
+      }
+      if(crossedPhase(.12)){
+        var base=1046.5*Math.pow(2,(i%3)*2/12);
+        solarVoice("solarSparkle",[
+          {freq:base,duration:.28,volume:.025,type:"sine"},
+          {freq:base*1.25,duration:.30,volume:.021,type:"sine",delay:.065},
+          {freq:base*1.5,duration:.38,volume:.018,type:"sine",delay:.13}
+        ],false);
+      }
+    });
+  }
+
+
+  function finishPlay(){
+    play.mode="waiting";
+    play.kind=null;
+    play.demo=false;
+    play.event=null;
+    play.park=realPark();
+    play.segment="waiting";
+    accented={};
+    director.forceF=0;
+    updateDemoBadge();
+    setCaption(waitingCaption());
+  }
+
+  function applyScene(time){
+    clockNow=time;
+    if(!G)measure();
+    drawDigLoaders(-1);
+    fx.innerHTML="";
+    if(play.mode==="replay"){
+      var elapsed=Math.max(0,time-play.start);
+      var out=play.outDur||0,back=play.backDur||0;
+      if(elapsed<out){
+        play.segment="to-demo";
+        drawTravel(play.from,play.stepStart,elapsed/out,time,false);
+      }else if(elapsed<out+play.duration){
+        play.segment="step";
+        renderSequence(play.start+(elapsed-out));
+      }else if(elapsed<out+play.duration+back){
+        play.segment="return";
+        drawTravel(play.stepEnd,play.returnTo,(elapsed-out-play.duration)/back,time,false);
+      }else{
+        finishPlay();
+        applyCore(time);
+      }
+      if(play.mode==="replay"){
+        setCaption(eventCaption(play.event||{kind:play.kind,labelTime:""},play.demo));
+      }
+    }else{
+      applyCore(time);
+    }
+    // Keep excavating and concentrating light throughout the other stations' steps.
+    if(play.mode==="replay"&&play.segment==="step"){
+      var t=time-play.start-(play.outDur||0);
+      var localLoading=(play.kind==="payout"&&play.prelude>0&&t<play.prelude)||play.kind==="share"||play.kind==="maturity";
+      if(!localLoading)drawShares(time);
+    }
+    positionStockGrowthAll();
+    updateDemoBadge();
+    updateSolarAudio(time);
+  }
+  function positionStockGrowthAll(){
+    ex.forEach(function(e){if(e.added)positionStockGrowth(e);});
+  }
+
+  function startPlay(kind,demo,event){
+    if(play.mode==="replay")return;
+    if(!G)measure();
+    var saved=copyTrain(currentPose)||parkedPose(play.park||realPark());
+    play.mode="replay";
+    play.kind=kind;
+    play.demo=!!demo;
+    play.event=event||null;
+    play.start=clockNow;
+    play.parkBefore=play.park||realPark();
+    play.hold=saved;
+    play.prelude=0;
+    play.duration=durationFor(kind);
+    accented={};
+    probing=true;
+    var startClock=clockNow;
+    try{
+      if(kind==="payout"&&activeCars.length){
+        renderMain(0,play.start);
+        play.payoutMainStart=copyTrain(currentPose);
+        play.prelude=DIG_LOAD+travelDuration(parkedPose("home"),play.payoutMainStart);
+        play.duration+=play.prelude;
+      }
+      renderSequence(play.start);
+      play.stepStart=copyTrain(currentPose);
+      renderSequence(play.start+play.duration);
+      play.stepEnd=copyTrain(currentPose);
+    }finally{
+      clockNow=startClock;
+      probing=false;
+      accented={};
+    }
+    play.from=saved;
+    play.returnTo=parkedPose(realPark());
+    play.outDur=demo?travelDuration(saved,play.stepStart):0;
+    play.backDur=travelDuration(play.stepEnd,play.returnTo);
+    updateDemoBadge();
+    setCaption(eventCaption(event||{kind:kind,labelTime:""},demo));
+    previousSound=null;
+    applyScene(clockNow);
   }
 
   function bindTap(el, kind, eventFactory) {
@@ -7068,7 +7823,11 @@ function mineTrainClient(cfg) {
     return applyScene(seconds);
   };
   window.minePlayState = function () {
-    return { mode: play.mode, kind: play.kind, demo: play.demo, park: play.park, caption: caption ? caption.textContent : "" };
+    return { mode: play.mode, kind: play.kind, demo: play.demo, park: play.park,
+      segment:play.segment||"waiting",caption:capLine.textContent,
+      badge:getComputedStyle(demoBadge).display!=="none",
+      train:copyTrain(currentPose),loco:currentPose?[G.path.at(currentPose.head).x,G.path.at(currentPose.head).y]:null,
+      outDur:play.outDur||0,backDur:play.backDur||0,duration:play.duration,prelude:play.prelude||0 };
   };
   window.requestAnimationFrame(directorTick);
 
