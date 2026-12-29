@@ -618,7 +618,7 @@ async function loadPrlSliceTrend() {
   const valid = prev && num(prev.change) != null && age >= 0;
   const poolValid = prev && num(prev.poolHashrate) != null && age >= 0;
   if (valid && poolValid && prev.shareCountsVersion === 1 && age < 10 * 60000) {
-    poolShareData = { hashrate: num(prev.poolHashrate), acceptedPct: num(prev.acceptedPct), fetched: prev.fetched };
+    poolShareData = { hashrate: num(prev.poolHashrate), workerHashrates: prev.poolWorkerHashrates || null, acceptedPct: num(prev.acceptedPct), fetched: prev.fetched };
     return num(prev.change);
   }
   async function get(url) {
@@ -636,6 +636,21 @@ async function loadPrlSliceTrend() {
     const now = Date.now() / 1000;
     const pool = results[1].stats || {};
     const poolHr = num(pool.hashrate_1h) ?? num(pool.hashrate);
+    const workerKeys = {
+      "170HX_YURT": "yurt",
+      "170-HX_PRINT_ROOM": "printroom",
+      "170HX-01_WILDCAT": "wildcat1",
+      "170HX-02_WILDCAT": "wildcat2"
+    };
+    let workerHashrates = null;
+    if (Array.isArray(results[1].workers)) {
+      workerHashrates = {};
+      for (const wk of results[1].workers) {
+        if (!wk || !workerKeys[String(wk.name || "")]) continue;
+        const k = workerKeys[String(wk.name || "")];
+        workerHashrates[k] = (workerHashrates[k] || 0) + (num(wk.hashrate_1h) ?? num(wk.hashrate) ?? 0);
+      }
+    }
     // HeroMiners chart buckets: [time, hashrate, workers, valid, stale, invalid, ...].
     let accepted = 0, submitted = 0;
     if (Array.isArray(farm)) {
@@ -650,7 +665,7 @@ async function loadPrlSliceTrend() {
     }
     const acceptedPct = submitted > 0 ? accepted / submitted * 100 : null;
     if (poolHr != null && poolHr >= 0) {
-      poolShareData = { hashrate: poolHr, acceptedPct: acceptedPct, fetched: Date.now() };
+      poolShareData = { hashrate: poolHr, workerHashrates: workerHashrates, acceptedPct: acceptedPct, fetched: Date.now() };
     }
     function average(arr, fromH, toH) {
       if (!Array.isArray(arr)) return null;
@@ -674,6 +689,7 @@ async function loadPrlSliceTrend() {
         fm.writeString(path, JSON.stringify({
           change: change,
           poolHashrate: poolShareData ? poolShareData.hashrate : null,
+              poolWorkerHashrates: poolShareData ? (poolShareData.workerHashrates || null) : null,
           acceptedPct: poolShareData ? poolShareData.acceptedPct : null,
           shareCountsVersion: 1,
           fetched: Date.now()
@@ -683,7 +699,7 @@ async function loadPrlSliceTrend() {
     }
   } catch (e) {}
   if (!poolShareData && poolValid && age < 30 * 60000) {
-    poolShareData = { hashrate: num(prev.poolHashrate), acceptedPct: num(prev.acceptedPct), fetched: prev.fetched };
+    poolShareData = { hashrate: num(prev.poolHashrate), workerHashrates: prev.poolWorkerHashrates || null, acceptedPct: num(prev.acceptedPct), fetched: prev.fetched };
   }
   return valid && age < 2 * 3600000 ? num(prev.change) : null;
 }
@@ -4633,8 +4649,28 @@ if (!data) {
 
   hdr.addSpacer(1);
   const farmEffPower = num(data.farm_power_kw);
-  const farmEffPool = poolShareData && num(poolShareData.hashrate) != null
+  let farmEffPool = poolShareData && num(poolShareData.hashrate) != null
     ? num(poolShareData.hashrate) / 1e15 : null;
+  // Deliberately stopped Wildcats are excluded immediately; the pool's 1-hour
+  // average still contains hashrate from before those stops.
+  const stoppedWildcats = ["wildcat1", "wildcat2"].filter(k => {
+    const r = ((data && data.rigs) || {})[k] || {};
+    return r.online === false && r.miner_stopped === true;
+  });
+  if (stoppedWildcats.length) {
+    const perWorker = poolShareData && poolShareData.workerHashrates;
+    if (perWorker && typeof perWorker === "object") {
+      let currentPool = 0;
+      for (const k of ["yurt", "printroom", "wildcat1", "wildcat2"]) {
+        const r = ((data && data.rigs) || {})[k] || {};
+        if (r.online === false || (num(r.hashrate_ph) != null && num(r.hashrate_ph) <= 0.01)) continue;
+        currentPool += num(perWorker[k]) || 0;
+      }
+      farmEffPool = currentPool / 1e15;
+    } else {
+      farmEffPool = num(data.farm_ph);
+    }
+  }
   const farmEff = farmEffPool != null && farmEffPower != null && farmEffPower > 0.01
     ? farmEffPool / farmEffPower : null;
   const farmEffReported = num(data.farm_ph);
