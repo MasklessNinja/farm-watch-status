@@ -4267,7 +4267,7 @@ function buildFlowHtml(data, now) {
 // Tapping the FARM hashrate tile opens view=mine: a read-only animated picture of the
 // four rigs as mining machines digging Pearl gems. Dig speed and gem output follow each
 // rig's live hashrate; each rig's gem pile is sized by its 24h PRL (rigs.<rig>.prl_24h
-// and daily_usd, the same split the 24h summary uses); gems ride a conveyor to the
+// and daily_usd, the same split the 24h summary uses); a mine train carries gems through the HeroMiners pool stations to the
 // SafeTrade vault (safetrade.pearl and pearl_usd_live). Missing values show "n/a".
 const FARM_VIEW_MINE = "mine";
 
@@ -4377,56 +4377,38 @@ function mineDefs() {
     "</defs>";
 }
 
-// Cartoon excavator facing right, digging at a rock face. Local box 150 x 104.
+
+// Cartoon excavator facing right toward its ore car on the rail track.
 function mineExcavator(r, idx) {
   const parked = !r.mining;
   const body = parked ? "#4b535d" : r.body;
   const body2 = parked ? "#343b44" : r.body2;
-  const cab = parked ? "#3a414b" : "#1f2933";
   const steel = parked ? "#5a626c" : "#8b949e";
-  const dur = r.mining ? Math.max(0.8, Math.min(3.2, 1.7 / Math.max(r.hr || 0.1, 0.1))) : 0;
-  const st = r.mining ? " style='--d:" + dur.toFixed(2) + "s'" : "";
-  let s = "<svg class='ex" + (parked ? " parked" : "") + "' viewBox='0 0 150 104' width='100%' height='100%' xmlns='http://www.w3.org/2000/svg'" + st + ">";
-  // ground and rock face
-  s += "<rect x='0' y='92' width='150' height='12' fill='url(#dirtG)'/>";
-  s += "<path d='M118,92 L122,70 L134,62 L150,66 L150,92 Z' fill='" + (parked ? "#2b2622" : "#4a382a") + "'/>";
-  s += "<path d='M126,80 l5,-3 M136,74 l6,2 M130,86 l8,-2' stroke='" + (parked ? "#3a332d" : "#6b513c") + "' stroke-width='1.4'/>";
-  if (!parked) {
-    s += minePearlShape(140, 80, 3.2) + minePearlShape(129, 88, 2.4);
-  }
-  // tracks
-  s += "<rect x='8' y='76' width='62' height='16' rx='8' fill='#161b22' stroke='" + steel + "' stroke-width='1.5'/>";
-  for (let i = 0; i < 4; i++) s += "<circle cx='" + (17 + i * 14.5) + "' cy='84' r='4.2' fill='#30363d' stroke='" + steel + "' stroke-width='1'/>";
-  // upper body + cab
-  s += "<rect x='10' y='56' width='60' height='21' rx='4' fill='" + body + "'/>";
-  s += "<rect x='10' y='71' width='60' height='6' fill='" + body2 + "'/>";
-  s += "<rect x='6' y='58' width='12' height='16' rx='3' fill='" + body2 + "'/>";
-  s += "<path d='M40,56 L40,34 L60,34 L66,56 Z' fill='" + cab + "' stroke='" + body + "' stroke-width='2'/>";
-  s += "<path d='M44,38 L57,38 L61,52 L44,52 Z' fill='" + (parked ? "#2a313a" : "#9fd3ff") + "' fill-opacity='" + (parked ? "1" : "0.75") + "'/>";
-  s += "<rect x='20' y='46' width='16' height='10' rx='2' fill='" + body2 + "'/>";
+  let s = "<svg class='ex" + (parked ? " parked" : "") + "' data-ex='" + idx + "' viewBox='0 0 150 104' preserveAspectRatio='xMaxYMid meet' width='100%' height='100%' xmlns='http://www.w3.org/2000/svg'>";
+  s += "<rect x='0' y='92' width='150' height='10' rx='2' fill='url(#dirtG)'/>";
+  s += "<path d='M96,92 L102,80 L116,76 L128,83 L134,92 Z' fill='" + (parked ? "#2b2622" : "#4a382a") + "'/>";
+  if (!parked) s += minePearlShape(116, 86, 2.8) + minePearlShape(126, 89, 2.2);
+  s += "<rect x='4' y='76' width='62' height='16' rx='8' fill='#161b22' stroke='" + steel + "' stroke-width='1.5'/>";
+  for (let i = 0; i < 4; i++) s += "<circle cx='" + (13 + i * 14.5) + "' cy='84' r='4.2' fill='#30363d' stroke='" + steel + "' stroke-width='1'/>";
+  s += "<rect x='6' y='56' width='60' height='21' rx='4' fill='" + body + "'/>";
+  s += "<rect x='6' y='71' width='60' height='6' fill='" + body2 + "'/>";
+  s += "<rect x='2' y='58' width='12' height='16' rx='3' fill='" + body2 + "'/>";
+  s += "<path d='M36,56 L36,34 L56,34 L62,56 Z' fill='" + (parked ? "#3a414b" : "#1f2933") + "' stroke='" + body + "' stroke-width='2'/>";
+  s += "<path d='M40,38 L53,38 L57,52 L40,52 Z' fill='" + (parked ? "#2a313a" : "#9fd3ff") + "' fill-opacity='" + (parked ? "1" : "0.75") + "'/>";
+  s += "<rect x='16' y='46' width='16' height='10' rx='2' fill='" + body2 + "'/>";
   if (parked) {
-    s += "<text x='30' y='30' font-size='11' font-weight='700' fill='#8b949e' font-family='-apple-system,sans-serif'>z</text><text x='36' y='22' font-size='8' font-weight='700' fill='#6e7681' font-family='-apple-system,sans-serif'>z</text>";
+    s += "<text x='26' y='30' font-size='11' font-weight='700' fill='#8b949e' font-family='-apple-system,sans-serif'>z</text><text x='32' y='22' font-size='8' font-weight='700' fill='#6e7681' font-family='-apple-system,sans-serif'>z</text>";
   }
-  // boom assembly, pivoting at (62,62)
-  s += "<g class='boom'>";
-  s += "<path d='M62,62 L92,30 L100,36 L70,66 Z' fill='" + body + "' stroke='" + body2 + "' stroke-width='1'/>";
-  s += "<g class='stick'>";
-  s += "<path d='M93,31 L118,62 L111,67 L87,37 Z' fill='" + body + "' stroke='" + body2 + "' stroke-width='1'/>";
-  s += "<circle cx='95' cy='34' r='2.6' fill='#0d1117' stroke='" + steel + "'/>";
-  s += "<g class='bucket'>";
-  s += "<path d='M108,62 L126,64 L128,78 L112,80 L106,70 Z' fill='" + steel + "' stroke='#0d1117' stroke-width='1'/>";
-  s += "<path d='M126,64 l4,3 M127,70 l4,2 M126,76 l4,1' stroke='#0d1117' stroke-width='1.2'/>";
-  if (!parked) s += "<g class='scoop'>" + minePearlShape(118, 71, 3.4) + "</g>";
-  s += "</g></g>";
-  s += "<circle cx='62' cy='62' r='3' fill='#0d1117' stroke='" + steel + "'/>";
-  s += "</g>";
-  // gems flying out of the dig (animated with CSS)
-  if (parked === false) {
-    for (let i = 0; i < 3; i++) {
-      s += "<g class='fly f" + i + "'>" + minePearlShape(124, 66, 3.6) + "</g>";
-    }
-    s += "<g class='dust'><circle cx='128' cy='88' r='3' fill='#8a6a4a' opacity='0.6'/><circle cx='134' cy='86' r='2' fill='#8a6a4a' opacity='0.5'/></g>";
-  }
+  s += "<line class='boom1' x1='58' y1='60' x2='90' y2='30' stroke='" + body2 + "' stroke-width='11' stroke-linecap='round'/>";
+  s += "<line class='boom2' x1='58' y1='60' x2='90' y2='30' stroke='" + body + "' stroke-width='7' stroke-linecap='round'/>";
+  s += "<line class='stick1' x1='90' y1='30' x2='116' y2='76' stroke='" + body2 + "' stroke-width='9' stroke-linecap='round'/>";
+  s += "<line class='stick2' x1='90' y1='30' x2='116' y2='76' stroke='" + body + "' stroke-width='5.5' stroke-linecap='round'/>";
+  s += "<circle class='elbow' cx='90' cy='30' r='2.8' fill='#0d1117' stroke='" + steel + "'/>";
+  s += "<g class='bucket' transform='translate(116,76)'>" +
+    "<path d='M-8,-5 L8,-5 L9,8 L-5,10 L-10,2 Z' fill='" + steel + "' stroke='#0d1117' stroke-width='1'/>" +
+    "<path d='M8,-2 l4,2 M8,3 l4,2 M7,8 l4,1' stroke='#c9d1d9' stroke-width='1.2'/>" +
+    "<g class='scoop' style='display:none'>" + minePearlShape(0, -5, 4) + "</g></g>";
+  s += "<circle cx='58' cy='60' r='3.2' fill='#0d1117' stroke='" + steel + "'/>";
   if (r.heat) {
     s += "<g class='heatw' stroke='#ff9f43' stroke-width='1.6' fill='none' stroke-linecap='round'>" +
       "<path class='hw h0' d='M22,44 q3,-4 0,-8 q-3,-4 0,-8'/>" +
@@ -4467,10 +4449,161 @@ function minePileSvg(r, maxPrl) {
   return s;
 }
 
+
+function minePoolAmount(v) {
+  const n = num(v);
+  if (n == null) return "n/a";
+  if (n === 0) return "0";
+  if (Math.abs(n) < 0.001) return n.toFixed(6);
+  if (Math.abs(n) < 0.1) return n.toFixed(4);
+  return n.toFixed(3);
+}
+
+function minePoolTime(iso, ref, withDay) {
+  if (!iso) return "n/a";
+  const d = new Date(iso);
+  if (!isFinite(d.getTime())) return "n/a";
+  try {
+    const opts = { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" };
+    const time = new Intl.DateTimeFormat("en-US", opts).format(d);
+    const dayOpts = { timeZone: "America/Los_Angeles", month: "short", day: "numeric" };
+    const day = new Intl.DateTimeFormat("en-US", dayOpts).format(d);
+    const refDay = new Intl.DateTimeFormat("en-US", dayOpts).format(ref || new Date());
+    return day === refDay && !withDay ? time : day + " " + time;
+  } catch (e) {
+    return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+}
+
+function mineStationPile(value, scale, kind) {
+  const v = num(value);
+  let s = "<svg class='stationpile' viewBox='0 0 64 48' width='64' height='48' xmlns='http://www.w3.org/2000/svg'>";
+  s += "<rect x='2' y='40' width='60' height='5' rx='2' fill='#4a4037'/>";
+  if (v == null) {
+    s += "<text x='32' y='29' text-anchor='middle' font-size='10' fill='#8b949e'>n/a</text>";
+  } else if (v > 0) {
+    // Common scale across pool stations; a tiny nonzero balance still gets one small gem.
+    const rel = scale > 0 ? Math.max(0, Math.min(1, v / scale)) : 0;
+    const count = Math.max(1, Math.min(10, Math.ceil(Math.sqrt(rel) * 10)));
+    const spots = [[32,35],[23,35],[41,35],[14,35],[50,35],[27,27],[37,27],[18,27],[46,27],[32,19]];
+    const size = rel < 0.08 ? 3.2 : 3.4 + 1.6 * Math.sqrt(rel);
+    for (let i = 0; i < count; i++) s += minePearlShape(spots[i][0], spots[i][1], size, kind === "hold" ? "pg p" + (i % 3) : "");
+  }
+  return s + "</svg>";
+}
+
+function parseMinePoolLive(payload, pool, previous, data, now) {
+  if (!payload || !payload.stats || typeof payload.stats !== "object") return null;
+  const st = payload.stats;
+  const conf = (pool && pool.config) || {};
+  const prev = previous || {};
+  const units = num(conf.coinUnits) || 100000000;
+  const coin = v => num(v) == null ? null : num(v) / units;
+  const iso = ts => {
+    const n = num(ts);
+    if (n == null || n <= 0) return null;
+    return new Date(n > 1e12 ? n : n * 1000).toISOString();
+  };
+  const nowMs = (now || new Date()).getTime();
+  const depth = num(conf.depth) ?? num(prev.maturity_depth);
+  const blockSec = (pool && pool.network && num(pool.network.difficultyTarget)) || num(prev.block_seconds);
+  const height = num(st.networkHeight);
+  const blocks = Array.isArray(payload.unconfirmed) ? payload.unconfirmed.slice().sort((a, b) => Number(a.height) - Number(b.height)) : [];
+  let nextBlock = null;
+  if (blocks.length && num(blocks[0].height) != null) {
+    const h = num(blocks[0].height);
+    const c = height == null ? null : Math.max(0, height - h);
+    const rem = c != null && depth != null ? Math.max(0, depth - c) : null;
+    nextBlock = { height: h, confirmations: c, remaining_blocks: rem,
+      estimated_mature_iso: rem != null && blockSec ? iso((nowMs / 1000) + rem * blockSec) : null };
+  }
+  const payments = [];
+  if (Array.isArray(payload.payments)) {
+    for (let i = 0; i + 1 < payload.payments.length; i += 2) {
+      const parts = String(payload.payments[i]).split(":");
+      const amount = coin(parts[1]), ts = num(payload.payments[i + 1]);
+      if (amount != null && ts != null && ts > 0) payments.push({ ts: ts > 1e12 ? ts / 1000 : ts, prl: amount, fee_prl: coin(parts[2]) });
+    }
+  }
+  payments.sort((a, b) => b.ts - a.ts);
+  const last = payments.length ? payments[0] : null;
+  let paid24 = coin(st.payments_24h);
+  let count24 = null;
+  if (Array.isArray(payload.payments) && (!payments.length || payments[payments.length - 1].ts <= nowMs / 1000 - 86400)) {
+    const recent = payments.filter(p => p.ts >= nowMs / 1000 - 86400 && p.ts <= nowMs / 1000 + 300);
+    count24 = recent.length;
+    if (paid24 == null) paid24 = recent.reduce((a, p) => a + p.prl, 0);
+  }
+  let threshold = coin(st.minPayoutEffective);
+  if (threshold == null || threshold <= 0) threshold = coin(conf.minPaymentThreshold) ?? num(prev.min_payout_prl);
+  const sched = pool && pool.payments && typeof pool.payments === "object" ? pool.payments : null;
+  const interval = num(conf.paymentsInterval) ?? num(prev.payments_interval_s);
+  const nextRun = sched ? iso(sched.nextPaymentAt) : (prev.next_payment_run_iso || null);
+  const halted = sched ? sched.halted === true : prev.payments_halted === true;
+  const p = {
+    fetched_iso: iso(payload.createdAt) || new Date(nowMs).toISOString(),
+    live: true, stale: false,
+    reward_scheme: conf.rewardScheme || prev.reward_scheme || null,
+    confirmed_prl: coin(st.balance),
+    unconfirmed_prl: coin(st.unconfirmedBalance),
+    pending_blocks: num(st.pendingBlocksCount) ?? (Array.isArray(payload.unconfirmed) ? blocks.length : null),
+    maturity_depth: depth, block_seconds: blockSec, next_maturing_block: nextBlock,
+    min_payout_prl: threshold,
+    last_payment: last ? { time_iso: iso(last.ts), prl: last.prl, fee_prl: last.fee_prl } : null,
+    paid_24h_prl: paid24, paid_24h_count: count24,
+    paid_today_utc_prl: coin(st.paid_today),
+    next_payment_run_iso: nextRun, payments_interval_s: interval,
+    payments_halted: halted,
+    payments_delayed: sched ? sched.delayed === true : prev.payments_delayed === true,
+    next_payout_estimate_iso: null, next_payout_estimate_prl: null
+  };
+  const live = num(data.farm_ph), perPh = num(data.proj_24h_prl_per_ph);
+  let rate = null;
+  if (live != null && perPh != null && live >= 0 && perPh >= 0) rate = live * perPh / 24;
+  else if (paid24 != null && live != null && live > 0) rate = paid24 / 24;
+  const bal = p.confirmed_prl;
+  if (!halted && bal != null && threshold != null) {
+    let wait = null;
+    if (bal >= threshold) wait = 0;
+    else if (rate != null && rate > 0) wait = (threshold - bal) / rate * 3600;
+    if (wait != null) {
+      let target = nowMs / 1000 + wait;
+      let run = nextRun ? Date.parse(nextRun) / 1000 : null;
+      if (run != null && isFinite(run) && interval > 0) {
+        if (run < target) run += Math.ceil((target - run) / interval) * interval;
+        target = run;
+      }
+      p.next_payout_estimate_iso = iso(target);
+      p.next_payout_estimate_prl = bal + (rate || 0) * (target - nowMs / 1000) / 3600;
+    }
+  }
+  p.estimated_rate_prl_h = rate;
+  return p;
+}
+
+async function loadMinePoolLive(data) {
+  const previous = data && data.herominers_pipeline && typeof data.herominers_pipeline === "object" ? data.herominers_pipeline : null;
+  async function get(url) {
+    try {
+      const req = new Request(url);
+      req.timeoutInterval = 4;
+      const result = await req.loadJSON();
+      return result;
+    } catch (e) { return null; }
+  }
+  try {
+    const results = await Promise.all([
+      get("https://pearl.herominers.com/api/stats_address?address=__FARM_P_POOL_ADDR__"),
+      get("https://pearl.herominers.com/api/stats")
+    ]);
+    return parseMinePoolLive(results[0], results[1], previous, data, new Date());
+  } catch (e) { return null; }
+}
+
+
 function buildMineHtml(data, acceptedPct, now) {
   const m = mineModel(data);
   const maxPrl = Math.max(0, ...m.rigs.map(r => r.prl24 || 0));
-  const maxHr = Math.max(0.1, ...m.rigs.map(r => r.mining ? (r.hr || 0) : 0));
   const acc = num(acceptedPct);
   const accTxt = acc == null ? "n/a" : (Math.floor(acc * 100 + 1e-8) / 100).toFixed(2) + "%";
   const accCol = acc == null ? "#8b949e" : (acc >= 99 ? "#52d681" : (acc >= 95 ? "#ffb020" : "#ff6b6b"));
@@ -4482,36 +4615,78 @@ function buildMineHtml(data, acceptedPct, now) {
 
   let sites = "";
   m.rigs.forEach((r, i) => {
-    const stateLbl = r.mining ? "" : (r.state === "n/a" ? "n/a" : (r.state === "idle" ? "idle" : r.state));
+    const stateLbl = r.mining ? "" : r.state;
     const hrTxt = r.mining ? mineHrText(r.hr) : (r.hr == null && r.state === "n/a" ? "n/a" : "0 PH/s");
-    const pileLbl = (r.prl24 == null ? "n/a" : r.prl24.toFixed(1) + " PRL") + " \u00b7 " + (r.usd24 == null ? "n/a" : "$" + r.usd24.toFixed(2)) + " / 24h";
     sites += "<div class='site" + (r.mining ? "" : " parked") + "' data-rig='" + r.key + "'>" +
-      "<div class='mach'>" + mineExcavator(r, i) + "</div>" +
-      "<div class='info'>" +
+      "<div class='leftcol'><div class='info'>" +
         "<div class='nm'>" + fvEsc(r.name) + (stateLbl ? " <span class='badge b-" + fvEsc(stateLbl) + "'>" + fvEsc(stateLbl) + "</span>" : "") + (r.heat ? " <span class='badge b-heat'>\u2668 heat</span>" : "") + "</div>" +
-        "<div class='hr" + (r.mining ? "" : " dim") + "'>" + fvEsc(hrTxt) + "</div>" +
-        "<div class='pw'><span class='w'>" + fvEsc(mineWText(r.w, r.approx)) + "</span>" + (r.approx ? " <span class='est'>standby est.</span>" : "") + " <span class='pl'>PL " + fvEsc(r.pl || "n/a") + "</span></div>" +
+        "<div class='readings'><span class='hr" + (r.mining ? "" : " dim") + "'>" + fvEsc(hrTxt) + "</span>" +
+        "<span class='pw'><span class='w'>" + fvEsc(mineWText(r.w, r.approx)) + "</span> <span class='pl'>PL " + fvEsc(r.pl || "n/a") + "</span></span></div>" +
       "</div>" +
-      "<div class='pile" + (r.prl24 != null && r.prl24 <= 0 ? " empty" : "") + "'>" + minePileSvg(r, maxPrl) + "<div class='pl24'>" + fvEsc(r.prl24 == null ? "n/a" : r.prl24.toFixed(1) + " PRL") + "<br>" + fvEsc((r.usd24 == null ? "n/a" : "$" + r.usd24.toFixed(2)) + " / 24h") + "</div></div>" +
+      "<div class='pile" + (r.prl24 != null && r.prl24 <= 0 ? " empty" : "") + "'>" + minePileSvg(r, maxPrl) +
+      "<div class='pl24'>" + fvEsc(r.prl24 == null ? "n/a" : r.prl24.toFixed(1) + " PRL") + "<br>" + fvEsc((r.usd24 == null ? "n/a" : "$" + r.usd24.toFixed(2)) + " / 24h") + "</div></div></div>" +
+      "<div class='mach'>" + mineExcavator(r, i) + "</div>" +
       "</div>";
   });
 
-  // Conveyor: vertical belt on the right edge collecting from each pile, down to the vault.
-  const beltTop = 6, beltBot = 4 * 118 - 6;
-  let belt = "<svg class='belt' viewBox='0 0 26 " + (4 * 118) + "' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg'>" +
-    "<rect x='5' y='" + beltTop + "' width='16' height='" + (beltBot - beltTop) + "' rx='7' fill='url(#beltG)' stroke='#3a414b'/>" +
-    "<line class='beltline' x1='13' y1='" + beltTop + "' x2='13' y2='" + beltBot + "' stroke='#6e7681' stroke-width='3' stroke-dasharray='4 8'/>";
-  m.rigs.forEach((r, i) => {
-    if (!(r.prl24 > 0)) return;
-    const y0 = i * 118 + 60;
-    const moving = r.mining && r.hr > 0;
-    const dur = moving ? Math.max(1.6, Math.min(6, 3.2 * maxHr / r.hr)) : 7;
-    const n = moving ? (r.hr / maxHr > 0.75 ? 3 : 2) : 1;
-    for (let k = 0; k < n; k++) {
-      belt += "<g class='cart" + (moving ? "" : " slow") + "' style='animation-duration:" + dur.toFixed(2) + "s;animation-delay:-" + (dur * k / n).toFixed(2) + "s;--y0:" + y0 + "px;--y1:" + (beltBot - 4) + "px'>" + minePearlShape(13, 0, 4.2) + "</g>";
-    }
-  });
-  belt += "</svg>";
+
+  // HeroMiners payout pipeline stations.
+  const pool = (data.herominers_pipeline && typeof data.herominers_pipeline === "object") ? data.herominers_pipeline : {};
+  const refNow = now || new Date();
+  const unconf = num(pool.unconfirmed_prl), confirmed = num(pool.confirmed_prl), threshold = num(pool.min_payout_prl);
+  const lastPay = pool.last_payment && typeof pool.last_payment === "object" ? pool.last_payment : {};
+  const lastAmt = num(lastPay.prl);
+  const stationScale = Math.max(0, unconf || 0, confirmed || 0, threshold || 0, lastAmt || 0);
+  const amt = v => num(v) == null ? "n/a" : minePoolAmount(v) + " PRL";
+  const nb = pool.next_maturing_block || {};
+  const depth = num(pool.maturity_depth), confs = num(nb.confirmations);
+  const maturePct = depth != null && depth > 0 && confs != null ? Math.max(0, Math.min(100, confs / depth * 100)) : null;
+  const pendingN = num(pool.pending_blocks);
+  let matureText = pendingN == null ? "n/a blocks" : pendingN + (pendingN === 1 ? " block" : " blocks");
+  if (maturePct != null) matureText += " \u00b7 " + confs + "/" + depth + " conf.";
+  const matureEta = nb.estimated_mature_iso ? "next block \u2248 " + minePoolTime(nb.estimated_mature_iso, refNow) : (pendingN === 0 ? "no blocks waiting" : "next block n/a");
+  const payPct = confirmed != null && threshold != null && threshold > 0 ? Math.max(0, confirmed / threshold * 100) : null;
+  const balanceReady = confirmed != null && threshold != null && confirmed >= threshold;
+  let nextPay = "n/a";
+  if (pool.payments_halted === true) nextPay = "pool payments halted";
+  else if (pool.next_payout_estimate_iso) nextPay = "\u2248 " + minePoolTime(pool.next_payout_estimate_iso, refNow) +
+      (num(pool.next_payout_estimate_prl) != null ? " \u00b7 \u2248" + minePoolAmount(pool.next_payout_estimate_prl) + " PRL" : "");
+  else if (confirmed != null && threshold != null && confirmed < threshold && num(data.farm_ph) === 0) nextPay = "waiting for mining";
+  const paidText = num(pool.paid_24h_prl) != null
+    ? "24h paid " + minePoolAmount(pool.paid_24h_prl) + " PRL"
+    : (num(pool.paid_today_utc_prl) != null ? "today (UTC) " + minePoolAmount(pool.paid_today_utc_prl) + " PRL" : "24h paid n/a");
+  const poolStamp = pool.fetched_iso ? (pool.stale ? "stale " : (pool.live ? "live " : "")) + minePoolTime(pool.fetched_iso, refNow) : "n/a";
+
+  const clockAngle = maturePct == null ? 0 : maturePct * 3.6;
+  const clock = "<svg class='clock' viewBox='0 0 24 24' width='18' height='18'><circle cx='12' cy='12' r='10' fill='#161b22' stroke='#ffb020' stroke-width='1.6'/>" +
+    "<circle cx='12' cy='12' r='7.5' fill='none' stroke='#ffb020' stroke-width='2.5' stroke-dasharray='" + ((maturePct || 0) * 0.4712).toFixed(2) + " 47.12' transform='rotate(-90 12 12)'/>" +
+    "<path d='M12,12 L12,6' stroke='#e6edf3' stroke-width='1.5' stroke-linecap='round' transform='rotate(" + clockAngle.toFixed(1) + " 12 12)'/></svg>";
+
+  const stations =
+    "<div class='pipeline' id='minePipeline'>" +
+    "<div class='station st-un' id='stUnconfirmed'>" +
+      "<div class='st-row'><div id='unconfirmedPlatform'>" + mineStationPile(unconf, stationScale, "hold") + "</div>" +
+      "<div class='st-info'><div class='stitle'>2 \u00b7 HeroMiners pool \u00b7 unconfirmed</div>" +
+      "<div class='stline'><b>" + fvEsc(amt(unconf)) + "</b> <span>" + fvEsc(matureText) + "</span></div>" +
+      "<div class='stsub'>" + clock + "<span>Maturing \u00b7 " + fvEsc(matureEta) + "</span><span class='poolstamp'>" + fvEsc(poolStamp) + "</span></div></div></div>" +
+      "<div class='untrack' id='unconfirmedTrack'></div>" +
+    "</div>" +
+    "<div class='station st-conf' id='stConfirmed'><div class='st-row'>" +
+      "<div id='confirmedPlatform'>" + mineStationPile(confirmed, stationScale, "hold") + "</div>" +
+      "<div class='st-info'><div class='stitle'>3 \u00b7 Confirmed balance \u00b7 waiting for payout</div>" +
+      "<div class='stline'><b>" + fvEsc(amt(confirmed)) + "</b><span> / " + fvEsc(amt(threshold)) + " threshold</span>" +
+      "<span class='pct'>" + (payPct == null ? "n/a" : Math.floor(payPct) + "%") + "</span></div>" +
+      "<div class='progress'><i style='width:" + (payPct == null ? 0 : Math.min(100, payPct)).toFixed(1) + "%'></i></div>" +
+      (pool.reward_scheme === "pps+" ? "<div class='sttiny'>PPS+: most share rewards go directly to confirmed balance.</div>" : "") +
+      "</div></div></div>" +
+    "<div class='station st-pay' id='stPayout'><div class='st-row'>" +
+      "<div id='payoutPark' class='payoutpark'></div>" +
+      "<div class='st-info'><div class='stitle'>4 \u00b7 Payout <span class='paybadge'>" + (balanceReady ? "threshold reached" : (confirmed != null && threshold != null ? "waiting for threshold" : "n/a")) + "</span></div>" +
+      "<div class='stline'>Last <b>" + fvEsc(amt(lastAmt)) + "</b> \u00b7 " + fvEsc(minePoolTime(lastPay.time_iso, refNow)) + "</div>" +
+      "<div class='stsub'>Next est. " + fvEsc(nextPay) + "</div>" +
+      "<div class='sttiny'>" + fvEsc(paidText) + "</div>" +
+      "</div></div></div>" +
+    "</div>";
 
   // Vault
   const pearlTxt = m.pearl == null ? "n/a" : m.pearl.toFixed(2) + " PRL";
@@ -4520,7 +4695,6 @@ function buildMineHtml(data, acceptedPct, now) {
   const farm24 = (m.prl24 == null ? "n/a" : m.prl24.toFixed(1) + " PRL") + " \u00b7 " + (m.usd24 == null ? "n/a" : "$" + m.usd24.toFixed(2));
   let chest = "<svg viewBox='0 0 120 96' width='112' height='90' xmlns='http://www.w3.org/2000/svg'>";
   chest += "<ellipse cx='60' cy='90' rx='50' ry='5' fill='#000' opacity='0.45'/>";
-  // gems spilling on top
   chest += "<g class='vaultgems'>" + minePearlShape(40, 30, 7) + minePearlShape(58, 24, 9) + minePearlShape(78, 30, 7) + minePearlShape(68, 34, 6) + minePearlShape(50, 35, 6) + "</g>";
   chest += "<path d='M14,44 Q14,18 60,18 Q106,18 106,44 L106,50 L14,50 Z' fill='url(#chestG)' stroke='#2b1a0b' stroke-width='1.5'/>";
   chest += "<rect x='12' y='48' width='96' height='40' rx='4' fill='url(#chestG)' stroke='#2b1a0b' stroke-width='1.5'/>";
@@ -4532,8 +4706,7 @@ function buildMineHtml(data, acceptedPct, now) {
   chest += "</svg>";
 
   const vault = "<div class='vault'>" +
-    "<div class='chute'><svg viewBox='0 0 26 22' width='26' height='22'><path d='M13,0 L13,16' stroke='#6e7681' stroke-width='3' stroke-dasharray='4 4'/><path d='M7,12 L13,20 L19,12' fill='none' stroke='#6e7681' stroke-width='2.5'/></svg></div>" +
-    "<div class='chest'>" + chest + "</div>" +
+    "<div class='chest' id='mineChest'>" + chest + "</div>" +
     "<div class='vinfo'>" +
       "<div class='vt'>\ud83d\udd12 SafeTrade vault</div>" +
       "<div class='vbal'>" + fvEsc(pearlTxt) + "</div>" +
@@ -4542,69 +4715,577 @@ function buildMineHtml(data, acceptedPct, now) {
       "<div class='v24'>Farm 24h: <b>" + fvEsc(farm24) + "</b></div>" +
     "</div></div>";
 
-  const css = "html,body{height:100%}body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;display:flex;flex-direction:column;overflow:hidden}" +
+  const sumHr = m.rigs.reduce((a, r) => a + (r.mining && r.hr > 0 ? r.hr : 0), 0);
+  const liveTotal = sumHr <= 0 ? 0 : (m.farmPh != null && m.farmPh > 0 ? m.farmPh : sumHr);
+  // One full trip cycle every 24 / PH seconds: trip frequency is proportional to live farm hashrate.
+  const cycleSec = liveTotal > 0 ? 24 / liveTotal : 0;
+
+  // Train vehicles are drawn facing right; the browser script turns them along the track.
+  let cars = "";
+  m.rigs.forEach((r, i) => {
+    const active = r.mining && r.hr > 0;
+    const col = active ? r.body : "#4b535d";
+    let load = "";
+    const spots = [[-10, -7], [-3, -8], [4, -8], [11, -7], [-6, -13], [1, -14], [8, -13]];
+    spots.forEach((p, k) => { load += "<g class='loadgem' style='display:none'>" + minePearlShape(p[0], p[1], 3.7) + "</g>"; });
+    cars += "<g class='tcar' data-car='" + i + "'" + (active ? "" : " opacity='0.65'") + "><g class='tip'>" +
+      "<path d='M-16,-6 L16,-6 L12,9 L-12,9 Z' fill='" + col + "' stroke='#0d1117' stroke-width='1.2'/>" +
+      "<path d='M-6,-5 L-5,8 M6,-5 L5,8' stroke='#0d1117' stroke-opacity='0.35' stroke-width='1.3'/>" +
+      "<rect x='-18' y='-8' width='36' height='3.5' rx='1.5' fill='" + (active ? "#c9d1d9" : "#6e7681") + "'/>" +
+      "<g class='load'>" + load + "</g>" +
+      "<text x='0' y='5.5' text-anchor='middle' font-size='7.5' font-weight='800' fill='#0d1117' font-family='-apple-system,sans-serif'>" + fvEsc(r.short) + "</text>" +
+      "</g><circle cx='-9' cy='11' r='3.8' fill='#161b22' stroke='#8b949e' stroke-width='1.3'/>" +
+      "<circle cx='9' cy='11' r='3.8' fill='#161b22' stroke='#8b949e' stroke-width='1.3'/></g>";
+  });
+  const loco = "<g id='tloco'><g class='smoke'>" +
+      "<circle class='sm sm0' cx='9' cy='-19' r='3.2' fill='#8b949e'/>" +
+      "<circle class='sm sm1' cx='9' cy='-19' r='3.2' fill='#8b949e'/></g>" +
+    "<rect x='-18' y='-15' width='15' height='23' rx='2' fill='#d9534f'/>" +
+    "<rect x='-20' y='-17' width='19' height='3.5' rx='1' fill='#8e2f2f'/>" +
+    "<rect x='-15' y='-12' width='9' height='8' rx='1' fill='#bfe0ff'/>" +
+    "<rect x='7' y='-16' width='6' height='12' fill='#30363d'/>" +
+    "<rect x='5' y='-17' width='10' height='3' rx='1' fill='#6e7681'/>" +
+    "<rect x='-5' y='-7' width='23' height='15' rx='4' fill='#2f9e6e' stroke='#0d1117' stroke-width='1'/>" +
+    "<path d='M2,-6 L2,7 M10,-6 L10,7' stroke='#d4a73a' stroke-width='1.5'/>" +
+    "<rect x='17' y='-4' width='4' height='5' rx='1' fill='#ffe58a'/>" +
+    "<path d='M17,4 L23,10 L17,10 Z' fill='#8b949e'/>" +
+    "<rect x='-19' y='6' width='39' height='3' fill='#21262d'/>" +
+    "<circle cx='-11' cy='10' r='4.5' fill='#161b22' stroke='#c9d1d9' stroke-width='1.3'/>" +
+    "<circle cx='0' cy='11' r='3.8' fill='#161b22' stroke='#c9d1d9' stroke-width='1.3'/>" +
+    "<circle cx='11' cy='11' r='3.8' fill='#161b22' stroke='#c9d1d9' stroke-width='1.3'/></g>";
+
+  const payoutCar = "<g id='payoutCar'><g id='payoutTip'>" +
+    "<path d='M-15,-6 L15,-6 L11,9 L-11,9 Z' fill='#52d681' stroke='#0d1117' stroke-width='1.2'/>" +
+    "<rect x='-17' y='-8' width='34' height='3.5' rx='1.5' fill='#c9d1d9'/>" +
+    "<g id='payoutGems'>" + minePearlShape(-8,-9,4) + minePearlShape(0,-11,4.5) + minePearlShape(8,-9,4) + "</g>" +
+    "<circle cx='-8' cy='11' r='3.6' fill='#161b22' stroke='#c9d1d9'/>" +
+    "<circle cx='8' cy='11' r='3.6' fill='#161b22' stroke='#c9d1d9'/></g></g>";
+  const overlay = "<svg id='trainLayer' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'>" +
+    "<g id='trackGroup'></g><g id='couplingGroup'></g>" + cars + loco + payoutCar +
+    "<g id='flyingGems'></g><g id='gemTemplate' style='display:none'>" + minePearlShape(0, 0, 4.2) + "</g></svg>";
+
+  const cfg = {
+    total: liveTotal,
+    cycle: cycleSec,
+    rigs: m.rigs.map(r => ({ active: !!(r.mining && r.hr > 0), hr: r.mining && r.hr > 0 ? r.hr : 0 }))
+  };
+
+  cfg.payout = !!(lastAmt != null && lastAmt > 0) || balanceReady;
+  cfg.transfer = unconf != null && unconf > 0 && confirmed != null;
+  cfg.vaultKnown = m.pearl != null;
+  cfg.ready = balanceReady;
+  let css = "html,body{height:100%}body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;display:flex;flex-direction:column;overflow:hidden}" +
+    "*{box-sizing:border-box}" +
     ".hd{display:flex;align-items:flex-start;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 14px 4px;flex:none}" +
     ".hd h1{font-size:20px;margin:0;display:flex;align-items:center;gap:6px}.hd .t{color:#8b949e;font-size:12px;margin-top:1px}" +
     ".kp{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}.kp span{background:#161b22;border:1px solid #30363d;border-radius:9px;padding:2px 7px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px}" +
-    ".x{display:inline-block;min-width:34px;height:34px;line-height:34px;text-align:center;border-radius:17px;background:#21262d;color:#c9d1d9;text-decoration:none;font-size:18px;border:1px solid #30363d;flex:none}" +
-    ".mine{flex:1;display:flex;min-height:0;padding:2px 4px 0 6px}" +
-    ".sites{flex:1;display:flex;flex-direction:column;min-width:0}" +
+    ".x{box-sizing:content-box;display:inline-block;min-width:34px;height:34px;line-height:34px;text-align:center;border-radius:17px;background:#21262d;color:#c9d1d9;text-decoration:none;font-size:18px;border:1px solid #30363d;flex:none}" +
+    ".mine{flex:1;display:flex;flex-direction:column;min-height:0;padding:0 44px 0 8px}" +
     ".site{flex:1;display:flex;align-items:center;min-height:0;border-bottom:1px dashed #21262d;position:relative}" +
     ".site.parked{opacity:0.62}" +
-    ".mach{width:128px;height:100%;max-height:112px;flex:none}" +
-    ".info{flex:1;min-width:0;padding-left:4px}" +
+    ".leftcol{width:196px;flex:none;min-width:0;display:flex;flex-direction:column;justify-content:center}" +
+    ".mach{flex:1;min-width:0;height:100%;max-height:128px;position:relative;z-index:3}.mach svg{display:block;overflow:visible}" +
     ".nm{font-size:11.5px;font-weight:700;color:#c9d1d9;letter-spacing:.1px;white-space:nowrap}" +
-    ".hr{font-size:19px;font-weight:800;color:#a78bfa;line-height:1.15}.hr.dim{color:#6e7681}" +
-    ".pw{font-size:12px;color:#58a6ff;font-weight:600;white-space:nowrap}.pw .pl{color:#8b949e;font-weight:500}.pw .est{color:#8b949e;font-weight:500;font-size:10.5px}" +
+    ".readings{display:flex;align-items:baseline;gap:8px;white-space:nowrap}" +
+    ".hr{font-size:18px;font-weight:800;color:#a78bfa;line-height:1.15}.hr.dim{color:#6e7681}" +
+    ".pw{font-size:11.5px;color:#58a6ff;font-weight:600;white-space:nowrap}.pw .pl{color:#8b949e;font-weight:500}" +
     ".badge{display:inline-block;font-size:9.5px;font-weight:700;border-radius:6px;padding:0 4px;vertical-align:1px;background:#30363d;color:#c9d1d9}" +
     ".b-hold{background:#3b2f12;color:#ffb020}.b-offline{background:#3d1418;color:#ff6b6b}.b-heat{background:#3a2410;color:#ff9f43}" +
-    ".pile{width:86px;flex:none;text-align:center}.pile svg{display:block;margin:0 auto;height:58px}" +
-    ".pl24{font-size:10px;color:#c9d1d9;white-space:nowrap;margin-top:0;line-height:1.2}.pile.empty .pl24{color:#6e7681}" +
-    ".beltwrap{width:26px;flex:none;position:relative}.belt{width:26px;height:100%;display:block;overflow:visible}" +
-    ".vault{flex:none;display:flex;align-items:center;gap:10px;margin:4px 10px 2px;padding:6px 12px 6px 6px;border-radius:14px;background:linear-gradient(135deg,#1b1712,#161b22);border:1px solid #6b4e10;position:relative}" +
-    ".chute{position:absolute;right:8px;top:-20px}" +
+    ".pile{display:flex;align-items:center;gap:6px;height:62px;margin-top:2px}.pile svg{display:block;width:76px;height:62px;flex:none}" +
+    ".pl24{font-size:11px;color:#c9d1d9;white-space:nowrap;line-height:1.25}.pile.empty .pl24{color:#6e7681}" +
+    ".depot{height:43px;flex:none;display:flex;align-items:center;justify-content:flex-end;padding-right:2px;color:#8b949e;font-size:10px}" +
+    "#trainLayer{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:hidden}" +
+    "#flyingGems{pointer-events:none}" +
+    ".vault{flex:none;display:flex;align-items:center;gap:10px;margin:0 10px 2px;padding:6px 12px 6px 6px;border-radius:14px;background:linear-gradient(135deg,#1b1712,#161b22);border:1px solid #6b4e10;position:relative}" +
     ".chest{flex:none}.vinfo{flex:1;min-width:0}" +
     ".vt{font-size:12px;color:#f2cc60;font-weight:700}.vbal{font-size:24px;font-weight:800;color:#f6f0ff;line-height:1.15;text-shadow:0 0 10px rgba(255,200,235,.35)}" +
     ".vusd{font-size:14px;font-weight:600;color:#cfe3ff}.vq{font-size:11px;color:#8b949e;margin-top:1px}.v24{font-size:12px;color:#c9d1d9;margin-top:3px}" +
     ".ft{flex:none;color:#8b949e;font-size:10.5px;line-height:1.35;padding:3px 14px calc(6px + env(safe-area-inset-bottom))}" +
-    // animations
-    ".ex .boom{transform-box:view-box;transform-origin:62px 62px;animation:dig var(--d,2s) ease-in-out infinite}" +
-    ".ex .stick{transform-box:view-box;transform-origin:95px 34px;animation:curl var(--d,2s) ease-in-out infinite}" +
-    ".ex .bucket{transform-box:view-box;transform-origin:114px 64px;animation:scoop var(--d,2s) ease-in-out infinite}" +
-    ".ex.parked .boom,.ex.parked .stick,.ex.parked .bucket{animation:none}" +
-    ".ex.parked .boom{transform:rotate(14deg)}" +
-    "@keyframes dig{0%,100%{transform:rotate(0deg)}45%{transform:rotate(16deg)}70%{transform:rotate(-6deg)}}" +
-    "@keyframes curl{0%,100%{transform:rotate(0deg)}45%{transform:rotate(-18deg)}70%{transform:rotate(8deg)}}" +
-    "@keyframes scoop{0%,100%{transform:rotate(0deg)}45%{transform:rotate(22deg)}70%{transform:rotate(-10deg)}}" +
-    ".fly{transform-box:view-box;animation:fly var(--d,2s) ease-out infinite;opacity:0}" +
-    ".fly.f1{animation-delay:calc(var(--d,2s) * -0.33)}.fly.f2{animation-delay:calc(var(--d,2s) * -0.66)}" +
-    "@keyframes fly{0%{opacity:0;transform:translate(0,0) scale(.5)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(22px,-34px) scale(1)}}" +
-    ".dust{animation:dust var(--d,2s) ease-out infinite;transform-box:view-box}@keyframes dust{0%,40%{opacity:0;transform:scale(.6)}55%{opacity:.8}100%{opacity:0;transform:translate(-6px,-6px) scale(1.4)}}" +
     ".hw{animation:heatw 1.8s ease-in-out infinite}.hw.h1{animation-delay:-.6s}.hw.h2{animation-delay:-1.2s}@keyframes heatw{0%,100%{opacity:.25;transform:translateY(2px)}50%{opacity:1;transform:translateY(-2px)}}" +
     ".pg{animation:shimmer 2.6s ease-in-out infinite}.pg.p1{animation-delay:-.9s}.pg.p2{animation-delay:-1.7s}@keyframes shimmer{0%,100%{opacity:.82}50%{opacity:1;filter:brightness(1.25)}}" +
-    ".beltline{animation:beltmove 1.2s linear infinite}@keyframes beltmove{to{stroke-dashoffset:-12}}" +
-    ".cart{animation-name:cart;animation-timing-function:linear;animation-iteration-count:infinite;transform-box:view-box}" +
-    "@keyframes cart{0%{transform:translateY(var(--y0));opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translateY(var(--y1));opacity:0}}" +
     ".spark{animation:spark 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.spark.s1{animation-delay:-.8s}@keyframes spark{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}" +
     ".vaultgems{animation:bob 3s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}" +
-    "@media (prefers-reduced-motion:reduce){*{animation:none!important}}" +
-    "@media (max-height:740px){.mach{width:112px}.vbal{font-size:21px}.chest svg{width:96px;height:78px}}";
+    "#tloco .sm{opacity:0}.running #tloco .sm{animation:smoke 1.1s ease-out infinite}.running #tloco .sm1{animation-delay:-.55s}" +
+    "@keyframes smoke{0%{opacity:.75;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-9px,-10px) scale(1.6)}}" +
+    "@media (prefers-reduced-motion:reduce){.hw,.pg,.spark,.vaultgems{animation:none!important}}" +
+    "@media (max-height:740px){.vbal{font-size:21px}.chest svg{width:96px;height:78px}}";
 
+
+  css += "" +
+    "body{position:relative;min-height:100%;height:100%;overflow-x:hidden;overflow-y:auto}" +
+    ".leftcol{width:196px}.site{min-height:76px}" +
+    ".nm{font-size:11px}.hr{font-size:16px}.pile{height:46px;margin-top:0}.pile svg{width:60px;height:46px}.pl24{font-size:10.5px}" +
+    ".mach{max-height:112px;z-index:3}" +
+    ".pipeline{flex:none;padding:0 8px;display:flex;flex-direction:column;gap:4px;margin-top:3px}" +
+    ".station{background:#131922;border:1px solid #29313c;border-radius:10px;position:relative}" +
+    ".st-row{display:flex;align-items:center;gap:7px;padding:3px 38px 3px 5px}" +
+    ".stationpile{display:block}.st-info{flex:1;min-width:0}" +
+    ".stitle{font-size:11px;font-weight:700;color:#e6edf3;white-space:nowrap;line-height:1.2}" +
+    ".stline{font-size:11px;color:#c9d1d9;line-height:1.3;white-space:nowrap}.stline b{color:#f6f0ff;font-size:12px}" +
+    ".stsub{display:flex;align-items:center;gap:4px;font-size:10px;color:#aab3bd;line-height:1.2;white-space:nowrap}" +
+    ".sttiny{font-size:9px;color:#8b949e;line-height:1.2;white-space:nowrap}" +
+    ".clock{width:13px;height:13px;flex:none}.poolstamp{float:right;font-size:9px;font-weight:500;color:#8b949e}" +
+    ".untrack{height:31px}.pct{float:right;color:#52d681;font-weight:700}" +
+    ".progress{height:5px;background:#30363d;border-radius:3px;overflow:hidden;margin:1px 0 2px}.progress i{display:block;height:100%;background:linear-gradient(90deg,#58a6ff,#d8c7ff)}" +
+    ".paybadge{font-size:9px;font-weight:600;color:#ffb020;margin-left:5px}" +
+    ".payoutpark{width:64px;height:46px;flex:none}" +
+    ".st-un{border-color:#665126}.st-conf{border-color:#294d70}.st-pay{border-color:#2d6044}" +
+    ".vault{flex-direction:row-reverse;margin-top:4px;padding:3px 5px 3px 12px}" +
+    ".chest svg{display:block;width:88px;height:71px}" +
+    ".vault .vt{font-size:11px}.vault .vbal{font-size:20px}.vault .vusd{font-size:12px;display:inline-block;margin-right:8px}.vault .vq{display:inline-block}" +
+    ".vault .v24{margin-top:1px}.vq{margin-top:0}" +
+    ".ft{font-size:9.5px;line-height:1.25;padding-top:2px}" +
+    "#trainLayer{position:absolute;z-index:2}" +
+
+    ".pipeline .st-un .st-row{padding-right:5px}" +
+    ".stPayout .st-row{padding-left:10px}" +
+    ".payoutpark{position:absolute;right:0;top:0;bottom:0;width:28px;height:auto}" +
+    ".hd{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:2px}" +
+    ".kp{margin-top:3px}" +
+    ".untrack{height:29px}" +
+    ".st-un .stationpile,.st-conf .stationpile{width:56px;height:42px}" +
+    ".chest svg{width:80px;height:65px}" +
+    ".st-conf .stationpile{height:40px}" +
+        ".pipeline .st-un .st-row{padding-right:42px}" +
+    ".poolstamp{font-size:9px;float:none;margin-left:auto}" +
+    ".untrack{height:38px}" +
+    ".st-pay .st-row{padding-left:10px;padding-right:44px}" +
+    ".vault .chest{margin-right:39px}" +
+    ".vault{gap:4px}" +
+    ".vt{font-size:11px}" +
+    ".ft{padding-bottom:calc(5px + env(safe-area-inset-bottom))}" +
+        ".kp{flex-wrap:wrap;gap:5px}.kp span{font-size:11.5px;padding:2px 6px;gap:4px;white-space:nowrap}" +
+    ".kp .hs{width:23px;height:16px}" +
+    "";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + mineDefs() + minePearlShape(10, 10, 8) + "</svg>";
   const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine</h1><div class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</div>" +
     "<div class='kp'><span style='color:#a78bfa'>\u26cf " + fvEsc(m.farmPh == null ? "n/a" : m.farmPh.toFixed(2) + " PH/s") + "</span>" +
     "<span style='color:" + accCol + "'>" + handshake + "accepted " + fvEsc(accTxt) + "</span>" +
     "<span style='color:#58a6ff'>\u26a1 " + fvEsc(totalWTxt) + "</span></div></div>" +
     "<a class='x' href='farmview://close' aria-label='Close'>\u2715</a></div>";
-  const foot = "<div class='ft'>\u2248 marks estimated watts (Wildcat 1 standby while its miner is stopped). Total watts adds up the four rigs, standby included. " +
-    "Dig speed and gem flow are proportional to each rig's live hashrate; stopped, held or offline rigs are parked. Piles show each rig's last 24h of PRL. " +
-    "Snapshot from the feed; tap \u21bb on the widget, then the FARM tile, to refresh.</div>";
+  const foot = "<div class='ft'>\u2248 marks estimates (Wildcat 1 standby, payout and maturity times). Dig speed, cart loading and train trips scale with live hashrate. " +
+    "Green car replays a payout. Station amounts: HeroMiners. Tap \u21bb on the widget, then FARM, to refresh.</div>";
 
+  const script = "<script>(" + mineTrainClient.toString() + ")(" + JSON.stringify(cfg) + ");<\/script>";
   return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
     "<title>Pearl mine</title><style>" + css + "</style></head><body>" +
     "<svg width='0' height='0' style='position:absolute'>" + mineDefs() + "</svg>" +
-    head + "<div class='mine'><div class='sites'>" + sites + "</div><div class='beltwrap'>" + belt + "</div></div>" +
-    vault + foot + "</body></html>";
+    head + "<div class='mine' id='mineArea'>" + sites + "</div>" +
+    stations + vault + foot + overlay + script + "</body></html>";
+}
+
+function mineTrainClient(cfg) {
+  var NS = "http://www.w3.org/2000/svg";
+  var layer = document.getElementById("trainLayer");
+  var track = document.getElementById("trackGroup");
+  var couplings = document.getElementById("couplingGroup");
+  var flying = document.getElementById("flyingGems");
+  var loco = document.getElementById("tloco");
+  var payoutCar = document.getElementById("payoutCar");
+  var cars = Array.prototype.slice.call(document.querySelectorAll(".tcar"));
+  var active = cfg.total > 0 && cfg.cycle > 0;
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function ease(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function rect(id) {
+    var el = typeof id === "string" ? document.getElementById(id) : id;
+    var r = el.getBoundingClientRect();
+    var b = document.body.getBoundingClientRect();
+    return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height,
+      r: r.right - b.left, b: r.bottom - b.top, cx: (r.left + r.right) / 2 - b.left, cy: (r.top + r.bottom) / 2 - b.top };
+  }
+  function setLine(el, x1, y1, x2, y2) {
+    el.setAttribute("x1", x1.toFixed(2)); el.setAttribute("y1", y1.toFixed(2));
+    el.setAttribute("x2", x2.toFixed(2)); el.setAttribute("y2", y2.toFixed(2));
+  }
+  function pathOf(points) {
+    var pts = [], lengths = [0];
+    pts.push(points[0]);
+    for (var i = 1; i < points.length; i++) {
+      pts.push(points[i]);
+      lengths.push(lengths[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+    }
+    return {
+      pts: pts, len: lengths[lengths.length - 1],
+      at: function (s) {
+        if (s <= 0) return { x: pts[0][0], y: pts[0][1] + s, fx: 0, fy: 1 };
+        for (var i = 1; i < pts.length; i++) {
+          if (s <= lengths[i] || i === pts.length - 1) {
+            var d = lengths[i] - lengths[i - 1] || 1;
+            var t = (s - lengths[i - 1]) / d;
+            var fx = (pts[i][0] - pts[i - 1][0]) / d, fy = (pts[i][1] - pts[i - 1][1]) / d;
+            return { x: pts[i - 1][0] + fx * d * t, y: pts[i - 1][1] + fy * d * t, fx: fx, fy: fy };
+          }
+        }
+      }
+    };
+  }
+  // Keep vehicles upright so every ore car is recognizable; face left along the journey.
+  function place(el, p) {
+    el.setAttribute("transform", "translate(" + p.x.toFixed(2) + "," + p.y.toFixed(2) + ") scale(-1,1)");
+  }
+  function localPoint(p, x, y) {
+    return [p.x - x, p.y + y];
+  }
+
+  var C = cfg.cycle || 1;
+  var goDur = Math.min(1.8, C * 0.19);
+  var unloadDur = Math.min(1.3, C * 0.15);
+  var backDur = Math.min(1.8, C * 0.19);
+  var loadDur = C - goDur - unloadDur - backDur;
+  var tArrive = loadDur + goDur;
+  var tReturn = tArrive + unloadDur;
+  var expectedLoads = cfg.rigs.map(function (r) { return 0; });
+
+  var G = null;
+  var ex = Array.prototype.slice.call(document.querySelectorAll(".ex")).map(function (svg, i) {
+    return {
+      svg: svg,
+      boom: [svg.querySelector(".boom1"), svg.querySelector(".boom2")],
+      stick: [svg.querySelector(".stick1"), svg.querySelector(".stick2")],
+      elbow: svg.querySelector(".elbow"),
+      bucket: svg.querySelector(".bucket"),
+      scoop: svg.querySelector(".scoop")
+    };
+  });
+
+  var gemTemplate = document.getElementById("gemTemplate").innerHTML;
+  var gemPool = [];
+  var gemUsed = 0;
+  function fly(x, y, scale, opacity) {
+    var g = gemPool[gemUsed];
+    if (!g) {
+      g = document.createElementNS(NS, "g");
+      g.innerHTML = gemTemplate;
+      flying.appendChild(g);
+      gemPool.push(g);
+    }
+    gemUsed++;
+    g.style.display = "";
+    g.setAttribute("transform", "translate(" + x.toFixed(2) + "," + y.toFixed(2) + ") scale(" + (scale || 1) + ")");
+    g.setAttribute("opacity", opacity == null ? "1" : String(opacity));
+  }
+  function arc(a, b, t, lift) {
+    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - Math.sin(Math.PI * t) * (lift || 0)];
+  }
+
+  function railSvg(points, offset) {
+    var d = points.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+    var path = pathOf(points);
+    var ties = "";
+    for (var s = 4; s < path.len; s += 12) {
+      var p = path.at(s);
+      var nx = -p.fy, ny = p.fx;
+      ties += "<line x1='" + (p.x - nx * 11).toFixed(1) + "' y1='" + (p.y - ny * 11).toFixed(1) +
+        "' x2='" + (p.x + nx * 11).toFixed(1) + "' y2='" + (p.y + ny * 11).toFixed(1) + "' stroke='#6b513c' stroke-width='3'/>";
+    }
+    function shifted(o) {
+      return points.map(function (p, i) {
+        var a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+        var dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+        return (i ? "L" : "M") + (p[0] - dy / l * o).toFixed(1) + "," + (p[1] + dx / l * o).toFixed(1);
+      }).join(" ");
+    }
+    return "<path d='" + d + "' fill='none' stroke='#1b2028' stroke-width='27' stroke-linejoin='round'/>" + ties +
+      "<path d='" + shifted(-6) + "' fill='none' stroke='#8b949e' stroke-width='1.6' stroke-linejoin='round'/>" +
+      "<path d='" + shifted(6) + "' fill='none' stroke='#8b949e' stroke-width='1.6' stroke-linejoin='round'/>";
+  }
+
+  function curve(points, x0, y0, cx, cy, x1, y1) {
+    for (var i = 1; i <= 10; i++) {
+      var t = i / 10, u = 1 - t;
+      points.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]);
+    }
+  }
+
+  function measure() {
+    var W = document.body.clientWidth;
+    var H = Math.max(document.body.scrollHeight, window.innerHeight);
+    layer.setAttribute("width", W);
+    layer.setAttribute("height", H);
+    layer.style.width = W + "px";
+    layer.style.height = H + "px";
+    var sites = Array.prototype.slice.call(document.querySelectorAll(".site")).map(rect);
+    var un = rect("unconfirmedTrack");
+    var railX = W - 23;
+    var top = sites[0].y + 5;
+    var uy = un.cy + 3;
+    var rad = 17;
+    var pts = [[railX, top], [railX, uy - rad]];
+    curve(pts, railX, uy - rad, railX, uy, railX - rad, uy);
+    pts.push([25, uy]);
+    var main = pathOf(pts);
+
+    // Unloading: locomotive at the left end, followed by cars 3, 2, 1, 0.
+    var unloadS = [];
+    var locoUnload = main.len - 4;
+    for (var i = 0; i < 4; i++) unloadS[i] = locoUnload - 57 - (3 - i) * 57;
+    var home = sites.map(function (s) { return s.cy - top; });
+    // Raise the last cart slightly to leave room for the locomotive within the last rig row.
+    home[3] = Math.min(home[3], sites[3].b - top - 66);
+    // Locomotive waits just below the last rig, above the curve if possible.
+    var lastBottom = sites[3].b;
+    // Park the locomotive below the last cart, in the right-hand rail column.
+    var locoHome = home[3] + 48;
+
+    var platform = rect("unconfirmedPlatform");
+    var confirmed = rect("confirmedPlatform");
+    var park = rect("payoutPark");
+    var chest = rect(document.querySelector("#mineChest svg"));
+    var chestTop = [chest.cx, chest.y + chest.h * 0.28];
+
+    // Payout car waits beside the payout station and travels straight down to the vault.
+    var payoutEndY = chest.y - 2;
+    var pp = [[railX, park.cy], [railX, payoutEndY]];
+
+    var payoutPath = pathOf(pp);
+
+    var rails = railSvg(pts) + railSvg(pp);
+    // Short connection between the unconfirmed and confirmed platforms.
+    var mat = [[platform.cx, platform.b - 1], [confirmed.cx, confirmed.y + 10]];
+    track.innerHTML = rails;
+
+    G = {
+      main: main, home: home, locoHome: locoHome, unloadS: unloadS, locoUnload: locoUnload,
+      platform: [platform.cx, platform.y + 27],
+      confirmed: [confirmed.cx, confirmed.y + 27],
+      payout: payoutPath, chest: chestTop, mat: mat, railX: railX
+    };
+
+    ex.forEach(function (e, i) {
+      var m = e.svg.getScreenCTM();
+      if (!m) return;
+      var inv = m.inverse();
+      var b = document.body.getBoundingClientRect();
+      var hp = main.at(home[i]);
+      var mouth = localPoint(hp, 0, -20);
+      var pt = layer.createSVGPoint();
+      pt.x = mouth[0] + b.left; pt.y = mouth[1] + b.top;
+      // Use the SVG's own coordinate conversion from screen coordinates.
+      var q = pt.matrixTransform(inv);
+      e.drop = [q.x, q.y];
+      e.dropScreen = localPoint(hp, 0, -6);
+    });
+  }
+
+  function excavatorPose(e, phase) {
+    var dig = [116, 82], dig2 = [124, 86], lift = [112, 45];
+    var drop = e.drop || [158, 45];
+    var p, gem = false, tilt = 0;
+    function mix(a, b, t) { t = ease(t); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; }
+    if (phase < 0.16) p = mix([108, 65], dig, phase / 0.16);
+    else if (phase < 0.32) { p = mix(dig, dig2, (phase - 0.16) / 0.16); gem = phase > 0.23; }
+    else if (phase < 0.46) { p = mix(dig2, lift, (phase - 0.32) / 0.14); gem = true; }
+    else if (phase < 0.68) { p = mix(lift, drop, (phase - 0.46) / 0.22); gem = true; }
+    else if (phase < 0.80) { p = drop; tilt = ease((phase - 0.68) / 0.12) * 65; gem = phase < 0.70; }
+    else { p = mix(drop, [108, 65], (phase - 0.80) / 0.20); tilt = (1 - ease((phase - 0.80) / 0.20)) * 65; }
+    return { x: p[0], y: p[1], gem: gem, tilt: tilt };
+  }
+
+  function drawEx(e, pose) {
+    var bx = 58, by = 60;
+    var dx = pose.x - bx, dy = pose.y - by;
+    var d = Math.max(1, Math.hypot(dx, dy));
+    var drop = e.drop || [158, 45];
+    var reach = Math.max(100, Math.hypot(drop[0] - bx, drop[1] - by) + 8);
+    var l1 = reach * 0.53, l2 = reach * 0.49;
+    var dd = Math.min(d, l1 + l2 - 0.1);
+    var a = Math.atan2(dy, dx);
+    var c = clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1);
+    var ang = a - Math.acos(c);
+    var kx = bx + Math.cos(ang) * l1, ky = by + Math.sin(ang) * l1;
+    var wx = bx + Math.cos(a) * dd, wy = by + Math.sin(a) * dd;
+    // Draw the bucket slightly below the wrist so its center is at the requested point.
+    e.boom.forEach(function (l) { setLine(l, bx, by, kx, ky); });
+    e.stick.forEach(function (l) { setLine(l, kx, ky, wx, wy - 3); });
+    e.elbow.setAttribute("cx", kx.toFixed(2)); e.elbow.setAttribute("cy", ky.toFixed(2));
+    e.bucket.setAttribute("transform", "translate(" + wx.toFixed(2) + "," + (wy - 3).toFixed(2) + ") rotate(" + pose.tilt.toFixed(1) + ")");
+    e.scoop.style.display = pose.gem ? "" : "none";
+  }
+
+  function bucketScreen(e) {
+    var m = e.bucket.getScreenCTM();
+    var b = document.body.getBoundingClientRect();
+    if (!m) return [0, 0];
+    return [m.e - b.left, m.f - b.top];
+  }
+
+  var state = {};
+  function render(time) {
+    if (!G) measure();
+    gemUsed = 0;
+    var t = active ? ((time % C) + C) % C : 0;
+    var phase = "loading";
+    var progress = 0;
+    if (!active) { phase = "parked"; progress = 1; }
+    else if (t < loadDur) phase = "loading";
+    else if (t < tArrive) { phase = "outbound"; progress = ease((t - loadDur) / goDur); }
+    else if (t < tReturn) { phase = "unloading"; progress = 1; }
+    else { phase = "returning"; progress = 1 - ease((t - tReturn) / backDur); }
+
+    var u = phase === "unloading" ? (t - tArrive) / unloadDur : 0;
+    var positions = [];
+    var counts = [];
+    var released = [];
+    var locoPos = G.main.at(lerp(G.locoHome, G.locoUnload, progress));
+    place(loco, locoPos);
+
+    cars.forEach(function (car, i) {
+      var r = cfg.rigs[i];
+      var e = ex[i];
+      var cp = G.main.at(lerp(G.home[i], G.unloadS[i], progress));
+      positions.push(cp);
+      place(car, cp);
+      var count = 0, totalLoaded = 0;
+      var rest = { x: 110, y: 52, gem: false, tilt: 0 };
+      if (r.active && active) {
+        var period = 1.4 / r.hr;
+        var nCycles = Math.ceil(loadDur / period) + 1;
+        for (var n = 0; n < nCycles; n++) {
+          var release = (n + 0.70) * period;
+          var land = release + Math.min(0.38, period * 0.24);
+          if (land > loadDur) break;
+          totalLoaded++;
+          if (t >= land) count++;
+          if (t >= release && t < land) {
+            var f = (t - release) / (land - release);
+            drawEx(e, excavatorPose(e, 0.70));
+            var from = bucketScreen(e);
+            var fp = arc(from, G.main && localPoint(G.main.at(G.home[i]), 0, -5), f, 8);
+            fly(fp[0], fp[1], 0.9);
+          }
+        }
+        var pose;
+        if (phase === "loading") pose = excavatorPose(e, (t % period) / period);
+        else if (phase === "returning" && t > C - 0.4) {
+          var start = excavatorPose(e, 0);
+          var z = ease((t - (C - 0.4)) / 0.4);
+          pose = { x: lerp(rest.x, start.x, z), y: lerp(rest.y, start.y, z), gem: false, tilt: 0 };
+        } else {
+          var before = excavatorPose(e, (loadDur % period) / period);
+          var z2 = ease((t - loadDur) / 0.45);
+          pose = { x: lerp(before.x, rest.x, z2), y: lerp(before.y, rest.y, z2), gem: false, tilt: lerp(before.tilt, 0, z2) };
+        }
+        drawEx(e, pose);
+      } else {
+        drawEx(e, { x: 116, y: 84, gem: false, tilt: 0 });
+      }
+
+      var shown = count;
+      if (phase === "returning" || phase === "parked") shown = 0;
+      if (phase === "unloading") {
+        shown = u < 0.25 ? count : Math.ceil(count * (1 - clamp((u - 0.25) / 0.55, 0, 1)));
+        if (count > 0) {
+          for (var k = 0; k < 3; k++) {
+            var f2 = (u - 0.18 - k * 0.13) / 0.38;
+            if (f2 >= 0 && f2 <= 1) {
+              var ap = arc(localPoint(cp, -10, -8), G.platform, f2, 5);
+              fly(ap[0], ap[1], 0.8, 1 - f2 * 0.25);
+            }
+          }
+        }
+      }
+      var tip = phase === "unloading" && count > 0 ? -22 * Math.sin(Math.PI * clamp((u - 0.08) / 0.84, 0, 1)) : 0;
+      car.querySelector(".tip").setAttribute("transform", "rotate(" + tip.toFixed(2) + " -12 8)");
+      var gems = car.querySelectorAll(".loadgem");
+      for (var j = 0; j < gems.length; j++) gems[j].style.display = j < Math.min(shown, gems.length) ? "" : "none";
+      counts.push(shown);
+      released.push(totalLoaded);
+    });
+
+    // Couplings follow the rail between consecutive vehicles.
+    var vehicleS = [lerp(G.locoHome, G.locoUnload, progress)];
+    for (var i = 3; i >= 0; i--) vehicleS.push(lerp(G.home[i], G.unloadS[i], progress));
+    var links = "";
+    for (var v = 0; v + 1 < vehicleS.length; v++) {
+      var front = vehicleS[v], back = vehicleS[v + 1];
+      var dpath = "";
+      var steps = Math.max(1, Math.ceil((front - back) / 18));
+      for (var q = 0; q <= steps; q++) {
+        var pp2 = G.main.at(lerp(back + 15, front - 17, q / steps));
+        dpath += (q ? "L" : "M") + pp2.x.toFixed(1) + "," + pp2.y.toFixed(1);
+      }
+      var close = front - back < 60;
+      links += "<path d='" + dpath + "' fill='none' stroke='" + (close ? "#c9d1d9" : "#59616c") + "' stroke-width='" + (close ? "2.2" : "1.3") + "'/>";
+    }
+    couplings.innerHTML = links;
+    loco.classList.toggle("moving", phase === "outbound" || phase === "returning");
+    layer.classList.toggle("running", phase === "outbound" || phase === "returning");
+    document.body.classList.toggle("running", phase === "outbound" || phase === "returning");
+
+    // Matured gems pass from the unconfirmed platform to the confirmed platform and stop there.
+    if (active && cfg.transfer) {
+      var mt = (t / C - 0.5);
+      if (mt >= 0 && mt < 0.16) {
+        var mf = mt / 0.16;
+        var mp = arc(G.mat[0], G.mat[1], ease(mf), 0);
+        fly(mp[0], mp[1], 0.75);
+      }
+    }
+
+    // Only the payout car runs on to the SafeTrade vault.
+    var payPhase = "waiting", ppay = 0, payLoaded = active && cfg.ready;
+    var ps = 0;
+    if (active && cfg.payout) {
+      // Start the payout journey near the middle of each cycle, independently of the mining train.
+      var pc = (t + C * 0.55) % C;
+      var pStart = C * 0.30;
+      var pGo = Math.min(1.6, C * 0.18), pTip = Math.min(1.1, C * 0.13), pBack = Math.min(1.5, C * 0.18);
+      if (pc >= pStart && pc < pStart + pGo) {
+        payPhase = "departing"; ppay = ease((pc - pStart) / pGo); payLoaded = true;
+      } else if (pc >= pStart + pGo && pc < pStart + pGo + pTip) {
+        payPhase = "tipping"; ppay = 1;
+        var pu = (pc - pStart - pGo) / pTip;
+        var endP = G.payout.at(G.payout.len);
+        for (var z3 = 0; z3 < 3; z3++) {
+          var fz = (pu - 0.12 - z3 * 0.12) / 0.45;
+          if (fz >= 0 && fz <= 1) {
+            var az = arc([endP.x, endP.y + 2], G.chest, fz * fz, 5);
+            fly(az[0], az[1], 1);
+          }
+        }
+        document.getElementById("payoutTip").setAttribute("transform", "rotate(" + (-32 * Math.sin(Math.PI * pu)).toFixed(1) + " 0 4)");
+        payLoaded = pu < 0.25;
+      } else if (pc >= pStart + pGo + pTip && pc < pStart + pGo + pTip + pBack) {
+        payPhase = "returning"; ppay = 1 - ease((pc - pStart - pGo - pTip) / pBack); payLoaded = false;
+      }
+      ps = ppay * G.payout.len;
+    }
+    if (payPhase !== "tipping") document.getElementById("payoutTip").removeAttribute("transform");
+    var payoutPos = G.payout.at(ps);
+    // Keep the single payout car upright for a clear drop into the chest.
+    payoutCar.setAttribute("transform", "translate(" + payoutPos.x.toFixed(2) + "," + payoutPos.y.toFixed(2) + ")");
+    document.getElementById("payoutGems").style.display = payLoaded ? "" : "none";
+
+    for (var h = gemUsed; h < gemPool.length; h++) gemPool[h].style.display = "none";
+    state = {
+      time: t, cycle: active ? C : 0, phase: phase, counts: counts,
+      loco: [locoPos.x, locoPos.y],
+      cars: positions.map(function (p) { return [p.x, p.y]; }),
+      payout: { phase: payPhase, pos: [payoutPos.x, payoutPos.y], loaded: payLoaded }
+    };
+    return state;
+  }
+
+  var started = null, manual = false;
+  function tick(ts) {
+    if (manual) return;
+    if (started == null) started = ts;
+    render((ts - started) / 1000);
+    window.requestAnimationFrame(tick);
+  }
+  window.mineSeek = function (seconds) { manual = true; return render(seconds); };
+  window.mineState = function () { return state; };
+  window.mineTiming = { cycle: C, load: loadDur, arrive: tArrive, returning: tReturn };
+  measure();
+  render(0);
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { measure(); render(state.time || 0); }, 80);
+  });
+  if (active) window.requestAnimationFrame(tick);
 }
 
 async function fvPresent(html, onLink) {
@@ -4648,8 +5329,16 @@ async function farmViewMain(view) {
       await fvPresent(buildFlowHtml(data, new Date()));
     } else if (current === FARM_VIEW_MINE) {
       let accepted = null;
+      const poolLive = loadMinePoolLive(data);
       try { await prlSliceTrendPromise; accepted = poolShareData ? num(poolShareData.acceptedPct) : null; } catch (e) {}
-      await fvPresent(buildMineHtml(data, accepted, new Date()));
+      let mineData = data;
+      try {
+        const livePool = await poolLive;
+        if (livePool) {
+          mineData = Object.assign({}, data, { herominers_pipeline: livePool });
+        }
+      } catch (e) {}
+      await fvPresent(buildMineHtml(mineData, accepted, new Date()));
     } else if (current === FARM_VIEW_SUMMARY) {
       let accepted = null;
       try { await prlSliceTrendPromise; accepted = poolShareData ? num(poolShareData.acceptedPct) : null; } catch (e) {}
