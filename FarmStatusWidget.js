@@ -5567,7 +5567,7 @@ function buildMineHtml(data, acceptedPct, now) {
 
   css += "" +
     ".btcTrough{height:5px;margin:0 34px;background:linear-gradient(#f0b85a,#a36b20);border:0;border-radius:3px 3px 0 0}" +
-    ".btc-main{display:grid;grid-template-columns:52px minmax(0,1fr) 49px;grid-template-rows:1fr;align-items:center;height:55px;margin:0 34px 2px;padding:1px 3px;gap:4px;" +
+    ".btc-main{display:grid;grid-template-columns:52px minmax(0,1fr) 49px;grid-template-rows:1fr;align-items:start;height:96px;margin:0 34px 2px;padding:1px 3px;gap:4px;" +
       "background:linear-gradient(#49351e,#302316);border-left:1px solid #8a6330;border-right:1px solid #8a6330;border-bottom:3px solid #9c7035;border-radius:0 0 5px 5px}" +
     ".st-btc .btc-main .counterbox{position:static;width:52px}" +
     ".st-btc .btc-main .counter{width:52px;height:43px}" +
@@ -5636,7 +5636,7 @@ function buildMineHtml(data, acceptedPct, now) {
   css += "\nhtml,body{overflow:hidden!important}\nbody{height:100%;}\n.hd{flex:none;align-items:center;padding:calc(2px + env(safe-area-inset-top)) 8px 2px;gap:4px}\n.hd>div:first-child{flex:1;min-width:0}\n.hd h1{font-size:15px;line-height:17px;gap:4px}\n.hd h1 svg{width:15px;height:15px}\n.hd h1 .t{font-size:10px}\n.kp{margin-top:1px;gap:4px;flex-wrap:nowrap}\n.kp span{font-size:10px;line-height:14px;padding:0 5px}\n.kp .hs{width:19px;height:13px}\n.sound-toggle{width:28px;height:28px;font-size:14px}\n.x{height:26px;line-height:26px;min-width:26px}\n.mine-head-actions{align-items:center;gap:5px}\n\n.mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:14px minmax(0,1fr) minmax(0,1fr);column-gap:28px;row-gap:4px;padding:0 3px;flex:0 0 57vh;height:57vh;min-height:0}\n.digtitle{grid-column:1/-1;height:14px;line-height:14px;font-size:11px;padding:0 2px}\n.digsolar{font-size:9.5px}\n.site{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;position:relative;border:1px solid #39424e;border-top:2px solid var(--rig);border-radius:8px;background:linear-gradient(180deg,#172231,#211d1b);overflow:hidden}\n.site.parked{opacity:.88}\n.leftcol{display:grid;width:100%;flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;padding:2px 5px 1px;align-content:start;background:#131b25}\n.nm,.leftcol .readings,.leftcol .pl24{grid-column:1!important;max-width:100%;width:100%;white-space:nowrap;overflow:hidden}\n.nm{grid-row:1;font-size:10.5px;line-height:13px}\n.leftcol .readings{grid-row:2;display:flex;align-items:baseline;justify-content:space-between;gap:3px}\n.readings .hr{font-size:13px;line-height:15px}\n.readings .pw{font-size:10px}\n.pw .pl{color:#b4bec9}\n.leftcol .pl24{grid-row:3;font-size:10px;line-height:12px;color:#d0d7de}\n.pile.empty .pl24,.leftcol .pl24{color:#c3ccd5}\n.badge{font-size:9px;padding:0 3px;line-height:12px;vertical-align:0}\n.b-mining{background:#173d2b;color:#72df9a}\n\n.energy{position:relative;flex:none;height:43px;padding:1px 4px 0;background:#101722;border-top:1px solid #2b333e;border-bottom:1px solid #39424e;z-index:2}\n.energyWires{position:absolute;left:0;top:0;width:100%;height:43px;pointer-events:none;z-index:0}\n.enRow{position:relative;display:flex;align-items:center;gap:4px;height:14px;white-space:nowrap;font-size:9.5px;line-height:14px}\n.enSolar{justify-content:space-between;color:#c9d1d9}\n.enSolar b{color:#f2cc60;margin-right:auto}\n.enIcon{width:27px;flex:none;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}\n.enSolar .enIcon svg{width:27px;height:14px}\n.enBatt{position:relative;display:flex;align-items:center;gap:4px;height:27px;z-index:1}\n.enBatt .enIcon svg{width:15px;height:25px}\n.enValues{flex:1;min-width:0}\n.enLine{font-size:9.5px;line-height:13px;white-space:nowrap;color:#e0e6ed}\n.enRate{color:#b8c8dc;font-size:9px;line-height:12px}\n.enBeam{flex:none;text-align:right;font-size:8.5px;line-height:11px;color:#b8c0ca;border-left:1px solid #3b4654;padding-left:4px}\n.enBeam span,.enBeam b{display:block;white-space:nowrap}\n.enBeam b{font-size:10px;color:var(--rig)}\n.energyOut{display:none}\n.energyBridge{position:absolute;pointer-events:none;z-index:1;overflow:visible}\n.energyFlow{animation:energyDash 1s linear infinite}\n@keyframes energyDash{to{stroke-dashoffset:-10}}\n\n.mach{flex:1;min-height:0;width:100%;height:auto;max-height:none;position:relative;align-self:stretch;z-index:1!important}\n.mach svg.ex{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}\n\n.pipeline{display:flex;flex-direction:column;gap:2px;padding:0 4px;margin-top:9px;flex:none}\n.station,.vault{margin-left:4px;margin-right:4px;border-radius:6px}\n.pipeline .station{height:5.57vh;flex:none;padding:0;margin:0;overflow:hidden}\n.shead,.pipeline .shead{position:absolute;left:86px;right:24px;top:19px;padding:0;margin:0;display:flex;flex-direction:column;justify-content:center}\n.stitle,.stline{display:flex;align-items:center;line-height:13px;min-height:13px;font-size:10.5px;white-space:nowrap;gap:4px;background:none;padding:0}\n.stitle{font-size:10.5px;font-weight:700}\n.stline b{font-size:11.5px}\n.stline>*{flex:none}\n.rightmeta{font-size:9px;margin-left:auto}\n.poolstamp{font-size:9px}\n.subname,.confmeta .sttiny{display:none}\n.shead .clock{display:none}\n.artbox{position:absolute;left:20px;top:1px;bottom:1px;width:63px;display:flex;align-items:center;justify-content:center;pointer-events:none}\n.stationArt{width:63px;height:100%;display:block;overflow:visible}\n.railslot,.payrail{position:absolute;left:0;right:0;top:0;height:18px;margin:0}\n\n.pipeline .st-un,.pipeline .st-conf{height:5.57vh}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:116px}\n.bin{position:absolute;right:22px;bottom:4px;top:auto;width:90px;height:24px;margin:0;z-index:11!important}\n.binwall{background:linear-gradient(#303b48,#1c2430)}\n.bingem{width:10px!important;height:15px!important;top:1px!important}\n.binfront{height:12px}\n.binna{line-height:23px}\n#stConfirmed .confmeta{position:absolute;left:auto;right:0;top:0;width:0;height:0;overflow:hidden}\n#stConfirmed .progress{height:3px;margin:0}\n#stConfirmed .confmeta{display:none}\n.nearPay .confMeter{animation:meterGlow 1.2s ease-in-out infinite}\n\n.pipeline .st-pay{padding-top:0;margin-top:0}\n.paybadge{font-size:9px;margin-left:2px}\n\n.vault{display:block;position:relative;flex:none;height:7.7vh;margin:2px 4px 0;padding:0;border:1px solid #796333;border-radius:6px;background:linear-gradient(180deg,#211c15,#14171e);overflow:hidden}\n.vault .chest{position:absolute;left:50%;top:12px;bottom:0;width:132px;margin-left:-66px;height:auto}\n.vault .chest svg{width:132px;height:100%;display:block}\n.vault .vinfo{position:absolute;left:22px;right:auto;top:18px;width:100px;display:flex;flex-direction:column;justify-content:center;gap:1px}\n.vtop{display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:13px}\n.vault .vt{font-size:10px;line-height:13px}\n.vault .vbal{font-size:14px;line-height:16px}\n.vault .vfill{position:absolute;right:auto;left:0;top:30px;font-size:10px}\n.vault .vgauge{position:absolute;left:calc(50% + 72px);top:34px;width:91px;height:7px;margin:0}\n.vault .vinfo:after{content:none}\n.vault .vmeta{position:absolute;left:calc(100% + 144px);top:20px;width:91px;display:flex;flex-direction:column;gap:12px;font-size:9px;line-height:11px;white-space:normal}\n.vtop,.vmeta,.vleft,.vright{background:none}\n.vault .vleft,.vault .vright{display:none}\n\n.st-btc,.st-tangem{flex:none;margin:2px 4px 0;height:5.57vh;padding:0;overflow:hidden;position:relative}\n.btcRail,.tangemRail{position:absolute;top:0;left:0;right:0;height:18px}\n.btcTrough{position:absolute;left:86px;right:23px;top:16px;height:2px;margin:0;background:#303640}\n.btc-main,.st-btc .btc-main,.st-btc:not(.vacant) .btc-main,.st-btc .btc-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;background:none;border:0}\n.st-btc .btc-main .counterbox{position:absolute;left:24px;top:1px;width:60px}\n.st-btc .btc-main .counter{display:block;width:60px;height:calc(5.57vh - 3px)}\n.st-btc .btc-main .btc-info{position:absolute;left:88px;right:23px;top:18px;padding:0}\n.st-btc:not(.vacant) .btc-main .btc-info{right:75px}\n.st-btc .btc-main .chartbox{position:absolute;right:23px;top:17px;width:48px}\n.btcchart{width:48px;height:22px}\n.chartbox>div{display:none}\n.vacantTag{font-size:9px;color:#ff8a80;font-weight:500;margin-left:4px}\n.tangem-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none}\n.tangem-safe{position:absolute;left:21px;top:1px;width:64px}\n.tangem-safe svg{width:64px;height:calc(5.57vh - 3px)}\n.tangem-info{position:absolute;left:90px;right:23px;top:18px}\n.tangem-title{line-height:13px}\n.tangem-title span{font-size:9px}\n.tangem-balance{line-height:13px}\n.tangem-balance b{font-size:11.5px}\n.tangem-balance span{font-size:10px}\n.btcline,.st-btc .btcline,.st-btc:not(.vacant) .btcline{font-size:10.5px;line-height:13px;background:none}\n.btcsub,.st-btc .btcsub,.st-btc:not(.vacant) .btcsub,.st-tangem .btcsub{font-size:9.5px;line-height:12px;background:none}\n.st-btc .btcsub:last-child,.st-tangem .btcsub{display:none}\n.tangem-balance,.btcline,.btcsub,.stitle,.stline{background:none}\n\n.clockMinute,.clockSecond,.pressGear,.safeDial{transform-box:view-box;transform-origin:32px 26px;animation:idleSpin 12s linear infinite}\n.clockSecond{animation:idleTick 12s steps(12,end) infinite}\n.clockMinute{animation-duration:60s}\n.pressGear{transform-origin:64px 25px;animation-duration:5s}\n.safeDial{transform-origin:20px 17px;animation:dialTurn 4s ease-in-out infinite}\n.idleGem{animation:idleBob 2.4s ease-in-out infinite}\n.idleLamp{animation:idleLamp 1.6s ease-in-out infinite}\n.beltRollers{animation:none}\n.beltRollers path{animation:beltMove 1s linear infinite}\n.pressIdle{animation:pressIdle 3s ease-in-out infinite}\n.pressActive{animation:pressActive 1s ease-in-out infinite}\n#vaultDoor{animation:none}\n.vaultIdle{animation:dialTurn 5s ease-in-out infinite;transform-origin:187px 116px}\n.vgauge i{background-image:linear-gradient(90deg,transparent,#ffffff88,transparent);background-size:40px 100%;background-repeat:no-repeat;animation:gaugeSweep 2.8s linear infinite}\n@keyframes idleSpin{to{transform:rotate(360deg)}}\n@keyframes idleTick{to{transform:rotate(360deg)}}\n@keyframes dialTurn{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(15deg)}}\n@keyframes idleBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}\n@keyframes idleLamp{0%,100%{opacity:1}50%{opacity:.4}}\n@keyframes beltMove{to{stroke-dashoffset:-8}}\n@keyframes pressIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}\n@keyframes pressActive{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}\n@keyframes gaugeSweep{from{background-position:-40px 0}to{background-position:140px 0}}\n@keyframes meterGlow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 4px #ffd166)}}\n@media(prefers-reduced-motion:reduce){.clockMinute,.clockSecond,.pressGear,.safeDial,.idleGem,.idleLamp,.beltRollers path,.pressIdle,.pressActive,.vaultIdle,.vgauge i,.nearPay .confMeter,.energyFlow{animation:none!important}}\n\n.ft{height:calc(13px + env(safe-area-inset-bottom));margin:1px 0 0;padding:1px 8px 0;line-height:11px;overflow:hidden}\n.ft .capline{font-size:9px}\n.ft .hintline{display:none}\n";
   css += "\n.pipeline{margin-top:8px}\n.shead,.pipeline .shead,.pipeline .st-un .shead,.pipeline .st-conf .shead{left:89px;right:23px;top:18px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:105px}\n.bin{right:22px;width:79px;height:25px;bottom:3px}\n.stitle,.stline{line-height:13px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{gap:2px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:wrap;align-content:flex-start;height:27px;line-height:13px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{top:6px;bottom:2px;justify-content:center}\n.pipeline .shead{top:17px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead,.pipeline .st-pay .shead{top:17px}\n\n.vault .chest{left:21px;top:1px;bottom:1px;width:108px;margin-left:0}\n.vault .vinfo{left:137px;right:23px;top:15px;width:auto;gap:3px}\n.vtop{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:5px}\n.vault .vt{font-size:11px;line-height:15px}\n.vault .vbal{font-size:15px;line-height:17px;flex:none}\n.vault .vgauge{position:static;width:100%;height:7px;margin:1px 0}\n.vault .vmeta{position:static;display:flex;flex-direction:row;justify-content:space-between;gap:3px;width:100%;font-size:10px;line-height:12px;white-space:nowrap}\n.vault .vfill{position:static;font-size:11px}\n\n.energyWires{left:0;top:0;width:100%;height:43px}\n";
   css += "\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:119px}\n.bin{width:96px;right:21px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:nowrap;height:auto}\n.rightmeta{font-size:9.5px}\n";
-  css += "\nhtml,body{height:100%;min-height:0!important}\nbody{padding-bottom:env(safe-area-inset-bottom)}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:1px}\n.mine{flex:0 0 56.6vh;height:56.6vh}\n.pipeline{margin-top:7px;gap:2px}\n.pipeline .station,.st-btc,.st-tangem{height:5.45vh}\n.vault{height:7.55vh}\n.energy{padding-left:7px;padding-bottom:2px;height:44px}\n.ft{height:13px;margin:0;padding:1px 8px 0;flex:none}\n";
+  css += "\nhtml,body{height:100%;min-height:0!important}\nbody{padding-bottom:env(safe-area-inset-bottom)}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:1px}\n.mine{flex:0 0 56.6vh;height:56.6vh}\n.pipeline{margin-top:7px;gap:2px}\n.pipeline .station,.st-btc,.st-tangem{height:5.45vh}.st-btc,.st-btc.vacant{height:11.2vh}.st-btc .counterbox,.st-btc .chartbox{visibility:hidden}.mine{flex-basis:52.2vh;height:52.2vh}.vault{height:7.1vh}\n.vault{height:7.55vh}\n.energy{padding-left:7px;padding-bottom:2px;height:44px}\n.ft{height:13px;margin:0;padding:1px 8px 0;flex:none}\n";
   css += "\nhtml,body{height:100%;height:100dvh}body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column} .hd{padding-top:2px;flex:none} .mine{flex:1 1 auto;height:auto!important;min-height:0} .pipeline,.vault,.st-btc,.st-tangem,.ft{flex:none}";
   css += "\n.vault .vinfo{top:20px;gap:2px}\n.vault .vt{line-height:14px}\n.vault .vbal{line-height:15px}\n.vault .chest{top:2px}\n";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
@@ -6013,18 +6013,9 @@ function mineTrainClient(cfg) {
     function stopAt(name,centerX){return atStation(name,centerX)+spacing*2;}
 
     // Two cars serve each row, one for the left rig and one for the right rig.
-    var home=sites.map(function(site,i){
-      var mach=rect(document.querySelectorAll(".site .mach")[i]);
-      return mach.b-(i%2===0?43:12)-top;
-    });
-    var locoHome=Math.min(sites[3].b-top-2,home[3]+spacing);
-    // Keep the locomotive before the exit curve.
-    if(home[3]+spacing>sites[3].b-top-3){
-      var shift=(home[3]+spacing)-(sites[3].b-top-3);
-      home[3]-=shift;
-      home[2]-=shift;
-      locoHome=home[3]+spacing;
-    }
+    var locoHome=sites[3].b-top-3;
+    // One rigid consist: every car is a fixed arc-length behind the locomotive.
+    var home=sites.map(function(site,i){ return locoHome-offsets[i]; });
 
     var unBin=rect("binUn"),confBin=rect("binConf"),counter=rect("btcCounter");
     var counterSvg=document.querySelector("#btcCounter svg");
@@ -7246,6 +7237,33 @@ function mineTrainClient(cfg) {
         tone(1046.5*pitch,0.24,0.046*vol,"sine",0,jit);
         tone(1568*pitch,0.34,0.036*vol,"triangle",0,jit+0.05);
       }
+    }else if(kind==="conveyor"){
+      v=pickVariant(kind,3);
+      noise(0.28,0.030*vol,700*pitch,"bandpass",jit);
+      tone(90*pitch,0.26,0.028*vol,"sawtooth",110*pitch,jit);
+      if(v===1) tone(180*pitch,0.18,0.016*vol,"triangle",150*pitch,jit+0.05);
+    }else if(kind==="winch"){
+      v=pickVariant(kind,3);
+      tone(420*pitch,0.22,0.030*vol,"square",300*pitch,jit);
+      noise(0.16,0.022*vol,1800*pitch,"bandpass",jit+0.02);
+      if(v===2) tone(640*pitch,0.08,0.02*vol,"triangle",500*pitch,jit+0.1);
+    }else if(kind==="forklift"){
+      v=pickVariant(kind,3);
+      tone(980*pitch,0.09,0.040*vol,"square",980*pitch,jit);
+      tone(980*pitch,0.09,0.036*vol,"square",980*pitch,jit+0.16);
+      if(v===1) tone(1240*pitch,0.07,0.03*vol,"square",1240*pitch,jit+0.32);
+    }else if(kind==="crunch"){
+      v=pickVariant(kind,3);
+      noise(0.12,0.07*vol,1400*pitch,"bandpass",jit,true);
+      tone(140*pitch,0.16,0.05*vol,"sine",60*pitch,jit+0.01,true);
+      if(v!==0) noise(0.08,0.04*vol,2600*pitch,"highpass",jit+0.06,true);
+    }else if(kind==="furnace"){
+      noise(0.55,0.035*vol,420*pitch,"lowpass",jit);
+      tone(70*pitch,0.5,0.03*vol,"sawtooth",55*pitch,jit);
+    }else if(kind==="press"){
+      tone(180*pitch,0.12,0.07*vol,"square",70*pitch,jit,true);
+      noise(0.22,0.035*vol,3200*pitch,"highpass",jit+0.04);
+      tone(2200*pitch,0.18,0.02*vol,"sine",900*pitch,jit+0.05,true);
     }else if(kind==="coin"){
       v=pickVariant(kind,3);
       if(v===0){
@@ -7552,6 +7570,7 @@ function mineTrainClient(cfg) {
   }
 
   function placeTrain(head, vehicleS) {
+    vehicleS=cars.map(function(c,i){return head-offsets[i];});
     currentPose={head:head,cars:vehicleS.slice()};
     var locoPos = G.path.at(head);
     var right = locoPos.fx > .35;
@@ -8105,11 +8124,13 @@ function mineTrainClient(cfg) {
     var d=trainDistance(a,b);
     if(d<1)return 0;
     // Long trips run fast-forward, always following the same continuous track.
-    return .65+1.85*(1-Math.exp(-d/650));
+    // About half the previous cruise, with room for eased accel and decel.
+    return Math.max(1.8, d/150 + 1.1);
   }
   function blendTrain(a,b,u){
     var e=ease(u);
-    return {head:lerp(a.head,b.head,e),cars:a.cars.map(function(c,i){return lerp(c,b.cars[i],e);})};
+    var h=lerp(a.head,b.head,e);
+    return {head:h,cars:cars.map(function(c,i){return h-offsets[i];})};
   }
   function baseScene(){
     director.forceF=0;director.convert=false;director.visitBtc=false;director.cold=false;
@@ -8535,6 +8556,7 @@ function mineTrainClient(cfg) {
   var initial = latestEvent(cfg.events);
   play.park = initial ? parkFor(initial.kind) : "vault";
   var wall0 = null;
+  var directorPrevTs = null;
   var lastDirectorAt = Date.now();
   function scheduleDirector(){
     if(window.requestAnimationFrame)window.requestAnimationFrame(directorTick);
@@ -8544,6 +8566,8 @@ function mineTrainClient(cfg) {
     lastDirectorAt=Date.now();
     if (manual && !window.__mineDirectorManual) return;
     if (wall0 == null) wall0 = ts;
+    if (directorPrevTs != null && ts - directorPrevTs > 90) wall0 += (ts - directorPrevTs) - 90;
+    directorPrevTs = ts;
     try { applyScene((ts - wall0) / 1000); }
     catch (err) { showMineError(err); }
     scheduleDirector();
@@ -10018,6 +10042,275 @@ function mineTrainClient(cfg) {
         }
       }
 
+      function relBox(id){
+        var el=document.getElementById(id);
+        if(!el)return null;
+        var b=el.getBoundingClientRect(), body=document.body.getBoundingClientRect();
+        var sc=body.width>0?body.width/Math.max(1,document.body.offsetWidth):1;
+        if(!isFinite(sc)||sc<=0)sc=1;
+        return {x:(b.left-body.left)/sc,y:(b.top-body.top)/sc,w:b.width/sc,h:b.height/sc};
+      }
+      function rr(ctx,x,y,w,h,r){
+        r=Math.min(r,w/2,h/2);
+        ctx.beginPath();
+        ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+        ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+        ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+        ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+      }
+      function coin(ctx,x,y,r){
+        ctx.save();
+        ctx.fillStyle="#8c4e0c";ctx.beginPath();ctx.ellipse(x,y+r*0.35,r,r*0.45,0,0,Math.PI*2);ctx.fill();
+        var g=ctx.createLinearGradient(x-r,y-r,x+r,y+r);
+        g.addColorStop(0,"#fff1b8");g.addColorStop(0.45,"#f0b13a");g.addColorStop(1,"#a86510");
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#ffe6a3";ctx.lineWidth=0.7;ctx.stroke();
+        ctx.fillStyle="#fff6d8";ctx.font="bold "+Math.max(6,r*1.3).toFixed(1)+"px Arial";
+        ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("B",x,y+0.4);
+        ctx.restore();
+      }
+      var refSound={};
+      function refAccent(key,kind){
+        if(refSound[key])return;
+        refSound[key]=1;
+        try{ if(typeof playSound==="function") playSound(kind); }catch(e){}
+      }
+      function drawStationMachines(time){
+        // Every falling gem is carried inside a chute, bucket or belt driven by a station machine.
+        var falling=document.getElementById("fallingGems");
+        if(!falling)return;
+        var body=document.body.getBoundingClientRect();
+        var sc=body.width>0?body.width/Math.max(1,document.body.offsetWidth):1;
+        if(!isFinite(sc)||sc<=0)sc=1;
+        var svg=document.getElementById("trainLayer");
+        Array.prototype.forEach.call(falling.children,function(g){
+          if(g.style&&g.style.display==="none")return;
+          var p=parseTranslate(g);
+          if(!p){
+            var tr=g.getAttribute("transform")||"";
+            var m=tr.match(/translate\(([-0-9.]+)[ ,]+([-0-9.]+)\)/);
+            if(!m)return;
+            p={x:parseFloat(m[1]),y:parseFloat(m[2])};
+          }
+          try{
+            var pt=svg.createSVGPoint();pt.x=p.x;pt.y=p.y;
+            var mm=svg.getScreenCTM();
+            var s=pt.matrixTransform(mm);
+            var x=(s.x-body.left)/sc, y=(s.y-body.top)/sc;
+            tctx.save();
+            // steel chute sleeve around the gem
+            tctx.fillStyle="rgba(70,82,96,0.92)";
+            tctx.strokeStyle="#c5d0da";tctx.lineWidth=0.8;
+            tctx.beginPath();
+            tctx.moveTo(x-6,y-7);tctx.lineTo(x+6,y-7);tctx.lineTo(x+4.5,y+6);tctx.lineTo(x-4.5,y+6);tctx.closePath();
+            tctx.fill();tctx.stroke();
+            tctx.fillStyle="#2a333d";
+            tctx.fillRect(x-4.2,y-5.5,8.4,9);
+            drawGem(tctx,x,y,3.1,time*2,true);
+            // small gate lip
+            tctx.fillStyle="#d7b15a";
+            tctx.fillRect(x-5,y-8,10,1.6);
+            tctx.restore();
+          }catch(e){}
+        });
+      }
+      function drawFixedMachines(time){
+        var specs=[
+          ["stUnconfirmed","crane"],
+          ["stConfirmed","belt"],
+          ["stPayout","hopper"],
+          ["stVault","elevator"],
+          ["stTangem","fork"]
+        ];
+        specs.forEach(function(sp){
+          var b=relBox(sp[0]);
+          if(!b||b.w<10)return;
+          var x=b.x+b.w-28, y=b.y+8;
+          tctx.save();
+          tctx.globalAlpha=0.95;
+          if(sp[1]==="crane"){
+            tctx.strokeStyle="#d0a24a";tctx.lineWidth=2;
+            tctx.beginPath();tctx.moveTo(x,y+22);tctx.lineTo(x,y);tctx.lineTo(x+18,y+4);tctx.stroke();
+            var swing=Math.sin(time*1.4)*3;
+            tctx.strokeStyle="#c5ced6";tctx.lineWidth=1;
+            tctx.beginPath();tctx.moveTo(x+16,y+4);tctx.lineTo(x+16+swing,y+14);tctx.stroke();
+            tctx.fillStyle="#8d99a6";tctx.fillRect(x+12+swing,y+14,8,5);
+          }else if(sp[1]==="belt"){
+            tctx.fillStyle="#3c4652";tctx.fillRect(x-6,y+12,28,5);
+            tctx.fillStyle="#9aa6b2";
+            for(var k=0;k<4;k++){var rx=x-4+((time*18+k*7)%26);tctx.beginPath();tctx.arc(rx,y+14.5,1.6,0,Math.PI*2);tctx.fill();}
+          }else if(sp[1]==="hopper"){
+            tctx.fillStyle="#4b5968";
+            tctx.beginPath();tctx.moveTo(x-2,y+4);tctx.lineTo(x+20,y+4);tctx.lineTo(x+14,y+16);tctx.lineTo(x+4,y+16);tctx.closePath();tctx.fill();
+            tctx.fillStyle="#e0b85a";tctx.fillRect(x+2,y+16,14,2);
+          }else if(sp[1]==="elevator"){
+            tctx.strokeStyle="#9aa6b2";tctx.lineWidth=1.5;
+            tctx.strokeRect(x+2,y,12,24);
+            var ey=y+4+((time*10)%14);
+            tctx.fillStyle="#c9a15a";tctx.fillRect(x+4,ey,8,5);
+          }else{
+            var fx=x+Math.sin(time*0.8)*2;
+            tctx.fillStyle="#d6a12e";tctx.fillRect(fx,y+12,14,7);
+            tctx.fillStyle="#2b333c";tctx.fillRect(fx+8,y+6,6,7);
+            tctx.fillStyle="#111";tctx.beginPath();tctx.arc(fx+3,y+20,2.2,0,Math.PI*2);tctx.arc(fx+11,y+20,2.2,0,Math.PI*2);tctx.fill();
+            tctx.strokeStyle="#cfd6dd";tctx.beginPath();tctx.moveTo(fx-1,y+18);tctx.lineTo(fx-1,y+8);tctx.stroke();
+          }
+          tctx.restore();
+        });
+      }
+      function drawRefinery(time){
+        var st=relBox("stBtc");
+        if(!st||st.w<40)return;
+        var running=play.mode==="replay"&&play.kind==="conversion";
+        var u=0;
+        if(running){
+          var elapsed=Math.max(0,clockNow-play.start)-(play.outDur||0);
+          u=clamp(elapsed/Math.max(0.1,play.duration),0,1);
+        }
+        var hot=running;
+        var x=st.x+4, y=st.y+34, w=st.w-8, h=Math.max(28, st.y+st.h-y-2);
+        tctx.save();
+        // cover the old small press with a refinery floor
+        rr(tctx,x,y,w,h,5);
+        var bg=tctx.createLinearGradient(x,y,x,y+h);
+        bg.addColorStop(0,hot?"#3a2a1c":"#24211c");
+        bg.addColorStop(1,"#14110e");
+        tctx.fillStyle=bg;tctx.fill();
+        tctx.strokeStyle=hot?"#c8923e":"#6d6254";tctx.lineWidth=1;tctx.stroke();
+
+        var prl="n/a", btc="n/a";
+        try{
+          var ev=(typeof newConversion!=="undefined"&&newConversion)?newConversion:null;
+          if(ev&&ev.prl!=null)prl=Number(ev.prl).toFixed(2)+" PRL";
+          if(ev&&ev.btc!=null)btc=Number(ev.btc).toFixed(8).replace(/0+$/,"").replace(/\.$/,"")+" BTC";
+        }catch(e){}
+        tctx.fillStyle="#f3d7a0";tctx.font="bold 8px Arial";tctx.textAlign="left";tctx.textBaseline="top";
+        tctx.fillText((hot?"Running":"Idle · cold")+"   PRL in "+prl+"   BTC out "+btc+(running&&play.demo?"   DEMO":""), x+4, y+2);
+
+        var base=y+h-8;
+        var cols=6;
+        var cw=w/cols;
+        function cx(i){return x+cw*(i+0.5);}
+
+        // 1 receiving hopper
+        var hx=cx(0);
+        tctx.fillStyle="#5c6a78";
+        tctx.beginPath();tctx.moveTo(hx-16,base-28);tctx.lineTo(hx+16,base-28);tctx.lineTo(hx+8,base-12);tctx.lineTo(hx-8,base-12);tctx.closePath();tctx.fill();
+        tctx.strokeStyle="#d5dee6";tctx.stroke();
+        if(hot&&u<0.22){
+          var gy=base-26+((u/0.22)*12);
+          drawGem(tctx,hx,gy,3.2,time,true);
+        }else if(!hot){
+          tctx.fillStyle="#3a342c";tctx.fillRect(hx-6,base-22,12,6);
+        }
+        tctx.fillStyle="#cbb892";tctx.font="7px Arial";tctx.textAlign="center";
+        tctx.fillText("hopper",hx,base-2);
+
+        // 2 jaw crusher
+        var jx=cx(1);
+        var jaw=hot?Math.abs(Math.sin(time*10))*4:0;
+        tctx.fillStyle="#6d7884";
+        tctx.fillRect(jx-14,base-30,8,20);
+        tctx.save();tctx.translate(jx-6+jaw,base-28);tctx.rotate(0.15);tctx.fillStyle="#aeb8c2";tctx.fillRect(0,0,5,18);tctx.restore();
+        tctx.save();tctx.translate(jx+4-jaw,base-28);tctx.rotate(-0.15);tctx.fillStyle="#aeb8c2";tctx.fillRect(0,0,5,18);tctx.restore();
+        if(hot&&u>0.12&&u<0.40){
+          for(var fi=0;fi<4;fi++){
+            var fx=jx-6+fi*4+Math.sin(time*8+fi)*2;
+            var fy=base-16+((time*30+fi*5)%10);
+            tctx.fillStyle=fi%2?"#d7c4ff":"#9b8cff";
+            tctx.fillRect(fx,fy,2.2,2.2);
+          }
+          tctx.fillStyle="rgba(190,180,160,0.35)";
+          tctx.beginPath();tctx.arc(jx,base-18,6+Math.sin(time*6),0,Math.PI*2);tctx.fill();
+          if(u>0.16)refAccent(play.start+":crunch","crunch");
+        }
+        tctx.fillStyle="#cbb892";tctx.fillText("crusher",jx,base-2);
+
+        // 3 conveyor up to furnace
+        var c0=cx(2)-16, c1=cx(3)-6;
+        tctx.strokeStyle="#8b97a3";tctx.lineWidth=3;
+        tctx.beginPath();tctx.moveTo(c0,base-12);tctx.lineTo(c1,base-26);tctx.stroke();
+        var rollers=5;
+        for(var ri=0;ri<rollers;ri++){
+          var rt=ri/(rollers-1);
+          var rx=lerp(c0,c1,rt), ry=lerp(base-12,base-26,rt);
+          tctx.fillStyle="#d5dde4";tctx.beginPath();tctx.arc(rx,ry+3,2,0,Math.PI*2);tctx.fill();
+        }
+        if(hot&&u>0.26&&u<0.58){
+          var bt=((u-0.26)/0.32);
+          var bx=lerp(c0,c1,bt), by=lerp(base-16,base-30,bt);
+          tctx.fillStyle="#b9a6ff";tctx.fillRect(bx-2,by-2,4,3);
+          refAccent(play.start+":conv","conveyor");
+        }
+
+        // furnace
+        var fx0=cx(3);
+        tctx.fillStyle=hot?"#6a2a12":"#3a3a3c";
+        rr(tctx,fx0-14,base-40,28,28,3);tctx.fill();
+        tctx.strokeStyle="#c9b08a";tctx.stroke();
+        if(hot){
+          var flick=0.65+0.35*Math.sin(time*14);
+          var fg=safeRadial(tctx,fx0,base-26,1,fx0,base-26,16);
+          safeStop(fg,0,"rgba(255,210,90,"+(0.85*flick)+")");
+          safeStop(fg,1,"rgba(255,80,20,0)");
+          tctx.fillStyle=fg;tctx.beginPath();tctx.arc(fx0,base-26,16,0,Math.PI*2);tctx.fill();
+          tctx.fillStyle="rgba(180,180,180,0.35)";
+          for(var si=0;si<3;si++){
+            var sy=base-42-((time*16+si*8)%16);
+            tctx.beginPath();tctx.arc(fx0-6+si*6,sy,2.4+si*0.4,0,Math.PI*2);tctx.fill();
+          }
+          if(u>0.42)refAccent(play.start+":furn","furnace");
+        }else{
+          tctx.fillStyle="#1c1c1e";tctx.fillRect(fx0-8,base-32,16,12);
+        }
+        tctx.fillStyle="#8d8680";tctx.fillRect(fx0+8,base-50,4,12);
+        tctx.fillStyle="#cbb892";tctx.fillText("furnace",fx0,base-2);
+
+        // 4 ladle and molds
+        var lx=cx(4);
+        var pour=hot&&u>0.55&&u<0.74;
+        tctx.save();
+        tctx.translate(lx-8,base-28);
+        tctx.rotate(pour?-0.7:0);
+        tctx.fillStyle="#7d8791";tctx.fillRect(-6,-6,12,10);
+        if(pour){tctx.fillStyle="#ffcc55";tctx.fillRect(-2,3,3,12);}
+        tctx.restore();
+        tctx.fillStyle="#4e5964";tctx.fillRect(lx-2,base-16,18,6);
+        if(hot&&u>0.62){coin(tctx,lx+6,base-18,3.2);}
+        tctx.fillStyle="#cbb892";tctx.fillText("ladle",lx,base-2);
+
+        // 5 press
+        var px=cx(5)-8;
+        var pressDown=hot&&u>0.70&&u<0.84?(0.5+0.5*Math.sin(time*9))*8:0;
+        tctx.fillStyle="#9aa6b2";tctx.fillRect(px-8,base-42,16,4);
+        tctx.fillStyle="#d5dde4";tctx.fillRect(px-2,base-38,4,12+pressDown);
+        tctx.fillStyle="#3e4852";tctx.fillRect(px-7,base-24+pressDown,14,4);
+        if(hot&&u>0.74){
+          coin(tctx,px,base-16,4);
+          if(u>0.76)refAccent(play.start+":press","press");
+          tctx.fillStyle="rgba(230,230,230,0.35)";
+          tctx.beginPath();tctx.arc(px+8,base-28-((time*12)%10),3,0,Math.PI*2);tctx.fill();
+        }
+        tctx.fillStyle="#cbb892";tctx.fillText("press",px,base-2);
+
+        // 6 out conveyor, crate, forklift
+        var ox=x+w-46;
+        tctx.fillStyle="#3c4652";tctx.fillRect(ox,base-14,40,4);
+        if(hot&&u>0.80){
+          var ct=clamp((u-0.80)/0.12,0,1);
+          coin(tctx,ox+4+ct*22,base-18,3.4);
+          refAccent(play.start+":out","conveyor");
+        }
+        tctx.fillStyle="#8a6232";tctx.fillRect(ox+26,base-22,12,10);
+        tctx.strokeStyle="#d7b57a";tctx.strokeRect(ox+26,base-22,12,10);
+        var fk=hot?clamp((u-0.88)/0.12,0,1):0;
+        var fkx=ox+18+fk*16;
+        tctx.fillStyle="#e0b040";tctx.fillRect(fkx,base-16,12,7);
+        tctx.fillStyle="#222";tctx.beginPath();tctx.arc(fkx+3,base-8,2,0,Math.PI*2);tctx.arc(fkx+9,base-8,2,0,Math.PI*2);tctx.fill();
+        if(hot&&u>0.9)refAccent(play.start+":fork","forklift");
+        tctx.restore();
+      }
+
       function maybeGeode(time){
         var blk=fx.latestBlock;
         if(!blk||blk.height==null)return;
@@ -10081,6 +10374,9 @@ function mineTrainClient(cfg) {
           }
         }
         try{ drawTrain(time,dt); }catch(err){ try{showMineError(err);}catch(e){} }
+        try{ drawStationMachines(time); }catch(err){ try{showMineError(err);}catch(e){} }
+        try{ drawFixedMachines(time); }catch(err){ try{showMineError(err);}catch(e){} }
+        try{ drawRefinery(time); }catch(err){ try{showMineError(err);}catch(e){} }
         var spent=performance.now()-t0;
         frameAcc+=spent;frames++;
         if(frames>=30){frameMs=frameAcc/frames;frameAcc=0;frames=0;window.__mineFxFrameMs=frameMs;}
