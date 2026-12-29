@@ -5633,10 +5633,10 @@ function buildMineHtml(data, acceptedPct, now) {
    "@media(max-height:760px){.hd h1{font-size:15px}.kp span{font-size:10px}.railslot,.payrail{height:26px}.bin{height:14px}.vault{height:112px}.btcRail,.tangemRail{height:24px}.tangem-main{height:45px}.btc-main,.st-btc .btc-main{height:40px}.st-pay{padding-top:17px}.pipeline{gap:2px}}";
 
   css += ".digtitle{display:flex;align-items:center;justify-content:space-between;gap:4px;height:14px;line-height:14px;white-space:nowrap}.digsolar{display:flex;align-items:center;gap:3px;font-size:9px;font-weight:500;color:#b9c4d1}.digsolar svg{width:12px;height:12px;flex:none}.mach svg.ex .stockpile{overflow:visible}";
-  css += "\nhtml,body{overflow:hidden!important}\nbody{height:100%;}\n.hd{flex:none;align-items:center;padding:calc(2px + env(safe-area-inset-top)) 8px 2px;gap:4px}\n.hd>div:first-child{flex:1;min-width:0}\n.hd h1{font-size:15px;line-height:17px;gap:4px}\n.hd h1 svg{width:15px;height:15px}\n.hd h1 .t{font-size:10px}\n.kp{margin-top:1px;gap:4px;flex-wrap:nowrap}\n.kp span{font-size:10px;line-height:14px;padding:0 5px}\n.kp .hs{width:19px;height:13px}\n.sound-toggle{width:28px;height:28px;font-size:14px}\n.x{height:26px;line-height:26px;min-width:26px}\n.mine-head-actions{align-items:center;gap:5px}\n\n.mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:14px minmax(0,1fr) minmax(0,1fr);column-gap:28px;row-gap:4px;padding:0 3px;flex:0 0 57vh;height:57vh;min-height:0}\n.digtitle{grid-column:1/-1;height:14px;line-height:14px;font-size:11px;padding:0 2px}\n.digsolar{font-size:9.5px}\n.site{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;position:relative;border:1px solid #39424e;border-top:2px solid var(--rig);border-radius:8px;background:linear-gradient(180deg,#172231,#211d1b);overflow:hidden}\n.site.parked{opacity:.88}\n.leftcol{display:grid;width:100%;flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;padding:2px 5px 1px;align-content:start;background:#131b25}\n.nm,.leftcol .readings,.leftcol .pl24{grid-column:1!important;max-width:100%;width:100%;white-space:nowrap;overflow:hidden}\n.nm{grid-row:1;font-size:10.5px;line-height:13px}\n.leftcol .readings{grid-row:2;display:flex;align-items:baseline;justify-content:space-between;gap:3px}\n.readings .hr{font-size:13px;line-height:15px}\n.readings .pw{font-size:10px}\n.pw .pl{color:#b4bec9}\n.leftcol .pl24{grid-row:3;font-size:10px;line-height:12px;color:#d0d7de}\n.pile.empty .pl24,.leftcol .pl24{color:#c3ccd5}\n.badge{font-size:9px;padding:0 3px;line-height:12px;vertical-align:0}\n.b-mining{background:#173d2b;color:#72df9a}\n\n.energy{position:relative;flex:none;height:43px;padding:1px 4px 0;background:#101722;border-top:1px solid #2b333e;border-bottom:1px solid #39424e;z-index:2}\n.energyWires{position:absolute;left:0;top:0;width:100%;height:43px;pointer-events:none;z-index:0}\n.enRow{position:relative;display:flex;align-items:center;gap:4px;height:14px;white-space:nowrap;font-size:9.5px;line-height:14px}\n.enSolar{justify-content:space-between;color:#c9d1d9}\n.enSolar b{color:#f2cc60;margin-right:auto}\n.enIcon{width:27px;flex:none;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}\n.enSolar .enIcon svg{width:27px;height:14px}\n.enBatt{position:relative;display:flex;align-items:center;gap:4px;height:27px;z-index:1}\n.enBatt .enIcon svg{width:15px;height:25px}\n.enValues{flex:1;min-width:0}\n.enLine{font-size:9.5px;line-height:13px;white-space:nowrap;color:#e0e6ed}\n.enRate{color:#b8c8dc;font-size:9px;line-height:12px}\n.enBeam{flex:none;text-align:right;font-size:8.5px;line-height:11px;color:#b8c0ca;border-left:1px solid #3b4654;padding-left:4px}\n.enBeam span,.enBeam b{display:block;white-space:nowrap}\n.enBeam b{font-size:10px;color:var(--rig)}\n.energyOut{display:none}\n.energyBridge{position:absolute;pointer-events:none;z-index:1;overflow:visible}\n.energyFlow{animation:energyDash 1s linear infinite}\n@keyframes energyDash{to{stroke-dashoffset:-10}}\n\n.mach{flex:1;min-height:0;width:100%;height:auto;max-height:none;position:relative;align-self:stretch;z-index:1!important}\n.mach svg.ex{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}\n\n.pipeline{display:flex;flex-direction:column;gap:2px;padding:0 4px;margin-top:9px;flex:none}\n.station,.vault{margin-left:4px;margin-right:4px;border-radius:6px}\n.pipeline .station{height:5.57vh;flex:none;padding:0;margin:0;overflow:hidden}\n.shead,.pipeline .shead{position:absolute;left:86px;right:24px;top:19px;padding:0;margin:0;display:flex;flex-direction:column;justify-content:center}\n.stitle,.stline{display:flex;align-items:center;line-height:13px;min-height:13px;font-size:10.5px;white-space:nowrap;gap:4px;background:none;padding:0}\n.stitle{font-size:10.5px;font-weight:700}\n.stline b{font-size:11.5px}\n.stline>*{flex:none}\n.rightmeta{font-size:9px;margin-left:auto}\n.poolstamp{font-size:9px}\n.subname,.confmeta .sttiny{display:none}\n.shead .clock{display:none}\n.artbox{position:absolute;left:20px;top:1px;bottom:1px;width:63px;display:flex;align-items:center;justify-content:center;pointer-events:none}\n.stationArt{width:63px;height:100%;display:block;overflow:visible}\n.railslot,.payrail{position:absolute;left:0;right:0;top:0;height:18px;margin:0}\n\n.pipeline .st-un,.pipeline .st-conf{height:5.57vh}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:116px}\n.bin{position:absolute;right:22px;bottom:4px;top:auto;width:90px;height:24px;margin:0;z-index:11!important}\n.binwall{background:linear-gradient(#303b48,#1c2430)}\n.bingem{width:10px!important;height:15px!important;top:1px!important}\n.binfront{height:12px}\n.binna{line-height:23px}\n#stConfirmed .confmeta{position:absolute;left:auto;right:0;top:0;width:0;height:0;overflow:hidden}\n#stConfirmed .progress{height:3px;margin:0}\n#stConfirmed .confmeta{display:none}\n.nearPay .confMeter{animation:meterGlow 1.2s ease-in-out infinite}\n\n.pipeline .st-pay{padding-top:0;margin-top:0}\n.paybadge{font-size:9px;margin-left:2px}\n\n.vault{display:block;position:relative;flex:none;height:7.7vh;margin:2px 4px 0;padding:0;border:1px solid #796333;border-radius:6px;background:linear-gradient(180deg,#211c15,#14171e);overflow:hidden}\n.vault .chest{position:absolute;left:50%;top:12px;bottom:0;width:132px;margin-left:-66px;height:auto}\n.vault .chest svg{width:132px;height:100%;display:block}\n.vault .vinfo{position:absolute;left:22px;right:auto;top:18px;width:100px;display:flex;flex-direction:column;justify-content:center;gap:1px}\n.vtop{display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:13px}\n.vault .vt{font-size:10px;line-height:13px}\n.vault .vbal{font-size:14px;line-height:16px}\n.vault .vfill{position:absolute;right:auto;left:0;top:30px;font-size:10px}\n.vault .vgauge{position:absolute;left:calc(50% + 72px);top:34px;width:91px;height:7px;margin:0}\n.vault .vinfo:after{content:none}\n.vault .vmeta{position:absolute;left:calc(100% + 144px);top:20px;width:91px;display:flex;flex-direction:column;gap:12px;font-size:9px;line-height:11px;white-space:normal}\n.vtop,.vmeta,.vleft,.vright{background:none}\n.vault .vleft,.vault .vright{display:none}\n\n.st-btc,.st-tangem{flex:none;margin:2px 4px 0;height:5.57vh;padding:0;overflow:hidden;position:relative}\n.btcRail,.tangemRail{position:absolute;top:0;left:0;right:0;height:18px}\n.btcTrough{position:absolute;left:86px;right:23px;top:16px;height:2px;margin:0;background:#303640}\n.btc-main,.st-btc .btc-main,.st-btc:not(.vacant) .btc-main,.st-btc .btc-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;background:none;border:0}\n.st-btc .btc-main .counterbox{position:absolute;left:24px;top:1px;width:60px}\n.st-btc .btc-main .counter{display:block;width:60px;height:calc(5.57vh - 3px)}\n.st-btc .btc-main .btc-info{position:absolute;left:88px;right:23px;top:18px;padding:0}\n.st-btc:not(.vacant) .btc-main .btc-info{right:75px}\n.st-btc .btc-main .chartbox{position:absolute;right:23px;top:17px;width:48px}\n.btcchart{width:48px;height:22px}\n.chartbox>div{display:none}\n.vacantTag{font-size:9px;color:#ff8a80;font-weight:500;margin-left:4px}\n.tangem-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none}\n.tangem-safe{position:absolute;left:21px;top:1px;width:64px}\n.tangem-safe svg{width:64px;height:calc(5.57vh - 3px)}\n.tangem-info{position:absolute;left:90px;right:23px;top:18px}\n.tangem-title{line-height:13px}\n.tangem-title span{font-size:9px}\n.tangem-balance{line-height:13px}\n.tangem-balance b{font-size:11.5px}\n.tangem-balance span{font-size:10px}\n.btcline,.st-btc .btcline,.st-btc:not(.vacant) .btcline{font-size:10.5px;line-height:13px;background:none}\n.btcsub,.st-btc .btcsub,.st-btc:not(.vacant) .btcsub,.st-tangem .btcsub{font-size:9.5px;line-height:12px;background:none}\n.st-btc .btcsub:last-child,.st-tangem .btcsub{display:none}\n.tangem-balance,.btcline,.btcsub,.stitle,.stline{background:none}\n\n.clockMinute,.clockSecond,.pressGear,.safeDial{transform-box:view-box;transform-origin:32px 26px;animation:idleSpin 12s linear infinite}\n.clockSecond{animation:idleTick 12s steps(12,end) infinite}\n.clockMinute{animation-duration:60s}\n.pressGear{transform-origin:64px 25px;animation-duration:5s}\n.safeDial{transform-origin:20px 17px;animation:dialTurn 4s ease-in-out infinite}\n.idleGem{animation:idleBob 2.4s ease-in-out infinite}\n.idleLamp{animation:idleLamp 1.6s ease-in-out infinite}\n.beltRollers{animation:none}\n.beltRollers path{animation:beltMove 1s linear infinite}\n.pressIdle{animation:pressIdle 3s ease-in-out infinite}\n.pressActive{animation:pressActive 1s ease-in-out infinite}\n#vaultDoor{animation:none}\n.vaultIdle{animation:dialTurn 5s ease-in-out infinite;transform-origin:187px 116px}\n.vgauge i{background-image:linear-gradient(90deg,transparent,#ffffff88,transparent);background-size:40px 100%;background-repeat:no-repeat;animation:gaugeSweep 2.8s linear infinite}\n@keyframes idleSpin{to{transform:rotate(360deg)}}\n@keyframes idleTick{to{transform:rotate(360deg)}}\n@keyframes dialTurn{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(15deg)}}\n@keyframes idleBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}\n@keyframes idleLamp{0%,100%{opacity:1}50%{opacity:.4}}\n@keyframes beltMove{to{stroke-dashoffset:-8}}\n@keyframes pressIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}\n@keyframes pressActive{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}\n@keyframes gaugeSweep{from{background-position:-40px 0}to{background-position:140px 0}}\n@keyframes meterGlow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 4px #ffd166)}}\n@media(prefers-reduced-motion:reduce){.clockMinute,.clockSecond,.pressGear,.safeDial,.idleGem,.idleLamp,.beltRollers path,.pressIdle,.pressActive,.vaultIdle,.vgauge i,.nearPay .confMeter,.energyFlow{animation:none!important}}\n\n.ft{height:calc(13px + env(safe-area-inset-bottom));margin:1px 0 0;padding:1px 8px 0;line-height:11px;overflow:hidden}\n.ft .capline{font-size:9px}\n.ft .hintline{display:none}\n";
+  css += "\nhtml,body{overflow:hidden!important}\nbody{height:100%;}\n.hd{flex:none;align-items:center;padding:calc(2px + env(safe-area-inset-top)) 8px 2px;gap:4px}\n.hd>div:first-child{flex:1;min-width:0}\n.hd h1{font-size:15px;line-height:17px;gap:4px}\n.hd h1 svg{width:15px;height:15px}\n.hd h1 .t{font-size:10px}\n.kp{margin-top:1px;gap:4px;flex-wrap:nowrap}\n.kp span{font-size:10px;line-height:14px;padding:0 5px}\n.kp .hs{width:19px;height:13px}\n.sound-toggle{width:28px;height:28px;font-size:14px}\n.x{height:26px;line-height:26px;min-width:26px}\n.mine-head-actions{align-items:center;gap:5px}\n\n.mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:14px minmax(0,1fr) minmax(0,1fr);column-gap:28px;row-gap:4px;padding:0 3px;flex:0 0 62vh;height:62vh;min-height:0}\n.digtitle{grid-column:1/-1;height:14px;line-height:14px;font-size:11px;padding:0 2px}\n.digsolar{font-size:9.5px}\n.site{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;position:relative;border:1px solid #39424e;border-top:2px solid var(--rig);border-radius:8px;background:linear-gradient(180deg,#172231,#211d1b);overflow:hidden}\n.site.parked{opacity:.88}\n.leftcol{display:grid;width:100%;flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;padding:2px 5px 1px;align-content:start;background:#131b25}\n.nm,.leftcol .readings,.leftcol .pl24{grid-column:1!important;max-width:100%;width:100%;white-space:nowrap;overflow:hidden}\n.nm{grid-row:1;font-size:10.5px;line-height:13px}\n.leftcol .readings{grid-row:2;display:flex;align-items:baseline;justify-content:space-between;gap:3px}\n.readings .hr{font-size:13px;line-height:15px}\n.readings .pw{font-size:10px}\n.pw .pl{color:#b4bec9}\n.leftcol .pl24{grid-row:3;font-size:10px;line-height:12px;color:#d0d7de}\n.pile.empty .pl24,.leftcol .pl24{color:#c3ccd5}\n.badge{font-size:9px;padding:0 3px;line-height:12px;vertical-align:0}\n.b-mining{background:#173d2b;color:#72df9a}\n\n.energy{position:relative;flex:none;height:39px;padding:1px 4px 0;background:#101722;border-top:1px solid #2b333e;border-bottom:1px solid #39424e;z-index:2}\n.energyWires{position:absolute;left:0;top:0;width:100%;height:39px;pointer-events:none;z-index:0}\n.enRow{position:relative;display:flex;align-items:center;gap:4px;height:13px;white-space:nowrap;font-size:9.5px;line-height:13px}\n.enSolar{justify-content:space-between;color:#c9d1d9}\n.enSolar b{color:#f2cc60;margin-right:auto}\n.enIcon{width:27px;flex:none;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}\n.enSolar .enIcon svg{width:27px;height:13px}\n.enBatt{position:relative;display:flex;align-items:center;gap:4px;height:24px;z-index:1}\n.enBatt .enIcon svg{width:15px;height:25px}\n.enValues{flex:1;min-width:0}\n.enLine{font-size:9.5px;line-height:13px;white-space:nowrap;color:#e0e6ed}\n.enRate{color:#b8c8dc;font-size:9px;line-height:12px}\n.enBeam{flex:none;text-align:right;font-size:8.5px;line-height:11px;color:#b8c0ca;border-left:1px solid #3b4654;padding-left:4px}\n.enBeam span,.enBeam b{display:block;white-space:nowrap}\n.enBeam b{font-size:10px;color:var(--rig)}\n.energyOut{display:none}\n.energyBridge{position:absolute;pointer-events:none;z-index:1;overflow:visible}\n.energyFlow{animation:energyDash 1s linear infinite}\n@keyframes energyDash{to{stroke-dashoffset:-10}}\n\n.mach{flex:1;min-height:0;width:100%;height:auto;max-height:none;position:relative;align-self:stretch;z-index:1!important}\n.mach svg.ex{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}\n\n.pipeline{display:flex;flex-direction:column;gap:2px;padding:0 4px;margin-top:9px;flex:none}\n.station,.vault{margin-left:4px;margin-right:4px;border-radius:6px}\n.pipeline .station{height:5.57vh;flex:none;padding:0;margin:0;overflow:hidden}\n.shead,.pipeline .shead{position:absolute;left:86px;right:24px;top:19px;padding:0;margin:0;display:flex;flex-direction:column;justify-content:center}\n.stitle,.stline{display:flex;align-items:center;line-height:13px;min-height:13px;font-size:10.5px;white-space:nowrap;gap:4px;background:none;padding:0}\n.stitle{font-size:10.5px;font-weight:700}\n.stline b{font-size:11.5px}\n.stline>*{flex:none}\n.rightmeta{font-size:9px;margin-left:auto}\n.poolstamp{font-size:9px}\n.subname,.confmeta .sttiny{display:none}\n.shead .clock{display:none}\n.artbox{position:absolute;left:20px;top:1px;bottom:1px;width:63px;display:flex;align-items:center;justify-content:center;pointer-events:none}\n.stationArt{width:63px;height:100%;display:block;overflow:visible}\n.railslot,.payrail{position:absolute;left:0;right:0;top:0;height:18px;margin:0}\n\n.pipeline .st-un,.pipeline .st-conf{height:5.57vh}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:116px}\n.bin{position:absolute;right:22px;bottom:4px;top:auto;width:90px;height:24px;margin:0;z-index:11!important}\n.binwall{background:linear-gradient(#303b48,#1c2430)}\n.bingem{width:10px!important;height:15px!important;top:1px!important}\n.binfront{height:12px}\n.binna{line-height:23px}\n#stConfirmed .confmeta{position:absolute;left:auto;right:0;top:0;width:0;height:0;overflow:hidden}\n#stConfirmed .progress{height:3px;margin:0}\n#stConfirmed .confmeta{display:none}\n.nearPay .confMeter{animation:meterGlow 1.2s ease-in-out infinite}\n\n.pipeline .st-pay{padding-top:0;margin-top:0}\n.paybadge{font-size:9px;margin-left:2px}\n\n.vault{display:block;position:relative;flex:none;height:7.7vh;margin:2px 4px 0;padding:0;border:1px solid #796333;border-radius:6px;background:linear-gradient(180deg,#211c15,#14171e);overflow:hidden}\n.vault .chest{position:absolute;left:50%;top:12px;bottom:0;width:132px;margin-left:-66px;height:auto}\n.vault .chest svg{width:132px;height:100%;display:block}\n.vault .vinfo{position:absolute;left:22px;right:auto;top:18px;width:100px;display:flex;flex-direction:column;justify-content:center;gap:1px}\n.vtop{display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:13px}\n.vault .vt{font-size:10px;line-height:13px}\n.vault .vbal{font-size:14px;line-height:16px}\n.vault .vfill{position:absolute;right:auto;left:0;top:30px;font-size:10px}\n.vault .vgauge{position:absolute;left:calc(50% + 72px);top:34px;width:91px;height:7px;margin:0}\n.vault .vinfo:after{content:none}\n.vault .vmeta{position:absolute;left:calc(100% + 144px);top:20px;width:91px;display:flex;flex-direction:column;gap:12px;font-size:9px;line-height:11px;white-space:normal}\n.vtop,.vmeta,.vleft,.vright{background:none}\n.vault .vleft,.vault .vright{display:none}\n\n.st-btc,.st-tangem{flex:none;margin:2px 4px 0;height:5.57vh;padding:0;overflow:hidden;position:relative}\n.btcRail,.tangemRail{position:absolute;top:0;left:0;right:0;height:18px}\n.btcTrough{position:absolute;left:86px;right:23px;top:16px;height:2px;margin:0;background:#303640}\n.btc-main,.st-btc .btc-main,.st-btc:not(.vacant) .btc-main,.st-btc .btc-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;background:none;border:0}\n.st-btc .btc-main .counterbox{position:absolute;left:24px;top:1px;width:60px}\n.st-btc .btc-main .counter{display:block;width:60px;height:calc(5.57vh - 3px)}\n.st-btc .btc-main .btc-info{position:absolute;left:88px;right:23px;top:18px;padding:0}\n.st-btc:not(.vacant) .btc-main .btc-info{right:75px}\n.st-btc .btc-main .chartbox{position:absolute;right:23px;top:17px;width:48px}\n.btcchart{width:48px;height:22px}\n.chartbox>div{display:none}\n.vacantTag{font-size:9px;color:#ff8a80;font-weight:500;margin-left:4px}\n.tangem-main{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none}\n.tangem-safe{position:absolute;left:21px;top:1px;width:64px}\n.tangem-safe svg{width:64px;height:calc(5.57vh - 3px)}\n.tangem-info{position:absolute;left:90px;right:23px;top:18px}\n.tangem-title{line-height:13px}\n.tangem-title span{font-size:9px}\n.tangem-balance{line-height:13px}\n.tangem-balance b{font-size:11.5px}\n.tangem-balance span{font-size:10px}\n.btcline,.st-btc .btcline,.st-btc:not(.vacant) .btcline{font-size:10.5px;line-height:13px;background:none}\n.btcsub,.st-btc .btcsub,.st-btc:not(.vacant) .btcsub,.st-tangem .btcsub{font-size:9.5px;line-height:12px;background:none}\n.st-btc .btcsub:last-child,.st-tangem .btcsub{display:none}\n.tangem-balance,.btcline,.btcsub,.stitle,.stline{background:none}\n\n.clockMinute,.clockSecond,.pressGear,.safeDial{transform-box:view-box;transform-origin:32px 26px;animation:idleSpin 12s linear infinite}\n.clockSecond{animation:idleTick 12s steps(12,end) infinite}\n.clockMinute{animation-duration:60s}\n.pressGear{transform-origin:64px 25px;animation-duration:5s}\n.safeDial{transform-origin:20px 17px;animation:dialTurn 4s ease-in-out infinite}\n.idleGem{animation:idleBob 2.4s ease-in-out infinite}\n.idleLamp{animation:idleLamp 1.6s ease-in-out infinite}\n.beltRollers{animation:none}\n.beltRollers path{animation:beltMove 1s linear infinite}\n.pressIdle{animation:pressIdle 3s ease-in-out infinite}\n.pressActive{animation:pressActive 1s ease-in-out infinite}\n#vaultDoor{animation:none}\n.vaultIdle{animation:dialTurn 5s ease-in-out infinite;transform-origin:187px 116px}\n.vgauge i{background-image:linear-gradient(90deg,transparent,#ffffff88,transparent);background-size:40px 100%;background-repeat:no-repeat;animation:gaugeSweep 2.8s linear infinite}\n@keyframes idleSpin{to{transform:rotate(360deg)}}\n@keyframes idleTick{to{transform:rotate(360deg)}}\n@keyframes dialTurn{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(15deg)}}\n@keyframes idleBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}\n@keyframes idleLamp{0%,100%{opacity:1}50%{opacity:.4}}\n@keyframes beltMove{to{stroke-dashoffset:-8}}\n@keyframes pressIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}\n@keyframes pressActive{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}\n@keyframes gaugeSweep{from{background-position:-40px 0}to{background-position:140px 0}}\n@keyframes meterGlow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 4px #ffd166)}}\n@media(prefers-reduced-motion:reduce){.clockMinute,.clockSecond,.pressGear,.safeDial,.idleGem,.idleLamp,.beltRollers path,.pressIdle,.pressActive,.vaultIdle,.vgauge i,.nearPay .confMeter,.energyFlow{animation:none!important}}\n\n.ft{height:calc(13px + env(safe-area-inset-bottom));margin:1px 0 0;padding:1px 8px 0;line-height:11px;overflow:hidden}\n.ft .capline{font-size:9px}\n.ft .hintline{display:none}\n";
   css += "\n.pipeline{margin-top:8px}\n.shead,.pipeline .shead,.pipeline .st-un .shead,.pipeline .st-conf .shead{left:89px;right:23px;top:18px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:105px}\n.bin{right:22px;width:79px;height:25px;bottom:3px}\n.stitle,.stline{line-height:13px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{gap:2px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:wrap;align-content:flex-start;height:27px;line-height:13px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead{top:6px;bottom:2px;justify-content:center}\n.pipeline .shead{top:17px}\n.pipeline .st-un .shead,.pipeline .st-conf .shead,.pipeline .st-pay .shead{top:17px}\n\n.vault .chest{left:21px;top:1px;bottom:1px;width:108px;margin-left:0}\n.vault .vinfo{left:137px;right:23px;top:15px;width:auto;gap:3px}\n.vtop{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:5px}\n.vault .vt{font-size:11px;line-height:15px}\n.vault .vbal{font-size:15px;line-height:17px;flex:none}\n.vault .vgauge{position:static;width:100%;height:7px;margin:1px 0}\n.vault .vmeta{position:static;display:flex;flex-direction:row;justify-content:space-between;gap:3px;width:100%;font-size:10px;line-height:12px;white-space:nowrap}\n.vault .vfill{position:static;font-size:11px}\n\n.energyWires{left:0;top:0;width:100%;height:43px}\n";
   css += "\n.pipeline .st-un .shead,.pipeline .st-conf .shead{right:119px}\n.bin{width:96px;right:21px}\n.pipeline .st-un .stline,.pipeline .st-conf .stline{flex-wrap:nowrap;height:auto}\n.rightmeta{font-size:9.5px}\n";
-  css += "\nhtml,body{height:100%;min-height:0!important}\nbody{padding-bottom:env(safe-area-inset-bottom)}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:1px}\n.mine{flex:0 0 56.6vh;height:56.6vh}\n.pipeline{margin-top:7px;gap:2px}\n.pipeline .station,.st-btc,.st-tangem{height:5.45vh}.st-btc,.st-btc.vacant{height:11.2vh}.st-btc .counterbox,.st-btc .chartbox{visibility:hidden}.mine{flex-basis:52.2vh;height:52.2vh}.vault{height:7.1vh}\n.vault{height:7.55vh}\n.energy{padding-left:7px;padding-bottom:2px;height:44px}\n.ft{height:13px;margin:0;padding:1px 8px 0;flex:none}\n.site,.station,.vault{touch-action:manipulation;-webkit-tap-highlight-color:rgba(242,204,96,0.22);position:relative;z-index:5}\nbody.refineryOpen .mine{flex-basis:31vh!important;height:31vh!important}\nbody.refineryOpen .pipeline .station,body.refineryOpen .st-tangem{height:4.1vh!important}\nbody.refineryOpen .vault{height:5.2vh!important}\nbody.refineryOpen .st-btc,body.refineryOpen .st-btc.vacant{height:33vh!important}\nbody.refineryOpen .btcRail{height:22px!important}\nbody.refineryOpen .st-btc .btc-main{visibility:hidden}\n.sound-badge{font-size:9px;font-weight:700;line-height:1;padding:2px 5px;border-radius:6px;background:#1d2633;color:#9aa6b2;border:1px solid #354150;white-space:nowrap;pointer-events:none}\n.sound-badge.on{background:#173d2b;color:#72df9a;border-color:#2ea043}\n.sound-badge.retry{background:#4a3410;color:#ffd166;border-color:#d29922}";
+  css += "\nhtml,body{height:100%;min-height:0!important}\nbody{padding-bottom:env(safe-area-inset-bottom)}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:1px}\n.mine{flex:0 0 58.5vh;height:58.5vh}\n.pipeline{margin-top:5px;gap:2px}\n.pipeline .station,.st-btc,.st-tangem{height:4.95vh}.st-btc,.st-btc.vacant{height:8.6vh}.st-btc .counterbox,.st-btc .chartbox{visibility:hidden}.mine{flex-basis:58.5vh;height:58.5vh}.vault{height:6.7vh}\n.energy{padding-left:7px;padding-bottom:1px;height:39px}\n.ft{height:13px;margin:0;padding:1px 8px 0;flex:none}\n.site,.station,.vault{touch-action:manipulation;-webkit-tap-highlight-color:rgba(242,204,96,0.22);position:relative;z-index:5}\nbody.refineryOpen .mine{flex-basis:31vh!important;height:31vh!important}\nbody.refineryOpen .pipeline .station,body.refineryOpen .st-tangem{height:4.1vh!important}\nbody.refineryOpen .vault{height:5.2vh!important}\nbody.refineryOpen .st-btc,body.refineryOpen .st-btc.vacant{height:33vh!important}\nbody.refineryOpen .btcRail{height:22px!important}\nbody.refineryOpen .st-btc .btc-main{visibility:hidden}\n.sound-badge{font-size:9px;font-weight:700;line-height:1;padding:2px 5px;border-radius:6px;background:#1d2633;color:#9aa6b2;border:1px solid #354150;white-space:nowrap;pointer-events:none}\n.sound-badge.on{background:#173d2b;color:#72df9a;border-color:#2ea043}\n.sound-badge.retry{background:#4a3410;color:#ffd166;border-color:#d29922}";
   css += "\nhtml,body{height:100%;height:100dvh}body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column} .hd{padding-top:2px;flex:none} .mine{flex:1 1 auto;height:auto!important;min-height:0} .pipeline,.vault,.st-btc,.st-tangem,.ft{flex:none}";
   css += "\n.vault .vinfo{top:20px;gap:2px}\n.vault .vt{line-height:14px}\n.vault .vbal{line-height:15px}\n.vault .chest{top:2px}\n";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
@@ -7531,11 +7531,11 @@ function mineTrainClient(cfg) {
   }
   fitText();
   fitMineViewport();
-  measure();render(0);
+  measure();ensureAllSidings();render(0);
   var resizeTimer=null;
   window.addEventListener("resize",function(){
     clearTimeout(resizeTimer);
-    resizeTimer=setTimeout(function(){fitMineViewport();measure();if(clockNow!=null)applyScene(clockNow);},80);
+    resizeTimer=setTimeout(function(){fitMineViewport();measure();ensureAllSidings();if(clockNow!=null)applyScene(clockNow);},80);
   });
   // The looping trip is replaced by the real-state director.
 
@@ -7858,11 +7858,15 @@ function mineTrainClient(cfg) {
     e.added.setAttribute("transform","translate(0,"+(local.y-2-57).toFixed(2)+")");
   }
 
+  function isDigEventRunning(){
+    return play.mode==="replay"&&(play.kind==="share"||play.kind==="payout");
+  }
   function drawShares(time,strength,fixedPhase){
     var usedShares=0;
+    var diggingNow=isDigEventRunning();
     ex.forEach(function(e,i){
       var r=cfg.rigs[i];
-      if(!r||!r.active){
+      if(!r||!r.active||!diggingNow){
         drawEx(e,{x:86,y:82,gem:false,tilt:-30,jaw:35});
         drawSolar(i,0,time);
         setStockGrowth(e,0,false);
@@ -8154,8 +8158,14 @@ function mineTrainClient(cfg) {
       return;
     }
 
-    // Waiting: train stays where the last real event left it.
-    if(window.__mineLoadState)window.__mineLoadState.active=false;
+    // Waiting: train stays where the last real event left it, with empty cars and idle machines.
+    if(window.__mineLoadState){
+      window.__mineLoadState.active=false;
+      window.__mineLoadState.carFill=[0,0,0,0];
+      window.__mineLoadState.pouring=[0,0,0,0];
+      window.__mineLoadState.parkedRig=-1;
+    }
+    window.__mineSidingPose=null;
     parkTrain(play.park || realPark());
     setDoor(0);
     setSafeDoor(0);
@@ -8232,7 +8242,16 @@ function mineTrainClient(cfg) {
   var sidingCache={key:"",routes:[]};
   window.__mineSidingPose=null;
   function sidingScenes(){return Array.prototype.slice.call(document.querySelectorAll("canvas.fxScene"));}
-  function sidingRoute(i){
+  function sidingLayoutKey(){
+    var body=document.body.getBoundingClientRect();
+    var scs=sidingScenes();
+    var t0=scs[0]?Math.round(scs[0].getBoundingClientRect().top):0;
+    var h0=scs[0]?Math.round(scs[0].getBoundingClientRect().height):0;
+    var t2=scs[2]?Math.round(scs[2].getBoundingClientRect().top):0;
+    return [Math.round(body.width),Math.round(body.height),t0,h0,t2,G?Math.round(G.locoHome):0,G?Math.round(G.path.len):0].join(",");
+  }
+  function sidingRoute(i,skipDraw){
+    if(!sidingCache)sidingCache={key:"",routes:[]};
     var cv=sidingScenes()[i];
     if(!cv||!G)return null;
     var body=document.body.getBoundingClientRect();
@@ -8240,7 +8259,7 @@ function mineTrainClient(cfg) {
     var sc=body.width>0?body.width/Math.max(1,document.body.offsetWidth):1;
     if(!isFinite(sc)||sc<=0)sc=1;
     var left=(b.left-body.left)/sc, top=(b.top-body.top)/sc, w=b.width/sc, h=b.height/sc;
-    var key=[Math.round(left),Math.round(top),Math.round(w),Math.round(h),Math.round(G.locoHome),Math.round(G.path.len)].join(",");
+    var key=sidingLayoutKey();
     if(sidingCache.key!==key){sidingCache={key:key,routes:[]};}
     if(sidingCache.routes[i])return sidingCache.routes[i];
     var homeL=G.path.at(G.locoHome);
@@ -8264,10 +8283,17 @@ function mineTrainClient(cfg) {
     var route={path:path,pts:pts,qJ:qJ,cx:cx,sy:sy,left:left,top:top,w:w,h:h,right:right,lower:lower,deepX:deepX,farY:farY,curveEnd:pts.length-2};
     route.qAtX=function(x){return right?deepX-x:x-deepX;};
     sidingCache.routes[i]=route;
-    drawSidingRails();
+    if(!skipDraw)drawSidingRails();
     return route;
   }
+  function ensureAllSidings(){
+    if(!G)return;
+    for(var si=0;si<4;si++)sidingRoute(si,true);
+    drawSidingRails();
+  }
+  window.__mineEnsureSidings=ensureAllSidings;
   function drawSidingRails(){
+    if(!sidingCache)sidingCache={key:"",routes:[]};
     var rails=document.getElementById("railLayer");
     if(!rails)return;
     var g=document.getElementById("sidingRails");
@@ -8276,20 +8302,28 @@ function mineTrainClient(cfg) {
       g.setAttribute("id","sidingRails");
       rails.appendChild(g);
     }
+    for(var ri=0;ri<4;ri++){if(!sidingCache.routes[ri])sidingRoute(ri,true);}
     var html="";
     for(var i=0;i<4;i++){
       var r=sidingCache.routes[i];
       if(!r)continue;
       var d=r.pts.slice(0,r.curveEnd+1).map(function(p,k){return (k?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1);}).join(" ");
       var ties="";
-      for(var q=5;q<r.qJ-2;q+=9){
+      for(var q=5;q<r.qJ-2;q+=8.5){
         var p=r.path.at(q);
         var nx=-p.fy,ny=p.fx;
-        ties+="<line x1='"+(p.x-nx*4.5).toFixed(1)+"' y1='"+(p.y-ny*4.5).toFixed(1)+"' x2='"+(p.x+nx*4.5).toFixed(1)+"' y2='"+(p.y+ny*4.5).toFixed(1)+"' stroke='#6b513c' stroke-width='1.8'/>";
+        ties+="<line x1='"+(p.x-nx*4.8).toFixed(1)+"' y1='"+(p.y-ny*4.8).toFixed(1)+"' x2='"+(p.x+nx*4.8).toFixed(1)+"' y2='"+(p.y+ny*4.8).toFixed(1)+"' stroke='#6b513c' stroke-width='1.9'/>";
       }
-      html+="<path d='"+d+"' fill='none' stroke='#1b2028' stroke-width='11' stroke-linejoin='round'/>"+ties+
-        "<path d='"+d+"' fill='none' stroke='#8b949e' stroke-width='1.3' transform='translate(0,-3)'/>"+
-        "<path d='"+d+"' fill='none' stroke='#8b949e' stroke-width='1.3' transform='translate(0,3)'/>";
+      // Track spur + switch frog marker at mainline junction + red steel buffer stop at spur end
+      var jPt=r.pts[r.curveEnd];
+      var endX=r.deepX, endY=r.sy;
+      html+="<g class='rigSpur' data-rig='"+i+"'>"+
+        "<path d='"+d+"' fill='none' stroke='#181e26' stroke-width='11.5' stroke-linejoin='round'/>"+ties+
+        "<path d='"+d+"' fill='none' stroke='#9aa6b2' stroke-width='1.4' transform='translate(0,-3)'/>"+
+        "<path d='"+d+"' fill='none' stroke='#9aa6b2' stroke-width='1.4' transform='translate(0,3)'/>"+
+        "<circle cx='"+jPt[0].toFixed(1)+"' cy='"+jPt[1].toFixed(1)+"' r='2.6' fill='#d7b15a' stroke='#1b2028' stroke-width='0.9'/>"+
+        "<rect x='"+(endX-2).toFixed(1)+"' y='"+(endY-5).toFixed(1)+"' width='4' height='10' rx='1' fill='#b84a39' stroke='#e6edf3' stroke-width='0.7'/>"+
+        "</g>";
     }
     g.innerHTML=html;
   }
@@ -8393,10 +8427,20 @@ function mineTrainClient(cfg) {
       var cand=sched.phases[pi];
       if(elapsed>=cand.t0&&elapsed<cand.t1){ph=cand;break;}
     }
+    function rigTargetFill(ri){
+      var rg=cfg.rigs&&cfg.rigs[ri];
+      if(!rg||!rg.active)return 0;
+      var totHr=0;
+      for(var k=0;k<4;k++){if(cfg.rigs[k]&&cfg.rigs[k].active)totHr+=Math.max(0,cfg.rigs[k].hr||0);}
+      var shareRatio=totHr>0?(Math.max(0,rg.hr||0)/totHr):0.5;
+      var evPrl=(play.event&&play.event.prl!=null)?Number(play.event.prl):null;
+      var amtScale=(evPrl!=null&&isFinite(evPrl)&&evPrl>0)?clamp(evPrl/Math.max(1,cfg.threshold||20),0.25,1):0.75;
+      return clamp(amtScale*(0.55+0.45*shareRatio),0.22,1);
+    }
     if(!ph){
       // Finished every siding visit: back at the center home siding, ready to depart.
       st.departing=true;st.v=1;st.loaderPass=1;st.loaderU=1;
-      for(var j=0;j<4;j++){st.carFill[j]=(cfg.rigs[j]&&cfg.rigs[j].active)?1:0;}
+      for(var j=0;j<4;j++){st.carFill[j]=rigTargetFill(j);}
       if(!probing&&!accented[play.start+":depHorn"]){accented[play.start+":depHorn"]=true;playSound("trainHorn");}
       return st;
     }
@@ -8415,7 +8459,8 @@ function mineTrainClient(cfg) {
       for(var i=0;i<4;i++){
         var on=(i===ph.rig);
         st.pouring[i]=(on&&pu>=0.62&&pu<=0.86)?Math.sin(Math.PI*(pu-0.62)/0.24):0;
-        if(on)st.carFill[i]=clamp((pass+passFill)/passes,0,1);
+        if(on)st.carFill[i]=clamp((pass+passFill)/passes,0,1)*rigTargetFill(i);
+        else if(!(cfg.rigs[i]&&cfg.rigs[i].active))st.carFill[i]=0;
       }
       if(!probing){
         if(pu>=0.18&&!accented[play.start+":sc"+ph.rig+pass]){accented[play.start+":sc"+ph.rig+pass]=true;playSound("bucketScrape");}
@@ -8746,7 +8791,7 @@ function mineTrainClient(cfg) {
       if(resized){refineryClosedPx=null;refineryOpenPx=null;}
       applyRefineryHeights(refineryExpand);
       fitMineViewport();
-      measure();
+      measure();if(typeof window.__mineEnsureSidings==="function")window.__mineEnsureSidings();
     }
   }
   function applyScene(time,dt){
@@ -9015,6 +9060,7 @@ function mineTrainClient(cfg) {
         svg.style.opacity="0";
         scenes.push({canvas:c,ctx:c.getContext("2d"),svg:svg,mach:mach,i:i,parts:[],lastP:null,blastAt:-9,shake:0,wheel:0,loaderX:null,loaderTravel:0,cracks:0});
       });
+      if(typeof window.__mineEnsureSidings==="function")window.__mineEnsureSidings();
       var trainCanvas=document.createElement("canvas");
       trainCanvas.id="fxTrain";
       trainCanvas.style.cssText="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:21;";
@@ -9294,50 +9340,63 @@ function mineTrainClient(cfg) {
         return out;
       }
       function mirrorLayout(n){
+        // Neat upper-right heliostat array strictly above y=56 so mirrors NEVER overlap excavator or beam.
         var pos=[];
         if(n<=0) return pos;
-        var cols=n<=4?1:2;
-        for(var i=0;i<n;i++){
-          var col=cols===1?0:(i%2);
-          var row=cols===1?i:Math.floor(i/2);
-          var rows=cols===1?n:Math.ceil(n/2);
-          var span=Math.min(76,Math.max(16,(rows-1)*16));
-          var step=rows>1?span/(rows-1):0;
-          var x=cols===1?160:(152+col*16);
-          var y=8+row*step;
-          if(cols===2 && (n%2)===1 && col===1) y=8+step/2+row*step;
-          if(rows===1) y=42;
-          pos.push({x:x,y:y});
+        var topCount=n<=4?Math.min(2,n):(n<=6?3:4);
+        var botCount=Math.max(0,n-topCount);
+        var xMin=118, xMax=169;
+        function rowPts(cnt,y){
+          if(cnt<=0)return;
+          if(cnt===1){pos.push({x:(xMin+xMax)/2,y:y});return;}
+          var step=(xMax-xMin)/(cnt-1);
+          if(cnt===2){pos.push({x:131,y:y});pos.push({x:157,y:y});return;}
+          if(cnt===3){pos.push({x:124,y:y});pos.push({x:144,y:y});pos.push({x:164,y:y});return;}
+          for(var j=0;j<cnt;j++) pos.push({x:xMin+j*step,y:y});
+        }
+        if(botCount===0){
+          rowPts(topCount,26);
+        }else{
+          rowPts(topCount,15);
+          rowPts(botCount,38);
         }
         return pos;
       }
       function drawDish(ctx,rig,active,p,time,nightNow){
+        // Main concentrator dish sits high in the upper-middle sky (y=8..42, x=76..106) -> ZERO overlap with excavator (y>=70).
         var cards=cardList(rig);
         var n=cards.length;
         var avg=(rig.w!=null&&n)?rig.w/n:0;
+        var fxPt=104, fyPt=25;
         ctx.save();
+        // Dish mounting post & back brace
+        ctx.strokeStyle="#6a7785";ctx.lineWidth=1.4;
+        ctx.beginPath();ctx.moveTo(91,42);ctx.lineTo(91,50);ctx.stroke();
+        // Parabolic dish body
         ctx.beginPath();
-        ctx.moveTo(118,8);
-        ctx.quadraticCurveTo(96,36,118,66);
-        ctx.quadraticCurveTo(146,36,118,8);
-        var dg=ctx.createLinearGradient(100,10,140,60);
-        dg.addColorStop(0, active?"#d7f3ff":"#6d7884");
-        dg.addColorStop(1, active?"#6fb4de":"#3c4650");
+        ctx.moveTo(92,8);
+        ctx.quadraticCurveTo(75,25,92,42);
+        ctx.quadraticCurveTo(108,25,92,8);
+        var dg=ctx.createLinearGradient(78,9,106,41);
+        dg.addColorStop(0, active?"#eef9ff":"#7b8794");
+        dg.addColorStop(0.55, active?"#8ad0f5":"#505c68");
+        dg.addColorStop(1, active?"#4688b8":"#353f4a");
         ctx.fillStyle=dg;ctx.fill();
-        ctx.strokeStyle=rig.color||"#f0a35a";ctx.lineWidth=1.6;ctx.stroke();
-        ctx.strokeStyle="rgba(30,50,70,0.55)";ctx.lineWidth=0.7;
-        ctx.beginPath();ctx.moveTo(118,12);ctx.quadraticCurveTo(140,36,118,62);ctx.stroke();
+        ctx.strokeStyle=rig.color||"#f0a35a";ctx.lineWidth=1.7;ctx.stroke();
+        ctx.strokeStyle="rgba(255,255,255,0.55)";ctx.lineWidth=0.8;
+        ctx.beginPath();ctx.moveTo(92,11);ctx.quadraticCurveTo(103,25,92,39);ctx.stroke();
         if(active){
-          var charge=p>0.78? (p-0.78)/0.22 : 0.25+0.15*Math.sin(time*6);
+          var charge=p>0.78? (p-0.78)/0.22 : 0.30+0.15*Math.sin(time*6);
           ctx.save();
           ctx.globalCompositeOperation="lighter";
-          var cg=safeRadial(ctx,140,36,0,140,36,16+10*charge);
-          safeStop(cg,0,"rgba(255,250,220,"+(0.35+0.5*charge)+")");
+          var cg=safeRadial(ctx,fxPt,fyPt,0,fxPt,fyPt,13+8*charge);
+          safeStop(cg,0,"rgba(255,252,225,"+(0.45+0.45*charge)+")");
           safeStop(cg,1,"rgba(255,180,60,0)");
           ctx.fillStyle=cg;
-          ctx.beginPath();ctx.arc(140,36,18,0,Math.PI*2);ctx.fill();
+          ctx.beginPath();ctx.arc(fxPt,fyPt,14,0,Math.PI*2);ctx.fill();
           ctx.restore();
         }
+        // Per-GPU heliostat mirrors: crisp, high-contrast, easy to count
         var pos=mirrorLayout(n);
         for(var i=0;i<n;i++){
           var mx=pos[i].x, my=pos[i].y;
@@ -9345,23 +9404,48 @@ function mineTrainClient(cfg) {
           var watts=card.power_w;
           if(watts==null) watts=active?avg:0;
           var on=active && watts>1;
-          ctx.fillStyle="#8b949e";
-          ctx.fillRect(mx-0.8,my+4,1.6,5);
-          ctx.beginPath();
-          ctx.moveTo(mx-6.2,my-4.2);ctx.lineTo(mx+6.2,my-3.2);ctx.lineTo(mx+5.6,my+4.2);ctx.lineTo(mx-6.2,my+3.6);ctx.closePath();
-          ctx.fillStyle=on?tempColor(card.temp_c):"#343c45";
-          ctx.fill();
-          ctx.strokeStyle=on?"#f4fbff":"#9aa4ae";ctx.lineWidth=0.9;ctx.stroke();
-          ctx.fillStyle="rgba(255,255,255,0.65)";
-          ctx.fillRect(mx-4.2,my-2.6,3.2,1.1);
+          // Reflective ray into main dish focus when active
           if(on){
-            var bright=Math.max(0.15,Math.min(1,watts/220));
+            var bright=Math.max(0.25,Math.min(1,watts/200));
             ctx.save();
             ctx.globalCompositeOperation="lighter";
-            ctx.strokeStyle=nightNow?"rgba(140,190,255,"+(0.28+0.55*bright)+")":"rgba(255,230,150,"+(0.32+0.6*bright)+")";
-            ctx.lineWidth=0.9+1.6*bright;
-            ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(140,36);ctx.stroke();
+            ctx.strokeStyle=nightNow?"rgba(155,210,255,"+(0.38+0.48*bright)+")":"rgba(255,238,165,"+(0.42+0.48*bright)+")";
+            ctx.lineWidth=1.1+1.3*bright;
+            ctx.beginPath();ctx.moveTo(mx-4,my);ctx.lineTo(fxPt,fyPt);ctx.stroke();
             ctx.restore();
+          }
+          // Pedestal mount
+          ctx.fillStyle="#9aa6b2";
+          ctx.fillRect(mx-1.1,my+4.6,2.2,4.6);
+          ctx.fillStyle="#525d68";
+          ctx.fillRect(mx-3.2,my+8.8,6.4,1.3);
+          // Dark backing bezel for contrast against sky
+          ctx.beginPath();
+          ctx.moveTo(mx-6.8,my-4.8);ctx.lineTo(mx+6.8,my-3.8);ctx.lineTo(mx+6.2,my+4.8);ctx.lineTo(mx-6.8,my+4.0);ctx.closePath();
+          ctx.fillStyle="#101822";ctx.fill();
+          // Reflective mirror face (bright silver-cyan/warm when mining, cool slate-silver when stopped)
+          ctx.beginPath();
+          ctx.moveTo(mx-5.9,my-4.0);ctx.lineTo(mx+5.9,my-3.1);ctx.lineTo(mx+5.4,my+3.9);ctx.lineTo(mx-5.9,my+3.2);ctx.closePath();
+          var mg=ctx.createLinearGradient(mx-6,my-4,mx+6,my+4);
+          if(on){
+            mg.addColorStop(0,"#ffffff");
+            mg.addColorStop(0.45,tempColor(card.temp_c));
+            mg.addColorStop(1,"#9fd6ff");
+          }else{
+            mg.addColorStop(0,"#7e8c9a");
+            mg.addColorStop(0.55,"#4a5562");
+            mg.addColorStop(1,"#2f3740");
+          }
+          ctx.fillStyle=mg;ctx.fill();
+          ctx.strokeStyle=on?"#ffffff":"#b8c4d0";ctx.lineWidth=on?1.2:0.95;ctx.stroke();
+          // Crisp specular glint bar across each mirror
+          ctx.strokeStyle=on?"rgba(255,255,255,0.92)":"rgba(220,232,245,0.52)";
+          ctx.lineWidth=1.1;
+          ctx.beginPath();ctx.moveTo(mx-3.8,my-2.3);ctx.lineTo(mx+1.8,my-1.9);ctx.stroke();
+          if(on){
+            var glint=0.55+0.45*Math.sin(time*4.5+i*1.3);
+            ctx.fillStyle="rgba(255,255,255,"+glint.toFixed(2)+")";
+            ctx.beginPath();ctx.arc(mx-3.2,my-1.5,1.3,0,Math.PI*2);ctx.fill();
           }
         }
         ctx.restore();
@@ -9372,7 +9456,7 @@ function mineTrainClient(cfg) {
         var strength=Math.max(0.15,Math.min(1,power/2000));
         var flicker=0.82+0.18*Math.sin(time*17)+0.08*Math.sin(time*31);
         var pulse=0.85+0.15*Math.sin(time*5.5);
-        var x1=140,y1=36,x2=25,y2=69;
+        var x1=104,y1=25,x2=25,y2=69;
         ctx.save();
         ctx.globalCompositeOperation="lighter";
         ctx.lineCap="round";
@@ -9402,12 +9486,13 @@ function mineTrainClient(cfg) {
       function digCycle(sc,active,time){
         var T=10.5;
         if(sc.digT0==null) sc.digT0=time-sc.i*1.6;
+        var realDig=active&&(play.mode==="replay"&&(play.kind==="share"||play.kind==="payout"));
         var u=0;
-        if(active){
+        if(realDig){
           u=((time-sc.digT0)/T)%1;
           if(u<0) u+=1;
         }
-        return {u:u,T:T};
+        return {u:u,T:T,digging:realDig};
       }
 
       var DIG={gx:116,gy:128,px:86,py:133,ly:140,carX:165};
@@ -9978,7 +10063,16 @@ function mineTrainClient(cfg) {
         sc.corr=(box.width/176)/(box.height/150);
         var cyc=digCycle(sc,active,time);
         var p=cyc.u;
-        updateDigState(sc,active,cyc,dt);
+        var digging=!!cyc.digging;
+        updateDigState(sc,digging,cyc,dt);
+        if(!window.__mineDigBounds)window.__mineDigBounds=[];
+        window.__mineDigBounds[sc.i]={
+          rig:sc.i, active:active, digging:digging, gpuCount:cardList(rig).length,
+          dish:{x1:75,y1:8,x2:108,y2:44},
+          mirrors:{x1:111,y1:8,x2:176,y2:49},
+          excavator:{x1:DIG.gx-22,y1:64,x2:DIG.gx+22,y2:136},
+          beam:{x1:104,y1:25,x2:25,y2:69}
+        };
         var primarySound=(sc.i===0)||!(cfg.rigs&&cfg.rigs[0]&&cfg.rigs[0].active);
         if(active && sc.lastDigU!=null){
           if(crossed(sc.lastDigU,cyc.u,0.03)&&primarySound&&typeof playSound==="function")playSound("beamZap");
@@ -10098,7 +10192,7 @@ function mineTrainClient(cfg) {
         }
         // Excavator, pile and loader stay behind the concentrator and its beam.
         drawStockpile(ctx,sc,active,cyc,time);
-        drawExcavator(ctx,rig,active,time,cyc,sc);
+        drawExcavator(ctx,rig,digging,time,cyc,sc);
         drawExcDump(ctx,sc,active,cyc);
         drawLoadingHopper(ctx,sc,active,cyc);
         drawLoader(ctx,sc,active,time,dt);
@@ -10478,41 +10572,44 @@ function mineTrainClient(cfg) {
         }
       }
       function drawFixedMachines(time){
+        var activeRep=play.mode==="replay";
+        var pk=play.kind;
         var specs=[
-          ["stUnconfirmed","crane"],
-          ["stConfirmed","belt"],
-          ["stPayout","hopper"],
-          ["stVault","elevator"],
-          ["stTangem","fork"]
+          ["stUnconfirmed","crane",activeRep&&(pk==="share"||pk==="maturity")],
+          ["stConfirmed","belt",activeRep&&(pk==="maturity"||pk==="payout")],
+          ["stPayout","hopper",activeRep&&pk==="payout"],
+          ["stVault","elevator",activeRep&&(pk==="payout"||pk==="deposit")],
+          ["stTangem","fork",activeRep&&pk==="tangem"]
         ];
         specs.forEach(function(sp){
           var b=relBox(sp[0]);
           if(!b||b.w<10)return;
+          var run=!!sp[2];
           var x=b.x+b.w-28, y=b.y+8;
           tctx.save();
           tctx.globalAlpha=0.95;
           if(sp[1]==="crane"){
             tctx.strokeStyle="#d0a24a";tctx.lineWidth=2;
             tctx.beginPath();tctx.moveTo(x,y+22);tctx.lineTo(x,y);tctx.lineTo(x+18,y+4);tctx.stroke();
-            var swing=Math.sin(time*1.4)*3;
+            var swing=run?Math.sin(time*1.8)*3:0;
             tctx.strokeStyle="#c5ced6";tctx.lineWidth=1;
             tctx.beginPath();tctx.moveTo(x+16,y+4);tctx.lineTo(x+16+swing,y+14);tctx.stroke();
             tctx.fillStyle="#8d99a6";tctx.fillRect(x+12+swing,y+14,8,5);
           }else if(sp[1]==="belt"){
             tctx.fillStyle="#3c4652";tctx.fillRect(x-6,y+12,28,5);
             tctx.fillStyle="#9aa6b2";
-            for(var k=0;k<4;k++){var rx=x-4+((time*18+k*7)%26);tctx.beginPath();tctx.arc(rx,y+14.5,1.6,0,Math.PI*2);tctx.fill();}
+            for(var k=0;k<4;k++){var rx=x-4+(((run?time*18:0)+k*7)%26);tctx.beginPath();tctx.arc(rx,y+14.5,1.6,0,Math.PI*2);tctx.fill();}
           }else if(sp[1]==="hopper"){
             tctx.fillStyle="#4b5968";
             tctx.beginPath();tctx.moveTo(x-2,y+4);tctx.lineTo(x+20,y+4);tctx.lineTo(x+14,y+16);tctx.lineTo(x+4,y+16);tctx.closePath();tctx.fill();
-            tctx.fillStyle="#e0b85a";tctx.fillRect(x+2,y+16,14,2);
+            tctx.fillStyle=run?"#ffe08a":"#b08d42";tctx.fillRect(x+2,y+16,14,2);
           }else if(sp[1]==="elevator"){
             tctx.strokeStyle="#9aa6b2";tctx.lineWidth=1.5;
             tctx.strokeRect(x+2,y,12,24);
-            var ey=y+4+((time*10)%14);
+            var ey=run?(y+4+((time*10)%14)):(y+16);
             tctx.fillStyle="#c9a15a";tctx.fillRect(x+4,ey,8,5);
           }else{
-            var fx=x+Math.sin(time*0.8)*2;
+            var fx=run?(x+Math.sin(time*1.6)*3):x;
             tctx.fillStyle="#d6a12e";tctx.fillRect(fx,y+12,14,7);
             tctx.fillStyle="#2b333c";tctx.fillRect(fx+8,y+6,6,7);
             tctx.fillStyle="#111";tctx.beginPath();tctx.arc(fx+3,y+20,2.2,0,Math.PI*2);tctx.arc(fx+11,y+20,2.2,0,Math.PI*2);tctx.fill();
@@ -10630,16 +10727,16 @@ function mineTrainClient(cfg) {
           ctx.restore();
         }
 
-        // stage progress
-        var pFeed=hot?easeS(0.00,0.13,u):0;
-        var pCrush=hot?easeS(0.12,0.30,u):0;
-        var pBelt=hot?easeS(0.27,0.45,u):0;
-        var pFurn=hot?easeS(0.40,0.56,u):0;
-        var pPour=hot?easeS(0.54,0.70,u):0;
-        var pCool=hot?easeS(0.68,0.78,u):0;
-        var pPress=hot?easeS(0.76,0.87,u):0;
-        var pOut=hot?easeS(0.85,0.94,u):0;
-        var pFork=hot?easeS(0.92,1.00,u):0;
+        // Strict sequential physical stage progress: no stage fires before material arrives from the prior stage
+        var pFeed=hot?easeS(0.00,0.16,u):0;
+        var pCrush=hot?easeS(0.16,0.34,u):0;
+        var pBelt=hot?easeS(0.32,0.50,u):0;
+        var pFurn=hot?easeS(0.48,0.65,u):0;
+        var pPour=hot?easeS(0.64,0.79,u):0;
+        var pCool=hot?easeS(0.77,0.85,u):0;
+        var pPress=hot?easeS(0.83,0.90,u):0;
+        var pOut=hot?easeS(0.89,0.95,u):0;
+        var pFork=hot?easeS(0.94,1.00,u):0;
 
         var rows=big?2:1;
         var top=hy+(big?16:9);
@@ -10673,10 +10770,10 @@ function mineTrainClient(cfg) {
           ctx.strokeStyle="#c9d3dc";ctx.lineWidth=1;ctx.stroke();
           ctx.fillStyle="#1a1f25";
           ctx.beginPath();ctx.moveTo(cx-hw/2+3,hTop+2);ctx.lineTo(cx+hw/2-3,hTop+2);ctx.lineTo(cx+hw*0.16,hTop+hh-2);ctx.lineTo(cx-hw*0.16,hTop+hh-2);ctx.closePath();ctx.fill();
-          // gems sitting in hopper
-          var inHop=hot?pFeed:0;
-          var nGem=Math.round(inHop*4);
-          for(var gi=0;gi<nGem;gi++) drawGem(ctx,cx+(gi-1.5)*5*S+2,hTop+hh*0.45+(gi%2)*4*S,3.4*S+1,gi,true,"hopper");
+          // Gems only appear in hopper AFTER the elevator actually delivers them (pFeed>0.22), and drain as crusher eats them
+          var hopLevel=hot?clamp((pFeed-0.22)/0.78,0,1)*(1-pCrush*0.85):0;
+          var nGem=Math.round(hopLevel*4);
+          for(var gi=0;gi<nGem;gi++) drawGem(ctx,cx+(gi-1.5)*4.5*S+1,hTop+hh*0.52+(gi%2)*3*S,3.2*S+0.8,gi,true,"hopper");
           // rim highlight
           ctx.fillStyle="#d7b15a";ctx.fillRect(cx-hw/2,hTop-2,hw,Math.max(2,3*S));
           // bucket elevator on the left
@@ -10762,11 +10859,17 @@ function mineTrainClient(cfg) {
           ctx.restore();
           // gems being chewed + fragments
           if(hot&&u>0.10&&u<0.34){
-            var gy=top0+ch*0.36+pCrush*ch*0.25;
-            drawGem(ctx,cx-cw*0.02,gy,Math.max(2,5*S*(1-pCrush*0.6)),time,true,"crusher");
-            for(var fi=0;fi<7;fi++){
-              var ph=(time*1.3+fi*0.37)%1;
-              frag(cx-cw*0.12+fi*cw*0.04+Math.sin(time*7+fi)*2, fl-ch*0.2+ph*ch*0.12, 1.6*S+0.6, fi%2?"#d7c4ff":"#9b8cff");
+            // Whole gem drops strictly downward through jaws; crushed fragments fall strictly downward onto discharge chute
+            var gy=lerp(top0+ch*0.20,fl-ch*0.28,pCrush);
+            if(pCrush<0.65) drawGem(ctx,cx-cw*0.02,gy,Math.max(2.2,4.8*S*(1-pCrush*0.55)),0.3,true,"crusher");
+            if(pCrush>0.28){
+              for(var fi=0;fi<6;fi++){
+                var ph=clamp((pCrush-0.28)/0.72*1.4 - fi*0.12,0,1);
+                if(ph>0&&ph<1){
+                  var fy=lerp(fl-ch*0.30,fl-3,ph*ph);
+                  frag(cx-cw*0.10+fi*cw*0.04, fy, 1.6*S+0.5, fi%2?"#d7c4ff":"#9b8cff");
+                }
+              }
             }
             ctx.fillStyle="rgba(205,195,175,"+(0.25+0.15*chew)+")";
             ctx.beginPath();ctx.arc(cx,fl-ch*0.16,cw*0.22*(0.8+0.2*Math.sin(time*5)),0,Math.PI*2);ctx.fill();
@@ -10813,12 +10916,14 @@ function mineTrainClient(cfg) {
             ctx.strokeStyle="#2a3138";ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(-3*S,0);ctx.lineTo(3*S,0);ctx.stroke();
             ctx.restore();
           }
-          // ore pieces riding the belt
-          if(hot&&u>0.25&&u<0.50){
-            for(var oi=0;oi<6;oi++){
-              var ot=((oi/6)+pBelt)%1;
-              var ox=lerp(x0,x1,ot), oy=lerp(y0,y1,ot)-Math.max(3,5*S);
-              frag(ox,oy,2.2*S+0.8,oi%2?"#c9b8ff":"#8f80e6");
+          // Crushed ore pieces strictly locked to the inclined belt surface, moving monotonically left->right into furnace chute
+          if(hot&&pBelt>0.01&&pBelt<0.99){
+            for(var oi=0;oi<5;oi++){
+              var ot=clamp(pBelt*1.35-oi*0.12,0,1);
+              if(ot>0&&ot<1){
+                var ox=lerp(x0+2,x1-2,ot), oy=lerp(y0,y1,ot)-Math.max(3,5*S);
+                frag(ox,oy,2.1*S+0.7,oi%2?"#c9b8ff":"#8f80e6");
+              }
             }
             refAccent(play.start+":conv","conveyor");
           }
@@ -10855,7 +10960,8 @@ function mineTrainClient(cfg) {
           var mx=cx, my=top0+fh*0.55, mw=fw*0.5, mh=fh*0.34;
           furnaceMouth={x:mx,y:my};
           ctx.fillStyle="#1a0c06";rr(ctx,mx-mw/2,my-mh/2,mw,mh,mh*0.45);ctx.fill();
-          if(hot&&u>0.38){
+          // Smelter only ignites once crushed ore arrives from the belt conveyor (u>=0.46)
+          if(hot&&u>=0.46&&u<=0.84){
             var flick=0.7+0.3*Math.sin(time*13)*Math.sin(time*7.3);
             ctx.save();rr(ctx,mx-mw/2,my-mh/2,mw,mh,mh*0.45);ctx.clip();
             var mg=ctx.createLinearGradient(0,my+mh/2,0,my-mh/2);
@@ -10916,13 +11022,13 @@ function mineTrainClient(cfg) {
           ctx.fillStyle=metal(-cw/2,0,cw/2,0,"#6d7782","#3e474f","#232a31");
           ctx.beginPath();ctx.moveTo(-cw/2,-ch/2);ctx.lineTo(cw/2,-ch/2);ctx.lineTo(cw*0.36,ch/2);ctx.lineTo(-cw*0.36,ch/2);ctx.closePath();ctx.fill();
           ctx.strokeStyle="#c2ccd5";ctx.lineWidth=1;ctx.stroke();
-          // molten surface
-          ctx.fillStyle=hot&&u>0.45?"#ffb52e":"#3a2a1a";
+          // Molten gold only fills crucible after furnace smelts it (u>=0.58)
+          ctx.fillStyle=hot&&u>=0.58?"#ffb52e":"#3a2a1a";
           ctx.beginPath();ctx.ellipse(0,-ch/2,cw*0.46,ch*0.14,0,0,Math.PI*2);ctx.fill();
-          if(hot&&u>0.45){ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.ellipse(-cw*0.1,-ch/2,cw*0.18,ch*0.05,0,0,Math.PI*2);ctx.fill();}
+          if(hot&&u>=0.58){ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.ellipse(-cw*0.1,-ch/2,cw*0.18,ch*0.05,0,0,Math.PI*2);ctx.fill();}
           ctx.restore();
-          // molds row
-          var m0=a.x+a.w*(big?0.52:0.55), m1=a.x+a.w*0.97;
+          // Molds row positioned directly under the crucible spout trajectory
+          var m0=a.x+a.w*(big?0.48:0.50), m1=a.x+a.w*0.95;
           var my=fl-(big?8:5);
           var nm=3;
           ctx.fillStyle=metal(0,my-6,0,my+5,"#7b8691","#4a545e","#272e36");
@@ -10932,27 +11038,32 @@ function mineTrainClient(cfg) {
             moldPts.push({x:mx,y:my});
             ctx.fillStyle="#161a1f";ctx.beginPath();ctx.ellipse(mx,my,Math.max(4,(m1-m0)/nm*0.36),big?4:2.5,0,0,Math.PI*2);ctx.fill();
           }
-          // pour stream
-          if(hot&&pPour>0.05&&pPour<0.98){
-            var lipx=cx+Math.cos(tilt)*cw*0.5, lipy=cy+Math.sin(tilt)*cw*0.5-ch*0.3;
-            var tx=moldPts[Math.min(nm-1,Math.floor(pPour*nm))].x;
+          // Pour stream lands directly inside each mold cavity sequentially (zero pouring into empty space)
+          if(hot&&pPour>0.04&&pPour<0.96){
+            var lipx=cx+Math.cos(tilt)*cw*0.46+Math.sin(tilt)*ch*0.42;
+            var lipy=cy+Math.sin(tilt)*cw*0.46-Math.cos(tilt)*ch*0.42;
+            var targetIdx=Math.min(nm-1,Math.floor(pPour*nm));
+            var tx=moldPts[targetIdx].x;
             ctx.save();ctx.globalCompositeOperation="lighter";
             var sg=ctx.createLinearGradient(lipx,lipy,tx,my);
             sg.addColorStop(0,"#fff4b0");sg.addColorStop(1,"#ff9a1f");
-            ctx.strokeStyle=sg;ctx.lineWidth=Math.max(2,4*S);ctx.lineCap="round";
-            ctx.beginPath();ctx.moveTo(lipx,lipy);ctx.quadraticCurveTo((lipx+tx)/2,lipy+4,tx,my-2);ctx.stroke();
+            ctx.strokeStyle=sg;ctx.lineWidth=Math.max(2,3.6*S);ctx.lineCap="round";
+            ctx.beginPath();ctx.moveTo(lipx,lipy);ctx.quadraticCurveTo(tx,lipy+6,tx,my-1);ctx.stroke();
             ctx.restore();
-            for(var sp=0;sp<6;sp++){
-              var sa=(time*5+sp*1.1)%1;
-              ctx.fillStyle="rgba(255,"+(180+sp*10)+",60,"+(1-sa)+")";
-              ctx.beginPath();ctx.arc(tx+Math.sin(sp*2.3+time*3)*sa*10,my-sa*12+sa*sa*10,1.2*S+0.5,0,Math.PI*2);ctx.fill();
-            }
           }
-          // coins in molds cooling orange -> gold
-          if(hot&&pPour>0.3){
-            var cool=clamp(pCool+(pPour>0.95?0.05:0),0,1);
+          // Mold cavities fill with molten gold as poured, then cool from glowing orange -> solid gold (no premature coins!)
+          if(hot&&pPour>0.12&&pOut<0.95){
+            var cool=clamp(pCool,0,1);
             moldPts.forEach(function(m,i){
-              if(pPour>(i+1)/nm*0.8+0.15) btcCoin(m.x,m.y-(big?2:1),big?7:3.6,pPress>0.5?1:cool);
+              var filled=clamp((pPour*nm-i),0,1);
+              if(filled>0.15){
+                if(cool<0.35){
+                  ctx.fillStyle="rgba(255,155,35,"+(0.6+0.4*filled)+")";
+                  ctx.beginPath();ctx.ellipse(m.x,m.y,Math.max(3.5,(m1-m0)/nm*0.32*filled),big?3.5:2.2,0,0,Math.PI*2);ctx.fill();
+                }else{
+                  btcCoin(m.x,m.y-(big?2:1),big?6.5:3.4,cool);
+                }
+              }
             });
           }
           label(big?"Crucible & molds":"ladle",a.x+a.w*0.42,fl+labH/2+1);
@@ -10982,7 +11093,8 @@ function mineTrainClient(cfg) {
           ctx.fillRect(px-pw*0.26,top0+ph*0.42+stroke,pw*0.52,Math.max(3,ph*0.08));
           // anvil
           ctx.fillStyle="#3a434c";ctx.fillRect(px-pw*0.3,fl-Math.max(4,ph*0.1),pw*0.6,Math.max(4,ph*0.1));
-          if(hot&&pPour>0.9&&pOut<0.3) btcCoin(px,fl-Math.max(4,ph*0.1)-(big?6:3),big?7:3.6,1);
+          // Blank only appears on press anvil once cooled and transferred to press (pCool>=0.85)
+          if(hot&&pCool>=0.85&&pOut<0.35) btcCoin(px,fl-Math.max(4,ph*0.1)-(big?6:3),big?6.5:3.4,clamp(pPress,0.4,1));
           if(hot&&u>0.76&&u<0.88){
             refAccent(play.start+":press","press");
             for(var st2=0;st2<3;st2++){
