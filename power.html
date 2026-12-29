@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Power flow">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEyUlEQVR4nO3dMW4TQRSH8ReUFomIggvQ0HAEboC4AymoQKLhEDRIpEoR7oC4AUegoeEKSByBYpFjbL/Z2bU97z/zvl8HssTs5PPbWSciFw+vnhhwyIPoBUAXccBFHHARB1zEARdxwEUccBEHXMQBF3HARRxwEQdcxAEXccBFHHARB1zEAddl9AJO5ub2LnoJ996+uY5ewgkMMjmkyjC99awzQhyaXwnNVS3SfRzKXwPltdXoPg6cD3HARRxwEQdcxAEXccBFHHARB1zEARdxwHWh+f9z9P7B8wqC38jViiNhE/t0KlGJgyx2KCQiceagjH0KexIfh8IuaArfmeA4wq9fXOz+RMZBGTUCdynsQDp7zR/ev2uzEgUfP30uvyDkfBoTR7mMVFlsKyfSvo+AOAplpM1iWyGRxn3EP61sUMZEZx9ax+GNDZ0dUeDtRuPDqdDkgBqJOBgb+xT2pGkc/X6w8evri+gl/NNyD+Mnh8JbpCyqjPCdiY8Dsohjhs4NpT3iKMlchhEHCojDlXxsGHFUevrqe/QSAhDHYYwNI46DKGNCHHARxy7GxgZx/IcythEHXMRxj7GxgzjgIo5/GBv7iMOMMhzEARdxMDZc2eOoKSPnd92MOFCQOg5uKGV546CMWXnjwKykcTA2aiSNAzUyxsHYqJQuDsqoly4O1MsVB2NjkURxUMZSieLAUlniWD020n7XzfLEgRVSxMFpY53x46CM1caPA6sNHgdj4xiX0Qs4o5OUccK8unvwGXxy6OiuDBs4Dm4oxxszDrUyehwbNmocUjotw4aMQ21s9GvAOKT0OzZM/1H22Zfni17/7fGj8yxkjZe//8yu/+frH20Ws4JuHEuzML0yal42XaZmIqK3lRVldE3zehXjWLdTPY6NbYJ9yMWRs4yJWh9ycUCHVhyZx8ZEanhoxdG7I8tQ030cUmNjMH3HIVXGYGPDeo9Dx3hlWNdxSI2NIel+fD7rVG/W4yMbcmxY15NDxKhlGHFwbyrIHseRBh4bRhzHGLsMI47Vhi/DiAMFxLFGhrFhyeNY96iSpAxLHgfKiGOZPGPDiGORVGUYcaAgbxxLT6PZxoZljmORhGUYcaCAOOblHBtGHLPSlmFp4+DHOGokjaNS5rFhxFGQvAwjDg9lGHGggDgOYGxMMsZRflShjI2McaAScfyHsbGNOO5Rxg7igCtdHN5plLGxL10cB1HGQcQBF3EwNlzZ46CMglxx8GMci+SKYwdjoyxvHJQxK2kclFEjaRyokTEOxkalRHFMjyqUUS9RHFgqVxyMjUUSxUEZS2nFofkbNFuS2gGtOCAlPo6Pnz5v/1HqrdPYzrXv7Ex7TeN4++a65mU5+6i86so9PIn4yWGH3iLZ+ti/3vCxYcq/jGfaL6lfpXkOym+Di4dXTxr/kze3dwf//sP7d41XIssbGy3vKSZyW5koDFIFOvsQMDnMHx6TtCOknEXjsWFRcdhcH5Yskdlp0b4MC4zDKvrAJKQMiz1zRF1zXwJ3KfhASh9lsfsT/7RCH57wnYmPwwR2QZDCnkQeSPdxRDWNLCZacWwkrESniQ3ROKBA4swBTcQBF3HARRxwEQdcxAEXccBFHHARB1zEARdxwEUccBEHXMQB119oiEd7fRi7+AAAAABJRU5ErkJggg==">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEyUlEQVR4nO3dMW4TQRSH8ReUFomIggvQ0HAEboC4AymoQKLhEDRIpEoR7oC4AUegoeEKSByBYpFjbL/Z2bU97z/zvl8HssTs5PPbWSciFw+vnhhwyIPoBUAXccBFHHARB1zEARdxwEUccBEHXMQBF3HARRxwEQdcxAEXccBFHHARB1zEAddl9AJO5ub2LnoJ996+uY5ewgkMMjmkyjC99awzQhyaXwnNVS3SfRzKXwPltdXoPg6cD3HARRxwEQdcxAEXccBFHHARB1zEARdxwHWh+f9z9P7B8wqC38jViiNhE/t0KlGJgyx2KCQiceagjH0KexIfh8IuaArfmeA4wq9fXOz+RMZBGTUCdynsQDp7zR/ev2uzEgUfP30uvyDkfBoTR7mMVFlsKyfSvo+AOAplpM1iWyGRxn3EP61sUMZEZx9ax+GNDZ0dUeDtRuPDqdDkgBqJOBgb+xT2pGkc/X6w8evri+gl/NNyD+Mnh8JbpCyqjPCdiY8Dsohjhs4NpT3iKMlchhEHCojDlXxsGHFUevrqe/QSAhDHYYwNI46DKGNCHHARxy7GxgZx/IcythEHXMRxj7GxgzjgIo5/GBv7iMOMMhzEARdxMDZc2eOoKSPnd92MOFCQOg5uKGV546CMWXnjwKykcTA2aiSNAzUyxsHYqJQuDsqoly4O1MsVB2NjkURxUMZSieLAUlniWD020n7XzfLEgRVSxMFpY53x46CM1caPA6sNHgdj4xiX0Qs4o5OUccK8unvwGXxy6OiuDBs4Dm4oxxszDrUyehwbNmocUjotw4aMQ21s9GvAOKT0OzZM/1H22Zfni17/7fGj8yxkjZe//8yu/+frH20Ws4JuHEuzML0yal42XaZmIqK3lRVldE3zehXjWLdTPY6NbYJ9yMWRs4yJWh9ycUCHVhyZx8ZEanhoxdG7I8tQ030cUmNjMH3HIVXGYGPDeo9Dx3hlWNdxSI2NIel+fD7rVG/W4yMbcmxY15NDxKhlGHFwbyrIHseRBh4bRhzHGLsMI47Vhi/DiAMFxLFGhrFhyeNY96iSpAxLHgfKiGOZPGPDiGORVGUYcaAgbxxLT6PZxoZljmORhGUYcaCAOOblHBtGHLPSlmFp4+DHOGokjaNS5rFhxFGQvAwjDg9lGHGggDgOYGxMMsZRflShjI2McaAScfyHsbGNOO5Rxg7igCtdHN5plLGxL10cB1HGQcQBF3EwNlzZ46CMglxx8GMci+SKYwdjoyxvHJQxK2kclFEjaRyokTEOxkalRHFMjyqUUS9RHFgqVxyMjUUSxUEZS2nFofkbNFuS2gGtOCAlPo6Pnz5v/1HqrdPYzrXv7Ex7TeN4++a65mU5+6i86so9PIn4yWGH3iLZ+ti/3vCxYcq/jGfaL6lfpXkOym+Di4dXTxr/kze3dwf//sP7d41XIssbGy3vKSZyW5koDFIFOvsQMDnMHx6TtCOknEXjsWFRcdhcH5Yskdlp0b4MC4zDKvrAJKQMiz1zRF1zXwJ3KfhASh9lsfsT/7RCH57wnYmPwwR2QZDCnkQeSPdxRDWNLCZacWwkrESniQ3ROKBA4swBTcQBF3HARRxwEQdcxAEXccBFHHARB1zEARdxwEUccBEHXMQB119oiEd7fRi7+AAAAABJRU5ErkJggg==">
+<title>Power flow</title>
+<style>
+html,body{margin:0;width:100%;height:100%;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;overflow:hidden}
+*{box-sizing:border-box}
+body{display:flex;flex-direction:column;min-height:100vh;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+@supports(height:100dvh){html,body{height:100dvh;min-height:0}}
+.hd{display:flex;align-items:center;justify-content:space-between;flex:none;padding:0 4px 4px;gap:12px}
+.hd h1{font-size:clamp(24px,3vw,40px);line-height:1.1;margin:0}
+.hd .t{color:#a0aab7;font-size:clamp(14px,1.6vw,21px);margin-top:5px}
+.stale{color:#e3b341;margin-left:10px;font-size:.85em;font-weight:600}
+.stale[hidden]{display:none}
+button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+.tipbtn{border:1px solid #30363d;background:#161b22;color:#c9d1d9;border-radius:20px;width:40px;height:40px;font-size:19px;cursor:pointer;flex:none}
+#tip{display:none;position:fixed;z-index:5;top:calc(64px + env(safe-area-inset-top));right:16px;width:420px;max-width:calc(100% - 32px);background:#161b22;border:1px solid #484f58;border-radius:14px;padding:18px;font-size:17px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#tip.open{display:block}
+#tip p{margin:0 0 10px}
+#tip p:last-child{margin:0}
+.dg{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:14px}
+.dg svg{overflow:hidden;display:block;width:100%;height:100%;min-width:0;min-height:0}
+.dg .lower{display:none}
+#loading{color:#a0aab7;font-size:20px}
+.lg{display:flex;flex:none;flex-wrap:wrap;justify-content:center;gap:4px 18px;padding:4px 0 3px;font-size:clamp(13px,1.4vw,19px);color:#c9d1d9}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:6px;margin-right:6px;vertical-align:-1px}
+.ft{flex:none;color:#8b949e;font-size:clamp(11px,1.15vw,15px);line-height:1.4;text-align:center;padding:2px 8px}
+.sleep{color:#8b949e;text-align:center;font-size:clamp(11px,1.1vw,15px);padding-top:3px;flex:none}
+@media(orientation:landscape){
+ .dg{gap:20px}
+ .dg.ready svg{flex:none}
+ .dg.ready .lower{display:block}
+ .ft{white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){animateMotion{display:none}}
+</style>
+</head>
+<body>
+<header class="hd"><div><h1>Power flow</h1><div class="t"><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
+<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display & Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes.</p></aside>
+<main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main>
+<div class="lg" id="legend"></div>
+<footer class="ft" id="foot"></footer>
+<div class="sleep">To keep the screen on: iPad Settings > Display & Brightness > Auto-Lock > Never.</div>
+<noscript>This page needs JavaScript to show the power flow.</noscript>
+<script>
+(function(){
+function num(v) {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  return isFinite(n) ? n : null;
+}
+
+function fvEsc(s) {
+  return String(s == null ? "" : s).replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;").replace(/"/g, "&" + "quot;");
+}
+
+function flowModel(data) {
+  const pf = data && data.power_flow && typeof data.power_flow === "object" ? data.power_flow : null;
+  const rigs = (data && data.rigs) || {};
+  const pt = (data && data.power_transfer && typeof data.power_transfer === "object") ? data.power_transfer : {};
+  const rigFallback = (key) => {
+    const d = rigs[key] || {};
+    let kw = num(d.power_w) != null ? num(d.power_w) / 1000 : num(d.power_kw);
+    let approx = false, state = "running";
+    if (d.power_off === true) { state = d.stop_reason === "manual_hold" ? "hold" : "off"; kw = 0; }
+    else if (d.online === false || d.miner_stopped === true) {
+      state = "stopped";
+      if (key === "wildcat1" && d.power_approx === true && num(d.power_standby_est_w) != null) { kw = num(d.power_standby_est_w) / 1000; approx = true; }
+      else if (kw == null || kw <= 0.02) kw = null;
+    }
+    return { kw: kw, approx: approx, state: state };
+  };
+  const bankFallback = (key, socKey) => ({
+    soc_pct: num(data[socKey]), rate_kw: num(data[key + "_batt_rate_kw"]), direction: data[key + "_batt_direction"] || "",
+    hours_to_empty: num(data[key + "_hours_to_empty"]), hours_to_full: num(data[key + "_rate_hours_to_full"]),
+    time_text: data[key + "_rate_time_text"] || null
+  });
+  if (pf) {
+    return {
+      solar: pf.solar || {}, banks: pf.banks || {}, rigs: pf.rigs || {}, transfer: pf.transfer || {},
+      charger: pf.shed_charger || {}, ps: pf.power_station || {}, heater: pf.heater || {}, source: "power_flow"
+    };
+  }
+  // Fallback for feeds built before power_flow existed.
+  const wcPv = num(data.wildcat_total_pv_w) != null ? num(data.wildcat_total_pv_w) / 1000 : num(data.wildcat_pv_kw);
+  const prPv = num(data.printroom_pv_kw) ?? (num(data.printroom_pv_w) != null ? num(data.printroom_pv_w) / 1000 : null);
+  const yPv = num(data.yurt_pv_kw) ?? (num(data.yurt_pv_w) != null ? num(data.yurt_pv_w) / 1000 : null);
+  const tot = num(data.farm_pv_kw) ?? num(data.total_pv_kw);
+  const on = pt.is_on === true;
+  const adj = (data.power_transfer_rate_adjust && typeof data.power_transfer_rate_adjust === "object") ? data.power_transfer_rate_adjust : {};
+  const recv = on ? num(adj.received_kw) : 0;
+  const sent = on ? num(adj.sent_kw) : 0;
+  const banks = { wildcat: bankFallback("wildcat", "wildcat_soc_est_pct"), printroom: bankFallback("printroom", "printroom_soc_est_pct"), yurt: bankFallback("yurt", "yurt_soc_est_pct") };
+  const chgAc = num(data.shed_charger_ac_kw), chgDc = num(data.shed_charger_dc_kw);
+  const rr = { wildcat1: rigFallback("wildcat1"), wildcat2: rigFallback("wildcat2"), printroom: rigFallback("printroom"), yurt: rigFallback("yurt") };
+  let psLoad = null;
+  if (banks.printroom.rate_kw != null && (!on || recv != null)) psLoad = Math.max(0, (prPv || 0) + (recv || 0) - banks.printroom.rate_kw);
+  const house = (psLoad == null || chgAc == null) ? null : Math.max(0, psLoad - (rr.printroom.kw || 0) - chgAc);
+  const hOn = pt.h2o_heater_on === true;
+  return {
+    solar: { wildcat_kw: wcPv, printroom_kw: prPv, yurt_kw: yPv, total_kw: tot, night: (tot != null && tot <= 0.05) && data.weather_is_day === false, printroom_approx: true, yurt_approx: true },
+    banks: banks, rigs: rr,
+    transfer: { on: on, sent_kw: sent, received_kw: recv },
+    charger: { ac_kw: chgAc, dc_kw: chgDc },
+    ps: { load_kw: psLoad, house_kw: house },
+    heater: { on: hOn, kw: hOn ? 2.25 : 0, rated_kw: 2.25 },
+    source: "fallback"
+  };
+}
+
+function flowKw(kw, approx) {
+  const n = num(kw);
+  if (n == null) return "n/a";
+  const a = Math.abs(n);
+  const t = a < 1 ? Math.round(a * 1000) + "W" : a.toFixed(a < 10 ? 2 : 1).replace(/\.?0+$/, "") + " kW";
+  return (approx ? "\u2248" : "") + t;
+}
+
+function flowHours(h) {
+  const n = num(h);
+  if (n == null) return "";
+  return (n < 10 ? n.toFixed(1) : String(Math.round(n))) + "h";
+}
+
+function flowSocColor(soc) {
+  const n = num(soc);
+  if (n == null) return "#8b949e";
+  if (n >= 40) return "#3fb950";
+  if (n >= 20) return "#ffb020";
+  return "#ff6b6b";
+}
+
+function flowArrowDefs() {
+  return "<defs>" + ["#f2cc60", "#39d0d8", "#ff9f43", "#a78bfa", "#58a6ff", "#56d4c8"].map(c => "<marker id='ah-" + c.slice(1) + "' viewBox='0 0 10 10' refX='7' refY='5' markerUnits='userSpaceOnUse' markerWidth='11' markerHeight='11' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='" + c + "'/></marker>").join("") + "</defs>";
+}
+
+function buildFlowHtml(data, now) {
+  const m = flowModel(data);
+  const s = m.solar || {};
+  const night = s.night === true || ((num(s.total_kw) ?? 0) <= 0.05 && data.weather_is_day === false);
+  let sunriseTxt = "";
+  if (night) {
+    try { const sr = nextSunriseInfo(now || new Date()); if (sr && sr.text) sunriseTxt = String(sr.text).replace(/^\u2600\s*/, "sunrise "); } catch (e) {}
+  }
+  const GOLD = "#f2cc60", CYAN = "#39d0d8", HEAT = "#ff9f43", MINE = "#a78bfa", HOUSE = "#58a6ff", DIM = "#3a414b", CHG = "#56d4c8";
+
+  // Node boxes
+  const nodes = {
+    sun:  { x: 125, y: 6,   w: 140, h: 58 },
+    wc:   { x: 6,   y: 150, w: 118, h: 94 },
+    ps:   { x: 136, y: 150, w: 118, h: 94 },
+    ys:   { x: 266, y: 150, w: 118, h: 94 },
+    w1:   { x: 6,   y: 372, w: 57,  h: 62 },
+    w2:   { x: 67,  y: 372, w: 57,  h: 62 },
+    pr:   { x: 136, y: 372, w: 57,  h: 62 },
+    ho:   { x: 197, y: 372, w: 57,  h: 62 },
+    yr:   { x: 266, y: 372, w: 57,  h: 62 },
+    hw:   { x: 327, y: 372, w: 57,  h: 62 }
+  };
+  const cx = (n) => n.x + n.w / 2;
+
+  const links = [];
+  const addLink = (o) => links.push(o);
+  // Three dedicated wires connect each solar array to its own battery.
+  const LOWER_SHIFT = 68;
+  addLink({ id: "s-wc", d: "M65,140 L65,184", kw: num(s.wildcat_kw), approx: s.wildcat_approx === true, color: GOLD, lx: 65, ly: 166 });
+  addLink({ id: "s-ps", d: "M195,140 L195,184", kw: num(s.printroom_kw), approx: s.printroom_approx !== false, color: GOLD, lx: 195, ly: 166 });
+  addLink({ id: "s-ys", d: "M325,140 L325,184", kw: num(s.yurt_kw), approx: s.yurt_approx !== false, color: GOLD, lx: 325, ly: 166 });
+  // Bank-to-bank links (drawn in the gap between the bank row and the load row)
+  const tOn = m.transfer.on === true;
+  addLink({ id: "xfer", d: "M112,244 C96,312 164,312 148,244", kw: tOn ? num(m.transfer.sent_kw) : 0, approx: true, color: CYAN,
+    lx: 78, ly: 326, label: tOn ? null : "off", name: "\u26a1 transfer", recv: tOn ? num(m.transfer.received_kw) : null });
+  const chgAc = num(m.charger.ac_kw);
+  addLink({ id: "chg", d: "M242,244 C226,312 294,312 278,244", kw: chgAc, approx: true, color: CHG,
+    lx: 312, ly: 326, label: (chgAc != null && chgAc > 0.02) ? null : "off", name: "charger" });
+  // Banks -> loads
+  const rigLink = (id, from, to, rig, color, name) => {
+    const r = rig || {};
+    const kw = num(r.kw);
+    const inactive = r.state === "hold" || r.state === "off" || (kw != null && kw <= 0.02);
+    const a = nodes[from], b = nodes[to];
+    addLink({ id: id, d: "M" + cx(a) + ",244 C" + cx(a) + ",320 " + cx(b) + ",300 " + cx(b) + ",372", kw: inactive ? 0 : kw,
+      approx: r.approx === true, color: color, lx: cx(b), ly: 0, below: true,
+      label: inactive ? (r.state === "hold" ? "hold" : (r.state === "off" ? "off" : "stopped")) : (r.state === "stopped" ? "stopped" : null),
+      name: name, forceActive: !inactive && kw != null && kw > 0.02 });
+  };
+  rigLink("wc-w1", "wc", "w1", m.rigs.wildcat1, MINE, "W1");
+  rigLink("wc-w2", "wc", "w2", m.rigs.wildcat2, MINE, "W2");
+  rigLink("ps-pr", "ps", "pr", m.rigs.printroom, MINE, "Print");
+  const house = num(m.ps.house_kw);
+  addLink({ id: "ps-ho", d: "M" + cx(nodes.ps) + ",244 C" + cx(nodes.ps) + ",320 " + cx(nodes.ho) + ",300 " + cx(nodes.ho) + ",372", kw: house, approx: true, color: HOUSE, below: true, name: "loads" });
+  rigLink("ys-yr", "ys", "yr", m.rigs.yurt, MINE, "Yurt");
+  const hOn = m.heater.on === true;
+  addLink({ id: "ys-hw", d: "M" + cx(nodes.ys) + ",244 C" + cx(nodes.ys) + ",320 " + cx(nodes.hw) + ",300 " + cx(nodes.hw) + ",372", kw: hOn ? num(m.heater.kw) ?? num(m.heater.rated_kw) : 0, approx: true, color: HEAT, below: true, label: hOn ? null : "off", name: "H2O" });
+
+  let paths = "", labels = "", lowerPaths = "";
+  const isSolar = L => L.id === "s-wc" || L.id === "s-ps" || L.id === "s-ys";
+  for (const L of links) {
+    let linkPath = "";
+    const kw = num(L.kw);
+    const active = !(night && isSolar(L)) && (L.forceActive === true || (L.forceActive !== false && kw != null && kw > 0.02 && L.label !== "off" && L.label !== "hold"));
+    const w = active ? Math.min(7, 1.6 + kw * 0.75) : 1.4;
+    const col = active ? L.color : DIM;
+    linkPath += "<path id='p-" + L.id + "' d='" + L.d + "' fill='none' stroke='" + col + "' stroke-opacity='" + (active ? "0.55" : "0.9") + "' stroke-width='" + w.toFixed(1) + "' stroke-linecap='round'" + (active ? " marker-end='url(#ah-" + L.color.slice(1) + ")'" : "") + "/>";
+    if (active) {
+      const dur = Math.max(0.7, Math.min(3.2, 2.6 / Math.sqrt(Math.max(kw, 0.05))));
+      const dots = kw >= 3 ? 3 : (kw >= 0.8 ? 2 : 1);
+      for (let i = 0; i < dots; i++) {
+        const r = Math.min(4.2, 2.2 + w * 0.28);
+        linkPath += "<circle r='" + r.toFixed(1) + "' fill='" + L.color + "'><animateMotion dur='" + dur.toFixed(2) + "s' begin='-" + (dur * i / dots).toFixed(2) + "s' repeatCount='indefinite'><mpath href='#p-" + L.id + "'/></animateMotion></circle>";
+      }
+    }
+    if (isSolar(L)) paths += linkPath; else lowerPaths += linkPath;
+  }
+
+  const lab = (x, y, text, col, size, weight) => "<text x='" + x + "' y='" + y + "' text-anchor='middle' font-size='" + (size || 11) + "' font-weight='" + (weight || 600) + "' fill='" + col + "' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(text) + "</text>";
+  for (const L of links) {
+    const kw = num(L.kw);
+    const active = L.forceActive === true || (L.forceActive !== false && kw != null && kw > 0.02 && L.label !== "off" && L.label !== "hold");
+    const col = active ? L.color : "#6e7681";
+    if (isSolar(L)) {
+      if (!night && num(L.kw) == null) labels += lab(L.lx + 28, L.ly - LOWER_SHIFT, "n/a", "#8b949e", 10.5);
+    } else if (L.id === "xfer" || L.id === "chg") {
+      let txt = L.name + " ";
+      if (!active) txt += L.label || "off";
+      else if (L.id === "xfer") txt += flowKw(kw, true) + (L.recv != null ? " \u2192 " + flowKw(L.recv, true) : "");
+      else txt += flowKw(kw, true) + (num(m.charger.dc_kw) != null ? " → " + flowKw(num(m.charger.dc_kw), true) : " in");
+      labels += lab(L.lx, L.ly, txt, col, 10.5);
+    }
+  }
+
+  // Nodes
+  const rect = (n, stroke, fill, dash) => "<rect x='" + n.x + "' y='" + n.y + "' width='" + n.w + "' height='" + n.h + "' rx='12' fill='" + (fill || "#161b22") + "' stroke='" + stroke + "' stroke-width='1.6'" + (dash ? " stroke-dasharray='4 3'" : "") + "/>";
+  const txt = (x, y, t, col, size, weight, anchor) => "<text x='" + x + "' y='" + y + "' text-anchor='" + (anchor || "middle") + "' font-size='" + size + "' font-weight='" + (weight || 500) + "' fill='" + col + "'>" + fvEsc(t) + "</text>";
+  let g = "";
+  // Solar farm with one array group for each battery bank.
+  const sunKw = num(s.total_kw);
+  g += "<rect x='2' y='1' width='386' height='137' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
+  if (night) {
+    g += "<path d='M24,5 A9,9 0 1 0 31,20 A8,8 0 0 1 24,5 Z' fill='#c9d5ef'/><circle cx='39' cy='9' r='1' fill='#c9d5ef'/><circle cx='44' cy='18' r='.8' fill='#c9d5ef'/>";
+  } else {
+    g += "<circle cx='22' cy='14' r='6' fill='" + GOLD + "'/><path d='M22,3 V5 M22,23 V25 M11,14 H13 M31,14 H33 M14,6 L15.5,7.5 M28.5,20.5 L30,22 M14,22 L15.5,20.5 M28.5,7.5 L30,6' stroke='" + GOLD + "' stroke-width='1.4'/>";
+  }
+  g += txt(52, 19, "Solar farm", "#e6edf3", 13, 700, "start");
+  g += txt(136, 19, night ? (sunriseTxt || "night") : "3 arrays", "#a0aab6", 10.5, 500, "start");
+  {
+    const ratio = num(data.solar_ratio);
+    if (ratio != null) {
+      const pct = Math.round(ratio * 100);
+      const col = pct >= 100 ? "#3fb950" : (pct >= 70 ? "#d29922" : "#f85149");
+      g += "<g id='fcstPct'>" + txt(190, 19, pct + "% of forecast", col, 11, 700, "start") + "</g>";
+    }
+  }
+  g += txt(379, 19, "Total " + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#c0c8d1" : GOLD, 14, 700, "end");
+
+  const solarArray = (key, n, name) => {
+    const kw = num(s[key + "_kw"]);
+    const c = cx(n);
+    const producing = !night && kw != null && kw > 0.02;
+    let out = "<g class='solar-array' data-bank='" + key + "'>";
+    const panel = (x, y, w, h, skew) => {
+      const fill = night ? "#17263b" : (producing ? "#174f91" : "#29415c");
+      let z = "<polygon points='" + (x + skew) + "," + y + " " + (x + w) + "," + y + " " + (x + w - skew) + "," + (y + h) + " " + x + "," + (y + h) +
+        "' fill='" + fill + "' stroke='" + (night ? "#536174" : "#b6c5d4") + "' stroke-width='1.5' stroke-linejoin='round'/>";
+      let grid = "";
+      for (let i = 1; i < 4; i++) {
+        const top = x + skew + (w - skew) * i / 4;
+        const bottom = x + (w - skew) * i / 4;
+        grid += "M" + top.toFixed(1) + "," + y + " L" + bottom.toFixed(1) + "," + (y + h) + " ";
+      }
+      for (let j = 1; j < 3; j++) {
+        const yy = y + h * j / 3;
+        grid += "M" + (x + skew - skew * j / 3).toFixed(1) + "," + yy.toFixed(1) + " H" + (x + w - skew * j / 3).toFixed(1) + " ";
+      }
+      z += "<path d='" + grid + "' fill='none' stroke='" + (night ? "#30435c" : "#79acd8") + "' stroke-width='.8'/>";
+      if (producing) z += "<polygon points='" + (x + skew + 5) + "," + (y + 1) + " " + (x + skew + 15) + "," + (y + 1) + " " + (x + 9) + "," + (y + h - 1) + " " + (x + 2) + "," + (y + h - 1) + "' fill='#ffffff' opacity='.13'/>";
+      return z;
+    };
+    out += "<path d='M" + (c - 29) + ",72 V81 M" + (c + 29) + ",72 V81' stroke='" + (night ? "#46505e" : "#8b949e") + "' stroke-width='2'/>";
+    out += panel(c - 49, 29, 49, 22, 6) + panel(c + 2, 29, 49, 22, 6);
+    out += panel(c - 54, 54, 54, 24, 6) + panel(c + 2, 54, 54, 24, 6);
+    out += "<path d='M" + (c - 53) + ",82 H" + (c + 53) + "' stroke='" + (night ? "#35422f" : "#5d7041") + "' stroke-width='2' stroke-linecap='round'/>";
+    out += txt(c, 98, name, "#d0d7de", 11, 700);
+    const approx = key === "wildcat" ? s.wildcat_approx === true : s[key + "_approx"] !== false;
+    const live = kw == null ? "n/a" : (approx ? "\u2248" : "") + kw.toFixed(2) + " kW";
+    const daily = num(data[key + "_pv_today_kwh"]);
+    const today = daily == null ? "n/a" : (approx ? "\u2248" : "") + daily.toFixed(1) + " kWh";
+    out += txt(c, 115, live, producing ? GOLD : "#b1bac5", 13, 700);
+    out += txt(c, 130, "today " + today, "#b1bac5", 10.5, 500);
+    return out + "</g>";
+  };
+  g += solarArray("wildcat", nodes.wc, "WILDCAT ARRAYS");
+  g += solarArray("printroom", nodes.ps, "POWER STATION");
+  g += solarArray("yurt", nodes.ys, "HOT WATER SHED");
+  g += "<path d='M130,31 V130 M260,31 V130' stroke='#30363d' stroke-width='1'/>";
+
+  const bankNode = (key, n, title, sub) => {
+    const b = m.banks[key] || {};
+    const soc = num(b.soc_pct);
+    const col = flowSocColor(soc);
+    const c = cx(n);
+    const x = n.x + 3, y = 194, w = n.w - 6, h = 118;
+    const innerX = x + 5, innerY = y + 5, innerW = w - 10, innerH = h - 10;
+    const level = soc == null ? 0 : Math.max(0, Math.min(100, soc));
+    const fillH = innerH * level / 100;
+    const low = soc != null && soc < 15;
+    const clip = "flow-batt-" + key;
+    let out = "<g class='battery-bank' data-bank='" + key + "' data-soc='" + (soc == null ? "n/a" : soc) + "'>";
+    out += "<defs><clipPath id='" + clip + "'><rect x='" + innerX + "' y='" + innerY + "' width='" + innerW + "' height='" + innerH + "' rx='4'/></clipPath></defs>";
+    out += "<g class='battery-casing'" + (low ? " data-low='true'" : "") + ">";
+    if (low) out += "<animate attributeName='opacity' values='1;.28;1' dur='1s' repeatCount='indefinite'/>";
+    out += "<rect x='" + (c - 16) + "' y='184' width='32' height='12' rx='3' fill='#8b949e' stroke='#c9d1d9' stroke-width='1.2'/>";
+    out += "<rect x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' rx='9' fill='#161b22' stroke='" + (low ? col : "#a0aab4") + "' stroke-width='3'/>";
+    out += "<g clip-path='url(#" + clip + ")'>";
+    out += "<rect class='battery-fill' x='" + innerX + "' y='" + (innerY + innerH - fillH).toFixed(2) + "' width='" + innerW + "' height='" + fillH.toFixed(2) + "' fill='" + col + "' fill-opacity='.72'/>";
+    out += "<rect x='" + innerX + "' y='" + innerY + "' width='12' height='" + innerH + "' fill='#ffffff' opacity='.07'/>";
+
+    const rate = num(b.rate_kw), dir = String(b.direction || "");
+    let rt = "rate n/a", rc = "#6e7681";
+    if (rate != null && dir) {
+      if (dir === "charging") {
+        const h = num(b.hours_to_full), t = String(b.time_text || "");
+        rt = "\u2191" + flowKw(rate) + " " + ((t === "Full" || (h != null && h <= 0)) ? "Full" : (/not full/i.test(t) ? "n/full" : (h != null ? flowHours(h) : "\u2014")));
+        rc = "#52d681";
+      } else if (dir === "discharging") {
+        const h = num(b.hours_to_empty);
+        rt = "\u2193" + flowKw(rate) + (h != null ? " " + flowHours(h) : "");
+        rc = h != null && h <= 1.5 ? "#ff6b6b" : (h != null && h <= 3 ? "#ffb020" : "#58a6ff");
+      } else { rt = "steady"; rc = "#8b949e"; }
+    }
+
+    if ((dir === "charging" || dir === "discharging") && rate != null && Math.abs(rate) > 0) {
+      const charging = dir === "charging";
+      out += "<g class='battery-motion' data-direction='" + dir + "'>";
+      out += "<animateTransform attributeName='transform' type='translate' from='0 " + (charging ? "27" : "-27") + "' to='0 0' dur='" +
+        (Math.abs(rate) >= 2 ? "1.1" : "1.8") + "s' repeatCount='indefinite'/>";
+      for (let j = -1; j <= 4; j++) {
+        const cy = innerY + j * 27;
+        for (const side of [-1, 1]) {
+          const xx = c + side * 37;
+          const d = charging ? "M" + (xx - 6) + "," + (cy + 4) + " L" + xx + "," + (cy - 3) + " L" + (xx + 6) + "," + (cy + 4)
+                             : "M" + (xx - 6) + "," + (cy - 3) + " L" + xx + "," + (cy + 4) + " L" + (xx + 6) + "," + (cy - 3);
+          out += "<path d='" + d + "' fill='none' stroke='#e6edf3' stroke-opacity='.55' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/>";
+        }
+      }
+      out += "</g>";
+    }
+    for (let j = 1; j < 4; j++) {
+      const yy = innerY + innerH * j / 4;
+      out += "<path d='M" + innerX + "," + yy.toFixed(2) + " H" + (innerX + innerW) + "' stroke='#0d1117' stroke-opacity='.48' stroke-width='1.5'/>";
+    }
+    out += "</g></g>";
+    out += "<text x='" + c + "' y='" + (y + 19) + "' text-anchor='middle' font-size='" + (key === "wildcat" ? 12 : 11) + "' font-weight='700' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(title) + "</text>";
+    out += "<text x='" + c + "' y='" + (y + 52) + "' text-anchor='middle' font-size='29' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='4' paint-order='stroke'>" + fvEsc(soc == null ? "n/a" : Math.round(soc) + "%") + "</text>";
+    out += "<text x='" + c + "' y='" + (y + 75) + "' text-anchor='middle' font-size='10' font-weight='600' fill='#e6edf3' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(sub) + "</text>";
+    const suffix = dir === "charging" ? "charging" : (dir === "discharging" && num(b.hours_to_empty) != null ? "to empty" : "");
+    out += "<rect x='" + (x + 6) + "' y='" + (y + 85) + "' width='" + (w - 12) + "' height='26' rx='4' fill='#0d1117' fill-opacity='.76'/>";
+    out += txt(c, y + 96, rt, rc === "#6e7681" ? "#b1bac5" : rc, 11.5, 700);
+    out += txt(c, y + 107, suffix, "#c9d1d9", 9, 500);
+    return out + "</g>";
+  };
+  let lower = "";
+  g += bankNode("wildcat", nodes.wc, "WILDCAT", "60 kWh \u00b7 48V");
+  g += bankNode("printroom", nodes.ps, "POWER STATION", "90 kWh \u00b7 48V");
+  g += bankNode("yurt", nodes.ys, "HOT WATER SHED", "32 kWh \u00b7 36V");
+
+  const loadNode = (n, title, value, col, sub) => {
+    let out = rect(n, col);
+    if (title === "YURT LOADS" || title === "H2O HEATER") {
+      const parts = title.split(" ");
+      out += txt(cx(n), n.y + 12, parts[0], "#c9d1d9", 9.5, 700);
+      out += txt(cx(n), n.y + 22, parts[1], "#c9d1d9", 9.5, 700);
+    } else {
+      out += txt(cx(n), n.y + 16, title, "#c9d1d9", 10.5, 700);
+    }
+    out += txt(cx(n), n.y + 36, value, col, 12.5, 700);
+    if (title === "YURT LOADS" && sub) {
+      out += "<text x='" + cx(n) + "' y='" + (n.y + 51) + "' text-anchor='middle' font-size='8' font-weight='500' fill='#8b949e' textLength='" + (n.w - 10) + "' lengthAdjust='spacingAndGlyphs'>" + fvEsc(sub) + "</text>";
+    } else out += txt(cx(n), n.y + 52, sub || "", "#8b949e", 9.5);
+    return out;
+  };
+  const rigNode = (n, title, rig, name) => {
+    const r = rig || {};
+    const kw = num(r.kw);
+    const inactive = r.state === "hold" || r.state === "off" || (kw != null && kw <= 0.02);
+    const col = inactive ? "#6e7681" : MINE;
+    const val = inactive ? (r.state === "hold" ? "hold" : (r.state === "off" ? "off" : "stopped")) : (kw == null ? "n/a" : flowKw(kw, r.approx === true));
+    const sub = (!inactive && r.state === "stopped") ? "stopped" : (r.approx === true && !inactive ? "standby est." : "");
+    // link label sits just above the node
+    return loadNode(n, title, val, col, sub);
+  };
+  lower += rigNode(nodes.w1, "W1", m.rigs.wildcat1);
+  lower += rigNode(nodes.w2, "W2", m.rigs.wildcat2);
+  lower += rigNode(nodes.pr, "PRINT", m.rigs.printroom);
+  lower += loadNode(nodes.ho, "YURT LOADS", house == null ? "n/a" : flowKw(house, true), house != null && house > 0.02 ? HOUSE : "#6e7681", "heat\u00b7PC\u00b7well");
+  lower += rigNode(nodes.yr, "YURT RIG", m.rigs.yurt);
+  lower += loadNode(nodes.hw, "H2O HEATER", hOn ? flowKw(num(m.heater.kw) ?? 2.25, true) : "off", hOn ? HEAT : "#6e7681", hOn ? "on" : "switch off");
+
+  // Gaming and heat pump reserve budgets, fed from the Power Station.
+  let budget = "";
+  {
+    const ROW = 446 + LOWER_SHIFT + 6;
+    const gHours = num(data.gaming_hours_tonight);
+    const basis = data.gaming_budget_basis && data.gaming_budget_basis.inputs ? data.gaming_budget_basis.inputs : null;
+    const gKw = basis ? num(basis.gaming_kw) : null;
+    const gPct = (gHours != null && gKw != null) ? gHours * gKw / 150 * 100 : null;
+    const gDim = !(gHours != null && gHours > 0);
+    const hpHours = num(data.heat_pump_hours_now);
+    const hpKw = num(data.heat_pump_kw_est);
+    const hpPct = (hpHours != null && hpKw != null) ? hpHours * hpKw / 150 * 100 : null;
+    const hpOk = data.heat_pump_ok === true;
+    const hpCop = num(data.heat_pump_cop_est), hpF = num(data.heat_pump_outdoor_f);
+    const smallBatt = (x, y, pct, dim) => {
+      const p = pct == null ? 0 : Math.max(0, Math.min(100, pct));
+      const fill = dim ? "#3a414b" : (p >= 3 ? "#3fb950" : "#d29922");
+      return "<rect x='" + x + "' y='" + y + "' width='46' height='24' rx='4' fill='#0d1117' stroke='" + (dim ? "#484f58" : "#8b949e") + "' stroke-width='1.5'/>" +
+        "<rect x='" + (x + 46) + "' y='" + (y + 7) + "' width='4' height='10' rx='1.5' fill='" + (dim ? "#484f58" : "#8b949e") + "'/>" +
+        "<rect x='" + (x + 3) + "' y='" + (y + 3) + "' width='" + (40 * p / 100).toFixed(1) + "' height='18' rx='2' fill='" + fill + "' opacity='0.85'/>";
+    };
+    const pc = (x, y, dim) => {
+      const c = dim ? "#484f58" : "#58a6ff";
+      return "<rect x='" + x + "' y='" + y + "' width='18' height='13' rx='2' fill='#161b22' stroke='" + c + "' stroke-width='1.3'/>" +
+        "<rect x='" + (x + 2.5) + "' y='" + (y + 2.5) + "' width='13' height='8' fill='" + c + "' opacity='" + (dim ? "0.35" : "0.55") + "'/>" +
+        "<path d='M" + (x + 6) + "," + (y + 16) + " H" + (x + 12) + " M" + (x + 9) + "," + (y + 13) + " V" + (y + 16) + "' stroke='" + c + "' stroke-width='1.3'/>";
+    };
+    budget += "<g class='budget'>" + "<rect x='2' y='" + ROW + "' width='386' height='118' rx='12' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
+    // Power Station feed wires down into both reserve batteries.
+    const feedCol = "#3fb950";
+    budget += "<path d='M195," + (244 + LOWER_SHIFT) + "' fill='none'/>";
+    budget += "<path d='M150," + (ROW - 2) + " V" + (ROW + 30) + " M240," + (ROW - 2) + " V" + (ROW + 30) + "' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
+    budget += "<path d='M150," + (ROW - 2) + " H240' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
+    budget += "<path d='M195," + (ROW - 14) + " V" + (ROW - 2) + "' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
+    // Gaming node (left half)
+    const gCol = gDim ? "#6e7681" : "#e6edf3";
+    budget += txt(12, ROW + 16, "Gaming PCs", gCol, 11.5, 700, "start");
+    for (let i = 0; i < 4; i++) budget += pc(12 + (i % 2) * 26, ROW + 26 + Math.floor(i / 2) * 24, gDim);
+    budget += "<path d='M56," + (ROW + 34) + " H70 V" + (ROW + 58) + " H56 M70," + (ROW + 46) + " H104' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6' fill='none'/>";
+    budget += "<path d='M56," + (ROW + 58) + " H70' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6'/>";
+    budget += smallBatt(104, ROW + 34, gPct, gDim);
+    budget += txt(129, ROW + 50, "\u{1F3AE} " + (gHours == null ? "n/a" : (Math.round(gHours * 10) / 10) + " h"), gCol, 11, 700);
+    budget += txt(10, ROW + 91, "gaming reserve" + (gPct == null ? "" : " " + gPct.toFixed(1) + "%"), gDim ? "#6e7681" : "#8fd19e", 10, 600, "start");
+    budget += txt(10, ROW + 108, "tonight, 4 PCs", "#8b949e", 9.5, 500, "start");
+    // Heat pump node (right half)
+    const hCol = hpOk ? "#ffb86b" : "#6e7681";
+    budget += txt(300, ROW + 16, "Heat pump", hpOk ? "#ffe0b8" : "#6e7681", 11.5, 700, "start");
+    if (hpOk) budget += "<rect x='204' y='" + (ROW + 24) + "' width='50' height='30' rx='6' fill='#ff9f43' opacity='0.22'/>";
+    budget += "<rect x='207' y='" + (ROW + 27) + "' width='44' height='22' rx='4' fill='#1b2129' stroke='" + hCol + "' stroke-width='1.5'/>";
+    budget += "<path d='M212," + (ROW + 34) + " H246 M212," + (ROW + 38) + " H246 M212," + (ROW + 42) + " H246' stroke='" + hCol + "' stroke-width='1.2'/>";
+    budget += "<circle cx='244' cy='" + (ROW + 45) + "' r='1.8' fill='" + (hpOk ? "#3fb950" : "#484f58") + "'/>";
+    budget += "<path d='M251," + (ROW + 38) + " H262 V" + (ROW + 46) + " H272' stroke='" + (hpOk ? "#ff9f43" : "#3a414b") + "' stroke-width='1.6' fill='none'/>";
+    budget += smallBatt(272, ROW + 34, hpPct, !(hpHours != null && hpHours > 0));
+    budget += txt(297, ROW + 50, (hpHours == null ? "n/a" : (Math.round(hpHours * 10) / 10) + " h"), hpHours != null && hpHours > 0 ? "#e6edf3" : "#6e7681", 11, 700);
+    budget += txt(206, ROW + 91, "heat pump reserve" + (hpPct == null ? "" : " " + hpPct.toFixed(1) + "%"), hpHours != null && hpHours > 0 ? "#8fd19e" : "#6e7681", 10, 600, "start");
+    const copTxt = "COP " + (hpCop == null ? "n/a" : hpCop.toFixed(1)) + (hpF == null ? "" : " @ " + Math.round(hpF) + "\u00b0F") + " \u00b7 " + (hpKw == null ? "n/a" : hpKw.toFixed(2) + " kW");
+    budget += "<path d='M195," + (ROW + 10) + " V" + (ROW + 108) + "' stroke='#30394b'/>";
+    budget += txt(206, ROW + 108, copTxt, hpOk ? "#ffd8a8" : "#8b949e", 10, 600, "start");
+    budget += "</g>";
+    
+  }
+  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT + 128) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
+    paths + "<g transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + budget + "</svg>";
+
+  const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
+    ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
+    ".hd h1{font-size:19px;margin:0}.hd .t{color:#8b949e;font-size:12px;margin-top:1px}" +
+    ".x{display:inline-block;min-width:34px;height:34px;line-height:34px;text-align:center;border-radius:17px;background:#21262d;color:#c9d1d9;text-decoration:none;font-size:18px;border:1px solid #30363d}" +
+    ".dg{padding:0 4px}.ft{color:#8b949e;font-size:11.5px;line-height:1.4;padding:6px 16px calc(14px + env(safe-area-inset-bottom))}" +
+    ".lg{display:flex;flex-wrap:wrap;gap:6px 12px;padding:4px 16px 0;font-size:11.5px;color:#c9d1d9}.lg i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:5px;vertical-align:-1px}" +
+    "@media(max-width:350px){.ft{padding-left:10px;padding-right:10px}}" +
+    "@media (prefers-reduced-motion:reduce){animateMotion{display:none}}";
+  const legend = "<div class='lg'>" +
+    "<span><i style='background:" + GOLD + "'></i>solar</span>" +
+    "<span><i style='background:#3fb950'></i>battery SOC</span>" +
+    "<span><i style='background:" + CYAN + "'></i>Power Transfer</span>" +
+    "<span><i style='background:" + CHG + "'></i>shed charger</span>" +
+    "<span><i style='background:" + MINE + "'></i>mining rigs</span>" +
+    "<span><i style='background:" + HOUSE + "'></i>yurt loads</span>" +
+    "<span><i style='background:" + HEAT + "'></i>H2O heater</span>" +
+    "<span><i style='background:" + DIM + "'></i>off / hold</span></div>";
+  const foot = "<div class='ft'>\u2248 marks estimates: Wildcat 1 standby draw, Print Room and Yurt solar, Power Transfer, shed charger, yurt loads and heater. " +
+    "Yurt loads = Power Station load (from its battery rate, solar and transfer) minus the Print Room rig and shed charger. " +
+    "Dots move faster and lines get thicker as more kW flows. Updates automatically every 5 minutes.</div>";
+  return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
+    "<title>Power flow</title><style>" + css + "</style></head><body>" +
+    "<div class='hd'><div><h1>Power flow</h1><div class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</div></div><a class='x' href='farmview://close' aria-label='Close'>\u2715</a></div>" +
+    "<div class='dg'>" + svg + "</div>" + legend + foot + "</body></html>";
+}
+
+var REFRESH_MS = 5 * 60 * 1000;
+var lastData = null, lastSvg = "", busy = false, lastAttempt = 0, failed = false;
+var diagram = document.getElementById("diagram");
+var feedEl = document.getElementById("feed");
+var staleEl = document.getElementById("stale");
+
+// Derive the public feed location from the hosting URL, without storing account details.
+function feedUrl() {
+  var host = location.hostname.toLowerCase();
+  var parts = location.pathname.split("/").filter(Boolean);
+  if (host.slice(-10) === ".github.io" && parts.length > 1) {
+    return "https://raw.githubusercontent.com/" + host.split(".")[0] + "/" + parts[0] + "/main/farm_status.json";
+  }
+  if ((host === "raw.githack.com" || host === "rawgit.com" || host === "cdn.jsdelivr.net" || host === "githack.com") && parts.length >= 3) {
+    if (parts[0] === "gh") parts.shift();
+    return "https://raw.githubusercontent.com/" + parts[0] + "/" + parts[1] + "/main/farm_status.json";
+  }
+  return new URL("farm_status.json", location.href).href;
+}
+
+function feedTime(d) {
+  var t = Date.parse(d.updated_iso || "");
+  return isFinite(t) ? t : null;
+}
+function formatTime(d) {
+  var t = feedTime(d);
+  if (t !== null) {
+    return new Date(t).toLocaleTimeString("en-US", {timeZone:"America/Los_Angeles", hour:"numeric", minute:"2-digit"});
+  }
+  return d.updated_pt || "?";
+}
+function updateStatus() {
+  if (!lastData) {
+    staleEl.hidden = !failed;
+    staleEl.textContent = failed ? "Unable to load feed; retrying soon" : "";
+    return;
+  }
+  feedEl.textContent = "Feed " + formatTime(lastData) + " PT";
+  var t = feedTime(lastData);
+  var age = t === null ? null : Math.max(0, Math.floor((Date.now() - t) / 60000));
+  var stale = t === null || (Date.now() - t > 20 * 60000);
+  var msg = [];
+  if (stale) msg.push(age === null ? "Stale feed" : "Stale feed (" + age + " min old)");
+  if (failed) msg.push("Update failed; showing last data");
+  staleEl.hidden = msg.length === 0;
+  staleEl.textContent = msg.join(" · ");
+}
+
+function fitBudget(svg) {
+  var g = svg.querySelector(".budget");
+  if (!g) return;
+  var texts = g.querySelectorAll("text");
+  for (var i = 0; i < texts.length; i++) {
+    var el = texts[i];
+    var box = el.getBBox();
+    var left = box.x + box.width / 2 < 195 ? 10 : 206;
+    var right = left < 195 ? 184 : 380;
+    if (!box.width) continue;
+    var available = right - left;
+    var anchor = el.getAttribute("text-anchor");
+    var x = parseFloat(el.getAttribute("x"));
+    if (anchor === "start") available = right - x;
+    if (box.width > available || box.x < left || box.x + box.width > right) {
+      var size = parseFloat(el.getAttribute("font-size"));
+      var max = Math.max(20, available);
+      if (anchor === "start" && x > left && box.width > right - x) {
+        // Center a long label within its own box only when necessary.
+        el.setAttribute("text-anchor", "middle");
+        el.setAttribute("x", String((left + right) / 2));
+        max = right - left;
+      }
+      if (box.width > max) el.setAttribute("font-size", String(Math.max(5, size * max / box.width * 0.98)));
+    }
+  }
+}
+
+function render(d) {
+  var html = buildFlowHtml(d, new Date());
+  var doc = new DOMParser().parseFromString(html, "text/html");
+  var svg = doc.querySelector(".dg svg");
+  if (!svg) throw new Error("Missing diagram");
+  var markup = svg.outerHTML;
+  if (markup !== lastSvg) {
+    var top = document.importNode(svg, true);
+    var bottom = document.importNode(svg, true);
+    var vb = top.getAttribute("viewBox").split(/\s+/).map(Number);
+    top.setAttribute("class", "upper");
+    bottom.setAttribute("class", "lower");
+    setPanelIds(bottom, "b-");
+    var holder = document.createDocumentFragment();
+    holder.appendChild(top);
+    holder.appendChild(bottom);
+    diagram.innerHTML = "";
+    diagram.appendChild(holder);
+    diagramFullView = vb;
+    layoutDiagram();
+    fitBudget(top);
+    fitBudget(bottom);
+    lastSvg = markup;
+  }
+  document.getElementById("legend").innerHTML = doc.querySelector(".lg").innerHTML;
+  document.getElementById("foot").innerHTML = doc.querySelector(".ft").innerHTML;
+}
+
+var diagramFullView = null;
+var landscape = window.matchMedia("(orientation: landscape)");
+function setPanelIds(svg, prefix, isNew) {
+  // Rename SVG IDs once; the two landscape panels must not share identifiers.
+  if (prefix === "") return;
+  var ids = svg.querySelectorAll("[id]");
+  var map = {};
+  for (var i = 0; i < ids.length; i++) {
+    var old = ids[i].getAttribute("id");
+    map[old] = prefix + old;
+    ids[i].setAttribute("id", prefix + old);
+  }
+  var all = svg.querySelectorAll("*");
+  for (var j = 0; j < all.length; j++) {
+    var attrs = all[j].attributes;
+    for (var k = 0; k < attrs.length; k++) {
+      var a = attrs[k], v = a.value;
+      if (v.charAt(0) === "#" && Object.prototype.hasOwnProperty.call(map, v.slice(1))) {
+        a.value = "#" + map[v.slice(1)];
+      } else if (v.indexOf("url(#") >= 0) {
+        a.value = v.replace(/url\(#([^)]+)\)/g, function(m, id) {
+          return Object.prototype.hasOwnProperty.call(map, id) ? "url(#" + map[id] + ")" : m;
+        });
+      }
+    }
+  }
+}
+
+function layoutDiagram() {
+  var top = diagram.querySelector("svg.upper");
+  var bottom = diagram.querySelector("svg.lower");
+  if (!top || !bottom || !diagramFullView) return;
+  var h = diagramFullView[3];
+  var split = 314;
+  var availW = diagram.clientWidth, availH = diagram.clientHeight;
+  if (landscape.matches) {
+    var scale = Math.min((availW - 20) / 2 / 390, availH / Math.max(split, h - split));
+    top.setAttribute("viewBox", "0 0 390 " + split);
+    bottom.setAttribute("viewBox", "0 " + split + " 390 " + (h - split));
+    [top, bottom].forEach(function(el, i) {
+      el.style.width = (390 * scale) + "px";
+      el.style.height = ((i === 0 ? split : h - split) * scale) + "px";
+    });
+    diagram.classList.add("ready");
+  } else {
+    var ps = Math.min(availW / 390, availH / h);
+    top.setAttribute("viewBox", diagramFullView.join(" "));
+    top.style.width = (390 * ps) + "px";
+    top.style.height = (h * ps) + "px";
+    diagram.classList.remove("ready");
+  }
+}
+
+function requestData(url) {
+  return new Promise(function(resolve, reject) {
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (controller) controller.abort(); reject(new Error("timeout")); }, 20000);
+    fetch(url + "?t=" + Date.now(), {cache:"no-store", credentials:"omit", signal:controller ? controller.signal : undefined})
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(d){ clearTimeout(timer); resolve(d); }, function(e){ clearTimeout(timer); reject(e); });
+  });
+}
+
+var retryTimer = null;
+function refresh() {
+  if (busy) return;
+  busy = true;
+  lastAttempt = Date.now();
+  clearTimeout(retryTimer);
+  requestData(feedUrl()).then(function(d) {
+    if (!d || typeof d !== "object" || Array.isArray(d) || (!d.power_flow && !d.updated_iso)) throw new Error("Invalid feed");
+    if (lastData && feedTime(lastData) !== null && feedTime(d) !== null && feedTime(d) < feedTime(lastData)) throw new Error("Older feed");
+    render(d);
+    lastData = d;
+    failed = false;
+  }).catch(function() {
+    failed = true;
+    if (!lastData) {
+      var loading = document.getElementById("loading");
+      if (loading) loading.textContent = "Could not load the power feed. Retrying…";
+    }
+    retryTimer = setTimeout(refresh, 60000);
+  }).then(function() {
+    busy = false;
+    updateStatus();
+  });
+}
+
+document.getElementById("tipbtn").addEventListener("click", function(e) {
+  e.stopPropagation();
+  var tip = document.getElementById("tip");
+  var open = tip.classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+});
+document.addEventListener("click", function(e) {
+  var tip = document.getElementById("tip");
+  if (!tip.contains(e.target)) {
+    tip.classList.remove("open");
+    document.getElementById("tipbtn").setAttribute("aria-expanded", "false");
+  }
+});
+window.addEventListener("resize", layoutDiagram);
+document.addEventListener("visibilitychange", function() {
+  if (!document.hidden) {
+    updateStatus();
+    if (Date.now() - lastAttempt >= REFRESH_MS) refresh();
+  }
+});
+window.addEventListener("pageshow", function() {
+  updateStatus();
+  if (lastAttempt && Date.now() - lastAttempt >= REFRESH_MS) refresh();
+});
+window.addEventListener("online", function(){ refresh(); });
+
+setInterval(refresh, REFRESH_MS);
+setInterval(updateStatus, 30000);
+refresh();
+
+})();
+</script>
+</body>
+</html>
