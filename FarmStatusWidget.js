@@ -4752,7 +4752,7 @@ function buildMineHtml(data, acceptedPct, now) {
 
   // Capacity markings on the interior wall.
   bank += "<path d='M112,108 H262' stroke='" + fillCol + "' stroke-width='1.3' stroke-dasharray='5 3'/>" +
-    "<text x='266' y='111' fill='" + fillCol + "' font-size='8.5' font-family='-apple-system,system-ui,sans-serif'>CAP</text>";
+    "<text x='89' y='111' fill='" + fillCol + "' font-size='8.5' font-family='-apple-system,system-ui,sans-serif'>CAP</text>";
 
   // Base pile represents the actual SafeTrade balance; new deliveries settle directly below the car.
   const vaultSpots = [];
@@ -4812,7 +4812,7 @@ function buildMineHtml(data, acceptedPct, now) {
       "<span>" + fvEsc(pearlUsdTxt) + " USDT" + (qtcTxt ? " \u00b7 " + fvEsc(qtcTxt) : "") + "</span></div>" +
     "</div>" +
     "<div class='vleft'>" + fvEsc(sellTxt).replace(" \u00b7 ", "<br>") + "</div>" +
-    "<div class='vright'>Farm 24h<br>" + fvEsc(m.prl24 == null ? "n/a" : m.prl24.toFixed(1) + " PRL") + "<br>" + fvEsc(m.usd24 == null ? "n/a" : "$" + m.usd24.toFixed(2)) + "</div>" +
+    "<div class='vright'>Farm 24h: " + fvEsc(m.prl24 == null ? "n/a" : m.prl24.toFixed(1) + " PRL") + "<br>" + fvEsc(m.usd24 == null ? "n/a" : "$" + m.usd24.toFixed(2)) + "</div>" +
     "<div id='vaultRail' class='vaultRail'></div></div>";
 
   function mineDay(date) {
@@ -5169,6 +5169,21 @@ function buildMineHtml(data, acceptedPct, now) {
     ".vleft{left:39px;width:72px}.vright{right:39px;width:65px}";
 
   css += ".vault .vinfo{left:40px;right:40px}.vault .vmeta{line-height:10px}";
+
+  css += "" +
+    ".st-pay{padding-top:19px;margin-top:-2px}" +
+    ".hd{position:relative}.hd{padding-right:10px}" +
+    ".mine-head-actions{display:flex;align-items:flex-start;gap:7px;flex:none}" +
+    ".sound-toggle{box-sizing:border-box;width:36px;height:36px;border-radius:18px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:17px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}" +
+    ".sound-toggle[aria-pressed='true']{border-color:#8c79d8;background:#30294b}";
+
+  css += "" +
+    ".vault .vleft{left:auto;right:35px;bottom:31px;width:88px;font-size:8.5px;line-height:10px;text-align:center}" +
+    ".vault .vright{right:35px;bottom:6px;width:88px;font-size:8.5px;line-height:11px;text-align:center}";
+
+  css += "" +
+   ".vault .vleft{right:34px;bottom:30px;width:91px;font-size:8px;line-height:9px;white-space:nowrap}" +
+   ".vault .vright{right:34px;bottom:5px;width:91px;font-size:8.5px;line-height:10px;white-space:nowrap}";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
   const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine<span class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</span></h1>" +
     "<div class='kp'><span style='color:#a78bfa'>\u26cf " + fvEsc(m.farmPh == null ? "n/a" : m.farmPh.toFixed(2) + " PH/s") + "</span>" +
@@ -5253,9 +5268,9 @@ function mineTrainClient(cfg) {
   var C=cfg.cycle||1;
   // A single timeline for the same train along the entire route.
   var T={
-    load:0, toUn:.27, un:.325, toConf:.370, conf:.415,
-    toPay:.475, pay:.520, toVault:.580, vault:.630,
-    toBtc:.770, btc:.810, back:.855, end:1
+    load:0, toUn:.24, un:.28, toConf:.360, conf:.395,
+    toPay:.450, pay:.495, toVault:.570, vault:.610,
+    toBtc:.775, btc:.810, back:.855, end:1
   };
   var loadDur=C*T.toUn;
   var activeCars=[];
@@ -5301,8 +5316,9 @@ function mineTrainClient(cfg) {
     var h=g<.62?Math.sin(Math.PI*g/.62)*bh:Math.sin(Math.PI*(g-.62)/.38)*bh*.28;
     return [x,y1-h,(seed%2?1:-1)*150*(1-ease(g))];
   }
-  function drop(x,y0,y1,u,seed,coin,scale){
+  function drop(x,y0,y1,u,seed,coin,scale,soundId,soundKind){
     if(u<0||u>=1)return;
+    if(soundId)soundFrame[soundId]={u:u,kind:soundKind||"gem"};
     var p=dropPoint(x,y0,y1,u,seed,coin?3:4);
     particle(p[0],p[1],p[2],coin,scale);
   }
@@ -5498,9 +5514,156 @@ function mineTrainClient(cfg) {
     });
   });
 
+
+  // Downstream loading machines remain at their stations throughout each trip.
+  var loaderBack=document.createElementNS(NS,"g"),loaderFront=document.createElementNS(NS,"g");
+  loaderBack.setAttribute("id","loaderBack");loaderFront.setAttribute("id","loaderFront");
+  layer.insertBefore(loaderBack,couplings);
+  layer.insertBefore(loaderFront,falling);
+  function makeSvg(parent,tag,attrs,html){
+    var el=document.createElementNS(NS,tag);
+    if(attrs)Object.keys(attrs).forEach(function(k){el.setAttribute(k,attrs[k]);});
+    if(html)el.innerHTML=html;
+    parent.appendChild(el);return el;
+  }
+
+  var reloadUn=!!(cfg.hasUnconfirmed&&cfg.hasConfirmed&&cfg.poolKnown!==false);
+  var unReloadCount=reloadUn?(cfg.pps?1:2):0;
+  var convCar=activeCars.length?activeCars[activeCars.length-1]:-1;
+  var vaultReload=!!(cfg.convert&&cfg.payout&&cfg.vaultKnown&&convCar>=0);
+  var vaultSplit=vaultReload?.78:1;
+  var unDumpEnd=reloadUn?.42:1;
+
+  function makeLoader(id,color,dark){
+    var root=makeSvg(loaderFront,"g",{id:id});
+    var body=makeSvg(root,"g",{class:"loaderBody"},
+      "<ellipse cx='-5' cy='13' rx='27' ry='3' fill='#000' opacity='.35'/>"+
+      "<path d='M-29,-3 L-28,-13 L-13,-15 L-10,-31 L5,-31 L10,-13 L15,-11 L15,7 L-29,7 Z' fill='"+dark+"' stroke='#0d1117' stroke-width='1.4'/>"+
+      "<path d='M-27,-12 L-12,-15 L15,-11 L15,5 L-27,5 Z' fill='"+color+"'/>"+
+      "<path d='M-9,-28 L3,-28 L6,-14 L-10,-14 Z' fill='#a9d9ef' stroke='#26313b' stroke-width='1'/>"+
+      "<path d='M-12,-32 H6' stroke='"+color+"' stroke-width='4' stroke-linecap='round'/>"+
+      "<path d='M-25,-20 V-12' stroke='#aeb7c2' stroke-width='3'/>"+
+      "<path d='M-25,-7 H-15 M-25,-3 H-15' stroke='"+dark+"' stroke-width='1.5'/>"+
+      "<circle cx='-18' cy='6' r='8' fill='#161b22' stroke='#68727d' stroke-width='1.5'/>"+
+      "<circle cx='-18' cy='6' r='3.5' fill='"+color+"'/>"+
+      "<circle cx='7' cy='6' r='8' fill='#161b22' stroke='#68727d' stroke-width='1.5'/>"+
+      "<circle cx='7' cy='6' r='3.5' fill='"+color+"'/>");
+    var armDark=makeSvg(root,"line",{stroke:"#14191f","stroke-width":6.5,"stroke-linecap":"round"});
+    var arm=makeSvg(root,"line",{stroke:color,"stroke-width":4,"stroke-linecap":"round"});
+    var piston=makeSvg(root,"line",{stroke:"#c9d1d9","stroke-width":1.8,"stroke-linecap":"round"});
+    var bucket=makeSvg(root,"g",{class:"loaderBucket"});
+    var held=makeSvg(bucket,"g",{class:"loaderHeld"},"<g transform='translate(0,-4) scale(.78)'>"+gemTemplate+"</g>");
+    makeSvg(bucket,"path",{d:"M-10,-7 L-9,5 L9,6 L12,-4 L8,-5 L6,1 L-5,1 L-6,-7 Z",fill:"#788491",stroke:"#e1e7ed","stroke-width":1.1,"stroke-linejoin":"round"});
+    return {root:root,body:body,armDark:armDark,arm:arm,piston:piston,bucket:bucket,held:held,id:id};
+  }
+  var unLoader=makeLoader("unconfirmedLoader","#f2b632","#9b6c12");
+  var vaultLoader=makeLoader("vaultLoader","#e88b3c","#96501e");
+
+  var chutes=cars.map(function(car,i){
+    var root=makeSvg(loaderFront,"g",{class:"payoutChute",id:"payoutChute"+i});
+    makeSvg(root,"path",{d:"M-18,-5 V27 M18,-5 V27",fill:"none",stroke:"#596574","stroke-width":2.5,opacity:".75"});
+    makeSvg(root,"path",{d:"M-19,-7 H19 L16,7 L9,14 H-9 L-16,7 Z",fill:"#364554",stroke:"#c0cbd5","stroke-width":1.2});
+    makeSvg(root,"path",{d:"M-19,-7 H19",stroke:"#f2cc60","stroke-width":3,"stroke-linecap":"round"});
+    var held=makeSvg(root,"g",{},"<g transform='translate(0,1) scale(.72)'>"+gemTemplate+"</g>");
+    var gl=makeSvg(root,"path",{d:"M-10,15 H0",stroke:"#f2cc60","stroke-width":3,"stroke-linecap":"round"});
+    var gr=makeSvg(root,"path",{d:"M10,15 H0",stroke:"#f2cc60","stroke-width":3,"stroke-linecap":"round"});
+    return {root:root,held:held,gl:gl,gr:gr};
+  });
+
+  function stationCar(st,i){return G.path.at(G.stops[st]-offsets[i]);}
+  function loaderSide(x){
+    // Put the loader on the side with more room; prefer the rear of the train.
+    return x>=195?1:-1;
+  }
+
+  // A loader drives to the car, scoops from the lower bin, raises its bucket,
+  // tips the bucket, and returns to its parking position.
+  function loaderPose(car,binY,v,side,repeatIndex){
+    side=side||loaderSide(car.x);
+    var bodyX=car.x+side*43;
+    var floor=binY+13;
+    var parkX=clamp(car.x+side*68,60,330);
+    var x=bodyX,by=binY+4,bx=car.x+side*20,tilt=0,held=false;
+    var pickup=1;
+    if(v<0){
+      return {x:parkX,floor:floor,bx:parkX-side*32,by:floor-12,side:side,tilt:0,held:false};
+    }
+    if(v<.18){
+      var a=ease(v/.18);
+      x=lerp(parkX,bodyX,a);
+      bx=lerp(parkX-side*32,car.x+side*20,a);
+      by=lerp(floor-12,binY+4,a);
+      tilt=lerp(0,-12,a);
+    }else if(v<.30){
+      bx=car.x+side*20;
+      by=binY+4-3*ease((v-.18)/.12);
+      tilt=lerp(-12,-24,ease((v-.18)/.12));
+      held=v>=.22;
+    }else if(v<.55){
+      var b=ease((v-.30)/.25);
+      bx=lerp(car.x+side*20,car.x,b);
+      by=lerp(binY+1,car.y-29,b);
+      tilt=lerp(-24,-8,b);
+      held=true;
+    }else if(v<.86){
+      var c=(v-.55)/.31;
+      bx=car.x;by=car.y-29;
+      tilt=lerp(-8,-105,ease(c/.40));
+      held=c<.30;
+    }else{
+      var d=ease((v-.86)/.14);
+      x=lerp(bodyX,parkX,d);
+      bx=lerp(car.x,parkX-side*32,d);
+      by=lerp(car.y-29,floor-12,d);
+      tilt=lerp(-105,0,d);
+    }
+    void pickup;
+    return {x:x,floor:floor,bx:bx,by:by,side:side,tilt:tilt,held:held};
+  }
+
+  function drawLoader(l,p,enabled){
+    show(l.root,enabled);
+    if(!enabled)return;
+    // The drawing faces right. Mirror it when the loader stands to the right.
+    var dir=-p.side;
+    var ls=l.id==="unconfirmedLoader"?.78:.90;
+    l.body.setAttribute("transform","translate("+p.x.toFixed(2)+","+(p.floor-14*ls).toFixed(2)+") scale("+(dir*ls)+","+ls+")");
+    var ax=p.x+dir*8,ay=p.floor-26;
+    setLine(l.armDark,ax,ay,p.bx,p.by);
+    setLine(l.arm,ax,ay,p.bx,p.by);
+    setLine(l.piston,ax,ay+6,(ax+p.bx)/2,(ay+p.by)/2+3);
+    // Tip the bucket toward the car.
+    l.bucket.setAttribute("transform","translate("+p.bx.toFixed(2)+","+p.by.toFixed(2)+") rotate("+(-dir*0+(p.side>0?-p.tilt:p.tilt)).toFixed(1)+")");
+    show(l.held,p.held);
+  }
+
+  function unLoaderTime(f){
+    if(!reloadUn||f<T.un||f>=T.toConf)return -1;
+    var u=(f-T.un)/(T.toConf-T.un);
+    if(u<unDumpEnd)return -1;
+    return (u-unDumpEnd)/(1-unDumpEnd);
+  }
+
+  var baseBinUn=Array.prototype.slice.call(document.querySelectorAll("#binUn .bingem"));
+  var baseBinConf=Array.prototype.slice.call(document.querySelectorAll("#binConf .bingem"));
+  var baseVaultGems=Array.prototype.slice.call(document.querySelectorAll(".vaultbase"));
+
+  function confAccumTotal(){
+    return stationAccum.filter(function(item){return item.station==="conf";}).length;
+  }
+  function payoutCount(i){
+    return cfg.rigs[i].active&&cfg.payout?deliveries.filter(function(d){return d.car===i;}).length:0;
+  }
+  function payoutStart(p,n){
+    var span=.96/Math.max(1,n);
+    return .02+p*span;
+  }
+  function payoutSpan(n){return .96/Math.max(1,n);}
+
+
   function render(time){
     if(!G)measure();
-    used=0;
+    used=0;soundFrame={};
     time=Math.max(0,time||0);
     var cycle=Math.floor(time/C),t=time-cycle*C,f=t/C;
     var ph=active?phaseAt(f):{name:"parked",u:0};
@@ -5525,7 +5688,8 @@ function mineTrainClient(cfg) {
       var first=activeCars.length?G.vaultCarStops[activeCars[0]]:S.vault;
       head=lerp(S.pay,cfg.payout?first:S.vault,ease(u));
     }else if(name==="vault"){
-      var nv=Math.max(1,activeCars.length),idx=Math.min(nv-1,Math.floor(u*nv)),local=(u*nv)-idx;
+      var uv=clamp(u/vaultSplit,0,1);
+      var nv=Math.max(1,activeCars.length),idx=Math.min(nv-1,Math.floor(uv*nv)),local=(uv*nv)-idx;
       if(activeCars.length){
         var cur=G.vaultCarStops[activeCars[idx]];
         var next=idx+1<nv?G.vaultCarStops[activeCars[idx+1]]:cur;
@@ -5594,7 +5758,7 @@ function mineTrainClient(cfg) {
               var target=G.home[i];
               var hp=G.path.at(target);
               var endY=hp.y-(k===0?9:15);
-              drop(x,origin[1],endY,(t-release)/fall,n*2+k,false,.95);
+              drop(x,origin[1],endY,(t-release)/fall,n*2+k,false,.95,'ex-'+i+'-'+n+'-'+k,'gem');
             }
           }
         }
@@ -5617,10 +5781,11 @@ function mineTrainClient(cfg) {
           if(name==="un"){
             if(cfg.pps||!cfg.hasUnconfirmed){
               if(fee){
-                gate=opening(unU,.08,.88);
-                var fu=(unU-.22)/.60;
-                if(fu>=0){slots[0]=false;slots=compact(slots,slots[0]===false);}
-                drop(cp.x,cp.y+8,G.unBin.y+G.unBin.h*.55,fu,0,false,.72);
+                var feeU=unU/unDumpEnd;
+                gate=opening(feeU,.08,.95);
+                var fu=(feeU-.22)/.68;
+                if(fu>=0){slots[0]=false;slots=compact(slots);}
+                drop(cp.x,cp.y+8,G.unBin.y+G.unBin.h*.55,fu,0,false,.72,'fee-'+i,'gem');
               }
             }else{
               gate=opening(unU,.08,.88);
@@ -5638,10 +5803,12 @@ function mineTrainClient(cfg) {
         var depEnd=depositPhase==="conf"?T.toPay:T.toConf;
         if(f>=depStart&&f<T.pay){
           var du=clamp((f-depStart)/(depEnd-depStart),0,1);
+          if(depositPhase==="un")du=clamp(du/unDumpEnd,0,1);
           var count=Math.min(5,landed);
           // After a PPS+ fee drop, show one fewer gem during travel too.
           var carry=count;
           if(cfg.pps&&fee)carry=Math.max(0,count-1);
+          if(cfg.pps&&reloadUn&&lead)carry=Math.min(5,carry+unReloadCount);
           var bin=depositPhase==="conf"?G.confBin:G.unBin;
           gate=opening(du,.05,.92);
           slots=[false,false,false,false,false];
@@ -5652,7 +5819,7 @@ function mineTrainClient(cfg) {
             if(fu2<0)remaining++;
             else if(fu2<1){
               var ox=[-10,10,0,-5,5][q];
-              if(cfg.poolKnown!==false)drop(cp.x+ox,cp.y+7,bin.y+bin.h*.55,fu2,q+i,false,.9);
+              if(cfg.poolKnown!==false)drop(cp.x+ox,cp.y+7,bin.y+bin.h*.55,fu2,q+i,false,.9,'dep-'+i+'-'+q,'gem');
             }
           }
           for(var zq=0;zq<remaining;zq++)slots[zq]=true;
@@ -5662,28 +5829,58 @@ function mineTrainClient(cfg) {
           for(var c0=0;c0<carried;c0++)slots[c0]=true;
         }
 
-        // Payout: gems fall vertically from the confirmed bin into the same cars below.
+        // Unconfirmed: a front loader picks up matured gems and loads them for Confirmed.
+        if(reloadUn&&lead&&f>=T.un&&f<T.pay){
+          var lu=f>=T.toConf?1:Math.max(0,unLoaderTime(f));
+          for(var rk=0;rk<unReloadCount;rk++){
+            var rv=clamp(lu*unReloadCount-rk,0,1);
+            var releaseU=.55+.31*.30;
+            var rf=(rv-releaseU)/(.88-releaseU);
+            if(lu>0&&rf>=0){
+              if(rf<1){
+                drop(cp.x,cp.y-29,cp.y-11,rf,rk,false,.85,'unload-'+i+'-'+rk,'gem');
+              }else{
+                var free=slots.indexOf(false);
+                if(free>=0)slots[free]=true;
+              }
+            }
+          }
+          // These matured gems are dumped into the confirmed bin.
+          if(depositPhase==="un"&&f>=T.conf){
+            var cu=clamp((f-T.conf)/(T.toPay-T.conf),0,1);
+            gate=opening(cu,.05,.92);
+            slots=[false,false,false,false,false];
+            for(var ck=0;ck<unReloadCount;ck++){
+              var cf=(cu-(.12+ck*.18))/.43;
+              if(cf<0)slots[ck]=true;
+              else if(cf<1)drop(cp.x+(ck?10:-10),cp.y+7,G.confBin.y+G.confBin.h*.55,cf,ck,false,.9,'nonpps-'+i+'-'+ck,'gem');
+            }
+          }
+        }
+
+        // Payout: each car is filled by an overhead hopper with an opening gate.
         if(f>=T.pay){
           slots=[false,false,false,false,false];
           if(cfg.payout){
             var mine=deliveries.filter(function(d){return d.car===i;});
-            var conv=cfg.convert&&i===activeCars[0];
-            var totalPay=mine.length+(conv?1:0);
+            var conv=vaultReload&&i===convCar;
+            var totalPay=mine.length;
             for(var p=0;p<totalPay;p++){
               var pu=clamp((f-T.pay)/(T.toVault-T.pay),0,1);
-              var ps=.10+p*.13;
-              var pf=(pu-ps)/.43;
-              if(pf>=1)slots[p]=true;
-              else if(pf>=0){
-                var px=cp.x+[-10,10,0,0][p];
-                drop(px,G.confBin.b-2,cp.y-10,pf,p+i,false,.95);
-              }
+              var pv=(pu-payoutStart(p,totalPay))/payoutSpan(totalPay);
+              var px=cp.x+[-6,6,0,-6,6][p];
+              var chuteBottom=G.pay.cy-25;
+              if(pv>=0&&pv<.30){
+                drop(px,G.confBin.y+G.confBin.h*.65,chuteBottom-12,pv/.30,p+i,false,.75,'hopper-'+i+'-'+p,'none');
+              }else if(pv>=.43&&pv<.91){
+                drop(px,chuteBottom+1,cp.y-11,(pv-.43)/.48,p+i,false,.95,'pay-'+i+'-'+p,'gem');
+              }else if(pv>=.91)slots[p]=true;
             }
 
             if(f>=T.vault){
               var order=activeCars.indexOf(i),nv2=activeCars.length;
               var vu=clamp((f-T.vault)/(T.toBtc-T.vault),0,1);
-              var localV=clamp(vu*nv2-order,0,1);
+              var localV=clamp(clamp(vu/vaultSplit,0,1)*nv2-order,0,1);
               if(f>=T.toBtc)localV=1;
               gate=localV>0&&localV<1?opening(localV,.04,.82):0;
               tip=0; // Bottom-dump gates release the gems straight down.
@@ -5692,21 +5889,27 @@ function mineTrainClient(cfg) {
                 var mf=(localV-ms)/.43;
                 if(mf>=0)slots[m]=false;
                 var deliveryIndex=deliveries.indexOf(mine[m]);
-                var extraIndex=(cycle*deliveries.length+deliveryIndex);
+                var extraIndex=(cycle*deliveries.length+deliveryIndex)-(vaultReload?cycle:0);
                 var stored=extraIndex<extras.length?extras[extraIndex]:null;
                 // When the visible pile reaches capacity, gems still land on its surface.
                 var target=stored?stored._screen:surfacePoint(deliveryIndex);
                 // Keep every drop vertical by releasing from the same x as its landing point.
-                if(mf>=0&&mf<1)drop(target[0],cp.y+7,target[1],mf,m+i,false,1);
+                if(mf>=0&&mf<1)drop(target[0],cp.y+7,target[1],mf,m+i,false,1,'vault-'+i+'-'+m,'vault');
                 if(mf>=1)deliveredNow++;
               }
               if(conv){
                 var ci=mine.length;
+                var overallVault=clamp((f-T.vault)/(T.toBtc-T.vault),0,1);
+                var vv=f>=T.toBtc?1:clamp((overallVault-vaultSplit)/(1-vaultSplit),0,1);
+                var vRelease=.55+.31*.30;
+                var vFall=(vv-vRelease)/(.88-vRelease);
+                if(vFall>=0&&vFall<1)drop(cp.x,cp.y-29,cp.y-11,vFall,2,false,.85,'vaultload-'+i,'gem');
+                if(vFall>=1)slots[ci]=true;
                 if(f>=T.btc){
                   var bu=clamp((f-T.btc)/(T.back-T.btc),0,1);
                   gate=opening(bu,.04,.65);
                   if(bu>=.15)slots[ci]=false;
-                  drop(cp.x,cp.y+7,G.trough.cy,(bu-.15)/.36,1,false,.95);
+                  drop(cp.x,cp.y+7,G.trough.cy,(bu-.15)/.36,1,false,.95,'btc-'+i,'coin');
                   
                   
                 }
@@ -5732,34 +5935,132 @@ function mineTrainClient(cfg) {
       counts.push(loadCount);
     });
 
+    var unTime=active?unLoaderTime(f):-1;
+    var unPicked=0,payPicked=0;
+    if(active&&reloadUn&&f>=T.un){
+      var fullU=f>=T.toConf?1:Math.max(0,unTime);
+      for(var uk=0;uk<unReloadCount;uk++){
+        var uvv=clamp(fullU*unReloadCount-uk,0,1);
+        if(uvv>=.22)unPicked++;
+      }
+    }
+    if(active&&cfg.payout&&f>=T.pay){
+      var payU=clamp((f-T.pay)/(T.toVault-T.pay),0,1);
+      cars.forEach(function(car,i){
+        var n=payoutCount(i);
+        for(var k=0;k<n;k++)if(payU>=payoutStart(k,n)+payoutSpan(n)*.02)payPicked++;
+        // The final fraction includes every gem once payout loading is complete.
+      });
+    }
+
+    var unAccumCount=0,confAccumCount=0;
     stationAccum.forEach(function(item){
       var visible=false;
       if(active){
         var st=item.station;
-        if(st==="un"&&cfg.hasUnconfirmed&&(cfg.pps)){
-          visible=f>=T.un+(T.toConf-T.un)*.82;
+        if(st==="un"&&cfg.hasUnconfirmed&&cfg.pps){
+          visible=f>=T.un+(T.toConf-T.un)*unDumpEnd*.9;
         }else{
           var dep=(cfg.pps||(!cfg.hasUnconfirmed&&cfg.hasConfirmed))?"conf":"un";
           if(st===dep&&cfg.poolKnown!==false&&cfg.rigs[item.car].active){
             var end=dep==="conf"?T.toPay:T.toConf;
-            visible=f>=T[dep]+(end-T[dep])*.8;
+            var endPart=dep==="un"?unDumpEnd:1;
+            visible=f>=T[dep]+(end-T[dep])*.8*endPart;
           }
         }
-        if(f>=T.toVault)visible=false;
+        if(visible&&item.station==="un"){
+          if(unAccumCount<unPicked)visible=false;
+          unAccumCount++;
+        }else if(visible&&item.station==="conf"){
+          if(payPicked>0&&confAccumCount<Math.ceil(payPicked*confAccumTotal()/Math.max(1,deliveries.length)))visible=false;
+          confAccumCount++;
+        }
+        if(f>=T.toVault&&item.station==="conf"&&cfg.payout)visible=false;
       }
       show(item.el,visible);
       if(visible){
         var stop=item.station;
-        // Position below the car's stopping point at this station.
-        var carS=G.stops[stop]-offsets[item.car];
-        var pos=G.path.at(carS);
+        var pos=stationCar(stop,item.car);
         var bin=stop==="un"?G.unBin:G.confBin;
         item.el.setAttribute("transform","translate("+(pos.x+item.offset).toFixed(2)+","+(bin.y+bin.h*.5).toFixed(2)+") scale(.8)");
       }
     });
 
+    // Reduce the illustrated contents of each bin as its loader removes gems.
+    // Numeric balances remain the actual recorded values.
+    var resetBins=!active||f>=.985;
+    var unBaseRemove=resetBins?0:Math.max(0,unPicked-unAccumCount);
+    var confBaseRemove=resetBins?0:payPicked;
+    baseBinUn.forEach(function(g,i){show(g,i<baseBinUn.length-unBaseRemove);});
+    baseBinConf.forEach(function(g,i){show(g,i<baseBinConf.length-confBaseRemove);});
+
+    chutes.forEach(function(ch,i){
+      var enabled=!!cfg.rigs[i].active;
+      show(ch.root,enabled);
+      if(!enabled)return;
+      var pos=stationCar("pay",i);
+      var top=G.confBin.b+2;
+      var bottom=pos.y-25;
+      var scaleY=Math.max(.65,(bottom-top)/15);
+      ch.root.setAttribute("transform","translate("+pos.x.toFixed(2)+","+top.toFixed(2)+") scale(1,"+scaleY.toFixed(3)+")");
+      var held=false,opened=0;
+      if(active&&cfg.payout&&f>=T.pay&&f<T.toVault){
+        var n=payoutCount(i),pu=(f-T.pay)/(T.toVault-T.pay);
+        for(var k=0;k<n;k++){
+          var v=(pu-payoutStart(k,n))/payoutSpan(n);
+          if(v>=.30&&v<.43)held=true;
+          if(v>=.32&&v<.94)opened=Math.max(opened,opening(v,.32,.94));
+        }
+      }
+      show(ch.held,held);
+      ch.gl.setAttribute("transform","rotate("+(-65*opened).toFixed(1)+" -10 15)");
+      ch.gr.setAttribute("transform","rotate("+(65*opened).toFixed(1)+" 10 15)");
+    });
+
+    if(activeCars.length){
+      var unCar=stationCar("un",activeCars[0]);
+      var unV=-1;
+      if(unTime>=0){
+        var unit=Math.min(unReloadCount-1,Math.floor(unTime*unReloadCount));
+        unV=clamp(unTime*unReloadCount-unit,0,1);
+      }
+      var up=loaderPose(unCar,G.unBin.cy,unV,loaderSide(unCar.x));
+      up.floor=G.unBin.b-1;
+      drawLoader(unLoader,up,true);
+
+      var vaultCar=convCar>=0?G.path.at(G.vaultCarStops[convCar]-offsets[convCar]):G.path.at(S.vault);
+      var vaultV=-1;
+      if(active&&vaultReload&&f>=T.vault&&f<T.toBtc){
+        var vaultU=(f-T.vault)/(T.toBtc-T.vault);
+        if(vaultU>=vaultSplit)vaultV=clamp((vaultU-vaultSplit)/(1-vaultSplit),0,1);
+      }
+      var vaultGround=svgPoint(vaultSvg,187,143)[1];
+      var vp=loaderPose(vaultCar,vaultGround-2,vaultV,-1);
+      vp.floor=vaultGround+8;
+      drawLoader(vaultLoader,vp,active);
+      if(!active){
+        vp=loaderPose(vaultCar,vaultGround-2,-1,-1);
+        vp.floor=vaultGround+8;
+        drawLoader(vaultLoader,vp,true);
+      }
+    }else{
+      var parkedUn=stationCar("un",0),parkedVault=G.path.at(S.vault);
+      drawLoader(unLoader,loaderPose(parkedUn,G.unBin.cy,-1,1),true);
+      var idleVault=loaderPose(parkedVault,svgPoint(vaultSvg,187,141)[1],-1,-1);
+      idleVault.floor=svgPoint(vaultSvg,187,151)[1];
+      drawLoader(vaultLoader,idleVault,true);
+    }
+
     var totalDelivered=active?cycle*deliveries.length+deliveredNow:0;
-    extras.forEach(function(el,i){show(el,i<totalDelivered);});
+    var vaultPicked=false;
+    if(active&&vaultReload&&f>=T.vault){
+      var vaultFraction=(f-T.vault)/(T.toBtc-T.vault);
+      vaultPicked=vaultFraction>=vaultSplit+(1-vaultSplit)*.22;
+    }
+    var removedVault=active&&vaultReload?cycle+(vaultPicked?1:0):0;
+    var visibleVault=Math.min(Math.max(0,totalDelivered-removedVault),extras.length);
+    var removeVaultExtra=false;
+    extras.forEach(function(el,i){show(el,i<visibleVault);});
 
     var links="";
     var chain=[head].concat(vehicleS.slice().reverse());
@@ -5788,7 +6089,8 @@ function mineTrainClient(cfg) {
     state={time:time,cycle:C,phase:name,counts:counts,loco:[locoPos.x,locoPos.y],
       cars:positions.map(function(p){return [p.x,p.y];}),
       vaultBase:document.querySelectorAll(".vaultbase").length,
-      vaultAdded:Math.min(totalDelivered,extras.length),particles:used,peakParticles:peak};
+      vaultAdded:visibleVault,particles:used,peakParticles:peak};
+    updateSound(time);
     return state;
   }
 
@@ -5815,6 +6117,330 @@ function mineTrainClient(cfg) {
   }
 
   var started=null,manual=false;
+
+  // Synthesized sound effects. Audio starts muted and is unlocked by a user tap.
+  var soundEnabled=false,audioClosed=false,actx=null,master=null,engineGain=null,engineOsc=null,engineOsc2=null;
+  var noiseBuffer=null,voices=[],soundCounts={},maxVoices=10,peakVoices=0;
+  var soundKey="farmMineSoundEnabled",storageWorks=false;
+  var soundFrame={},previousDrops={},previousSound=null;
+  var chugTimer=0,railDistance=0;
+  try{
+    soundEnabled=window.localStorage.getItem(soundKey)==="1";
+    storageWorks=true;
+  }catch(e){storageWorks=false;}
+
+  var soundButton=document.createElement("button");
+  soundButton.type="button";soundButton.id="mineSound";soundButton.className="sound-toggle";
+  var closeLink=document.querySelector(".hd .x");
+  if(closeLink){
+    var actions=document.createElement("div");actions.className="mine-head-actions";
+    closeLink.parentNode.insertBefore(actions,closeLink);
+    actions.appendChild(soundButton);actions.appendChild(closeLink);
+  }else document.body.appendChild(soundButton);
+
+  function updateSoundButton(){
+    var waiting=soundEnabled&&(!actx||actx.state!=="running");
+    soundButton.textContent=soundEnabled?"\uD83D\uDD0A":"\uD83D\uDD07";
+    soundButton.setAttribute("aria-pressed",soundEnabled?"true":"false");
+    soundButton.setAttribute("aria-label",soundEnabled?(waiting?"Sound saved as on; tap to start":"Mute sound effects"):"Turn sound effects on");
+    soundButton.title=soundButton.getAttribute("aria-label");
+  }
+  function saveSound(){
+    try{
+      window.localStorage.setItem(soundKey,soundEnabled?"1":"0");
+      storageWorks=window.localStorage.getItem(soundKey)===(soundEnabled?"1":"0");
+    }catch(e){storageWorks=false;}
+  }
+  function canSound(){
+    return soundEnabled&&!audioClosed&&!document.hidden&&actx&&actx.state==="running";
+  }
+
+  function createAudio(){
+    if(actx)return true;
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return false;
+    try{
+      actx=new AC();
+      var compressor=actx.createDynamicsCompressor();
+      compressor.threshold.value=-18;compressor.knee.value=12;compressor.ratio.value=6;
+      compressor.attack.value=.003;compressor.release.value=.18;
+      master=actx.createGain();master.gain.value=.65;
+      master.connect(compressor);compressor.connect(actx.destination);
+      noiseBuffer=actx.createBuffer(1,Math.floor(actx.sampleRate*.8),actx.sampleRate);
+      var data=noiseBuffer.getChannelData(0);
+      for(var i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+
+      engineGain=actx.createGain();engineGain.gain.value=0;
+      var filter=actx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=240;
+      engineOsc=actx.createOscillator();engineOsc.type="sawtooth";engineOsc.frequency.value=48;
+      engineOsc2=actx.createOscillator();engineOsc2.type="triangle";engineOsc2.frequency.value=73;
+      engineOsc.connect(filter);engineOsc2.connect(filter);filter.connect(engineGain);engineGain.connect(master);
+      engineOsc.start();engineOsc2.start();
+      return true;
+    }catch(e){
+      try{if(actx)actx.close();}catch(_e){}
+      actx=null;return false;
+    }
+  }
+
+  function unlockAudio(){
+    if(!soundEnabled||audioClosed||document.hidden)return;
+    if(!createAudio())return;
+    try{
+      var promise=actx.resume();
+      if(promise&&promise.then)promise.then(updateSoundButton,updateSoundButton);
+    }catch(e){}
+    updateSoundButton();
+  }
+
+  function finishVoice(v){
+    var i=voices.indexOf(v);
+    if(i>=0)voices.splice(i,1);
+    try{v.gain.disconnect();}catch(e){}
+  }
+  function voice(duration,volume,priority){
+    if(!canSound())return null;
+    if(voices.length>=maxVoices){
+      if(!priority)return null;
+      var old=voices.find(function(v){return v.background;})||voices.find(function(v){return !v.priority;});
+      if(!old)return null;
+      try{old.sources.forEach(function(src){src.stop();});}catch(e){}
+      finishVoice(old);
+    }
+    var now=actx.currentTime;
+    var g=actx.createGain();
+    g.gain.setValueAtTime(.0001,now);
+    g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+.008);
+    g.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    g.connect(master);
+    var v={gain:g,sources:[],priority:!!priority,remaining:0};
+    voices.push(v);peakVoices=Math.max(peakVoices,voices.length);
+    return v;
+  }
+  function startSource(v,src,duration){
+    v.sources.push(src);v.remaining++;
+    src.onended=function(){
+      try{src.disconnect();}catch(e){}
+      v.remaining--;
+      if(v.remaining<=0)finishVoice(v);
+    };
+    src.start(actx.currentTime);
+    src.stop(actx.currentTime+duration+.02);
+  }
+  function tone(freq,duration,volume,type,endFreq,delay,priority){
+    if(!canSound())return;
+    var v=voice(duration+(delay||0),volume,priority);
+    if(!v)return;
+    var now=actx.currentTime,d=delay||0;
+    if(d){
+      v.gain.gain.cancelScheduledValues(now);
+      v.gain.gain.setValueAtTime(.0001,now);
+      v.gain.gain.setValueAtTime(.0001,now+d);
+      v.gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+d+.008);
+      v.gain.gain.exponentialRampToValueAtTime(.0001,now+d+duration);
+    }
+    var o=actx.createOscillator();o.type=type||"sine";
+    o.frequency.setValueAtTime(freq,now+d);
+    if(endFreq)o.frequency.exponentialRampToValueAtTime(endFreq,now+d+duration);
+    o.connect(v.gain);startSource(v,o,duration+d);
+  }
+  function noise(duration,volume,freq,type,delay,priority){
+    if(!canSound())return;
+    var d=delay||0,v=voice(duration+d,volume,priority);
+    if(!v)return;
+    if(d){
+      var now=actx.currentTime;
+      v.gain.gain.cancelScheduledValues(now);
+      v.gain.gain.setValueAtTime(.0001,now);
+      v.gain.gain.setValueAtTime(.0001,now+d);
+      v.gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+d+.008);
+      v.gain.gain.exponentialRampToValueAtTime(.0001,now+d+duration);
+    }
+    var src=actx.createBufferSource();src.buffer=noiseBuffer;
+    var f=actx.createBiquadFilter();f.type=type||"bandpass";f.frequency.value=freq;f.Q.value=.9;
+    src.connect(f);f.connect(v.gain);
+    src.addEventListener("ended",function(){try{f.disconnect();}catch(e){}});
+    startSource(v,src,duration+d);
+  }
+  function playSound(kind){
+    if(!canSound())return;
+    soundCounts[kind]=(soundCounts[kind]||0)+1;
+    if((kind==="chug"||kind==="rail")&&voices.length>=6)return;
+    var pitch=.90+Math.random()*.22;
+    if(kind==="dig"){
+      noise(.38,.065,650,"bandpass");
+      noise(.25,.035,1500,"lowpass",.06);
+    }else if(kind==="gem"){
+      tone(1050*pitch,.13,.065,"sine",780*pitch);
+      tone(1680*pitch,.08,.025,"triangle");
+    }else if(kind==="vault"){
+      tone(880*pitch,.30,.060,"sine");
+      tone(1318.5*pitch,.36,.045,"sine",0,.055);
+      tone(1760*pitch,.42,.030,"sine",0,.11);
+    }else if(kind==="coin"){
+      tone(1568*pitch,.12,.075,"sine",0,0,true);
+      tone(2093*pitch,.38,.065,"sine",0,.09,true);
+    }else if(kind==="chug"){
+      noise(.16,.065,300,"lowpass");
+      tone(90,.12,.035,"triangle",55);
+    }else if(kind==="rail"){
+      noise(.045,.060,1800,"bandpass");
+      noise(.045,.045,1450,"bandpass",.085);
+      tone(320,.06,.025,"triangle");
+    }else if(kind==="whistle"){
+      tone(740,.48,.055,"sine",700,0,true);
+      tone(932,.48,.035,"sine",880,0,true);
+    }else if(kind==="door"){
+      tone(125,.30,.13,"sine",48,0,true);
+      noise(.12,.08,700,"lowpass",0,true);
+      tone(260,.10,.035,"triangle",180,.07,true);
+    }
+  }
+
+  function stopAudio(){
+    if(!actx)return;
+    try{
+      engineGain.gain.cancelScheduledValues(actx.currentTime);
+      engineGain.gain.setValueAtTime(0,actx.currentTime);
+      master.gain.cancelScheduledValues(actx.currentTime);
+      master.gain.setValueAtTime(0,actx.currentTime);
+      voices.slice().forEach(function(v){
+        v.sources.forEach(function(src){try{src.stop();}catch(e){}});
+        finishVoice(v);
+      });
+      var p=actx.suspend();
+      if(p&&p.catch)p.catch(function(){});
+    }catch(e){}
+    previousSound=null;previousDrops={};
+    updateSoundButton();
+  }
+  function restoreAudio(){
+    if(!soundEnabled||audioClosed||document.hidden)return;
+    unlockAudio();
+    if(actx&&master){
+      master.gain.cancelScheduledValues(actx.currentTime);
+      master.gain.setValueAtTime(.65,actx.currentTime);
+    }
+  }
+
+  soundButton.addEventListener("click",function(ev){
+    ev.preventDefault();ev.stopPropagation();
+    if(soundEnabled&&(!actx||actx.state!=="running")){
+      restoreAudio();
+    }else{
+      soundEnabled=!soundEnabled;
+      saveSound();
+      if(soundEnabled)restoreAudio();else stopAudio();
+    }
+    updateSoundButton();
+  });
+  // A saved preference may require the next tap before iOS allows audio.
+  document.addEventListener("click",function(ev){
+    if(ev.target instanceof Element && ev.target.closest("#mineSound"))return;
+    if(soundEnabled&&(!actx||actx.state!=="running"))restoreAudio();
+  });
+  document.addEventListener("click",function(ev){
+    if(ev.target instanceof Element && ev.target.closest("a[href^='farmview://']"))closeAudio();
+  },true);
+  function closeAudio(){audioClosed=true;stopAudio();}
+  window.mineStopAudio=closeAudio;
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden)stopAudio();
+    else if(!audioClosed&&soundEnabled&&actx)restoreAudio();
+  });
+  window.addEventListener("pagehide",closeAudio);
+  window.addEventListener("pageshow",function(ev){
+    if(ev.persisted){audioClosed=false;restoreAudio();}
+  });
+
+  function crossed(prev,now,at){
+    if(prev===now)return false;
+    if(now>prev&&now-prev<C)return Math.floor((now-at)/C)>Math.floor((prev-at)/C);
+    return false;
+  }
+
+  function updateSound(time){
+    var frame=soundFrame;
+    if(!canSound()||manual){
+      previousDrops=frame;
+      previousSound={time:time,head:state.loco,phase:state.phase};
+      if(engineGain&&actx&&!canSound())engineGain.gain.setTargetAtTime(0,actx.currentTime,.02);
+      return;
+    }
+    var prev=previousSound;
+    var dt=prev?time-prev.time:0;
+    var continuous=prev&&dt>0&&dt<.5;
+    if(continuous){
+      Object.keys(previousDrops).forEach(function(id){
+        var before=previousDrops[id],after=frame[id];
+        if(before.u<.68&&((!after)||after.u>=.68||after.u<before.u)){
+          if(before.kind!=="none")playSound(before.kind);
+        }
+      });
+      // New falling gems are first seen on release. Handle a frame that first
+      // observes a gem only after it has already reached its first bounce.
+      Object.keys(frame).forEach(function(id){
+        if(!previousDrops[id]&&frame[id].u>=.68&&frame[id].kind!=="none")playSound(frame[id].kind);
+      });
+
+      var f=(time%C)/C;
+      if(crossed(prev.time,time,T.toVault*C))playSound("whistle");
+      if(crossed(prev.time,time,(T.vault-.008)*C)&&cfg.payout)playSound("door");
+
+      if(active&&f<T.toUn+.005){
+        cfg.rigs.forEach(function(r,i){
+          if(!r.active)return;
+          var period=clamp(2.15/Math.sqrt(Math.max(.1,r.hr)),1.2,3.6);
+          if(period>loadDur*.98)period=loadDur*.98;
+          for(var n=0;n*period<loadDur;n++){
+            if(crossed(prev.time,time,(n*period+.13*period)))playSound("dig");
+          }
+        });
+      }
+      if(reloadUn){
+        var unStart=T.un+(T.toConf-T.un)*unDumpEnd;
+        for(var k=0;k<unReloadCount;k++){
+          var at=unStart+(T.toConf-unStart)*(k+.12)/unReloadCount;
+          if(crossed(prev.time,time,at*C))playSound("dig");
+        }
+      }
+      if(vaultReload){
+        var vat=T.vault+(T.toBtc-T.vault)*(vaultSplit+(1-vaultSplit)*.12);
+        if(crossed(prev.time,time,vat*C))playSound("dig");
+      }
+
+      var dx=state.loco[0]-prev.head[0],dy=state.loco[1]-prev.head[1];
+      var distance=Math.hypot(dx,dy),speed=distance/dt;
+      if(speed>8){
+        chugTimer-=dt;
+        if(chugTimer<=0){
+          playSound("chug");
+          chugTimer=clamp(45/speed,.12,.55);
+        }
+        railDistance+=distance;
+        if(railDistance>=150){playSound("rail");railDistance%=150;}
+      }else chugTimer=0;
+    }
+
+    var phase=state.phase;
+    var loadingMachine=(phase==="un"&&reloadUn)||phase==="pay"||(phase==="vault"&&vaultReload);
+    var working=active&&(phase==="load"||loadingMachine);
+    var level=working?(phase==="load"?.018:.013):0;
+    var now=actx.currentTime;
+    engineGain.gain.setTargetAtTime(level*(.88+.12*Math.sin(time*13)),now,.08);
+    engineOsc.frequency.setTargetAtTime((phase==="load"?48:57)+Math.sin(time*3.1)*3,now,.1);
+    engineOsc2.frequency.setTargetAtTime(phase==="load"?73:86,now,.1);
+    previousDrops=frame;
+    previousSound={time:time,head:state.loco,phase:state.phase};
+  }
+  updateSoundButton();
+  window.mineAudioState=function(){
+    return {enabled:soundEnabled,context:actx?actx.state:null,voices:voices.length,peakVoices:peakVoices,
+      maxVoices:maxVoices,storageWorks:storageWorks,closed:audioClosed,counts:Object.assign({},soundCounts),
+      engine:engineGain?engineGain.gain.value:0};
+  };
+
+
   function tick(ts){
     if(manual)return;
     if(started==null)started=ts;
@@ -5860,7 +6486,7 @@ async function fvPresent(html, onLink) {
     const u = String((req && req.url) || "");
     if (u.indexOf("farmview://") === 0) {
       pending = u;
-      try { wv.evaluateJavaScript("window.__fvclose=1", false); } catch (e) {}
+      try { wv.evaluateJavaScript("window.__fvclose=1; if(window.mineStopAudio)window.mineStopAudio();", false); } catch (e) {}
       // Ask the presented view to close so the link can be handled. If it stays open,
       // the link is handled as soon as __FARM_P_OWNER__ closes it.
       try { wv.evaluateJavaScript("setTimeout(function(){ try { window.close(); } catch (e) {} }, 30)", false).catch(() => {}); } catch (e) {}
