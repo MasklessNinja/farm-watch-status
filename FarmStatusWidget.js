@@ -7624,7 +7624,7 @@ function mineTrainClient(cfg) {
     return "vault";
   }
   function durationFor(kind) {
-    if (kind === "share") return 10;
+    if (kind === "share") return Math.max(10, digLoadDuration());
     if (kind === "maturity") return 13;
     if (kind === "deposit") return 13;
     if (kind === "conversion") return 24;
@@ -7904,6 +7904,14 @@ function mineTrainClient(cfg) {
       var rightPile=[flipX(svgPoint(e.scene,157,78)[0]),svgPoint(e.scene,157,78)[1]];
       var actualCar=car;
       car={x:axis,y:car.y};
+      // Dig-site siding: when this rig's car is parked beside its pile, the loader works between the pile and that car.
+      var lst=window.__mineLoadState, spo=window.__mineSidingPose;
+      var sidingHere=!!(lst&&lst.active&&lst.parkedRig===i&&spo&&spo.cars&&spo.cars[i]);
+      if(sidingHere){
+        var scx=spo.cars[i].x, scy=spo.cars[i].y;
+        car={x:e.mirror?2*axis-scx:scx,y:scy};
+      }
+      if(lst&&lst.active&&!sidingHere)v=-1;
       var idleX=Math.min(car.x-32,Math.max(rightPile[0]+17,(rightPile[0]+car.x)/2));
       var x=idleX,y=ground,dir=-1;
       var bx=idleX-22,by=ground-17,tilt=0,held=false;
@@ -8217,61 +8225,213 @@ function mineTrainClient(cfg) {
     drawShares(time);
   }
 
+
+  // Dig-site sidings: the train pulls off the center track onto a short spur
+  // inside the dig site of the rig being loaded, so that rig's car stops beside
+  // its stockpile and the wheel loader only carries gems a short distance.
+  var sidingCache={key:"",routes:[]};
+  window.__mineSidingPose=null;
+  function sidingScenes(){return Array.prototype.slice.call(document.querySelectorAll("canvas.fxScene"));}
+  function sidingRoute(i){
+    var cv=sidingScenes()[i];
+    if(!cv||!G)return null;
+    var body=document.body.getBoundingClientRect();
+    var b=cv.getBoundingClientRect();
+    var sc=body.width>0?body.width/Math.max(1,document.body.offsetWidth):1;
+    if(!isFinite(sc)||sc<=0)sc=1;
+    var left=(b.left-body.left)/sc, top=(b.top-body.top)/sc, w=b.width/sc, h=b.height/sc;
+    var key=[Math.round(left),Math.round(top),Math.round(w),Math.round(h),Math.round(G.locoHome),Math.round(G.path.len)].join(",");
+    if(sidingCache.key!==key){sidingCache={key:key,routes:[]};}
+    if(sidingCache.routes[i])return sidingCache.routes[i];
+    var homeL=G.path.at(G.locoHome);
+    var cx=homeL.x;
+    var right=(i%2)===1, lower=i>=2;
+    var sy=top+h-21;
+    var rad=10;
+    var deepX=right?left+w-6:left+6;
+    var pts=[[deepX,sy]];
+    var bx=right?cx+rad:cx-rad;
+    pts.push([bx,sy]);
+    var ey=lower?sy-rad:sy+rad;
+    for(var k=1;k<=10;k++){
+      var t=k/10,u=1-t;
+      pts.push([u*u*bx+2*u*t*cx+t*t*cx, u*u*sy+2*u*t*sy+t*t*ey]);
+    }
+    var farY=lower?Math.min(ey-4,top-2):Math.max(ey+4,homeL.y+4);
+    pts.push([cx,farY]);
+    var path=pathOf(pts);
+    var qJ=path.len-Math.abs(farY-ey);
+    var route={path:path,pts:pts,qJ:qJ,cx:cx,sy:sy,left:left,top:top,w:w,h:h,right:right,lower:lower,deepX:deepX,farY:farY,curveEnd:pts.length-2};
+    route.qAtX=function(x){return right?deepX-x:x-deepX;};
+    sidingCache.routes[i]=route;
+    drawSidingRails();
+    return route;
+  }
+  function drawSidingRails(){
+    var rails=document.getElementById("railLayer");
+    if(!rails)return;
+    var g=document.getElementById("sidingRails");
+    if(!g){
+      g=document.createElementNS(NS,"g");
+      g.setAttribute("id","sidingRails");
+      rails.appendChild(g);
+    }
+    var html="";
+    for(var i=0;i<4;i++){
+      var r=sidingCache.routes[i];
+      if(!r)continue;
+      var d=r.pts.slice(0,r.curveEnd+1).map(function(p,k){return (k?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1);}).join(" ");
+      var ties="";
+      for(var q=5;q<r.qJ-2;q+=9){
+        var p=r.path.at(q);
+        var nx=-p.fy,ny=p.fx;
+        ties+="<line x1='"+(p.x-nx*4.5).toFixed(1)+"' y1='"+(p.y-ny*4.5).toFixed(1)+"' x2='"+(p.x+nx*4.5).toFixed(1)+"' y2='"+(p.y+ny*4.5).toFixed(1)+"' stroke='#6b513c' stroke-width='1.8'/>";
+      }
+      html+="<path d='"+d+"' fill='none' stroke='#1b2028' stroke-width='11' stroke-linejoin='round'/>"+ties+
+        "<path d='"+d+"' fill='none' stroke='#8b949e' stroke-width='1.3' transform='translate(0,-3)'/>"+
+        "<path d='"+d+"' fill='none' stroke='#8b949e' stroke-width='1.3' transform='translate(0,3)'/>";
+    }
+    g.innerHTML=html;
+  }
+  function sidingStop(i){
+    var r=sidingRoute(i);
+    if(!r)return null;
+    var pileLogical=r.right?176-86:86;
+    var pileX=r.left+pileLogical/176*r.w;
+    var pileHalf=17, gap=12, carHalf=11;
+    var targetX=r.right?pileX-(pileHalf+gap+carHalf):pileX+(pileHalf+gap+carHalf);
+    var behind=r.lower?22+(4-i)*22:0;
+    // lower: loco leads, car i is 22*(4-i) behind the loco. upper: car 0 leads.
+    var leadX=r.right?targetX+behind:targetX-behind;
+    var q=r.qAtX(leadX);
+    if(q<14)q=14;
+    if(q>r.qJ-4)q=r.qJ-4;
+    return {q:q,targetX:targetX,pileX:pileX,leadX:leadX};
+  }
+  function sidingHomeQ(i){
+    var r=sidingRoute(i);
+    var leadS=r.lower?G.locoHome:G.home[0];
+    var leadY=G.path.at(leadS).y;
+    var d=r.lower?(r.sy-leadY):(leadY-(r.sy+10));
+    if(d<0)d=0;
+    return r.qJ+d;
+  }
+  function mainSNear(x,y){
+    var best=0,bd=Infinity;
+    for(var s=0;s<=G.path.len;s+=2){
+      var p=G.path.at(s);
+      var dd=Math.hypot(p.x-x,p.y-y);
+      if(dd<bd){bd=dd;best=s;}
+    }
+    return best;
+  }
+  function sidingPose(i,qLead){
+    var r=sidingRoute(i);
+    var carQ=[], locoQ;
+    if(!r.lower){
+      for(var c=0;c<4;c++)carQ[c]=qLead+(offsets[0]-offsets[c]);
+      locoQ=qLead+offsets[0];
+    }else{
+      locoQ=qLead;
+      for(var c2=0;c2<4;c2++)carQ[c2]=qLead+22+(offsets[c2]-offsets[3]);
+    }
+    function pt(q){
+      if(q<=r.path.len){var p=r.path.at(q);return {x:p.x,y:p.y,flip:!(p.fx>.35)};}
+      var extra=q-r.path.len;
+      var endP=r.path.at(r.path.len);
+      var s=mainSNear(endP.x,endP.y);
+      var m=G.path.at(r.lower?s-extra:s+extra);
+      return {x:m.x,y:m.y,flip:!(m.fx>.35)};
+    }
+    return {loco:pt(locoQ),cars:carQ.map(pt),rig:i,qLead:qLead};
+  }
+  function activeDigRigs(){
+    var a=[];
+    for(var i=0;i<4;i++)if(cfg.rigs[i]&&cfg.rigs[i].active)a.push(i);
+    return a;
+  }
+  function sidingSchedule(){
+    var rigs=activeDigRigs();
+    var phases=[], t=0;
+    rigs.forEach(function(i){
+      var r=sidingRoute(i);
+      if(!r)return;
+      var homeQ=sidingHomeQ(i), stop=sidingStop(i);
+      var d=Math.abs(homeQ-stop.q);
+      var mv=Math.max(1.8,d/50+0.9);
+      phases.push({type:"in",rig:i,t0:t,t1:t+mv,from:homeQ,to:stop.q});t+=mv;
+      phases.push({type:"load",rig:i,t0:t,t1:t+4.8,q:stop.q});t+=4.8;
+      phases.push({type:"out",rig:i,t0:t,t1:t+mv,from:stop.q,to:homeQ});t+=mv;
+    });
+    return {phases:phases,total:Math.max(t,1.2),rigs:rigs};
+  }
+  function digLoadDuration(){
+    if(!G)measure();
+    try{return Math.max(6.6,sidingSchedule().total+0.3);}catch(e){return 6.6;}
+  }
+
   var probing=false;
   var DIG_LOAD=6.6;
+  function digLoadLen(){return digLoadDuration();}
   window.__mineLoadState={active:false,v:-1,braking:false,departing:false,carFill:[0,0,0,0],pouring:[0,0,0,0],loaderPass:0,loaderU:0};
   function updateLoadState(elapsed,total){
     var st=window.__mineLoadState;
     if(elapsed<0||elapsed>=total){
-      st.active=false;st.v=-1;st.braking=false;st.departing=false;
+      st.active=false;st.v=-1;st.braking=false;st.departing=false;st.rig=-1;st.parkedRig=-1;
       for(var k=0;k<4;k++){st.pouring[k]=0;}
+      window.__mineSidingPose=null;
       return st;
     }
     st.active=true;
-    var brakeDur=0.95, loadStart=0.95, loadEnd=5.80;
-    if(elapsed<brakeDur){
-      // Hold smoothly at the loading siding while brakes hiss and couplers settle (no discontinuous -32px jump).
-      var b=clamp(elapsed/brakeDur,0,1);
-      parkTrain("home");
-      st.braking=b<0.92;st.departing=false;st.v=0;st.loaderPass=0;st.loaderU=0;
-      for(var k=0;k<4;k++){st.carFill[k]=0;st.pouring[k]=0;}
-      if(!probing&&b>0.12&&!accented[play.start+":brake"]){accented[play.start+":brake"]=true;playSound("brakeHiss");}
-      if(!probing&&b>0.86&&!accented[play.start+":stopClank"]){accented[play.start+":stopClank"]=true;playSound("couplerClank");}
+    var sched=sidingSchedule();
+    parkTrain("home");
+    window.__mineSidingPose=null;
+    st.rig=-1;st.parkedRig=-1;st.v=-1;st.braking=false;st.departing=false;
+    for(var z=0;z<4;z++){st.pouring[z]=0;}
+    var ph=null;
+    for(var pi=0;pi<sched.phases.length;pi++){
+      var cand=sched.phases[pi];
+      if(elapsed>=cand.t0&&elapsed<cand.t1){ph=cand;break;}
+    }
+    if(!ph){
+      // Finished every siding visit: back at the center home siding, ready to depart.
+      st.departing=true;st.v=1;st.loaderPass=1;st.loaderU=1;
+      for(var j=0;j<4;j++){st.carFill[j]=(cfg.rigs[j]&&cfg.rigs[j].active)?1:0;}
+      if(!probing&&!accented[play.start+":depHorn"]){accented[play.start+":depHorn"]=true;playSound("trainHorn");}
       return st;
     }
-    parkTrain("home");
-    st.braking=false;
-    if(elapsed<loadEnd){
-      var v=clamp((elapsed-loadStart)/(loadEnd-loadStart),0,1);
-      st.v=v;st.departing=false;
+    var u=(elapsed-ph.t0)/Math.max(0.001,ph.t1-ph.t0);
+    st.rig=ph.rig;
+    if(ph.type==="load"){
+      window.__mineSidingPose=sidingPose(ph.rig,ph.q);
+      st.parkedRig=ph.rig;
+      st.v=u;
       var passes=2;
-      var pass=Math.min(passes-1,Math.floor(v*passes));
-      var pu=(v*passes)%1;
-      if(v>=1){pass=passes-1;pu=1;}
+      var pass=Math.min(passes-1,Math.floor(u*passes));
+      var pu=(u*passes)%1;
+      if(u>=1){pass=passes-1;pu=1;}
       st.loaderPass=pass;st.loaderU=pu;
-      // Pour happens during pu in [0.54, 0.82]
-      var pourAmt=(pu>=0.54&&pu<=0.82)?Math.sin(Math.PI*(pu-0.54)/0.28):0;
-      var passFill=pu<0.54?0:(pu>=0.82?1:ease((pu-0.54)/0.28));
+      var passFill=pu<0.62?0:(pu>=0.86?1:ease((pu-0.62)/0.24));
       for(var i=0;i<4;i++){
-        var on=!!(cfg.rigs[i]&&cfg.rigs[i].active);
-        st.pouring[i]=on?pourAmt:0;
-        st.carFill[i]=on?clamp((pass+passFill)/passes,0,1):0;
+        var on=(i===ph.rig);
+        st.pouring[i]=(on&&pu>=0.62&&pu<=0.86)?Math.sin(Math.PI*(pu-0.62)/0.24):0;
+        if(on)st.carFill[i]=clamp((pass+passFill)/passes,0,1);
       }
       if(!probing){
-        if(pu>=0.18&&!accented[play.start+":sc"+pass]){accented[play.start+":sc"+pass]=true;playSound("bucketScrape");}
-        if(pu>=0.56&&!accented[play.start+":pr"+pass]){accented[play.start+":pr"+pass]=true;playSound("rubblePour");playSound("gemClink");}
-        if(pu>=0.84&&!accented[play.start+":bk"+pass]){accented[play.start+":bk"+pass]=true;playSound("backupBeep");}
+        if(pu>=0.18&&!accented[play.start+":sc"+ph.rig+pass]){accented[play.start+":sc"+ph.rig+pass]=true;playSound("bucketScrape");}
+        if(pu>=0.64&&!accented[play.start+":pr"+ph.rig+pass]){accented[play.start+":pr"+ph.rig+pass]=true;playSound("rubblePour");playSound("gemClink");}
+        if(pu>=0.88&&!accented[play.start+":bk"+ph.rig+pass]){accented[play.start+":bk"+ph.rig+pass]=true;playSound("backupBeep");}
       }
       return st;
     }
-    // Ready to depart: horn + coupler clank before easing out.
-    st.v=1;st.departing=true;st.loaderPass=1;st.loaderU=1;
-    for(var j=0;j<4;j++){
-      st.pouring[j]=0;
-      st.carFill[j]=(cfg.rigs[j]&&cfg.rigs[j].active)?1:0;
+    var e=ease(u);
+    var q=lerp(ph.from,ph.to,e);
+    window.__mineSidingPose=sidingPose(ph.rig,q);
+    st.v=-1;
+    if(ph.type==="in"){
+      st.braking=u>0.7;
+      if(!probing&&u>0.8&&!accented[play.start+":brake"+ph.rig]){accented[play.start+":brake"+ph.rig]=true;playSound("brakeHiss");}
     }
-    if(!probing&&elapsed>=loadEnd+0.12&&!accented[play.start+":depHorn"]){accented[play.start+":depHorn"]=true;playSound("trainHorn");}
-    if(!probing&&elapsed>=loadEnd+0.42&&!accented[play.start+":depClank"]){accented[play.start+":depClank"]=true;playSound("couplerClank");}
     return st;
   }
   function renderMain(u,time){
@@ -8286,16 +8446,16 @@ function mineTrainClient(cfg) {
   function renderSequence(time){
     var elapsed=clamp(time-play.start,0,play.duration);
     if(play.prelude>0){
-      if(elapsed<DIG_LOAD){
+      if(elapsed<digLoadLen()){
         baseScene();
-        var st=updateLoadState(elapsed,DIG_LOAD);
+        var st=updateLoadState(elapsed,digLoadLen());
         drawShares(time,0,clamp((elapsed%2.2)/2.2,0,.999));
         drawDigLoaders(st.v>=0?st.v:-1);
         return;
       }
       window.__mineLoadState.active=false;
       if(elapsed<play.prelude){
-        drawTravel(parkedPose("home"),play.payoutMainStart,(elapsed-DIG_LOAD)/(play.prelude-DIG_LOAD),time,true);
+        drawTravel(parkedPose("home"),play.payoutMainStart,(elapsed-digLoadLen())/(play.prelude-digLoadLen()),time,true);
         return;
       }
     }
@@ -8668,7 +8828,7 @@ function mineTrainClient(cfg) {
       if(kind==="payout"&&activeCars.length){
         renderMain(0,play.start);
         play.payoutMainStart=copyTrain(currentPose);
-        play.prelude=DIG_LOAD+travelDuration(parkedPose("home"),play.payoutMainStart);
+        play.prelude=digLoadLen()+travelDuration(parkedPose("home"),play.payoutMainStart);
         play.duration+=play.prelude;
       }
       renderSequence(play.start);
@@ -9250,7 +9410,7 @@ function mineTrainClient(cfg) {
         return {u:u,T:T};
       }
 
-      var DIG={gx:60,gy:128,px:101,py:133,ly:140,carX:165};
+      var DIG={gx:116,gy:128,px:86,py:133,ly:140,carX:165};
       function poly(ctx,pts,fill,stroke,lw){
         ctx.beginPath();
         for(var i=0;i<pts.length;i++){if(i===0)ctx.moveTo(pts[i][0],pts[i][1]);else ctx.lineTo(pts[i][0],pts[i][1]);}
@@ -9309,7 +9469,7 @@ function mineTrainClient(cfg) {
         if(Math.abs(sc.pile-sc.pileShown)<0.002)sc.pileShown=sc.pile;
       }
 
-      var ARM1=28, ARM2=23;
+      var ARM1=46, ARM2=40;
       function solveArm(tx,ty){
         // Target is relative to the excavator ground point, in corrected units; f is forward projection.
         var sx=5,sy=-18;
@@ -9342,16 +9502,16 @@ function mineTrainClient(cfg) {
         if(!active)return {theta:0,a1:rest.a1,a2:rest.a2,b:rest.b,load:0};
         var pd=pileDims(sc.pileShown||0);
         var dumpAmount=(u>=0.49&&u<0.65&&sc.dumpAmount!=null)?sc.dumpAmount:pd.h;
-        var dumpY=Math.min(115,DIG.py-dumpAmount-12);
+        var dumpY=Math.max(112,Math.min(115,DIG.py-dumpAmount-12));
         var K=[
           rest,
           pose(0.26,0,44,107,1.05),
           pose(0.34,0,38,123,0.85),
           pose(0.42,0,42,121,2.65),
           pose(0.49,0,43,99,2.65),
-          pose(0.59,Math.PI,DIG.px,dumpY,2.65),
-          pose(0.615,Math.PI,DIG.px,dumpY,0.35),
-          pose(0.65,Math.PI,DIG.px,dumpY,0.25),
+          pose(0.59,0,DIG.px,dumpY,2.65),
+          pose(0.615,0,DIG.px,dumpY,0.35),
+          pose(0.65,0,DIG.px,dumpY,0.25),
           pose(0.74,0,44,107,1.05),
           pose(1,0,44,107,1.05)
         ];
@@ -9572,6 +9732,8 @@ function mineTrainClient(cfg) {
       }
 
       function drawLoadingHopper(ctx,sc,active,cyc){
+        // Removed: the train now parks on a siding beside the stockpile and the wheel loader loads the car directly.
+        return;
         var x=163,y=DIG.ly;
         if(sc.hopperFill==null)sc.hopperFill=active?0.35:0.2;
         var ls=window.__mineLoadState;
@@ -9621,12 +9783,24 @@ function mineTrainClient(cfg) {
       }
 
       function loaderState(sc,active,u){
-        var park=134,pick=sc.pickupX||116,hopperX=144;
+        var park=Math.min(140,(sc.pickupX||116)+14),pick=sc.pickupX||116,hopperX=144;
         var s={x:park,dir:-1,lift:0,tip:0,load:0,moving:false};
         if(!active)return s;
-        // When the train is actively loading at home, sync the wheel loader to the train-loading passes!
+        // When this rig's car is parked on its siding, the loader carries gems from the pile straight into that car.
         var ls=window.__mineLoadState;
-        if(ls&&ls.active&&ls.v>=0&&!ls.braking&&!ls.departing){
+        var sp=window.__mineSidingPose;
+        if(ls&&ls.active&&ls.parkedRig===sc.i&&ls.v>=0&&sp&&sp.cars&&sp.cars[sc.i]){
+          var cv=scenes[sc.i].canvas.getBoundingClientRect();
+          var bodyR=document.body.getBoundingClientRect();
+          var scB=bodyR.width>0?bodyR.width/Math.max(1,document.body.offsetWidth):1;
+          var carScreen=sp.cars[sc.i].x;
+          var mirrored=(sc.i%2)===1;
+          var carLogical=mirrored?((cv.right-bodyR.left)/scB-carScreen)/((cv.width/scB)/176):((carScreen-(cv.left-bodyR.left)/scB)/((cv.width/scB)/176));
+          // Stand just short of the car so the raised bucket reaches over its rim.
+          hopperX=Math.max(pick+8,Math.min(166,carLogical-15));
+          park=Math.min(hopperX-4,pick+12);
+        }
+        if(ls&&ls.active&&ls.parkedRig===sc.i&&ls.v>=0&&!ls.braking&&!ls.departing){
           var pu=ls.loaderU||0;
           var a;
           if(pu<0.22){
@@ -9645,6 +9819,7 @@ function mineTrainClient(cfg) {
         }
         var a;
         // Normal dig-site cycle: loader waits until excavator has swung back to rock (u >= 0.75).
+        s.x=park;return s;
         if(u>=0.75&&u<0.84){
           a=easeIO((u-0.75)/0.09);s.x=lerp(park,pick,a);s.moving=true;
         }else if(u>=0.84&&u<0.895){
@@ -9738,7 +9913,7 @@ function mineTrainClient(cfg) {
 
         // Pouring stream from loader bucket into the hopper funnel
         var ls=window.__mineLoadState;
-        var tipping=(active&&ls&&ls.active&&ls.pouring&&ls.pouring[sc.i]>0.05)||(active&&sc.loaderHasTrip&&u>=0.024&&u<0.052);
+        var tipping=false;
         if(tipping){
           for(var i=0;i<5;i++){
             var q=((time*3.2+i*0.19)%1);
@@ -9921,6 +10096,12 @@ function mineTrainClient(cfg) {
           line(ctx,rackX-8,120,rackX+8,120,"#87919a",1.5);
           for(var ri=0;ri<rack.length;ri++)line(ctx,rack[ri].x,rack[ri].y+3,rackX,rack[ri].y+3,"rgba(100,113,125,0.65)",1);
         }
+        // Excavator, pile and loader stay behind the concentrator and its beam.
+        drawStockpile(ctx,sc,active,cyc,time);
+        drawExcavator(ctx,rig,active,time,cyc,sc);
+        drawExcDump(ctx,sc,active,cyc);
+        drawLoadingHopper(ctx,sc,active,cyc);
+        drawLoader(ctx,sc,active,time,dt);
         drawDish(ctx,rig,active,p,time,night);
         if(active){
           var beamA=0;
@@ -9948,11 +10129,6 @@ function mineTrainClient(cfg) {
           ctx.restore();
         }
         drawRubble(ctx,sc,active,cyc);
-        drawStockpile(ctx,sc,active,cyc,time);
-        drawExcavator(ctx,rig,active,time,cyc,sc);
-        drawExcDump(ctx,sc,active,cyc);
-        drawLoadingHopper(ctx,sc,active,cyc);
-        drawLoader(ctx,sc,active,time,dt);
         drawParticles(ctx,sc,dt);
         // dust motes
         ctx.fillStyle="rgba(230,220,200,0.35)";
@@ -10058,6 +10234,11 @@ function mineTrainClient(cfg) {
         if(lp) lastTrain=lp;
 
         var carPositions=(currentPose&&G&&currentPose.cars)?currentPose.cars.map(function(cs){return posePoint(cs);}):[];
+        var sidingPoseNow=window.__mineSidingPose;
+        if(sidingPoseNow&&sidingPoseNow.loco){
+          lp={x:sidingPoseNow.loco.x,y:sidingPoseNow.loco.y,flip:sidingPoseNow.loco.flip};
+          carPositions=sidingPoseNow.cars.map(function(c){return c?{x:c.x,y:c.y,flip:c.flip}:null;});
+        }
         window.__mineTrainScreenData={
           loco:lp?{x:lp.x,y:lp.y}:null,
           cars:carPositions.map(function(c){return c?{x:c.x,y:c.y}:null;}),
@@ -10172,7 +10353,7 @@ function mineTrainClient(cfg) {
 
         // Trackside loading chute pouring gems & rubble directly from active dig-site hopper into parked car!
         var ls=window.__mineLoadState;
-        if(ls&&ls.active&&ls.pouring){
+        if(false&&ls&&ls.active&&ls.pouring){
           for(var pi=0;pi<scenes.length;pi++){
             var pa=ls.pouring[pi]||0;
             var cp=carPositions[pi];
