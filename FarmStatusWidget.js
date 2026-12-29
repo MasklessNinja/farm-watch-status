@@ -2559,6 +2559,9 @@ function hotCardTapUrl(card, data) {
 }
 
 function dynamicAlertTap(data, alert, srStatus, feedAgeMin, cached) {
+  // Dec 28, 2026: All clear opens the 24h summary; any other bar text opens the alert
+  // detail screen. Old per-alert actions are buttons on that screen (with confirmation).
+  if (data) return { url: farmViewUrl(farmBarIsAllClear(alert) ? FARM_VIEW_SUMMARY : FARM_VIEW_ALERT) };
   const existing = alertTapAction(data, alert, srStatus, feedAgeMin, cached) || restartTapAction(data, alert, feedAgeMin, cached);
   if (existing) return existing;
   if (!data || cached) return null;
@@ -3539,13 +3542,330 @@ function powerSaveDisplay(data) {
 const prlVolumePromise = loadPrlVolume();
 const quantusSellPromise = loadQuantusSellSignal();
 const prlSliceTrendPromise = loadPrlSliceTrend();
+
+// ---------- 24h summary + alert detail screens (Dec 28, 2026) ----------
+// Tapping the green "All clear" bar opens view=summary24 (last 24 hours of mining and
+// solar). Tapping the bar when it shows anything else opens view=alert (what is wrong,
+// readings, why it matters, suggested fixes). Both are read-only screens rendered from
+// the published feed. Nothing is sent anywhere unless __FARM_P_OWNER__ taps an action button on
+// the alert screen, and every such action keeps its existing confirmation prompt.
+const FARM_VIEW_SUMMARY = "summary24";
+const FARM_VIEW_ALERT = "alert";
+
+function farmViewRequested() {
+  try {
+    if (config.runsInWidget || !ALERT_LAUNCH_PARAMS) return "";
+    const v = String(ALERT_LAUNCH_PARAMS.view || "");
+    if (v === FARM_VIEW_SUMMARY || v === FARM_VIEW_ALERT) return v;
+  } catch (e) {}
+  return "";
+}
+
+function farmViewUrl(view) {
+  return "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&view=" + view;
+}
+
+function farmBarIsAllClear(alert) {
+  const bare = String((alert && alert.text) || "").replace(/^[\u26a0\u2713\s]+/, "").trim();
+  return !bare || /^all clear$/i.test(bare);
+}
+
+function fvEsc(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """);
+}
+
+function fvNum(v, d, suffix) {
+  const n = num(v);
+  if (n == null) return "\u2014";
+  return n.toFixed(d) + (suffix || "");
+}
+
+function fvMoney(v) {
+  const n = num(v);
+  return n == null ? "\u2014" : "$" + n.toFixed(2);
+}
+
+function fvDur(min) {
+  const n = num(min);
+  if (n == null) return "\u2014";
+  const h = Math.floor(n / 60), m = Math.round(n % 60);
+  return h > 0 ? h + "h " + (m < 10 ? "0" : "") + m + "m" : m + "m";
+}
+
+const FV_CSS = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;font-size:15px;-webkit-text-size-adjust:100%}" +
+  ".wrap{padding:18px 14px 40px;max-width:520px;margin:0 auto}" +
+  "h1{font-size:22px;margin:0 0 2px}.sub{color:#8b949e;font-size:13px;margin-bottom:14px}" +
+  ".card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:12px 12px 10px;margin:0 0 12px}" +
+  ".card h2{font-size:15px;margin:0 0 8px;letter-spacing:.2px}" +
+  ".grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}" +
+  ".grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}" +
+  ".kpi{background:#0d1117;border-radius:10px;padding:8px 9px}" +
+  ".kpi .l{color:#8b949e;font-size:11px}.kpi .v{font-size:18px;font-weight:600;margin-top:2px}" +
+  ".g{color:#3fb950}.y{color:#d29922}.r{color:#ff7b72}.b{color:#58a6ff}.m{color:#8b949e}" +
+  "table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}" +
+  "th{color:#8b949e;font-weight:500;text-align:right;padding:4px 2px;border-bottom:1px solid #30363d}" +
+  "td{text-align:right;padding:6px 2px;border-bottom:1px solid #21262d;white-space:nowrap}" +
+  "th:first-child,td:first-child{text-align:left}" +
+  ".row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #21262d;font-size:14px}" +
+  ".row:last-child{border-bottom:0}.row .m{font-size:12px}" +
+  ".ev{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #21262d;font-size:13.5px}.ev:last-child{border-bottom:0}" +
+  ".ev .t{color:#8b949e;min-width:92px;white-space:nowrap}" +
+  ".note{color:#8b949e;font-size:11.5px;margin-top:6px;line-height:1.35}" +
+  ".btn{display:block;text-align:center;padding:12px;border-radius:12px;margin:10px 0 0;font-weight:600;text-decoration:none;font-size:15px}" +
+  ".btn.act{background:#1f3b5c;color:#79c0ff;border:1px solid #388bfd66}" +
+  ".btn.sum{background:#12261a;color:#3fb950;border:1px solid #238636}" +
+  ".btn.back{background:#21262d;color:#c9d1d9;border:1px solid #30363d}" +
+  ".lvl{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;margin-right:6px;vertical-align:1px}" +
+  ".lvl.crit{background:#5c1a1b;color:#ff7b72}.lvl.warn{background:#4a3410;color:#d29922}.lvl.info{background:#1b4332;color:#56d364}" +
+  ".alert h3{font-size:16px;margin:0 0 6px}.lab{color:#8b949e;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;margin-top:8px}" +
+  "ul{margin:4px 0 0 18px;padding:0}li{margin:3px 0;line-height:1.35}" +
+  ".rd{font-size:13px;color:#c9d1d9}";
+
+function fvPage(title, body) {
+  return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
+    "<title>" + fvEsc(title) + "</title><style>" + FV_CSS + "</style></head><body><div class='wrap'>" + body + "</div></body></html>";
+}
+
+function fvKpi(label, value, cls) {
+  return "<div class='kpi'><div class='l'>" + fvEsc(label) + "</div><div class='v " + (cls || "") + "'>" + value + "</div></div>";
+}
+
+function buildSummary24Html(data, acceptedPct) {
+  const s = data && data.summary_24h;
+  if (!s || typeof s !== "object") {
+    return fvPage("Last 24 hours", "<h1>Last 24 hours</h1><div class='sub'>Feed from " + fvEsc(data && data.updated_pt || "?") + "</div>" +
+      "<div class='card'>The 24-hour summary is not in the published feed yet. Tap the blue refresh button on the widget in a few minutes.</div>" +
+      "<a class='btn back' href='farmview://close'>Done</a>");
+  }
+  const m = s.mining || {};
+  const so = s.solar || {};
+  let h = "<h1>Last 24 hours</h1><div class='sub'>" + fvEsc(s.from_pt || "") + " \u2192 " + fvEsc(s.built_pt || "") +
+    " PT \u00b7 feed " + fvEsc(data.updated_pt || "?") + "</div>";
+
+  // Mining
+  h += "<div class='card'><h2>\u26cf\ufe0f Mining</h2><div class='grid'>";
+  h += fvKpi("Farm avg hashrate 24h", fvNum(m.avg_ph, 2, " PH/s"), "b");
+  h += fvKpi("Uptime 24h (rig-hours)", fvNum(m.uptime_pct, 1, "%"));
+  h += fvKpi("PRL mined 24h", fvNum(m.prl, 1, " PRL"), "g");
+  h += fvKpi("Earned 24h", fvMoney(m.usd), "g");
+  h += fvKpi("Lost 24h", fvMoney(m.lost_usd), "y");
+  h += fvKpi("Accepted shares 24h", acceptedPct == null ? "\u2014" : (Math.floor(acceptedPct * 100 + 1e-8) / 100).toFixed(2) + "%", "g");
+  h += "</div>";
+  h += "<table><tr><th>Rig</th><th>Avg PH/s</th><th>Up</th><th style='padding-left:10px;padding-right:8px'>Mode</th><th>kWh</th><th>Mined</th><th>Lost</th></tr>";
+  for (const r of (Array.isArray(m.rigs) ? m.rigs : [])) {
+    const up = num(r.up_pct);
+    const upCls = up == null ? "" : up >= 99 ? "g" : up >= 90 ? "y" : "r";
+    h += "<tr><td>" + fvEsc(r.n) + "</td><td>" + fvNum(r.avg_ph, 3) + "</td><td class='" + upCls + "'>" + (up == null ? "\u2014" : Math.round(up) + "%") +
+      "</td><td style='white-space:normal;font-size:11px;padding-left:10px;padding-right:8px'>" + fvEsc(r.mode || "\u2014") + "</td><td>" + fvNum(r.kwh, 1) + "</td><td>" + fvMoney(r.usd) +
+      "<div class='m' style='font-size:10.5px'>" + fvNum(r.prl, 1, " PRL") + "</div></td><td class='y'>" + fvMoney(r.lost_usd) +
+      "<div class='m' style='font-size:10.5px;white-space:normal'>" + fvEsc(r.cause || "") + "</div></td></tr>";
+  }
+  h += "</table>";
+  h += "<div class='grid' style='margin-top:8px'>";
+  h += fvKpi("Farm energy used today", fvNum(m.kwh, 1, " kWh"));
+  h += fvKpi("Efficiency 24h", fvNum(m.eff_th_w, 2, " TH/W"));
+  h += fvKpi("Earned per kWh", m.earn_per_kwh == null ? "\u2014" : "$" + Number(m.earn_per_kwh).toFixed(3));
+  h += fvKpi("SDG&E rate / cost", (m.sdge_rate == null ? "\u2014" : "$" + Number(m.sdge_rate).toFixed(3)) + " <span class='m' style='font-size:12px'>" + fvMoney(m.sdge_cost) + "</span>");
+  h += "</div><div class='note'>kWh is HiveOS energy used since midnight. Lost $ compares each rig with its normal full-power hashrate. Per-rig mined $ is the pool's 24h payout split by GPU count.</div></div>";
+
+  // Solar
+  h += "<div class='card'><h2>\u2600\ufe0f Solar harvested</h2><div class='grid'>";
+  h += fvKpi("Homestead today", fvNum(so.today_kwh, 1, " kWh"), "y");
+  h += fvKpi("Wildcat last 24h (EG4)", fvNum(so.wc_24h_kwh, 1, " kWh"), "y");
+  h += "</div><div style='margin-top:6px'>";
+  h += "<div class='row'><span>Wildcat today (EG4 exact)</span><b>" + fvNum(so.wc_today_kwh, 1, " kWh") + "</b></div>";
+  h += "<div class='row'><span>Print Room / Power Station today</span><b>\u2248" + fvNum(so.pr_today_kwh, 1, " kWh") + "</b></div>";
+  h += "<div class='row'><span>Yurt / Hot Water Shed today</span><b>\u2248" + fvNum(so.yurt_today_kwh, 1, " kWh") + "</b></div>";
+  h += "<div class='row'><span>Wildcat peak solar</span><b>" + fvNum(so.wc_peak_kw, 2, " kW") + " <span class='m'>" + fvEsc(so.wc_peak_pt || "") + "</span></b></div>";
+  h += "</div>";
+  h += "<table><tr><th>Battery</th><th>Now</th><th>24h ago</th><th>Low</th><th>High</th></tr>";
+  for (const b of (Array.isArray(so.banks) ? so.banks : [])) {
+    const ago = b.ago == null ? "\u2014" : Math.round(b.ago) + "%<div class='m' style='font-size:10.5px'>" + fvEsc((b.ago_day === "yday" ? "yday " : "") + (b.ago_pt || "")) + "</div>";
+    const low = b.low == null ? "\u2014" : Math.round(b.low) + "%<div class='m' style='font-size:10.5px'>" + fvEsc(b.low_pt || "") + "</div>";
+    const high = b.high == null ? "\u2014" : Math.round(b.high) + "%<div class='m' style='font-size:10.5px'>" + fvEsc(b.high_pt || "") + "</div>";
+    h += "<tr><td>" + fvEsc(b.n) + "</td><td><b>" + (b.now == null ? "\u2014" : Math.round(b.now) + "%") + "</b></td><td>" + ago + "</td><td>" + low + "</td><td>" + high + "</td></tr>";
+  }
+  h += "</table><div class='note'>24h ago, low and high come from the shunt gauge readings logged in the window (low/high are the lowest/highest logged readings).</div>";
+  h += "<div style='margin-top:6px'>";
+  h += "<div class='row'><span>\u26a1\u2192 Power Transfer on-time</span><b>" + fvDur(so.xfer_on_min) + " <span class='m'>\u2248" + fvNum(so.xfer_kwh, 1, " kWh") + "</span>" + (so.xfer_on_now ? " <span class='g'>ON</span>" : "") + "</b></div>";
+  h += "<div class='row'><span>\ud83d\udca7 H2O Heater on-time</span><b>" + fvDur(so.h2o_on_min) + " <span class='m'>\u2248" + fvNum(so.h2o_kwh, 1, " kWh") + "</span>" + (so.h2o_on_now ? " <span class='g'>ON</span>" : "") + "</b></div>";
+  const boosts = Array.isArray(so.boosts) ? so.boosts : [];
+  h += "<div class='row'><span>Wildcat boost (160\u2192250W)</span><b>" + (boosts.length ? boosts.map(b => fvEsc(b.start) + "\u2013" + fvEsc(b.end || "now") + " <span class='m'>" + fvDur(b.min) + "</span>").join("<br>") : "none") + "</b></div>";
+  h += "</div><div class='note'>\u2248 marks estimates: Print Room and Yurt solar from shunt readings, transfer kWh from Wildcat 1 EPS load, heater at 2.25 kW.</div></div>";
+
+  // Net
+  const net = num(s.net_kwh);
+  h += "<div class='card'><h2>\u2696\ufe0f Net energy today</h2><div class='grid3'>";
+  h += fvKpi("Solar in", fvNum(so.today_kwh, 1, " kWh"), "y");
+  h += fvKpi("Mining used", fvNum(m.kwh, 1, " kWh"));
+  h += fvKpi("Net", net == null ? "\u2014" : (net >= 0 ? "+" : "\u2212") + Math.abs(net).toFixed(1) + " kWh", net == null ? "" : net >= 0 ? "g" : "r");
+  h += "</div><div class='note'>Since midnight. Other loads (transfer, heater, shed loads) are not subtracted.</div></div>";
+
+  // Events
+  h += "<div class='card'><h2>\ud83d\udd52 Notable events</h2>";
+  const evs = Array.isArray(s.events) ? s.events : [];
+  if (!evs.length) h += "<div class='m'>No logged events in the last 24 hours.</div>";
+  for (const e of evs) h += "<div class='ev'><span class='t'>" + fvEsc(e.t) + "</span><span>" + fvEsc(e.e) + "</span></div>";
+  h += "</div>";
+  h += "<a class='btn back' href='farmview://close'>Done</a>";
+  return fvPage("Last 24 hours", h);
+}
+
+function fvAlertFallback(data, shownText) {
+  const t = String(shownText || (data && data.alert_text) || "Alert");
+  return { level: String((data && data.alert_level) || "warn"), title: t, wrong: t, readings: [], why: "", fixes: [] };
+}
+
+function buildAlertHtml(data, shownText, extra, actions) {
+  let list = data && Array.isArray(data.alerts_detail) ? data.alerts_detail.slice() : [];
+  const shown = String(shownText || "").replace(/^[\u26a0\u2713\s]+/, "").trim();
+  // Drop feed details for rigs the widget no longer treats as offline.
+  list = list.filter(a => {
+    const mm = String(a && a.title || "").match(/^(Yurt|Print Room|Wildcat 1|Wildcat 2) offline$/);
+    if (!mm) return true;
+    const key = { "Yurt": "yurt", "Print Room": "printroom", "Wildcat 1": "wildcat1", "Wildcat 2": "wildcat2" }[mm[1]];
+    const r = (data.rigs || {})[key] || {};
+    return r.online === false && !rigIntentionalOff(data, key);
+  });
+  for (const x of (extra || [])) list.push(x);
+  if (!list.length) list.push(fvAlertFallback(data, shown));
+  let h = "<h1>Farm alerts</h1><div class='sub'>Bar shows: " + fvEsc(shown || "?") + " \u00b7 feed " + fvEsc((data && data.updated_pt) || "?") + "</div>";
+  list.forEach((a, i) => {
+    const lvl = ["crit", "warn", "info"].indexOf(String(a.level)) >= 0 ? String(a.level) : "warn";
+    h += "<div class='card alert'><h3><span class='lvl " + lvl + "'>" + lvl.toUpperCase() + "</span>" + fvEsc(a.title || "Alert") + "</h3>";
+    if (a.wrong) h += "<div>" + fvEsc(a.wrong) + "</div>";
+    const rd = Array.isArray(a.readings) ? a.readings.filter(Boolean) : [];
+    if (rd.length) {
+      h += "<div class='lab'>Key readings</div>";
+      for (const r of rd) h += "<div class='rd'>\u2022 " + fvEsc(r) + "</div>";
+    }
+    if (a.why) h += "<div class='lab'>Why it matters</div><div class='rd'>" + fvEsc(a.why) + "</div>";
+    const fx = Array.isArray(a.fixes) ? a.fixes.filter(Boolean) : [];
+    if (fx.length) {
+      h += "<div class='lab'>Suggested fixes</div><ul>";
+      for (const f of fx) h += "<li>" + fvEsc(f) + "</li>";
+      h += "</ul>";
+    }
+    if (a.action && a.action.kind) {
+      const idx = actions.length;
+      actions.push(a.action);
+      h += "<a class='btn act' href='farmview://action?i=" + idx + "'>" + fvEsc(a.action.label || "Take action") + " (asks to confirm)</a>";
+    }
+    h += "</div>";
+  });
+  for (const act of (extra && extra.actions) || []) {
+    const idx = actions.length;
+    actions.push(act);
+    h += "<a class='btn act' href='farmview://action?i=" + idx + "'>" + fvEsc(act.label) + " (asks to confirm)</a>";
+  }
+  h += "<a class='btn sum' href='farmview://summary'>See the last 24 hours of mining & solar</a>";
+  h += "<a class='btn back' href='farmview://close'>Done</a>";
+  return fvPage("Farm alerts", h);
+}
+
+async function fvPresent(html, onLink) {
+  const wv = new WebView();
+  let pending = null;
+  wv.shouldAllowRequest = (req) => {
+    const u = String((req && req.url) || "");
+    if (u.indexOf("farmview://") === 0) {
+      pending = u;
+      try { wv.evaluateJavaScript("window.__fvclose=1", false); } catch (e) {}
+      // Ask the presented view to close so the link can be handled. If it stays open,
+      // the link is handled as soon as __FARM_P_OWNER__ closes it.
+      try { wv.evaluateJavaScript("setTimeout(function(){ try { window.close(); } catch (e) {} }, 30)", false).catch(() => {}); } catch (e) {}
+      return false;
+    }
+    return true;
+  };
+  await wv.loadHTML(html);
+  await wv.present(true);
+  return pending;
+}
+
+async function farmViewMain(view) {
+  let data = null;
+  try {
+    const loaded = await loadData();
+    data = loaded && loaded.data ? loaded.data : null;
+  } catch (e) { data = null; }
+  if (data) {
+    try { data = smartenAlertBar(clearRecoveredOfflineAlert(applyPublicPrices(data))); } catch (e) {}
+  }
+  if (!data) {
+    await alertSay("Farm summary", "The farm feed could not be loaded. Try again after the next refresh.");
+    returnToHomeScreen();
+    return;
+  }
+  let current = view;
+  while (current) {
+    let next = null;
+    if (current === FARM_VIEW_SUMMARY) {
+      let accepted = null;
+      try { await prlSliceTrendPromise; accepted = poolShareData ? num(poolShareData.acceptedPct) : null; } catch (e) {}
+      const link = await fvPresent(buildSummary24Html(data, accepted));
+      if (link && link.indexOf("farmview://alert") === 0) next = FARM_VIEW_ALERT;
+    } else {
+      const age = feedAgeMinutes(data);
+      const alert = alertDisplay(data, age);
+      const extra = [];
+      extra.actions = [];
+      if (age != null && age > 45) {
+        extra.push({ level: age > 90 ? "crit" : "warn", title: "Feed stale (" + Math.round(age) + " min)",
+          wrong: "The published farm feed has not updated for " + Math.round(age) + " minutes.",
+          readings: ["Feed updated " + String(data.updated_pt || "?")],
+          why: "Readings on the widget may be out of date.",
+          fixes: ["Tap the AI refresh button on the widget to ask Oakley for a fresh check (uses AI credits, asks to confirm)."] });
+      }
+      try {
+        const srInfo = nextSunriseInfo(new Date());
+        const srStatus = srInfo ? sunriseStatus(data, srInfo) : null;
+        const trim = (age == null || age <= 45) ? overnightTrimForDisplay(data, srStatus) : null;
+        if (trim && trim.fullNote) {
+          extra.push({ level: "crit", title: "Overnight battery trim suggested", wrong: trim.fullNote,
+            readings: ["Wildcat SOC " + String(data.watch_soc_wildcat ?? "?") + "%", "Print Room SOC " + String(data.watch_soc_printroom ?? "?") + "%"],
+            why: "At the current draw a bank may reach its cutoff before sunrise.", fixes: ["Apply the suggested trim with the button below (asks you to confirm)."] });
+          extra.actions.push({ kind: "sunrise_trim", label: "Apply suggested trim", wc: trim.wc, pr: trim.pr, shown: trim.fullNote });
+        }
+      } catch (e) {}
+      const actions = [];
+      const link = await fvPresent(buildAlertHtml(data, alert.text, extra, actions));
+      if (link && link.indexOf("farmview://summary") === 0) next = FARM_VIEW_SUMMARY;
+      else if (link && link.indexOf("farmview://action") === 0) {
+        const i = Number((link.match(/i=(\d+)/) || [])[1]);
+        const act = actions[i];
+        if (act) await farmViewRunAction(act, data);
+      }
+    }
+    current = next;
+  }
+  returnToHomeScreen();
+}
+
+async function farmViewRunAction(act, data) {
+  const feed = encodeURIComponent(String((data && data.updated_iso) || ""));
+  if (act.kind === "restart_miners") {
+    await restartActionMain({ v: "1", kind: "restart_miners", rigs: String(act.rigs || ""), shown: String((data && data.alert_text) || ""), feed: String((data && data.updated_iso) || "") });
+  } else if (act.kind === "hot_card_trim") {
+    await hotCardActionMain({ v: "1", kind: "hot_card_trim", rig: String(act.rig || ""), gpu: String(act.gpu || ""), shown: String(act.rig || "") + " G" + String(act.gpu || ""), feed: String((data && data.updated_iso) || "") });
+  } else if (act.kind === "sunrise_trim") {
+    const p = { v: "1", kind: "sunrise_trim", feed: String((data && data.updated_iso) || ""), shown: String(act.shown || "") };
+    if (act.wc != null) p.wc = String(act.wc);
+    if (act.pr != null) p.pr = String(act.pr);
+    await alertActionMain(p);
+  }
+}
+
 const ALERT_LAUNCH_PARAMS = alertLaunchParams();
 const URL_REFRESH = urlKindIs(REFRESH_ACTION_ID);
 const URL_FULL_REFRESH = urlKindIs(FULL_REFRESH_KIND);
 const URL_SHUNT_CAMERA = urlKindIs(SHUNT_CAMERA_KIND);
 const URL_POWER_TRANSFER = urlKindIs(POWER_TRANSFER_KIND);
+const URL_FARM_VIEW = farmViewRequested();
 const ALERT_LAUNCHED = !config.runsInWidget && !!(ALERT_LAUNCH_PARAMS.kind) && !URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_POWER_TRANSFER;
-if (URL_REFRESH) {
+if (URL_FARM_VIEW) {
+  await farmViewMain(URL_FARM_VIEW);
+} else if (URL_REFRESH) {
   await basicRefreshMain();
 } else if (URL_FULL_REFRESH) {
   await fullRefreshMain();
@@ -3561,7 +3881,7 @@ if (ALERT_LAUNCHED) {
   try { previewParam = String(args.widgetParameter || "").trim().toLowerCase(); } catch (e) {}
   if (previewParam === "test") await alertPreviewMain();
 }
-if (!URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_POWER_TRANSFER) {
+if (!URL_FARM_VIEW && !URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_POWER_TRANSFER) {
 const loadedFeed = await loadData();
 const { cached, refreshSoon } = loadedFeed;
 const data = smartenAlertBar(applyPublicPrices(clearRecoveredOfflineAlert(loadedFeed.data)));
@@ -4260,7 +4580,7 @@ if (!data) {
     offlineTxt.lineLimit = 1;
     offlineTxt.minimumScaleFactor = 0.6;
     const restartTap = restartTapAction(data, alert, feedAgeMin, cached);
-    if (restartTap) offlineSide.url = restartTap.url;
+    offlineSide.url = farmViewUrl(FARM_VIEW_ALERT);
     alertBar.addSpacer(8);
     const trimSide = alertBar.addStack();
     trimSide.layoutHorizontally();
@@ -4270,7 +4590,7 @@ if (!data) {
     trimTxt.textColor = new Color("#FF7B72");
     trimTxt.lineLimit = 1;
     trimTxt.minimumScaleFactor = 0.6;
-    if (!cached && feedAgeMin != null && feedAgeMin <= 45) trimSide.url = sunriseTrimTapUrl(data, trimShown);
+    trimSide.url = farmViewUrl(FARM_VIEW_ALERT);
     alertBar.addSpacer();
   } else {
     alertBar.addSpacer();
