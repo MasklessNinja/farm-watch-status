@@ -4821,15 +4821,27 @@ function buildMineHtml(data, acceptedPct, now) {
     if (parts.length !== 3 || !parts[0]) return "n/a";
     return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parts[1] - 1] + " " + parts[2];
   }
-  const btcConv = vx.btc_conversions || null;
-  const usdtSales = vx.usdt_sales || null;
-  const btcBuys = vx.btc_purchases || null;
-  const hasHistory = vx.history_available === true;
-  const btcCount = btcConv ? num(btcConv.count) : null;
-  const hasConversion = !!(btcCount && btcCount > 0);
+  const tangem = data.tangem && typeof data.tangem === "object" ? data.tangem : {};
+  const conversionClock = Date.now();
+  function recentBtcEvent(e) {
+    if (!e || typeof e !== "object" || !(num(e.btc) > 0) || !e.id || !e.time || !e.expires_at) return false;
+    const eventTime = Date.parse(e.time), expiry = Date.parse(e.expires_at);
+    const baseline = Date.parse(e.baseline_at || vx.btc_conversion_baseline_at || tangem.baseline_at || "");
+    return isFinite(eventTime) && isFinite(expiry) && conversionClock < expiry &&
+      isFinite(baseline) && eventTime > baseline;
+  }
+  const newConversion = recentBtcEvent(data.btc_conversion) ? data.btc_conversion : null;
+  const hasConversion = !!newConversion;
+  const coldThreshold = num(tangem.threshold_btc);
+  const coldFee = num(tangem.fee_btc);
+  const coldTransferEvent = recentBtcEvent(tangem.transfer) && coldThreshold != null &&
+    num(tangem.transfer.safetrade_btc_before) >= coldThreshold ? tangem.transfer : null;
+  const hasColdTransfer = !!coldTransferEvent;
   const btcFmt = v => num(v) == null ? "n/a" : Number(v).toFixed(8).replace(/0+$/, "").replace(/\.$/, "") + " BTC";
-  const chartRows = hasConversion && Array.isArray(vx.btc_chart) ? vx.btc_chart : [];
-  const btcValues = chartRows.map(t => t.kind === "btc_purchase" ? num(t.amount) : num(t.total));
+  const btcNum = v => num(v) == null ? "n/a" : Number(v).toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
+  const chartRows = hasConversion && Array.isArray(newConversion.recent) ? newConversion.recent :
+    (hasConversion ? [newConversion] : []);
+  const btcValues = chartRows.map(t => num(t.btc));
   const chartMax = Math.max(0, ...btcValues.map(v => v || 0));
   let chart = "<svg class='btcchart' viewBox='0 0 100 48' xmlns='http://www.w3.org/2000/svg'>";
   chart += "<path d='M2,42 H98' stroke='#6e6250' stroke-width='1'/>";
@@ -4839,7 +4851,7 @@ function buildMineHtml(data, acceptedPct, now) {
       const v = btcValues[i] || 0;
       const h = Math.max(2, v / chartMax * 35);
       const x = 9 + i * (82 / chartRows.length);
-      chart += "<rect x='" + x.toFixed(1) + "' y='" + (42-h).toFixed(1) + "' width='" + bw.toFixed(1) + "' height='" + h.toFixed(1) + "' rx='2' fill='" + (t.kind === "btc" ? "#f5a623" : "#8f7140") + "'/>";
+      chart += "<rect x='" + x.toFixed(1) + "' y='" + (42-h).toFixed(1) + "' width='" + bw.toFixed(1) + "' height='" + h.toFixed(1) + "' rx='2' fill='#f5a623'/>";
     });
   }
   chart += "</svg>";
@@ -4850,54 +4862,121 @@ function buildMineHtml(data, acceptedPct, now) {
       "<circle cx='" + cx + "' cy='" + cy + "' r='" + (r-2.5) + "' fill='none' stroke='#b96d08' stroke-width='.8'/>" +
       "<text x='" + cx + "' y='" + (cy + r*.34) + "' text-anchor='middle' font-size='" + (r*1.15) + "' font-weight='800' fill='#fff4d6' font-family='Arial,sans-serif'>B</text></g>";
   }
+
   let counter = "<svg class='counter' viewBox='0 0 96 70' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>";
-  counter += "<path d='M5,20 L10,8 H86 L91,20 Z' fill='#c77b16' stroke='#f5b451'/>" +
-    "<path d='M5,20 H91 V27 Q80,34 70,27 Q59,34 48,27 Q37,34 26,27 Q15,34 5,27 Z' fill='#a65d10'/>" +
-    "<rect x='8' y='29' width='80' height='25' fill='#241d15' stroke='#8a6330'/>" +
-    "<rect x='4' y='51' width='88' height='6' rx='1' fill='#c9974c'/>" +
-    "<rect x='8' y='57' width='80' height='11' fill='#78512a' stroke='#b78843'/>" +
-    "<path d='M20,57 V68 M76,57 V68' stroke='#b78843'/>";
-  counter += "<g id='counterGem'>" + minePearlShape(27, 41, 8) + "</g>" +
-    "<path d='M40,41 H53 M49,37 L54,41 L49,45' fill='none' stroke='#f0d7ad' stroke-width='1.6'/>";
-  if (hasConversion) counter += mineBtcCoin(68, 40, 10);
-  else counter += "<text x='68' y='45' text-anchor='middle' font-size='10' fill='#8b949e'>—</text>";
-  counter += "</svg>";
+  if (hasConversion || hasColdTransfer) {
+    counter += "<path d='M5,20 L10,8 H86 L91,20 Z' fill='#c77b16' stroke='#f5b451'/>" +
+      "<path d='M5,20 H91 V27 Q80,34 70,27 Q59,34 48,27 Q37,34 26,27 Q15,34 5,27 Z' fill='#a65d10'/>" +
+      "<rect x='8' y='29' width='80' height='25' fill='#241d15' stroke='#8a6330'/>" +
+      "<rect x='4' y='51' width='88' height='6' rx='1' fill='#c9974c'/>" +
+      "<rect x='8' y='57' width='80' height='11' fill='#78512a' stroke='#b78843'/>" +
+      "<g id='counterGem'>" + minePearlShape(27, 41, 8) + "</g>" +
+      "<path d='M40,41 H53 M49,37 L54,41 L49,45' fill='none' stroke='#f0d7ad' stroke-width='1.6'/>";
+  } else {
+    // A quiet station with its shutters closed and the signal at red.
+    counter += "<path d='M3,20 L13,8 H83 L93,20 Z' fill='#3b424b' stroke='#6e7681'/>" +
+      "<rect x='8' y='20' width='75' height='47' fill='#1b2027' stroke='#59616c'/>" +
+      "<rect x='14' y='26' width='32' height='41' fill='#252c35' stroke='#69727d'/>" +
+      "<path d='M14,33 H46 M14,40 H46 M14,47 H46 M14,54 H46 M14,61 H46' stroke='#59616c' stroke-width='1.5'/>" +
+      "<rect x='52' y='28' width='24' height='20' fill='#11161c' stroke='#59616c'/>" +
+      "<path d='M4,68 H93' stroke='#69727d' stroke-width='2'/>";
+  }
+  counter += "<rect x='78' y='34' width='3' height='33' fill='#8b949e'/>" +
+    "<rect x='71' y='27' width='17' height='27' rx='4' fill='#0b0e12' stroke='#8b949e'/>" +
+    "<circle cx='79.5' cy='34' r='4' fill='" + (hasConversion ? "#492522" : "#ff4d4d") + "'/>" +
+    "<circle cx='79.5' cy='46.5' r='4' fill='" + (hasConversion ? "#52d681" : "#234333") + "'/>";
+  counter += "<g id='counterCoins' style='display:none'>" +
+    mineBtcCoin(59, 46, 9) + mineBtcCoin(49, 53, 8) + mineBtcCoin(65, 57, 8) + "</g></svg>";
+
+  const exchangeBtc = num(tangem.safetrade_btc) != null ? Math.max(0, num(tangem.safetrade_btc)) :
+    (num(vx.btc_balance) != null ? Math.max(0, num(vx.btc_balance)) : null);
+  const coldFill = exchangeBtc != null && coldThreshold > 0 ? Math.max(0, Math.min(100, exchangeBtc / coldThreshold * 100)) : 0;
+  const thresholdText = coldThreshold != null && coldFee != null
+    ? "transfers at \u2265" + btcFmt(coldThreshold) + " (fee \u2248" + btcNum(coldFee) + (tangem.fee_estimated !== false ? " est." : "") + ")"
+    : "transfers at \u2265 n/a (fee n/a)";
 
   let btcText;
-  if (!hasHistory) {
-    btcText = "<div class='btcline'>PRL \u2192 BTC: n/a</div>";
-  } else if (hasConversion) {
-    btcText = "<div class='btcline'><b>" + num(btcConv.amount).toFixed(2) + " PRL \u2192 " + btcFmt(btcConv.total) + "</b></div>" +
-      "<div class='btcsub'>" + btcCount + (btcCount === 1 ? " direct conversion" : " direct conversions") + " \u00b7 " + mineDay(btcConv.last && btcConv.last.date) +
-      " \u00b7 held " + (num(vx.btc_balance) == null ? "n/a" : btcFmt(vx.btc_balance)) + "</div>";
+  if (hasConversion) {
+    let detail;
+    if (newConversion.kind === "prl_to_btc" && num(newConversion.prl) != null)
+      detail = num(newConversion.prl).toFixed(2) + " PRL \u2192 " + btcFmt(newConversion.btc);
+    else if (newConversion.kind === "btc_purchase")
+      detail = "BTC purchased: " + btcFmt(newConversion.btc);
+    else
+      detail = "BTC received: " + btcFmt(newConversion.btc);
+    btcText = "<div class='btcline btc-split'><b>" + fvEsc("6 \u00b7 " + detail) + "</b><span>" + fvEsc(mineDay(newConversion.time)) + "</span></div>";
+  } else if (hasColdTransfer) {
+    btcText = "<div class='btcline'>6 \u00b7 BTC conversion: " + fvEsc(btcFmt(coldTransferEvent.btc)) + " \u2192 Tangem</div>";
   } else {
-    btcText = "<div class='btcline'>No conversions yet</div>";
+    btcText = "<div class='btcline btc-title-vacant'><b>6 \u00b7 BTC conversion:</b> vacant (no conversions yet)</div>";
   }
-  if (hasHistory && usdtSales && usdtSales.last) {
-    btcText += "<div class='btcsub'>Sale: " + num(usdtSales.last.amount).toFixed(2) + " PRL \u2192 " +
-      num(usdtSales.last.amount != null ? usdtSales.last.total : null).toFixed(2) + " USDT \u00b7 " + mineDay(usdtSales.last.date) + "</div>";
-  }
-  if (hasHistory && btcBuys && num(btcBuys.count) > 0) {
-    btcText += "<div class='btcsub'>USDT \u2192 " + btcFmt(btcBuys.amount) + (vx.stale ? " \u00b7 saved records" : "") + "</div>";
-  }
-  if (!hasHistory || !hasConversion) {
-    btcText += "<div class='btcsub'>BTC on SafeTrade: " + (num(vx.btc_balance) == null ? "n/a" : btcFmt(vx.btc_balance)) +
-      (vx.stale ? " \u00b7 saved trade records" : "") + "</div>";
-  }
+  const btcTitle = "";
+  btcText += "<div class='btcsub btc-split'><span>SafeTrade: " + fvEsc(btcFmt(exchangeBtc)) + "</span><span>" +
+    (exchangeBtc == null || !coldThreshold ? "n/a" : (coldFill > 0 && coldFill < 1 ? "<1" : Math.round(coldFill))) + "% to Tangem transfer</span></div>" +
+    "<div class='btcsub'>" + fvEsc(thresholdText) + "</div>";
 
-  const coinStack = "<svg id='coinStack' class='coinstack' viewBox='0 0 56 52' xmlns='http://www.w3.org/2000/svg'>" +
-    (hasConversion ? mineBtcCoin(27, 43, 10) + mineBtcCoin(27, 35, 10) + mineBtcCoin(27, 27, 10) : "") +
-    "<path d='M5,51 H51' stroke='#a78348' stroke-width='2'/></svg>";
-
-  // One continuous exchange counter receives gems directly beneath the railway.
-  const btcStation = "<div class='station st-btc' id='stBtc'>" +
+  // The trough beneath the railway also shows BTC accumulated toward cold storage.
+  const btcStation = "<div class='station st-btc" + (hasConversion ? "" : " vacant") + "' id='stBtc'>" +
     "<div class='btcRail' id='btcRail'></div>" +
-    "<div id='btcTrough' class='btcTrough'></div>" +
+    "<div id='btcTrough' class='btcTrough'><i style='width:" + coldFill.toFixed(2) + "%'></i></div>" +
     "<div class='btc-main'><div class='counterbox' id='btcCounter'>" + counter + "</div>" +
-    "<div class='btc-info'><div class='stitle btitle'>6 \u00b7 BTC conversion</div>" + btcText + "</div>" +
-    "<div class='chartbox'>" + chart + "<div>" + (chartRows.length ? "BTC acquired" : "BTC chart n/a") + "</div></div></div></div>";
+    "<div class='btc-info'>" + btcTitle + btcText + "</div>" +
+    (hasConversion ? "<div class='chartbox'>" + chart + "<div>BTC acquired</div></div>" : "") +
+    "</div></div>";
+
+  const tangemBtc = num(tangem.btc) != null && num(tangem.btc) >= 0 ? num(tangem.btc) : null;
+  const liveBtcPrice = num(data.btc_price_usd);
+  let tangemUsd = "USD n/a";
+  if (tangemBtc != null && liveBtcPrice != null && liveBtcPrice > 0) {
+    tangemUsd = "$" + (tangemBtc * liveBtcPrice).toLocaleString("en-US", {minimumFractionDigits:2,maximumFractionDigits:2});
+  } else if (tangemBtc != null && num(tangem.screenshot_usd) != null) {
+    tangemUsd = "$" + num(tangem.screenshot_usd).toLocaleString("en-US", {minimumFractionDigits:2,maximumFractionDigits:2}) + " at screenshot";
+  }
+  let tangemAsOf = "n/a";
+  if (tangem.as_of && isFinite(Date.parse(tangem.as_of))) {
+    const ad = new Date(new Date(tangem.as_of).getTime());
+    try {
+      tangemAsOf = ad.toLocaleString("en-US", {timeZone:"America/Los_Angeles",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) + " PT";
+    } catch (e) {
+      tangemAsOf = mineDay(tangem.as_of);
+    }
+  }
+
+  // Illustrative pile: a full safe represents about 0.15 BTC.
+  const tangemSpots = [];
+  [7,6,5,4,3,2,1].forEach((n, row) => {
+    for (let i=0;i<n;i++) tangemSpots.push([47+(i-(n-1)/2)*10, 55-row*6]);
+  });
+  const tangemCount = tangemBtc == null || tangemBtc <= 0 ? 0 :
+    Math.max(1, Math.min(tangemSpots.length, Math.round(tangemBtc / .15 * tangemSpots.length)));
+  let safe = "<svg id='tangemSafe' viewBox='0 0 108 68' xmlns='http://www.w3.org/2000/svg'>" +
+    "<rect x='9' y='62' width='12' height='5' rx='1' fill='#56616e'/><rect x='80' y='62' width='12' height='5' rx='1' fill='#56616e'/>" +
+    "<rect x='3' y='2' width='94' height='62' rx='6' fill='#596675' stroke='#b3bec9' stroke-width='1.5'/>" +
+    "<rect x='8' y='7' width='84' height='52' rx='3' fill='#0e1620' stroke='#263442' stroke-width='2'/>" +
+    "<path d='M9,30 H91' stroke='#263442' stroke-width='1'/>";
+  tangemSpots.slice(0,tangemCount).forEach(p => { safe += mineBtcCoin(p[0],p[1],4.8); });
+  safe += "<g id='tangemArrived' style='display:none'>" + mineBtcCoin(47,19,5) + "</g>" +
+    "<path d='M96,5 L106,11 V58 L96,63 Z' fill='#8795a4' stroke='#c4ced8'/>" +
+    "<circle cx='100.5' cy='34' r='3.2' fill='#283442' stroke='#e0e6ec'/>";
+  [[7,6],[92,6],[7,60],[92,60]].forEach(p=>{
+    safe += "<circle cx='"+p[0]+"' cy='"+p[1]+"' r='1.3' fill='#d1d9e0'/>";
+  });
+  safe += "</svg>";
+
+  const tangemStation = "<div class='station st-tangem' id='stTangem'>" +
+    "<div class='tangemRail' id='tangemRail'></div>" +
+    "<div class='tangem-main'><div class='tangem-safe'>" + safe + "</div><div class='tangem-info'>" +
+    "<div class='stitle tangem-title'>7 \u00b7 Tangem cold wallet<span>" +
+      (hasColdTransfer ? "BTC transfer" : "vacant \u00b7 no transfer") + "</span></div>" +
+    (tangemBtc == null
+      ? "<div class='btcline'>n/a, awaiting screenshot</div>"
+      : "<div class='tangem-balance'><b>" + fvEsc(tangemBtc.toFixed(8)) + " BTC</b><span>" + fvEsc(tangemUsd) + "</span></div>") +
+    "<div class='btcsub'>" + (tangemBtc == null ? "Waiting for a Tangem screenshot" : "Screenshot: " + fvEsc(tangemAsOf)) + "</div>" +
+    "<div class='btcsub'>" + fvEsc(hasColdTransfer ? "Received " + btcFmt(coldTransferEvent.btc) + " \u00b7 " + mineDay(coldTransferEvent.time) : thresholdText) + "</div>" +
+    "</div></div></div>";
 
   function mineCoinTemplate() { return "<g id='coinTemplate' style='display:none'>" + mineBtcCoin(0,0,7) + "</g>"; }
+
   const sumHr = m.rigs.reduce((a, r) => a + (r.mining && r.hr > 0 ? r.hr : 0), 0);
   const liveTotal = sumHr <= 0 ? 0 : (m.farmPh != null && m.farmPh > 0 ? m.farmPh : sumHr);
   // One full trip cycle every 28 / PH seconds: trip frequency is proportional to live farm hashrate.
@@ -4918,6 +4997,7 @@ function buildMineHtml(data, acceptedPct, now) {
       "<g class='body'><g class='tip'>" +
       "<path d='M-18,-7 L18,-7 L16,-3 L-16,-3 Z' fill='#302820'/>" +
       "<g class='load'>" + load + "</g>" +
+      "<g class='carcoins' style='display:none'>" + mineBtcCoin(-7,-11,5)+mineBtcCoin(3,-11,5)+mineBtcCoin(-2,-18,5) + "</g>" +
       "<path d='M-18,-6 L18,-6 L13,9 L-13,9 Z' fill='" + col + "' stroke='#0d1117' stroke-width='1.3'/>" +
       "<path d='M-16,-4 L16,-4 L15,0 L-15,0 Z' fill='#fff' opacity='.22'/>" +
       "<rect x='-20' y='-8' width='40' height='3.5' rx='1.5' fill='#c9d1d9' stroke='#6e7681' stroke-width='.5'/>" +
@@ -4962,6 +5042,7 @@ function buildMineHtml(data, acceptedPct, now) {
   cfg.hasUnconfirmed = unconf != null && unconf > 0;
   cfg.ready = balanceReady;
   cfg.convert = hasConversion;
+  cfg.coldTransfer = hasColdTransfer;
   cfg.poolKnown = unconf != null || confirmed != null;
   let css = "html,body{height:100%}body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;display:flex;flex-direction:column;overflow:hidden}" +
     "*{box-sizing:border-box}" +
@@ -5184,6 +5265,12 @@ function buildMineHtml(data, acceptedPct, now) {
   css += "" +
    ".vault .vleft{right:34px;bottom:30px;width:91px;font-size:8px;line-height:9px;white-space:nowrap}" +
    ".vault .vright{right:34px;bottom:5px;width:91px;font-size:8.5px;line-height:10px;white-space:nowrap}";
+
+  css += "\nhtml,body{overflow:hidden}\n.hd{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:0}.hd h1{font-size:16px}.kp{margin-top:2px}.kp span{padding:1px 5px;font-size:10.5px}\n.sound-toggle{width:32px;height:32px}.x{height:30px;line-height:30px;min-width:30px}\n.pipeline{gap:2px;margin-top:1px}.railslot{height:29px}.payrail{height:29px}.bin{height:17px;margin-bottom:1px}\n.st-pay{padding-top:14px;margin-top:-1px}.shead{padding-top:1px}\n.pile svg{height:40px}.nm{line-height:13px}.hr{line-height:15px}.leftcol .pl24{line-height:13px}\n.vault{height:137px;margin-top:2px}.vault .vinfo{top:25px}\n.st-btc{margin-top:2px}.btcRail{height:27px}\n.btcTrough{height:4px;background:#303640;border:0;border-radius:0;overflow:hidden}.btcTrough i{display:block;height:100%;background:linear-gradient(90deg,#e69b20,#ffd166)}\n.btc-main{height:46px;grid-template-columns:47px minmax(0,1fr);margin:0 32px 1px;padding:1px 4px;gap:6px}\n.st-btc:not(.vacant) .btc-main{grid-template-columns:47px minmax(0,1fr) 43px;height:51px}\n.st-btc .btc-main .counterbox{width:47px}.st-btc .btc-main .counter{width:47px;height:42px}\n.st-btc.vacant{border-color:#39414c;background:#12161d}\n.st-btc.vacant .btc-main{background:linear-gradient(#20262e,#171c23);border-color:#3b444f}\n.btc-split{display:flex;justify-content:space-between;gap:5px}\n.st-btc .btcline{line-height:13px}.st-btc .btcsub{line-height:12px;font-size:9px}\n.st-btc:not(.vacant) .btcline{line-height:12px}.st-btc:not(.vacant) .btcsub{line-height:11px}\n.btcchart{width:43px;height:30px}\n.st-tangem{margin:2px 8px 0;flex:none;border-color:#40576b;background:#111923}\n.tangemRail{height:27px}\n.tangem-main{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:7px;margin:0 32px 3px;height:53px}\n.tangem-safe svg{display:block;width:76px;height:52px}\n.tangem-info{min-width:0}.tangem-title{color:#a9d4ff;line-height:12px;min-height:12px}\n.tangem-title span{margin-left:auto;color:#aab3bd;font-size:8.5px;font-weight:500}\n.tangem-balance{display:flex;align-items:baseline;justify-content:space-between;gap:5px;white-space:nowrap;line-height:14px}\n.tangem-balance b{font-size:12px;color:#ffda8a}.tangem-balance span{font-size:10px;color:#e6edf3}\n.st-tangem .btcsub{font-size:9px;line-height:11px;color:#c2cbd4}\n.ft{margin-top:1px;padding-top:1px}\n";
+
+  css += ".st-btc:not(.vacant) .btc-main{height:46px}";
+
+  css += "\n.vault{height:137px}\n.tangem-main{position:relative;height:53px;border:3px solid #617080;border-radius:6px;background:linear-gradient(180deg,#101923,#1b2836);box-shadow:inset 0 0 0 1px #a6b2be55;padding:0 5px 0 0;gap:6px;grid-template-columns:70px minmax(0,1fr)}\n.tangem-safe svg{width:70px;height:46px}\n.st-btc:not(.vacant) .btc-main{grid-template-columns:47px minmax(0,1fr) 49px}\n.st-btc .btc-main .chartbox{width:49px;white-space:nowrap}\n";
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
   const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine<span class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</span></h1>" +
     "<div class='kp'><span style='color:#a78bfa'>\u26cf " + fvEsc(m.farmPh == null ? "n/a" : m.farmPh.toFixed(2) + " PH/s") + "</span>" +
@@ -5197,7 +5284,7 @@ function buildMineHtml(data, acceptedPct, now) {
     "<title>Pearl mine</title><style>" + css + "</style></head><body>" +
     "<svg width='0' height='0' style='position:absolute'>" + mineDefs() + "</svg>" +
     head + "<div class='mine' id='mineArea'>" + sites + "</div>" +
-    stations + vault + btcStation + foot + overlay + script + "</body></html>";
+    stations + vault + btcStation + tangemStation + foot + overlay + script + "</body></html>";
 }
 
 function mineTrainClient(cfg) {
@@ -5272,6 +5359,12 @@ function mineTrainClient(cfg) {
     toPay:.450, pay:.495, toVault:.570, vault:.610,
     toBtc:.775, btc:.810, back:.855, end:1
   };
+  var visitBtc=!!(cfg.convert||cfg.coldTransfer);
+  if(cfg.coldTransfer){
+    T={load:0,toUn:.24,un:.28,toConf:.360,conf:.395,toPay:.450,pay:.495,
+       toVault:.570,vault:.610,toBtc:.735,btc:.770,toTangem:.830,
+       tangem:.870,back:.915,end:1};
+  }
   var loadDur=C*T.toUn;
   var activeCars=[];
   cfg.rigs.forEach(function(r,i){if(r.active)activeCars.push(i);});
@@ -5335,7 +5428,7 @@ function mineTrainClient(cfg) {
     layer.style.width=W+"px";layer.style.height=H+"px";
     var sites=Array.prototype.slice.call(document.querySelectorAll(".site")).map(rect);
     var R=W-23,L=23,rad=13;
-    var un=rect("railUn"),conf=rect("railConf"),pay=rect("railPay"),btc=rect("btcRail");
+    var un=rect("railUn"),conf=rect("railConf"),pay=rect("railPay"),btc=rect("btcRail"),tangemRail=rect("tangemRail");
     var bank=rect(vaultSvg),center=svgPoint(vaultSvg,187,90);
     var vy=svgPoint(vaultSvg,187,88)[1];
     var top=sites[0].y+5;
@@ -5371,11 +5464,14 @@ function mineTrainClient(cfg) {
     endTurn(vy,btc.cy,1);
     turnIn(btc.cy,-1);
     marks.btc=pathOf(pts).len;marks.btcStartX=R-rad;
-    pts.push([L+8,btc.cy]);
+    endTurn(btc.cy,tangemRail.cy,-1);
+    turnIn(tangemRail.cy,1);
+    marks.tangem=pathOf(pts).len;marks.tangemStartX=L+rad;
+    pts.push([R-8,tangemRail.cy]);
 
     var path=pathOf(pts);
     function atStation(name,x){
-      var rightward=name==="conf"||name==="vault";
+      var rightward=name==="conf"||name==="vault"||name==="tangem";
       return marks[name]+(rightward?x-marks[name+"StartX"]:marks[name+"StartX"]-x);
     }
     // Position the center of the active cars near the center of each station.
@@ -5408,14 +5504,31 @@ function mineTrainClient(cfg) {
       conf:stopAt("conf",W/2),
       pay:stopAt("pay",W/2),
       vault:stopAt("vault",center[0]),
-      btc:stopAt("btc",W/2)
+      btc:stopAt("btc",W/2),
+      tangem:stopAt("tangem",W/2)
     };
     var vaultCarStops=cars.map(function(c,i){return atStation("vault",center[0])+offsets[i];});
 
-    track.innerHTML=railSvg(pts);
+    function railSignal(x,y,open,id){
+      // Closed red crossing bars show that the station has track access but no trip.
+      var color=open?"#52d681":"#ff4d4d";
+      var out="<g id='"+id+"'>";
+      if(!open){
+        out+="<path d='M"+x+","+(y-12)+" V"+(y+12)+"' stroke='#15191f' stroke-width='7'/>"+
+          "<path d='M"+x+","+(y-12)+" V"+(y+12)+"' stroke='#f2d8cf' stroke-width='3.5'/>"+
+          "<path d='M"+x+","+(y-10)+" V"+(y+10)+"' stroke='#e54848' stroke-width='3.5' stroke-dasharray='4 4'/>";
+      }
+      out+="<circle cx='"+(x+10)+"' cy='"+(y-9)+"' r='5' fill='#0b0e12' stroke='#aab3bd' stroke-width='1'/>"+
+        "<circle cx='"+(x+10)+"' cy='"+(y-9)+"' r='3.2' fill='"+color+"'/></g>";
+      return out;
+    }
+    track.innerHTML=railSvg(pts)+
+      railSignal(R-48,btc.cy,visitBtc,"btcSignal")+
+      railSignal(L+36,tangemRail.cy,!!cfg.coldTransfer,"tangemSignal")+
+      "<path d='M"+(R-7)+","+(tangemRail.cy-11)+" V"+(tangemRail.cy+11)+"' stroke='#c9d1d9' stroke-width='4'/>";
     G={path:path,home:home,locoHome:locoHome,stops:stops,vaultCarStops:vaultCarStops,
       un:un,conf:conf,pay:pay,unBin:unBin,confBin:confBin,center:center,vy:vy,
-      intake:intake,trough:trough,counter:counter,bank:bank,atStation:atStation};
+      intake:intake,trough:trough,counter:counter,bank:bank,atStation:atStation,tangemSafe:rect(document.querySelector(".tangem-main"))};
 
     extras.forEach(function(el){
       var x=Number(el.getAttribute("data-x")),y=Number(el.getAttribute("data-y"));
@@ -5481,7 +5594,7 @@ function mineTrainClient(cfg) {
   }
 
   var stationEls={un:document.getElementById("stUnconfirmed"),conf:document.getElementById("stConfirmed"),
-    pay:document.getElementById("stPayout"),vault:document.getElementById("stVault"),btc:document.getElementById("stBtc")};
+    pay:document.getElementById("stPayout"),vault:document.getElementById("stVault"),btc:document.getElementById("stBtc"),tangem:document.getElementById("stTangem")};
   var lastStation=null;
   var state={};
 
@@ -5698,11 +5811,15 @@ function mineTrainClient(cfg) {
       if(!cfg.payout)head=S.vault;
     }else if(name==="toBtc"){
       var endV=activeCars.length&&cfg.payout?G.vaultCarStops[activeCars[activeCars.length-1]]:S.vault;
-      head=cfg.convert&&cfg.payout?lerp(endV,S.btc,ease(u)):endV;
+      head=visitBtc&&cfg.payout?lerp(endV,S.btc,ease(u)):endV;
     }else if(name==="btc"){
-      head=cfg.convert&&cfg.payout?S.btc:(activeCars.length&&cfg.payout?G.vaultCarStops[activeCars[activeCars.length-1]]:S.vault);
+      head=visitBtc&&cfg.payout?S.btc:(activeCars.length&&cfg.payout?G.vaultCarStops[activeCars[activeCars.length-1]]:S.vault);
+    }else if(name==="toTangem"){
+      head=cfg.payout?lerp(S.btc,S.tangem,ease(u)):S.vault;
+    }else if(name==="tangem"){
+      head=cfg.payout?S.tangem:S.vault;
     }else if(name==="back"){
-      var endS=cfg.convert&&cfg.payout?S.btc:(activeCars.length&&cfg.payout?G.vaultCarStops[activeCars[activeCars.length-1]]:S.vault);
+      var endS=cfg.coldTransfer&&cfg.payout?S.tangem:(visitBtc&&cfg.payout?S.btc:(activeCars.length&&cfg.payout?G.vaultCarStops[activeCars[activeCars.length-1]]:S.vault));
       var eb=ease(u);head=lerp(endS,G.locoHome,eb);
       vehicleS=cars.map(function(c,i){return lerp(endS-offsets[i],G.home[i],eb);});
     }else if(name==="parked"){
@@ -5922,6 +6039,28 @@ function mineTrainClient(cfg) {
         drawEx(e,{x:116,y:84,gem:false,tilt:-30,jaw:35});
       }
 
+      var carCoins=car.querySelector(".carcoins");
+      var carryingCoins=false;
+      if(cfg.coldTransfer&&cfg.payout&&active&&convCar>=0&&i===convCar){
+        if(f>=T.btc&&f<T.toTangem){
+          var coldLoad=clamp((f-T.btc)/(T.toTangem-T.btc),0,1);
+          var loadStart=cfg.convert?.70:.15;
+          var coldU=(coldLoad-loadStart)/(.96-loadStart);
+          carryingCoins=coldU>=1;
+        }else if(f>=T.toTangem&&f<T.tangem){
+          carryingCoins=true;
+        }else if(f>=T.tangem&&f<T.back){
+          var coldDump=clamp((f-T.tangem)/(T.back-T.tangem),0,1);
+          carryingCoins=coldDump<.15;
+          gate=opening(coldDump,.04,.80);
+          for(var cc=0;cc<3;cc++){
+            var cu=(coldDump-.15-cc*.12)/.40;
+            drop(cp.x+(cc-1)*9,cp.y+7,G.tangemSafe.y+9,cu,cc,true,.9,'tangem-'+i+'-'+cc,'coin');
+          }
+        }
+      }
+      if(carCoins)show(carCoins,carryingCoins);
+
       var loadCount=slots.filter(Boolean).length;
       sink=loadCount/5*3.2;
       // A small suspension settle follows each completed loading event.
@@ -6037,18 +6176,18 @@ function mineTrainClient(cfg) {
       var vaultGround=svgPoint(vaultSvg,187,143)[1];
       var vp=loaderPose(vaultCar,vaultGround-2,vaultV,-1);
       vp.floor=vaultGround+8;
-      drawLoader(vaultLoader,vp,active);
+      drawLoader(vaultLoader,vp,active&&vaultReload);
       if(!active){
         vp=loaderPose(vaultCar,vaultGround-2,-1,-1);
         vp.floor=vaultGround+8;
-        drawLoader(vaultLoader,vp,true);
+        drawLoader(vaultLoader,vp,vaultReload);
       }
     }else{
       var parkedUn=stationCar("un",0),parkedVault=G.path.at(S.vault);
       drawLoader(unLoader,loaderPose(parkedUn,G.unBin.cy,-1,1),true);
       var idleVault=loaderPose(parkedVault,svgPoint(vaultSvg,187,141)[1],-1,-1);
       idleVault.floor=svgPoint(vaultSvg,187,151)[1];
-      drawLoader(vaultLoader,idleVault,true);
+      drawLoader(vaultLoader,idleVault,vaultReload);
     }
 
     var totalDelivered=active?cycle*deliveries.length+deliveredNow:0;
@@ -6085,6 +6224,18 @@ function mineTrainClient(cfg) {
       lastStation=current;
     }
     for(var h=used;h<pool.length;h++)show(pool[h].el,false);
+
+    var convertedCoins=document.getElementById("counterCoins");
+    if(convertedCoins){
+      var coinShown=!!(cfg.convert&&active&&cfg.payout&&
+        (f>=T.btc+(T.toTangem!=null&&cfg.coldTransfer?T.toTangem-T.btc:T.back-T.btc)*.55||
+         (cycle>0&&cfg.convert)));
+      if(cfg.coldTransfer&&f>=T.toTangem)coinShown=false;
+      if(cfg.coldTransfer&&!cfg.convert&&f<T.toTangem)coinShown=true;
+      show(convertedCoins,coinShown);
+    }
+    var arrived=document.getElementById("tangemArrived");
+    if(arrived)show(arrived,!!(cfg.coldTransfer&&active&&cfg.payout&&f>=T.tangem+(T.back-T.tangem)*.55));
 
     state={time:time,cycle:C,phase:name,counts:counts,loco:[locoPos.x,locoPos.y],
       cars:positions.map(function(p){return [p.x,p.y];}),
@@ -6451,7 +6602,7 @@ function mineTrainClient(cfg) {
   window.mineState=function(){return state;};
   window.mineTiming={cycle:C,phases:T};
   function fitText(){
-    Array.prototype.forEach.call(document.querySelectorAll(".nm,.readings,.leftcol .pl24,.stitle,.stline,.btcsub,.btcline,.vmeta,.vtop,.ft,.vleft,.vright"),function(el){
+    Array.prototype.forEach.call(document.querySelectorAll(".nm,.readings,.leftcol .pl24,.stitle,.stline,.btcsub,.btcline,.tangem-balance,.vmeta,.vtop,.ft,.vleft,.vright"),function(el){
       el.style.fontSize="";
       var base=parseFloat(getComputedStyle(el).fontSize);
       var children=[];
