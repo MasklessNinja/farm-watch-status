@@ -6960,45 +6960,314 @@ function mineTrainClient(cfg) {
     src.addEventListener("ended",function(){try{f.disconnect();}catch(e){}});
     startSource(v,src,duration+d);
   }
+  var soundLastPick={};
+  function pickVariant(kind,n){
+    var idx=Math.floor(Math.random()*n);
+    if(n>1&&soundLastPick[kind]===idx)idx=(idx+1+Math.floor(Math.random()*(n-1)))%n;
+    soundLastPick[kind]=idx;
+    return idx;
+  }
+  function rnd(a,b){return a+Math.random()*(b-a);}
+
+  // Quiet ambient bed (night crickets or soft daytime wind), starts when sound is active.
+  var ambientNode=null,ambientGain=null,ambientTimer=null;
+  function stopAmbient(){
+    if(ambientTimer){clearInterval(ambientTimer);ambientTimer=null;}
+    if(ambientNode){try{ambientNode.stop();ambientNode.disconnect();}catch(e){} ambientNode=null;}
+    if(ambientGain){try{ambientGain.disconnect();}catch(e){} ambientGain=null;}
+  }
+  function ensureAmbient(){
+    if(!canSound()||ambientGain)return;
+    try{
+      var isNight=!!(cfg.solar&&cfg.solar.night);
+      ambientGain=actx.createGain();
+      ambientGain.gain.setValueAtTime(0.0001,actx.currentTime);
+      ambientGain.gain.linearRampToValueAtTime(isNight?0.011:0.014,actx.currentTime+0.8);
+      ambientGain.connect(master);
+      if(!isNight){
+        var src=actx.createBufferSource();
+        src.buffer=noiseBuffer;src.loop=true;
+        var flt=actx.createBiquadFilter();
+        flt.type="bandpass";flt.frequency.value=340;flt.Q.value=0.7;
+        src.connect(flt);flt.connect(ambientGain);
+        src.start();
+        ambientNode=src;
+        ambientTimer=setInterval(function(){
+          if(!canSound()||!ambientGain)return;
+          try{
+            var now=actx.currentTime;
+            flt.frequency.setTargetAtTime(rnd(240,520),now,0.9);
+            ambientGain.gain.setTargetAtTime(rnd(0.008,0.018),now,0.9);
+          }catch(e){}
+        },1800);
+      }else{
+        // Soft night crickets: occasional gentle high chirps with randomized spacing.
+        ambientTimer=setInterval(function(){
+          if(!canSound()||!ambientGain)return;
+          if(Math.random()<0.42)return;
+          try{
+            var now=actx.currentTime;
+            var base=rnd(3850,4550);
+            var pulses=2+Math.floor(Math.random()*3);
+            for(var k=0;k<pulses;k++){
+              var st=now+k*rnd(0.055,0.072);
+              var o=actx.createOscillator();
+              var g=actx.createGain();
+              o.type="sine";o.frequency.setValueAtTime(base,st);
+              g.gain.setValueAtTime(0.0001,st);
+              g.gain.exponentialRampToValueAtTime(rnd(0.009,0.016),st+0.012);
+              g.gain.exponentialRampToValueAtTime(0.0001,st+0.042);
+              o.connect(g);g.connect(ambientGain);
+              o.start(st);o.stop(st+0.05);
+            }
+          }catch(e){}
+        },1350);
+      }
+    }catch(e){}
+  }
+
   function playSound(kind){
     if(!canSound())return;
+    ensureAmbient();
     soundCounts[kind]=(soundCounts[kind]||0)+1;
-    if((kind==="chug"||kind==="rail")&&voices.length>=6)return;
-    var pitch=.90+Math.random()*.22;
-    if(kind==="dig"){
-      noise(.38,.065,650,"bandpass");
-      noise(.25,.035,1500,"lowpass",.06);
-    }else if(kind==="gem"){
-      tone(1050*pitch,.13,.065,"sine",780*pitch);
-      tone(1680*pitch,.08,.025,"triangle");
-    }else if(kind==="vault"){
-      tone(880*pitch,.30,.060,"sine");
-      tone(1318.5*pitch,.36,.045,"sine",0,.055);
-      tone(1760*pitch,.42,.030,"sine",0,.11);
-    }else if(kind==="coin"){
-      tone(1568*pitch,.12,.075,"sine",0,0,true);
-      tone(2093*pitch,.38,.065,"sine",0,.09,true);
+    if((kind==="chug"||kind==="rail"||kind==="trackClank")&&voices.length>=7)return;
+    var pitch=rnd(0.88,1.14);
+    var vol=rnd(0.85,1.15);
+    var jit=rnd(0,0.025);
+    var v=0;
+
+    if(kind==="beamZap"){
+      v=pickVariant(kind,3);
+      if(v===0){
+        // Resonant plasma focus hum sweep
+        tone(175*pitch,0.42,0.032*vol,"sine",540*pitch,jit);
+        tone(350*pitch,0.36,0.018*vol,"triangle",780*pitch,jit+0.04);
+      }else if(v===1){
+        // Crisp electric crackle-zap
+        noise(0.09,0.048*vol,2600*pitch,"bandpass",jit);
+        tone(880*pitch,0.16,0.026*vol,"sawtooth",240*pitch,jit+0.01);
+        tone(150*pitch,0.28,0.035*vol,"sine",320*pitch,jit+0.03);
+      }else{
+        // Warm harmonic focus swell
+        tone(130*pitch,0.48,0.030*vol,"triangle",290*pitch,jit);
+        noise(0.22,0.024*vol,1450*pitch,"bandpass",jit+0.06);
+      }
+    }else if(kind==="rockCrack"){
+      v=pickVariant(kind,3);
+      if(v===0){
+        // Sharp fracture snap + gravel cascade
+        noise(0.07,0.095*vol,2900*pitch,"highpass",jit,true);
+        tone(120*pitch,0.32,0.095*vol,"sine",42*pitch,jit+0.01,true);
+        noise(0.16,0.045*vol,820*pitch,"bandpass",jit+0.08);
+        noise(0.14,0.030*vol,1280*pitch,"bandpass",jit+0.19);
+      }else if(v===1){
+        // Deep basalt split + tumbling stones
+        tone(96*pitch,0.38,0.105*vol,"triangle",34*pitch,jit,true);
+        noise(0.11,0.072*vol,580*pitch,"lowpass",jit+0.02);
+        noise(0.12,0.038*vol,1050*pitch,"bandpass",jit+0.14);
+        noise(0.10,0.026*vol,1500*pitch,"bandpass",jit+0.25);
+      }else{
+        // Multi-crack fissure + fine grit
+        noise(0.05,0.075*vol,3400*pitch,"highpass",jit);
+        noise(0.06,0.065*vol,2200*pitch,"bandpass",jit+0.055);
+        tone(145*pitch,0.26,0.075*vol,"sine",50*pitch,jit+0.03);
+        noise(0.20,0.034*vol,940*pitch,"bandpass",jit+0.12);
+      }
+    }else if(kind==="hydraulic"){
+      v=pickVariant(kind,3);
+      if(v===0){
+        tone(290*pitch,0.32,0.018*vol,"sine",470*pitch,jit);
+        tone(580*pitch,0.26,0.009*vol,"triangle",720*pitch,jit+0.03);
+      }else if(v===1){
+        tone(410*pitch,0.28,0.016*vol,"triangle",270*pitch,jit);
+        noise(0.18,0.012*vol,1900*pitch,"bandpass",jit+0.04);
+      }else{
+        tone(220*pitch,0.36,0.017*vol,"sine",355*pitch,jit);
+        noise(0.12,0.015*vol,2400*pitch,"highpass",jit+0.16);
+      }
+    }else if(kind==="engineRev"){
+      v=pickVariant(kind,3);
+      if(v===0){
+        tone(54*pitch,0.38,0.036*vol,"sawtooth",82*pitch,jit);
+        noise(0.28,0.024*vol,240*pitch,"lowpass",jit+0.02);
+      }else if(v===1){
+        tone(62*pitch,0.42,0.032*vol,"triangle",96*pitch,jit);
+        tone(93*pitch,0.34,0.018*vol,"sawtooth",128*pitch,jit+0.04);
+      }else{
+        tone(48*pitch,0.34,0.038*vol,"sawtooth",72*pitch,jit);
+        noise(0.22,0.028*vol,320*pitch,"lowpass",jit+0.03);
+      }
+    }else if(kind==="trackClank"){
+      v=pickVariant(kind,3);
+      if(v===0){
+        noise(0.055,0.038*vol,1400*pitch,"bandpass",jit);
+        tone(210*pitch,0.07,0.024*vol,"square",140*pitch,jit+0.01);
+      }else if(v===1){
+        noise(0.04,0.034*vol,1850*pitch,"bandpass",jit);
+        noise(0.04,0.028*vol,1200*pitch,"bandpass",jit+0.06);
+      }else{
+        tone(160*pitch,0.08,0.030*vol,"triangle",95*pitch,jit);
+        noise(0.05,0.025*vol,980*pitch,"bandpass",jit+0.02);
+      }
+    }else if(kind==="bucketScrape"||kind==="dig"){
+      v=pickVariant("bucketScrape",3);
+      if(v===0){
+        noise(0.32,0.052*vol,680*pitch,"bandpass",jit);
+        noise(0.20,0.030*vol,1550*pitch,"lowpass",jit+0.07);
+      }else if(v===1){
+        noise(0.26,0.048*vol,1120*pitch,"bandpass",jit);
+        tone(240*pitch,0.14,0.020*vol,"sawtooth",165*pitch,jit+0.04);
+      }else{
+        noise(0.18,0.042*vol,520*pitch,"lowpass",jit);
+        noise(0.22,0.038*vol,1720*pitch,"bandpass",jit+0.09);
+      }
+    }else if(kind==="rubblePour"){
+      v=pickVariant(kind,3);
+      if(v===0){
+        noise(0.22,0.048*vol,780*pitch,"bandpass",jit);
+        noise(0.18,0.036*vol,1280*pitch,"bandpass",jit+0.10);
+        noise(0.15,0.025*vol,540*pitch,"lowpass",jit+0.20);
+      }else if(v===1){
+        tone(110*pitch,0.14,0.038*vol,"triangle",58*pitch,jit);
+        noise(0.26,0.044*vol,920*pitch,"bandpass",jit+0.04);
+        noise(0.14,0.028*vol,1650*pitch,"bandpass",jit+0.16);
+      }else{
+        noise(0.14,0.040*vol,640*pitch,"lowpass",jit);
+        noise(0.16,0.042*vol,1180*pitch,"bandpass",jit+0.08);
+        noise(0.12,0.026*vol,1920*pitch,"bandpass",jit+0.18);
+      }
+    }else if(kind==="backupBeep"){
+      v=pickVariant(kind,3);
+      var bf=v===0?1120:(v===1?1260:990);
+      tone(bf*rnd(0.97,1.03),0.09,0.020*vol,"sine",0,jit);
+      tone(bf*rnd(0.97,1.03),0.09,0.018*vol,"sine",0,jit+0.19);
+    }else if(kind==="gem"||kind==="gemClink"){
+      v=pickVariant("gemClink",4);
+      if(v===0){
+        tone(1120*pitch,0.12,0.052*vol,"sine",840*pitch,jit);
+        tone(1760*pitch,0.09,0.024*vol,"triangle",0,jit+0.03);
+      }else if(v===1){
+        tone(1480*pitch,0.11,0.044*vol,"sine",0,jit);
+        tone(2090*pitch,0.14,0.032*vol,"sine",0,jit+0.055);
+      }else if(v===2){
+        tone(988*pitch,0.10,0.046*vol,"triangle",1318*pitch,jit);
+        tone(1976*pitch,0.12,0.026*vol,"sine",0,jit+0.045);
+      }else{
+        tone(1320*pitch,0.09,0.040*vol,"sine",0,jit);
+        tone(1660*pitch,0.09,0.032*vol,"sine",0,jit+0.04);
+        tone(2210*pitch,0.13,0.024*vol,"triangle",0,jit+0.085);
+      }
+    }else if(kind==="whistle"||kind==="trainHorn"){
+      v=pickVariant("trainHorn",3);
+      if(v===0){
+        // Warm dual-chime diesel horn
+        tone(311*pitch,0.46,0.052*vol,"sawtooth",298*pitch,jit,true);
+        tone(392*pitch,0.46,0.038*vol,"triangle",378*pitch,jit,true);
+      }else if(v===1){
+        // Low-fifth freight horn
+        tone(247*pitch,0.52,0.048*vol,"sawtooth",236*pitch,jit,true);
+        tone(370*pitch,0.52,0.034*vol,"sine",356*pitch,jit+0.02,true);
+      }else{
+        // Short departure double-toot
+        tone(330*pitch,0.18,0.045*vol,"triangle",318*pitch,jit,true);
+        tone(415*pitch,0.18,0.030*vol,"sine",402*pitch,jit,true);
+        tone(330*pitch,0.28,0.046*vol,"triangle",312*pitch,jit+0.24,true);
+        tone(415*pitch,0.28,0.032*vol,"sine",398*pitch,jit+0.24,true);
+      }
+    }else if(kind==="brakeHiss"){
+      v=pickVariant(kind,3);
+      if(v===0){
+        noise(0.38,0.042*vol,3100*pitch,"highpass",jit);
+        tone(180*pitch,0.24,0.016*vol,"sine",95*pitch,jit+0.04);
+      }else if(v===1){
+        noise(0.28,0.048*vol,2400*pitch,"bandpass",jit);
+        noise(0.20,0.026*vol,4200*pitch,"highpass",jit+0.08);
+      }else{
+        noise(0.45,0.034*vol,1900*pitch,"bandpass",jit);
+      }
+    }else if(kind==="couplerClank"){
+      v=pickVariant(kind,3);
+      if(v===0){
+        tone(140*pitch,0.11,0.058*vol,"square",62*pitch,jit);
+        noise(0.08,0.052*vol,1650*pitch,"bandpass",jit+0.008);
+      }else if(v===1){
+        noise(0.05,0.048*vol,2100*pitch,"bandpass",jit);
+        tone(175*pitch,0.09,0.045*vol,"triangle",78*pitch,jit+0.05);
+      }else{
+        tone(118*pitch,0.13,0.052*vol,"triangle",52*pitch,jit);
+        noise(0.06,0.042*vol,1320*pitch,"bandpass",jit+0.04);
+        noise(0.05,0.032*vol,1780*pitch,"bandpass",jit+0.11);
+      }
     }else if(kind==="chug"){
-      noise(.16,.065,300,"lowpass");
-      tone(90,.12,.035,"triangle",55);
+      v=pickVariant(kind,3);
+      var cf=v===0?290:(v===1?350:240);
+      noise(0.15,0.054*vol,cf*pitch,"lowpass",jit);
+      tone((v===1?98:84)*pitch,0.11,0.030*vol,"triangle",50*pitch,jit);
     }else if(kind==="rail"){
-      noise(.045,.060,1800,"bandpass");
-      noise(.045,.045,1450,"bandpass",.085);
-      tone(320,.06,.025,"triangle");
-    }else if(kind==="whistle"){
-      tone(740,.48,.055,"sine",700,0,true);
-      tone(932,.48,.035,"sine",880,0,true);
+      v=pickVariant(kind,3);
+      if(v===0){
+        noise(0.042,0.052*vol,1820*pitch,"bandpass",jit);
+        noise(0.042,0.040*vol,1460*pitch,"bandpass",jit+0.082);
+        tone(310*pitch,0.055,0.022*vol,"triangle",0,jit);
+      }else if(v===1){
+        noise(0.048,0.046*vol,1380*pitch,"bandpass",jit);
+        noise(0.048,0.038*vol,1120*pitch,"bandpass",jit+0.095);
+        tone(240*pitch,0.065,0.024*vol,"sine",0,jit+0.01);
+      }else{
+        noise(0.035,0.048*vol,2250*pitch,"bandpass",jit);
+        noise(0.035,0.034*vol,1750*pitch,"bandpass",jit+0.072);
+      }
     }else if(kind==="door"){
-      tone(125,.30,.13,"sine",48,0,true);
-      noise(.12,.08,700,"lowpass",0,true);
-      tone(260,.10,.035,"triangle",180,.07,true);
+      v=pickVariant(kind,3);
+      if(v===0){
+        tone(122*pitch,0.32,0.115*vol,"sine",46*pitch,jit,true);
+        noise(0.13,0.072*vol,680*pitch,"lowpass",jit,true);
+        tone(265*pitch,0.11,0.034*vol,"triangle",178*pitch,jit+0.07,true);
+      }else if(v===1){
+        tone(160*pitch,0.18,0.065*vol,"triangle",90*pitch,jit,true);
+        tone(98*pitch,0.36,0.110*vol,"sine",38*pitch,jit+0.07,true);
+        noise(0.10,0.058*vol,920*pitch,"bandpass",jit+0.06,true);
+      }else{
+        noise(0.09,0.075*vol,520*pitch,"lowpass",jit,true);
+        tone(135*pitch,0.30,0.105*vol,"sine",44*pitch,jit+0.02,true);
+        tone(340*pitch,0.09,0.028*vol,"square",210*pitch,jit+0.10,true);
+      }
+    }else if(kind==="vault"){
+      v=pickVariant(kind,3);
+      if(v===0){
+        tone(880*pitch,0.28,0.052*vol,"sine",0,jit);
+        tone(1318.5*pitch,0.34,0.040*vol,"sine",0,jit+0.055);
+        tone(1760*pitch,0.40,0.028*vol,"sine",0,jit+0.11);
+      }else if(v===1){
+        tone(784*pitch,0.26,0.048*vol,"triangle",0,jit);
+        tone(1175*pitch,0.32,0.038*vol,"sine",0,jit+0.065);
+        tone(1568*pitch,0.38,0.028*vol,"sine",0,jit+0.13);
+      }else{
+        tone(1046.5*pitch,0.24,0.046*vol,"sine",0,jit);
+        tone(1568*pitch,0.34,0.036*vol,"triangle",0,jit+0.05);
+      }
+    }else if(kind==="coin"){
+      v=pickVariant(kind,3);
+      if(v===0){
+        tone(1568*pitch,0.12,0.068*vol,"sine",0,jit,true);
+        tone(2093*pitch,0.36,0.058*vol,"sine",0,jit+0.085,true);
+      }else if(v===1){
+        tone(1318.5*pitch,0.10,0.060*vol,"sine",0,jit,true);
+        tone(1760*pitch,0.12,0.055*vol,"sine",0,jit+0.065,true);
+        tone(2349*pitch,0.32,0.048*vol,"triangle",0,jit+0.13,true);
+      }else{
+        tone(1760*pitch,0.11,0.062*vol,"triangle",0,jit,true);
+        tone(2637*pitch,0.34,0.052*vol,"sine",0,jit+0.075,true);
+      }
     }
   }
+  window.__minePlaySound=playSound;
 
   function stopAudio(){
     if(!actx)return;
     try{
       if(typeof stopAllSolarHums==="function")stopAllSolarHums();
+      stopAmbient();
       engineGain.gain.cancelScheduledValues(actx.currentTime);
       engineGain.gain.setValueAtTime(0,actx.currentTime);
       master.gain.cancelScheduledValues(actx.currentTime);
@@ -7019,6 +7288,7 @@ function mineTrainClient(cfg) {
     if(actx&&master){
       master.gain.cancelScheduledValues(actx.currentTime);
       master.gain.setValueAtTime(.65,actx.currentTime);
+      ensureAmbient();
     }
   }
 
@@ -7794,19 +8064,16 @@ function mineTrainClient(cfg) {
     }
 
     if (play.mode === "replay" && kind === "share") {
-      parkTrain("home");
       var elapsedShare=u*play.duration;
-      if(elapsedShare<2.6){
-        drawShares(time,0,clamp((elapsedShare%1.3)/1.3,0,.999));
-      }else{
-        drawShares(time,0,.9);
-        drawDigLoaders(clamp((elapsedShare-2.6)/(play.duration-2.6),0,1));
-      }
+      var st=updateLoadState(elapsedShare,play.duration);
+      drawShares(time,0,clamp((elapsedShare%1.8)/1.8,0,.999));
+      drawDigLoaders(st.v>=0?st.v:-1);
       if(u>.25)accent("share",play.start+":share");
       return;
     }
 
     // Waiting: train stays where the last real event left it.
+    if(window.__mineLoadState)window.__mineLoadState.active=false;
     parkTrain(play.park || realPark());
     setDoor(0);
     setSafeDoor(0);
@@ -7875,8 +8142,68 @@ function mineTrainClient(cfg) {
   }
 
   var probing=false;
-  var DIG_LOAD=4.4;
+  var DIG_LOAD=6.6;
+  window.__mineLoadState={active:false,v:-1,braking:false,departing:false,carFill:[0,0,0,0],pouring:[0,0,0,0],loaderPass:0,loaderU:0};
+  function updateLoadState(elapsed,total){
+    var st=window.__mineLoadState;
+    if(elapsed<0||elapsed>=total){
+      st.active=false;st.v=-1;st.braking=false;st.departing=false;
+      for(var k=0;k<4;k++){st.pouring[k]=0;}
+      return st;
+    }
+    st.active=true;
+    var brakeDur=0.95, loadStart=0.95, loadEnd=5.80;
+    if(elapsed<brakeDur){
+      // Decelerate smoothly into the loading station at home.
+      var b=clamp(elapsed/brakeDur,0,1);
+      var decel=1-Math.pow(1-b,2);
+      var shift=(1-decel)*32;
+      var homeHead=G.locoHome-shift;
+      var homeCars=G.home.map(function(c){return c-shift;});
+      placeTrain(homeHead,homeCars);
+      st.braking=b<0.92;st.departing=false;st.v=0;st.loaderPass=0;st.loaderU=0;
+      for(var k=0;k<4;k++){st.carFill[k]=0;st.pouring[k]=0;}
+      if(!probing&&b>0.12&&!accented[play.start+":brake"]){accented[play.start+":brake"]=true;playSound("brakeHiss");}
+      if(!probing&&b>0.86&&!accented[play.start+":stopClank"]){accented[play.start+":stopClank"]=true;playSound("couplerClank");}
+      return st;
+    }
+    parkTrain("home");
+    st.braking=false;
+    if(elapsed<loadEnd){
+      var v=clamp((elapsed-loadStart)/(loadEnd-loadStart),0,1);
+      st.v=v;st.departing=false;
+      var passes=2;
+      var pass=Math.min(passes-1,Math.floor(v*passes));
+      var pu=(v*passes)%1;
+      if(v>=1){pass=passes-1;pu=1;}
+      st.loaderPass=pass;st.loaderU=pu;
+      // Pour happens during pu in [0.54, 0.82]
+      var pourAmt=(pu>=0.54&&pu<=0.82)?Math.sin(Math.PI*(pu-0.54)/0.28):0;
+      var passFill=pu<0.54?0:(pu>=0.82?1:ease((pu-0.54)/0.28));
+      for(var i=0;i<4;i++){
+        var on=!!(cfg.rigs[i]&&cfg.rigs[i].active);
+        st.pouring[i]=on?pourAmt:0;
+        st.carFill[i]=on?clamp((pass+passFill)/passes,0,1):0;
+      }
+      if(!probing){
+        if(pu>=0.18&&!accented[play.start+":sc"+pass]){accented[play.start+":sc"+pass]=true;playSound("bucketScrape");}
+        if(pu>=0.56&&!accented[play.start+":pr"+pass]){accented[play.start+":pr"+pass]=true;playSound("rubblePour");playSound("gemClink");}
+        if(pu>=0.84&&!accented[play.start+":bk"+pass]){accented[play.start+":bk"+pass]=true;playSound("backupBeep");}
+      }
+      return st;
+    }
+    // Ready to depart: horn + coupler clank before easing out.
+    st.v=1;st.departing=true;st.loaderPass=1;st.loaderU=1;
+    for(var j=0;j<4;j++){
+      st.pouring[j]=0;
+      st.carFill[j]=(cfg.rigs[j]&&cfg.rigs[j].active)?1:0;
+    }
+    if(!probing&&elapsed>=loadEnd+0.12&&!accented[play.start+":depHorn"]){accented[play.start+":depHorn"]=true;playSound("trainHorn");}
+    if(!probing&&elapsed>=loadEnd+0.42&&!accented[play.start+":depClank"]){accented[play.start+":depClank"]=true;playSound("couplerClank");}
+    return st;
+  }
   function renderMain(u,time){
+    window.__mineLoadState.active=false;
     var ss=play.start,sd=play.duration;
     // Core animations use a separate normalized interval after any dig-site loading.
     play.start=time-u*(sd-play.prelude);
@@ -7889,22 +8216,18 @@ function mineTrainClient(cfg) {
     if(play.prelude>0){
       if(elapsed<DIG_LOAD){
         baseScene();
-        parkTrain("home");
-        if(elapsed<1.8){
-          drawShares(time,0,clamp(elapsed/1.8,0,.999));
-          drawDigLoaders(-1);
-        }else{
-          drawShares(time,0,.9);
-          // Second demo cycle: show the loader collecting from the stockpile.
-          drawDigLoaders(clamp((elapsed-1.8)/(DIG_LOAD-1.8),0,1));
-        }
+        var st=updateLoadState(elapsed,DIG_LOAD);
+        drawShares(time,0,clamp((elapsed%2.2)/2.2,0,.999));
+        drawDigLoaders(st.v>=0?st.v:-1);
         return;
       }
+      window.__mineLoadState.active=false;
       if(elapsed<play.prelude){
         drawTravel(parkedPose("home"),play.payoutMainStart,(elapsed-DIG_LOAD)/(play.prelude-DIG_LOAD),time,true);
         return;
       }
     }
+    window.__mineLoadState.active=false;
     var mainDur=play.duration-(play.prelude||0);
     renderMain(clamp((elapsed-(play.prelude||0))/mainDur,0,1),time);
   }
@@ -8043,38 +8366,7 @@ function mineTrainClient(cfg) {
         if(p>=prev)return prev<at&&p>=at;
         return at>prev||at<=p;
       }
-      var level=clamp((r.w||0)/2000,0,1);
-      if(crossedPhase(.86)){
-        solarVoice("solarCharge",[{freq:180+100*level,end:620+480*level,duration:Math.min(.55,period*.14),volume:.018+.012*level,type:"sine",rise:true}],false);
-      }
-      if(crossedPhase(0)){
-        // Avoid stacking identical blasts when several rigs fire together.
-        var now=actx.currentTime;
-        if(now-solarLastBlast>.10){
-          solarLastBlast=now;
-          solarVoice("solarBlast",[
-            {noise:true,freq:3200,type:"highpass",duration:.075,volume:.105+.055*level},
-            {freq:1250,end:180,duration:.11,volume:.055+.035*level,type:"sawtooth"},
-            {freq:112,end:38,duration:.48,volume:.15+.07*level,type:"sine",delay:.015}
-          ],true);
-        }
-      }
-      if(crossedPhase(.08)){
-        solarVoice("solarCrumble",[
-          {noise:true,freq:720,type:"bandpass",duration:.08,volume:.045},
-          {noise:true,freq:1100,type:"bandpass",duration:.07,volume:.035,delay:.085},
-          {noise:true,freq:520,type:"lowpass",duration:.10,volume:.040,delay:.16},
-          {noise:true,freq:1350,type:"bandpass",duration:.06,volume:.023,delay:.25}
-        ],false);
-      }
-      if(crossedPhase(.12)){
-        var base=1046.5*Math.pow(2,(i%3)*2/12);
-        solarVoice("solarSparkle",[
-          {freq:base,duration:.28,volume:.025,type:"sine"},
-          {freq:base*1.25,duration:.30,volume:.021,type:"sine",delay:.065},
-          {freq:base*1.5,duration:.38,volume:.018,type:"sine",delay:.13}
-        ],false);
-      }
+      // Dig-site cycle effects are now triggered by the 10.5s canvas excavation cycle with randomized variants.
     });
   }
 
@@ -9012,53 +9304,80 @@ function mineTrainClient(cfg) {
         ctx.restore();
       }
 
-      function drawLoadingStation(ctx,sc,active,cyc){
-        var x=DIG.carX,y=DIG.ly;
-        ctx.save();
-        // Short loading siding at the right-hand station.
-        line(ctx,150,y+0.8,176,y+0.8,"#a5a5a5",1.2);
-        for(var i=0;i<4;i++)line(ctx,152+i*7,y-0.4,150+i*7,y+2,"#6e5138",1.5);
-        // Station canopy behind the car.
-        line(ctx,153,y-2,153,y-30,"#6f6255",1.5);
-        line(ctx,174,y-2,174,y-30,"#6f6255",1.5);
-        poly(ctx,[[150,y-30],[163,y-36],[176,y-30],[176,y-27.5],[150,y-27.5]],"#526b78","#263640",0.7);
-
+      function drawLoadingHopper(ctx,sc,active,cyc){
+        var x=163,y=DIG.ly;
+        if(sc.hopperFill==null)sc.hopperFill=active?0.35:0.2;
+        var ls=window.__mineLoadState;
+        var pouring=active&&ls&&ls.active&&ls.pouring&&ls.pouring[sc.i]>0.05;
         var u=cyc.u;
-        var contents=0;
-        if(active){
-          if(u<0.015)contents=0;
-          else if(u<0.045)contents=easeIO((u-0.015)/0.03);
-          else if(u<0.98)contents=sc.loadedCar?1:0;
+        if(active&&crossed(sc.hopperPrev,u,0.038)){
+          sc.hopperFill=Math.min(1,sc.hopperFill+0.28);
         }
-        if(active&&crossed(sc.stationPrev,u,0.045))sc.loadedCar=true;
-        if(active&&u<0.015)contents=sc.loadedCar?1:0;
-        if(active)sc.stationPrev=u;
-
-        oval(ctx,x,y,10,1.6,"rgba(0,0,0,0.35)");
-        if(contents>0.01){
-          ctx.save();ctx.globalAlpha=contents;
-          oval(ctx,x,y-12,8,3.5*contents+0.3,"#9b7650");
-          drawGem(ctx,x-3,y-13,1.6,0,false);
-          drawGem(ctx,x+2,y-14,1.7,0.2,true);
-          ctx.restore();
+        if(pouring){
+          sc.hopperFill=Math.max(0.12,sc.hopperFill-0.012);
         }
-        poly(ctx,[[x-10,y-12],[x+10,y-12],[x+8,y-3],[x-8,y-3]],"#66798a","#d0d7de",0.8);
-        line(ctx,x-3,y-11,x-2.5,y-4,"#394652",1);
-        line(ctx,x+3,y-11,x+2.5,y-4,"#394652",1);
-        oval(ctx,x-5.5,y-2,2.2,"#171b20","#b8c0c8",0.6);
-        oval(ctx,x+5.5,y-2,2.2,"#171b20","#b8c0c8",0.6);
+        if(active)sc.hopperPrev=u;
+        ctx.save();
+        // Ground shadow under hopper legs
+        oval(ctx,x,y+0.6,12,2,"rgba(0,0,0,0.42)");
+        // Steel A-frame legs & cross-bracing anchored to ground
+        line(ctx,x-9,y,x-7,y-22,"#596570",2.1);
+        line(ctx,x+9,y,x+7,y-22,"#596570",2.1);
+        line(ctx,x-8,y-8,x+8,y-15,"#424d57",1.1);
+        line(ctx,x+8,y-8,x-8,y-15,"#424d57",1.1);
+        // Angled discharge chute extending toward the center track (right edge x=176)
+        poly(ctx,[[x+4,y-17],[176,y-11],[176,y-7.5],[x+3,y-13]],"#6c7a87","#1b2229",0.75);
+        if(pouring){
+          // Active chute gate glow + ore flowing into chute
+          line(ctx,x+5,y-15,176,y-9.5,"#d8c29d",2.2);
+          drawGem(ctx,172,y-10.5,1.2,0.4,true);
+        }
+        // Ore mound inside hopper top
+        var fill=sc.hopperFill;
+        if(fill>0.05){
+          var mh=3+6*fill;
+          oval(ctx,x,y-22.5,8.5,mh*0.5,"#9b7650","#4b3827",0.5);
+          drawGem(ctx,x-3,y-23-mh*0.2,1.35,0.2,false);
+          drawGem(ctx,x+2.5,y-23.5-mh*0.25,1.45,-0.3,true);
+        }
+        // Shaded steel hopper funnel
+        var hg=ctx.createLinearGradient(x-11,y-25,x+11,y-14);
+        hg.addColorStop(0,"#7e8d9c");hg.addColorStop(0.5,"#586673");hg.addColorStop(1,"#3a4550");
+        poly(ctx,[[x-11,y-24],[x+11,y-24],[x+6,y-14],[x-6,y-14]],hg,"#d0d7de",0.75);
+        // Hopper rim & ribs
+        line(ctx,x-12,y-24,x+12,y-24,"#cfd8e0",1.4);
+        line(ctx,x-3,y-23.5,x-2,y-14.5,"#2a333c",0.8);
+        line(ctx,x+3,y-23.5,x+2,y-14.5,"#2a333c",0.8);
+        // Status beacon (green when pouring to train, amber when active)
+        oval(ctx,x-9.5,y-26,1.3,1.3,pouring?"#7dffa8":(active?"#ffe08a":"#46505a"));
         ctx.restore();
       }
 
       function loaderState(sc,active,u){
-        var park=139,pick=sc.pickupX||120;
+        var park=134,pick=sc.pickupX||116,hopperX=144;
         var s={x:park,dir:-1,lift:0,tip:0,load:0,moving:false};
         if(!active)return s;
-        var a;
-        if(u<0.015){
-          // Carry through the boundary only if the loader has a load.
+        // When the train is actively loading at home, sync the wheel loader to the train-loading passes!
+        var ls=window.__mineLoadState;
+        if(ls&&ls.active&&ls.v>=0&&!ls.braking&&!ls.departing){
+          var pu=ls.loaderU||0;
+          var a;
+          if(pu<0.22){
+            a=easeIO(pu/0.22);s.x=lerp(park,pick,a);s.dir=-1;s.moving=true;
+          }else if(pu<0.34){
+            a=easeIO((pu-0.22)/0.12);s.x=pick-1.8*Math.sin(a*Math.PI);s.dir=-1;s.lift=0.25*a;s.load=a;
+          }else if(pu<0.54){
+            a=easeIO((pu-0.34)/0.20);s.x=lerp(pick,hopperX,a);s.dir=a<0.25?-Math.cos(a*4*Math.PI):1;s.lift=lerp(0.25,1,a);s.load=1;s.moving=true;
+          }else if(pu<0.80){
+            s.x=hopperX;s.dir=1;s.lift=1;s.tip=easeIO(Math.min(1,(pu-0.54)/0.12));
+            s.load=1-easeIO(Math.min(1,(pu-0.56)/0.20));
+          }else{
+            a=easeIO((pu-0.80)/0.20);s.x=lerp(hopperX,park,a);s.dir=a<0.7?1:-Math.cos((a-0.7)/0.3*Math.PI);s.lift=1-a;s.tip=1-a;s.moving=true;
+          }
+          return s;
         }
-        // After returning from the pile, load the station car across the cycle boundary.
+        var a;
+        // Normal dig-site cycle: loader waits until excavator has swung back to rock (u >= 0.75).
         if(u>=0.75&&u<0.84){
           a=easeIO((u-0.75)/0.09);s.x=lerp(park,pick,a);s.moving=true;
         }else if(u>=0.84&&u<0.895){
@@ -9068,21 +9387,20 @@ function mineTrainClient(cfg) {
         }else if(u>=0.955){
           a=easeIO((u-0.955)/0.045);s.x=park;s.dir=-Math.cos(a*Math.PI);s.lift=0.65;s.load=1;
         }else if(u<0.065){
-          if(sc.loaderDelivered||sc.pile!=null){
-            // First partial cycle on opening may not have collected a load.
-            if(!sc.loaderHasTrip)return s;
+          if(sc.loaderHasTrip){
             if(u<0.018){
-              a=easeIO(u/0.018);s.x=lerp(park,146,a);s.dir=1;s.lift=lerp(0.65,1,a);s.load=1;s.moving=true;
+              a=easeIO(u/0.018);s.x=lerp(park,hopperX,a);s.dir=1;s.lift=lerp(0.65,1,a);s.load=1;s.moving=true;
             }else if(u<0.047){
-              s.x=146;s.dir=1;s.lift=1;s.tip=easeIO((u-0.018)/0.016);
+              s.x=hopperX;s.dir=1;s.lift=1;s.tip=easeIO((u-0.018)/0.016);
               s.load=1-easeIO((u-0.024)/0.020);
             }else{
-              a=easeIO((u-0.047)/0.018);s.x=lerp(146,park,a);s.dir=1;s.lift=1-a;s.tip=1-a;
+              a=easeIO((u-0.047)/0.018);s.x=lerp(hopperX,park,a);s.dir=1;s.lift=1-a;s.tip=1-a;s.moving=true;
             }
           }
         }else if(u>=0.065&&u<0.095){
-          if(!sc.loaderHasTrip)return s;
-          a=easeIO((u-0.065)/0.030);s.x=park;s.dir=Math.cos(a*Math.PI);
+          if(sc.loaderHasTrip){
+            a=easeIO((u-0.065)/0.030);s.x=park;s.dir=Math.cos(a*Math.PI);
+          }
         }
         return s;
       }
@@ -9095,32 +9413,39 @@ function mineTrainClient(cfg) {
         if(sc.loaderX!=null){
           var delta=s.x-sc.loaderX;
           sc.loaderTravel=(sc.loaderTravel||0)+delta;
+          if(active&&Math.abs(delta)>0.22&&Math.random()<0.28){
+            spawn(sc,{kind:"smoke",x:s.x-Math.sign(delta)*6,y:DIG.ly-1,vx:-delta*4,vy:-3-Math.random()*3,life:0.55,age:0,rot:0,vr:0,size:1.5,bounce:false});
+          }
         }
         sc.loaderX=s.x;
-        var bob=s.moving?Math.sin((sc.loaderTravel||0)*0.65)*0.35:0;
+        var bob=s.moving?Math.sin((sc.loaderTravel||0)*0.65)*0.38:0;
         var c=sc.corr||1;
         var lc=1+(c-1)*0.65;
         ctx.save();
         ctx.translate(s.x,DIG.ly);
-        oval(ctx,0,0,11,1.6,"rgba(0,0,0,0.35)");
+        oval(ctx,0,0.4,12,1.9,"rgba(0,0,0,0.40)");
         ctx.translate(0,bob);
         ctx.scale(1,lc);
         var f=s.dir,turn=Math.sin(Math.acos(Math.max(-1,Math.min(1,f))));
         var body=active?"#37b5d0":"#59616b";
         var dark=active?"#23748d":"#3d444d";
 
-        // Chassis and cab remain full-sized while the loader turns.
-        poly(ctx,[[-10,-10],[9,-10],[10,-4],[-10,-4]],body,"#17252b",0.8);
+        // Shaded chassis & cab
+        var bg=ctx.createLinearGradient(0,-10,0,-4);
+        bg.addColorStop(0,active?"#55cce5":"#6e7782");bg.addColorStop(1,dark);
+        poly(ctx,[[-10,-10],[9,-10],[10,-4],[-10,-4]],bg,"#17252b",0.8);
         var cab=-3.5*f;
         ctx.fillStyle=body;ctx.fillRect(cab-4.5,-18,9,8.5);
         ctx.strokeStyle="#17252b";ctx.lineWidth=0.7;ctx.strokeRect(cab-4.5,-18,9,8.5);
         ctx.fillStyle=active?"#b5e6f5":"#394550";ctx.fillRect(cab-3.3,-16.8,6.6,5.4);
         if(turn>0.55)line(ctx,cab,-16.8,cab,-11.4,dark,0.7);
         line(ctx,cab-5.3,-18.3,cab+5.3,-18.3,dark,1.5);
+        // Exhaust stack on loader
+        line(ctx,cab-5.2*f,-10,cab-5.2*f,-15,"#262c32",1.3);
 
         var ax=4*f,ay=-8;
-        var bx=(12+2*s.lift)*f;
-        var by=-5-8*s.lift;
+        var bx=(12+2.5*s.lift)*f;
+        var by=-5-12*s.lift;
         line(ctx,ax,ay,bx,by,"#17252b",3.1);
         line(ctx,ax,ay,bx,by,"#8ed5e3",1.8);
 
@@ -9131,7 +9456,8 @@ function mineTrainClient(cfg) {
         ctx.restore();
         if(s.load>0.01){
           ctx.save();ctx.globalAlpha=s.load;
-          drawGem(ctx,bx,by-2,1.5,0,true);
+          oval(ctx,bx,by-1.5,2.6,1.6,"#9b7650");
+          drawGem(ctx,bx,by-2.4,1.5,0,true);
           ctx.restore();
         }
         [-6,6].forEach(function(wx){
@@ -9139,16 +9465,20 @@ function mineTrainClient(cfg) {
           oval(ctx,wx,wy,3.5,"#171b20","#6f7880",0.7);
           var ang=(sc.loaderTravel||0)/3.5;
           line(ctx,wx-Math.cos(ang)*2.2,wy-Math.sin(ang)*2.2,wx+Math.cos(ang)*2.2,wy+Math.sin(ang)*2.2,"#c5ced6",0.8);
+          line(ctx,wx-Math.sin(ang)*2.2,wy+Math.cos(ang)*2.2,wx+Math.sin(ang)*2.2,wy-Math.cos(ang)*2.2,"#9aa4ae",0.6);
         });
         ctx.restore();
 
-        if(active&&sc.loaderHasTrip&&u>=0.024&&u<0.052){
-          for(var i=0;i<4;i++){
-            var q=(u-0.024-i*0.003)/0.018;
-            if(q<=0||q>=1)continue;
-            var x=159+(i%2)*2;
-            var y=lerp(DIG.ly-16*lc,DIG.ly-12,q*q);
-            drawGem(ctx,x,y,1.15,0,false);
+        // Pouring stream from loader bucket into the hopper funnel
+        var ls=window.__mineLoadState;
+        var tipping=(active&&ls&&ls.active&&ls.pouring&&ls.pouring[sc.i]>0.05)||(active&&sc.loaderHasTrip&&u>=0.024&&u<0.052);
+        if(tipping){
+          for(var i=0;i<5;i++){
+            var q=((time*3.2+i*0.19)%1);
+            var px=158+(i%3)*2.2;
+            var py=lerp(DIG.ly-26,DIG.ly-21,q*q);
+            if(i%2===0)drawGem(ctx,px,py,1.15,i,false);
+            else oval(ctx,px,py,1.1,0.9,"#a18a70");
           }
         }
         sc.loaderState=s;
@@ -9209,12 +9539,29 @@ function mineTrainClient(cfg) {
         var cyc=digCycle(sc,active,time);
         var p=cyc.u;
         updateDigState(sc,active,cyc,dt);
-        if(active && crossed(sc.lastDigU,cyc.u,0.20)){
-          sc.blastAt=time;
-          sc.shake=0.65;
-          sc.cracks=Math.min(rock.blasts,sc.cracks+1);
-          burst(sc,25,69,10,"spark");
-          for(var sm=0;sm<4;sm++) spawn(sc,{kind:"smoke",x:32+sm*3,y:126,vx:(Math.random()-0.3)*7,vy:-5-Math.random()*6,life:1.1,age:0,rot:0,vr:0,size:2.2,bounce:false});
+        var primarySound=(sc.i===0)||!(cfg.rigs&&cfg.rigs[0]&&cfg.rigs[0].active);
+        if(active && sc.lastDigU!=null){
+          if(crossed(sc.lastDigU,cyc.u,0.03)&&primarySound&&typeof playSound==="function")playSound("beamZap");
+          if(crossed(sc.lastDigU,cyc.u,0.20)){
+            sc.blastAt=time;
+            sc.shake=0.65;
+            sc.cracks=Math.min(rock.blasts,sc.cracks+1);
+            burst(sc,25,69,10,"spark");
+            for(var sm=0;sm<4;sm++) spawn(sc,{kind:"smoke",x:32+sm*3,y:126,vx:(Math.random()-0.3)*7,vy:-5-Math.random()*6,life:1.1,age:0,rot:0,vr:0,size:2.2,bounce:false});
+            if(primarySound&&typeof playSound==="function")playSound("rockCrack");
+          }
+          if(crossed(sc.lastDigU,cyc.u,0.31)&&primarySound&&typeof playSound==="function"){playSound("hydraulic");playSound("trackClank");}
+          if(crossed(sc.lastDigU,cyc.u,0.38)){
+            for(var ds=0;ds<3;ds++)spawn(sc,{kind:"smoke",x:38+ds*3,y:126,vx:(Math.random()-0.5)*8,vy:-6-Math.random()*5,life:0.85,age:0,rot:0,vr:0,size:1.9,bounce:false});
+            if(primarySound&&typeof playSound==="function"){playSound("bucketScrape");playSound("engineRev");}
+          }
+          if(crossed(sc.lastDigU,cyc.u,0.49)&&primarySound&&typeof playSound==="function")playSound("hydraulic");
+          if(crossed(sc.lastDigU,cyc.u,0.615)){
+            for(var dp=0;dp<4;dp++)spawn(sc,{kind:"smoke",x:DIG.px-5+dp*3.5,y:DIG.py-6,vx:(Math.random()-0.5)*10,vy:-6-Math.random()*6,life:0.95,age:0,rot:0,vr:0,size:2.1,bounce:false});
+            if(primarySound&&typeof playSound==="function")playSound("rubblePour");
+          }
+          if(crossed(sc.lastDigU,cyc.u,0.90)&&primarySound&&typeof playSound==="function")playSound("backupBeep");
+          if(crossed(sc.lastDigU,cyc.u,0.025)&&sc.loaderHasTrip&&primarySound&&typeof playSound==="function"){playSound("rubblePour");playSound("gemClink");}
         }
         if(active)sc.lastDigU=cyc.u;
         sc.shake=Math.max(0,sc.shake-dt*3.2);
@@ -9339,7 +9686,7 @@ function mineTrainClient(cfg) {
         drawStockpile(ctx,sc,active,cyc,time);
         drawExcavator(ctx,rig,active,time,cyc,sc);
         drawExcDump(ctx,sc,active,cyc);
-        drawLoadingStation(ctx,sc,active,cyc);
+        drawLoadingHopper(ctx,sc,active,cyc);
         drawLoader(ctx,sc,active,time,dt);
         drawParticles(ctx,sc,dt);
         // dust motes
@@ -9441,6 +9788,23 @@ function mineTrainClient(cfg) {
         ctx.beginPath();ctx.moveTo(-r*0.7,0);ctx.lineTo(r*0.7,0);ctx.moveTo(0,-r*0.7);ctx.lineTo(0,r*0.7);ctx.stroke();
         ctx.restore();
       }
+      var trainPuffs=[], lastTrainSpeed=0;
+      function spawnTrainPuff(x,y,vx,vy,kind){
+        if(trainPuffs.length>45)trainPuffs.shift();
+        trainPuffs.push({x:x,y:y,vx:vx,vy:vy,age:0,life:kind==="brake"?0.55:0.95,size:kind==="brake"?1.8:2.2,kind:kind});
+      }
+      function svgCarFill(carEl,idx){
+        var ls=window.__mineLoadState;
+        if(ls&&ls.active&&ls.carFill&&ls.carFill[idx]!=null)return ls.carFill[idx];
+        if(!carEl)return 0;
+        var gems=carEl.querySelectorAll(".loadgem");
+        var vis=0;
+        for(var k=0;k<gems.length;k++){
+          var g=gems[k];
+          if(g.style&&g.style.display!=="none"&&g.getAttribute("display")!=="none")vis++;
+        }
+        return gems.length?Math.min(1,vis/gems.length):0;
+      }
       function drawTrain(time,dt){
         resizeTrain();
         tctx.setTransform(dpr,0,0,dpr,0,0);
@@ -9459,41 +9823,179 @@ function mineTrainClient(cfg) {
           }catch(e){return p;}
         }
         var lp=toBody(loco);
-        if(lp&&lastTrain){
+        var speed=0;
+        if(lp&&lastTrain&&dt>0){
           var dx=lp.x-lastTrain.x, dy=lp.y-lastTrain.y;
-          trainSpin += Math.sqrt(dx*dx+dy*dy)*0.18;
+          var dist=Math.sqrt(dx*dx+dy*dy);
+          speed=dist/dt;
+          trainSpin += dist*0.26;
+          if(speed>10&&Math.random()<0.45){
+            spawnTrainPuff(lp.x+(lp.flip?6:-6),lp.y-12,(Math.random()-0.5)*5,-12-Math.random()*8,"exhaust");
+          }
+          if((lastTrainSpeed-speed)>28||(window.__mineLoadState&&window.__mineLoadState.braking&&Math.random()<0.35)){
+            spawnTrainPuff(lp.x+(Math.random()-0.5)*10,lp.y+4,(Math.random()-0.5)*12,-4-Math.random()*4,"brake");
+          }
         }
+        lastTrainSpeed=speed;
         if(lp) lastTrain=lp;
-        function vehicle(pos,kind,idx){
+
+        var carPositions=cars.map(function(car){return toBody(car);});
+
+        // Draw metallic coupler bars linking vehicles
+        tctx.save();
+        tctx.strokeStyle="#8b949e";tctx.lineWidth=1.8;
+        var chain=[];
+        if(lp)chain.push(lp);
+        for(var ci=carPositions.length-1;ci>=0;ci--){if(carPositions[ci])chain.push(carPositions[ci]);}
+        for(var cj=0;cj<chain.length-1;cj++){
+          var a=chain[cj],b=chain[cj+1];
+          if(Math.hypot(a.x-b.x,a.y-b.y)<46){
+            tctx.beginPath();tctx.moveTo(a.x,a.y+2);tctx.lineTo(b.x,b.y+2);tctx.stroke();
+          }
+        }
+        tctx.restore();
+
+        function vehicle(pos,kind,idx,fill){
           if(!pos)return;
-          var jostle=Math.sin(time*9+idx)*0.6;
+          var moving=speed>3;
+          var jostle=moving?Math.sin(time*11+idx*1.3)*0.55:0;
+          var sag=kind==="car"?(fill||0)*2.4:0;
           tctx.save();
           tctx.translate(pos.x,pos.y+jostle);
-          tctx.scale(pos.flip?-0.62:0.62,0.62);
+          // Ground shadow under vehicle
+          tctx.fillStyle="rgba(0,0,0,0.36)";
+          tctx.beginPath();tctx.ellipse(0,6.8,11,2.2,0,0,Math.PI*2);tctx.fill();
+          tctx.scale(pos.flip?-0.64:0.64,0.64);
           if(kind==="loco"){
-            var lg=tctx.createLinearGradient(0,-16,0,8);
-            lg.addColorStop(0,"#ff6b6b");lg.addColorStop(1,"#a32020");
+            // Night headlight beam cone
+            if(night){
+              tctx.save();
+              tctx.globalCompositeOperation="lighter";
+              var hl=safeRadial(tctx,16,-8,1,30,-8,26);
+              safeStop(hl,0,"rgba(255,245,190,0.45)");
+              safeStop(hl,1,"rgba(255,230,140,0)");
+              tctx.fillStyle=hl;
+              tctx.beginPath();tctx.moveTo(16,-11);tctx.lineTo(44,-22);tctx.lineTo(44,4);tctx.lineTo(16,-5);tctx.closePath();tctx.fill();
+              tctx.restore();
+            }
+            // Smokestack
+            tctx.fillStyle="#22272e";
+            tctx.fillRect(7,-22,5,7);
+            tctx.fillRect(6,-23,7,2);
+            // Cab & shaded diesel hood
+            var lg=tctx.createLinearGradient(0,-17,0,4);
+            lg.addColorStop(0,"#ff7870");lg.addColorStop(0.55,"#d93830");lg.addColorStop(1,"#8f1c1c");
             tctx.fillStyle=lg;
-            tctx.fillRect(-16,-16,28,18);
+            tctx.fillRect(-16,-17,15,19);
+            tctx.fillRect(-1,-13,17,15);
+            tctx.strokeStyle="#201313";tctx.lineWidth=1;tctx.strokeRect(-16,-17,15,19);
+            // Cab window & roof
+            tctx.fillStyle="#aee3f7";
+            tctx.fillRect(-13,-14,9,7);
             tctx.fillStyle="#f2c14e";
-            tctx.fillRect(6,-12,10,8);
+            tctx.fillRect(-18,-19,19,2.5);
+            tctx.fillRect(14,-11,3,5); // headlight lamp
+            // Chassis & cowcatcher
             tctx.fillStyle="#2b3138";
             tctx.fillRect(-18,2,36,4);
+            tctx.beginPath();tctx.moveTo(16,2);tctx.lineTo(22,6);tctx.lineTo(16,6);tctx.closePath();tctx.fill();
+            drawWheel(tctx,-10,8,3.6,trainSpin);
+            drawWheel(tctx,0,8,3.6,trainSpin+0.5);
+            drawWheel(tctx,10,8,3.6,trainSpin+1.0);
+            // Connecting rod
+            tctx.strokeStyle="#e6edf3";tctx.lineWidth=1.1;
+            var rx=Math.cos(trainSpin)*2.1,ry=Math.sin(trainSpin)*2.1;
+            tctx.beginPath();tctx.moveTo(-10+rx,8+ry);tctx.lineTo(10+rx,8+ry);tctx.stroke();
           } else {
-            var cg=tctx.createLinearGradient(0,-14,0,6);
-            cg.addColorStop(0,"#6b7280");cg.addColorStop(1,"#2f3640");
+            // Wheels stay on rails while body sags slightly under load!
+            drawWheel(tctx,-9,8,3.4,trainSpin);
+            drawWheel(tctx,8,8,3.4,trainSpin+0.6);
+            tctx.translate(0,sag);
+            // Hopper car interior bed
+            tctx.fillStyle="#1c2128";
+            tctx.fillRect(-15,-12,30,13);
+            // Real fill mound: rises smoothly with fill (0..1)
+            if(fill>0.03){
+              var mh=4+11*fill;
+              tctx.fillStyle="#8a6848";
+              tctx.beginPath();
+              tctx.moveTo(-14,-11);
+              tctx.quadraticCurveTo(0,-11-mh,14,-11);
+              tctx.closePath();tctx.fill();
+              var nGems=Math.max(1,Math.round(fill*4));
+              for(var gi=0;gi<nGems;gi++){
+                var gx=-8+gi*(16/Math.max(1,nGems-1||1));
+                var gy=-11-mh*(0.45+0.25*Math.sin(gi*1.7));
+                drawGem(tctx,gx,gy,2.4,time*0.6+idx+gi,gi%2===0);
+              }
+            }
+            // Shaded steel car walls + ribs
+            var cg=tctx.createLinearGradient(0,-12,0,5);
+            cg.addColorStop(0,"#788290");cg.addColorStop(0.55,"#4a5460");cg.addColorStop(1,"#2d343d");
             tctx.fillStyle=cg;
-            tctx.fillRect(-16,-12,32,14);
-            tctx.strokeStyle="#d0d7de";tctx.strokeRect(-16,-12,32,14);
-            drawGem(tctx,-4,-8,3,time+idx,true);
-            drawGem(tctx,5,-7,2.6,time*0.7+idx,false);
+            tctx.fillRect(-16,-11,32,14);
+            tctx.strokeStyle="#cfd8e0";tctx.lineWidth=1;tctx.strokeRect(-16,-11,32,14);
+            tctx.strokeStyle="#262c34";tctx.lineWidth=1;
+            tctx.beginPath();tctx.moveTo(-6,-11);tctx.lineTo(-6,3);tctx.moveTo(6,-11);tctx.lineTo(6,3);tctx.stroke();
           }
-          drawWheel(tctx,-9,8,3.4,trainSpin);
-          drawWheel(tctx,8,8,3.4,trainSpin+0.6);
           tctx.restore();
         }
-        cars.forEach(function(car,i){vehicle(toBody(car),"car",i);});
-        vehicle(lp,"loco",9);
+
+        cars.forEach(function(car,i){vehicle(carPositions[i],"car",i,svgCarFill(car,i));});
+        vehicle(lp,"loco",9,0);
+
+        // Trackside loading chute pouring gems & rubble directly from active dig-site hopper into parked car!
+        var ls=window.__mineLoadState;
+        if(ls&&ls.active&&ls.pouring){
+          for(var pi=0;pi<scenes.length;pi++){
+            var pa=ls.pouring[pi]||0;
+            var cp=carPositions[pi];
+            if(pa<=0.04||!cp)continue;
+            var box=scenes[pi].canvas.getBoundingClientRect();
+            var isRight=(pi%2)===1;
+            var chuteX=isRight?(box.left-body.left+1):(box.right-body.left-1);
+            var hopperMouthY=box.top-body.top+box.height*(DIG.ly-11)/150;
+            var chuteEndY=Math.min(cp.y-12,hopperMouthY+4);
+            tctx.save();
+            // Extending steel chute from dig-site hopper mouth right over the parked car's open rim
+            tctx.strokeStyle="#cfd8e0";tctx.lineWidth=4.2;tctx.lineCap="round";
+            tctx.beginPath();tctx.moveTo(chuteX,hopperMouthY);tctx.lineTo(cp.x,chuteEndY);tctx.stroke();
+            tctx.strokeStyle="#45525f";tctx.lineWidth=2.2;
+            tctx.beginPath();tctx.moveTo(chuteX,hopperMouthY);tctx.lineTo(cp.x,chuteEndY);tctx.stroke();
+            // Glowing ore stream along chute + falling rubble & gems into the car
+            tctx.strokeStyle="rgba(235,205,155,0.75)";tctx.lineWidth=1.4;
+            tctx.beginPath();tctx.moveTo(chuteX,hopperMouthY);tctx.lineTo(cp.x,chuteEndY);tctx.stroke();
+            for(var k=0;k<7;k++){
+              var q=((time*3.6+k*0.15)%1);
+              var gx=cp.x+(k%3-1)*2.5;
+              var gy=lerp(chuteEndY,cp.y-6,q*q);
+              if(k%2===0)drawGem(tctx,gx,gy,2.3,time*2+k,true);
+              else{
+                tctx.fillStyle="#b89872";
+                tctx.fillRect(gx-1.3,gy-1.1,2.6,2.2);
+              }
+            }
+            // Small dust puff at car rim
+            if(Math.random()<0.35){
+              spawnTrainPuff(cp.x+(Math.random()-0.5)*6,cp.y-7,(Math.random()-0.5)*6,-5-Math.random()*4,"brake");
+            }
+            tctx.restore();
+          }
+        }
+
+        // Render locomotive exhaust & air-brake steam puffs
+        for(var ti=trainPuffs.length-1;ti>=0;ti--){
+          var pf=trainPuffs[ti];
+          pf.age+=dt;
+          if(pf.age>=pf.life){trainPuffs.splice(ti,1);continue;}
+          pf.x+=pf.vx*dt;pf.y+=pf.vy*dt;pf.size+=3.8*dt;
+          var al=(1-pf.age/pf.life)*(pf.kind==="brake"?0.42:0.32);
+          tctx.save();
+          tctx.fillStyle=pf.kind==="brake"?("rgba(235,245,255,"+al+")"):("rgba(155,165,175,"+al+")");
+          tctx.beginPath();tctx.arc(pf.x,pf.y,pf.size,0,Math.PI*2);tctx.fill();
+          tctx.restore();
+        }
+
         // falling gems redrawn with glow
         if(falling){
           Array.prototype.forEach.call(falling.children,function(g){
