@@ -4443,8 +4443,55 @@ function buildFlowHtml(data, now) {
     budget += txt(206, ROW + 106, copTxt, hpOk ? "#ffd8a8" : "#8b949e", 10, 600, "start");
     
   }
-  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT + 134) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
-    paths + "<g transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + budget + "</svg>";
+  // "To game tonight": shortfall, hours by PC count, unlock plan and top options.
+  let unlock = "";
+  let UNLOCK_H = 0;
+  {
+    const TOP = 446 + LOWER_SHIFT + 134;
+    const sf = data.gaming_shortfall_kwh && typeof data.gaming_shortfall_kwh === "object" ? data.gaming_shortfall_kwh : null;
+    const plan = data.gaming_unlock_plan && typeof data.gaming_unlock_plan === "object" ? data.gaming_unlock_plan : null;
+    const opts = Array.isArray(data.gaming_unlock_options) ? data.gaming_unlock_options : [];
+    const byPcs = data.gaming_hours_by_pcs && typeof data.gaming_hours_by_pcs === "object" ? data.gaming_hours_by_pcs : null;
+    if (sf || plan || byPcs) {
+      const esc = (t) => String(t).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
+      const kwh = (v) => (num(v) == null ? "n/a" : (Math.round(num(v) * 10) / 10).toFixed(1));
+      const hrs = (v) => (num(v) == null ? "n/a" : String(Math.round(num(v) * 10) / 10));
+      const lines = [];
+      if (sf) lines.push({ t: "2 h session needs " + kwh(sf["2h"]) + " kWh more  \u00b7  1 h needs " + kwh(sf["1h"]) + " kWh", c: "#e6edf3", s: 11, w: 700 });
+      if (byPcs) lines.push({ t: [1, 2, 3, 4].map((n) => n + (n === 1 ? " PC " : " PCs ") + hrs(byPcs[String(n)]) + "h").join("  \u00b7  "), c: "#8fd19e", s: 10.5, w: 600 });
+      const wrap = (text, max) => {
+        const words = String(text).split(/\s+/);
+        const out = [];
+        let cur = "";
+        for (const word of words) {
+          const next = cur ? cur + " " + word : word;
+          if (next.length > max && cur) { out.push(cur); cur = word; } else cur = next;
+        }
+        if (cur) out.push(cur);
+        return out;
+      };
+      if (plan && plan.text) wrap(plan.text, 58).slice(0, 3).forEach((t) => lines.push({ t: t, c: "#ffd8a8", s: 10.5, w: 600 }));
+      const top = opts.slice(0, 3);
+      top.forEach((o) => {
+        const saved = o.conditional ? "if printing" : (num(o.kwh_saved_horizon) == null ? "n/a" : kwh(o.kwh_saved_horizon) + " kWh");
+        const ok = o.needs_ok ? "  \u00b7 needs OK" : "";
+        lines.push({ t: "\u2022 " + (o.label || o.key) + ": " + saved + ok, c: o.needs_ok ? "#f2cc60" : "#c9d1d9", s: 10.5, w: 500, opt: true });
+      });
+      const headH = 22;
+      const lineH = 16;
+      UNLOCK_H = headH + lines.length * lineH + 10;
+      unlock += "<g class='unlock'>";
+      unlock += "<rect class='unlock-node' x='2' y='" + (TOP + 4) + "' width='386' height='" + (UNLOCK_H - 6) + "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
+      unlock += txt(12, TOP + 20, "To game tonight", "#e6edf3", 11.5, 700, "start");
+      unlock += txt(378, TOP + 20, "kWh saved over cloudy stretch", "#8b949e", 9, 500, "end");
+      lines.forEach((ln, i) => {
+        unlock += txt(ln.opt ? 16 : 12, TOP + headH + 12 + i * lineH, ln.t, ln.c, ln.s, ln.w, "start");
+      });
+      unlock += "</g>";
+    }
+  }
+  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT + 134 + UNLOCK_H) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
+    paths + "<g transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + budget + unlock + "</svg>";
 
   const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
     ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
