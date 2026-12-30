@@ -680,6 +680,14 @@ function batteryBalancePanel(data) {
   return out + "</g>";
 }
 
+function rvFridgeIndicator(data, y) {
+  if (!data || data.rv_fridge_on !== true) return "";
+  return "<g class='rv-fridge-indicator' role='img' aria-label='RV fridge ON' transform='translate(220 " + y + ")'>" +
+    "<rect width='136' height='26' rx='6' fill='#ffb020' stroke='#ffcf66' stroke-width='1'/>" +
+    "<path d='M8 4 H20 V22 H8 Z M8 11 H20 M11 7 V8 M11 14 V17' fill='none' stroke='#211500' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/>" +
+    "<text x='28' y='17.5' font-size='12' font-weight='800' fill='#211500'>RV fridge ON</text></g>";
+}
+
 function buildFlowHtml(data, now) {
   const m = flowModel(data);
   const s = m.solar || {};
@@ -1179,7 +1187,7 @@ function buildFlowHtml(data, now) {
   let shedPanel = { svg: "", height: 0 };
   try { shedPanel = shedCountdownPanel(data, 446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height); } catch (e) {}
   const svg = "<svg viewBox='0 0 390 " + (446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height + shedPanel.height) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
-    paths + "<g class='lower-section' transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + balanceSvg + budget + unlock + targetPanel.svg + shedPanel.svg + "</svg>";
+    paths + "<g class='lower-section' transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + balanceSvg + rvFridgeIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + budget + unlock + targetPanel.svg + shedPanel.svg + "</svg>";
 
   const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
     ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
@@ -1759,6 +1767,16 @@ function layoutLargeDiagram(svg, area) {
     pillY+=spare;
     loadY+=spare;
   }
+  var fridgeShown=!!svg.querySelector(".rv-fridge-indicator");
+  var fridgeScaleFinal=wide?1.35:(area.width<500?3.0:1.65);
+  var fridgeSpace=fridgeShown?26*fridgeScaleFinal+10:0;
+  if(wide && fridgeSpace){
+    // Reserve a small strip below the loads using the landscape spare space.
+    var fridgeTake=Math.min(fridgeSpace,spare);
+    solarH-=fridgeTake*.32;bankH-=fridgeTake*.68;
+    bankTop-=fridgeTake*.32;bankBody-=fridgeTake*.32;bankBottom-=fridgeTake;
+    pillY-=fridgeTake;loadY-=fridgeTake;
+  }
   var bottomGap=18;
   var bottomY=loadY+loadH+bottomGap;
 
@@ -1786,7 +1804,7 @@ function layoutLargeDiagram(svg, area) {
 
   if(!wide){
     // Take only the space needed from wiring, secondary loads and gaps.
-    var needed=desiredGen+(L.shed?10:0)+desiredReserve+2;
+    var needed=desiredGen+(L.shed?10:0)+desiredReserve+2+fridgeSpace;
     var deficit=Math.max(0,needed-(H-bottomY));
     var cut=Math.min(deficit,wireGap-120);
     wireGap-=cut;deficit-=cut;
@@ -1802,7 +1820,7 @@ function layoutLargeDiagram(svg, area) {
       bankTop=solarH+30;bankBody=bankTop+12;bankBottom=bankBody+bankH;pillY=bankBottom+9;
     }
     loadY=bankBottom+wireGap;
-    bottomY=loadY+loadH+bottomGap;
+    bottomY=loadY+loadH+bottomGap+fridgeSpace;
   }
 
   // Solar farm
@@ -2345,6 +2363,13 @@ function layoutLargeDiagram(svg, area) {
     b.setAttribute("stroke","none");
     b.setAttribute("fill","none");
   });
+
+  // Independent reminder directly below the Power Station loads.
+  var fridge=svg.querySelector(".rv-fridge-indicator");
+  if(fridge){
+    svg.appendChild(fridge);
+    fridge.setAttribute("transform","translate("+(mainW/2-136*fridgeScaleFinal/2)+","+(loadY+loadH+5)+") scale("+fridgeScaleFinal+")");
+  }
 
   // Keep reserve connections out of the dense main diagram; route along the lower edge area.
   ["reserve-main","reserve-gaming","reserve-heating"].forEach(function(id){

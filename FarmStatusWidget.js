@@ -4536,6 +4536,14 @@ function batteryBalancePanel(data) {
   return out + "</g>";
 }
 
+function rvFridgeIndicator(data, y) {
+  if (!data || data.rv_fridge_on !== true) return "";
+  return "<g class='rv-fridge-indicator' role='img' aria-label='RV fridge ON' transform='translate(220 " + y + ")'>" +
+    "<rect width='136' height='26' rx='6' fill='#ffb020' stroke='#ffcf66' stroke-width='1'/>" +
+    "<path d='M8 4 H20 V22 H8 Z M8 11 H20 M11 7 V8 M11 14 V17' fill='none' stroke='#211500' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/>" +
+    "<text x='28' y='17.5' font-size='12' font-weight='800' fill='#211500'>RV fridge ON</text></g>";
+}
+
 function buildFlowHtml(data, now) {
   const m = flowModel(data);
   const s = m.solar || {};
@@ -5058,7 +5066,7 @@ function buildFlowHtml(data, now) {
   let shedPanel = { svg: "", height: 0 };
   try { shedPanel = shedCountdownPanel(data, 446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height); } catch (e) {}
   const svg = "<svg viewBox='0 0 390 " + (446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height + shedPanel.height) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
-    paths + "<g transform='translate(0 " + (LOWER_SHIFT + PILL_SPACE) + ")'>" + lowerPaths + lower + labels + "</g>" + g + balanceSvg + budget + unlock + targetPanel.svg + shedPanel.svg + "</svg>";
+    paths + "<g transform='translate(0 " + (LOWER_SHIFT + PILL_SPACE) + ")'>" + lowerPaths + lower + labels + "</g>" + g + balanceSvg + rvFridgeIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + budget + unlock + targetPanel.svg + shedPanel.svg + "</svg>";
 
   const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
     ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
