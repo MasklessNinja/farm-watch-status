@@ -4453,7 +4453,6 @@ function buildFlowHtml(data, now) {
     const opts = Array.isArray(data.gaming_unlock_options) ? data.gaming_unlock_options : [];
     const byPcs = data.gaming_hours_by_pcs && typeof data.gaming_hours_by_pcs === "object" ? data.gaming_hours_by_pcs : null;
     if (sf || plan || byPcs) {
-      const esc = (t) => String(t).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
       const kwh = (v) => (num(v) == null ? "n/a" : (Math.round(num(v) * 10) / 10).toFixed(1));
       const hrs = (v) => (num(v) == null ? "n/a" : String(Math.round(num(v) * 10) / 10));
       const lines = [];
