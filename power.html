@@ -149,6 +149,13 @@ function flowArrowDefs() {
   return "<defs>" + ["#f2cc60", "#39d0d8", "#ff9f43", "#a78bfa", "#58a6ff", "#56d4c8"].map(c => "<marker id='ah-" + c.slice(1) + "' viewBox='0 0 10 10' refX='7' refY='5' markerUnits='userSpaceOnUse' markerWidth='11' markerHeight='11' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='" + c + "'/></marker>").join("") + "</defs>";
 }
 
+// Display only: keep existing Hot Water Shed names and all internal feed keys.
+function flowShedName(text, replacement) {
+  return String(text == null ? "" : text).replace(/\b(?:hot[ -]water|hw)[ -]shed\b|\bshed\b/gi, function(match) {
+    return /^shed$/i.test(match) ? (replacement || "Hot Water Shed") : match;
+  });
+}
+
 function shedCountdownTick(root, nowMs) {
 
   var now = typeof nowMs === "number" ? nowMs : Date.now();
@@ -213,6 +220,28 @@ function shedCountdownTick(root, nowMs) {
     try {
       label.setAttribute("font-size", label.getAttribute("data-size"));
       value.setAttribute("font-size", value.getAttribute("data-size"));
+      var game = row.querySelector(".shed-game");
+      var main = label.querySelector(".shed-name");
+      if (main && main.textContent !== main.getAttribute("data-full")) main.textContent = main.getAttribute("data-full");
+      if (game) {
+        var big = row.getAttribute("data-primary") === "1";
+        var labelRoom = big ? 342 : 348;
+        if (main && label.getComputedTextLength() > labelRoom) {
+          main.textContent = main.getAttribute("data-full").replace(/Hot Water Shed/g, "HW Shed");
+        }
+        lw = label.getComputedTextLength();
+        if (lw > labelRoom) label.setAttribute("font-size", String(parseFloat(label.getAttribute("data-size")) * labelRoom / lw * 0.98));
+        vw = value.getComputedTextLength();
+        game.setAttribute("font-size", game.getAttribute("data-size"));
+        var gw = game.getComputedTextLength();
+        var room = (big ? 338 : 348) - 10;
+        if (vw + gw > room) {
+          var scale = room / (vw + gw) * 0.98;
+          value.setAttribute("font-size", String(parseFloat(value.getAttribute("data-size")) * scale));
+          game.setAttribute("font-size", String(parseFloat(game.getAttribute("data-size")) * scale));
+        }
+        return;
+      }
       var lw = label.getComputedTextLength(), vw = value.getComputedTextLength();
       if (row.getAttribute("data-primary") === "1") {
         if (lw > 342) label.setAttribute("font-size", String(parseFloat(label.getAttribute("data-size")) * 342 / lw * 0.98));
@@ -221,7 +250,6 @@ function shedCountdownTick(root, nowMs) {
       }
       var available = 348 - 8;
       if (lw + vw > available) {
-        // Give the status priority; shrink both texts only as much as needed.
         var factor = available / (lw + vw) * 0.98;
         label.setAttribute("font-size", String(parseFloat(label.getAttribute("data-size")) * factor));
         value.setAttribute("font-size", String(parseFloat(value.getAttribute("data-size")) * factor));
@@ -270,24 +298,28 @@ function shedCountdownPanel(data, top) {
     combo:"M12 2 L22 8 L12 14 L2 8 Z M2 13 L12 19 L22 13 M2 17 L12 23 L22 17"
   };
   var short = {
-    yurt_stop:"Yurt stop", shed_charger_off:"Charger", heat_pump_off:"heat pump",
+    yurt_stop:"Yurt stop", shed_charger_off:"HW Shed charger", heat_pump_off:"heat pump",
     h2o_off:"H2O", printers_if_printing:"printers"
   };
+  var expanded = !!((primary && Object.prototype.hasOwnProperty.call(primary, "gaming_4pc_hours")) || items.some(function(it){return Object.prototype.hasOwnProperty.call(it, "gaming_4pc_hours");}));
   var labelFor = function(it, big) {
     var label = String(it.label || it.key || "");
     if (it.key === "printers_if_printing") label = "Printers if printing";
-    if (!big && it.key === "best_combo" && Array.isArray(it.actions)) {
+    if (!big && !expanded && it.key === "best_combo" && Array.isArray(it.actions)) {
       if (it.actions.length > 2) label = "Combined " + it.actions.length + " loads";
       else label = it.actions.map(function(a){return short[a] || a;}).join(" + ");
     }
-    if (!big && it.key === "best_combo") return label;
-    return label;
+    if (expanded && it.key === "best_combo" && Array.isArray(it.actions) && it.actions.length > 2) {
+      label = flowShedName(label, "HW Shed");
+      if (label.length > (big ? 43 : 65)) label = "Combined " + it.actions.length + " loads";
+    }
+    return flowShedName(label, "Hot Water Shed");
   };
-  var height = 25 + (primary ? 57 : 0) + items.length * 21 + 5;
+  var height = 25 + (primary ? 57 : 0) + items.length * (expanded ? 32 : 21) + 5;
   var out = "<g class='shed-panel'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
     "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
     "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Keep off the generator</text>" +
-    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>no gaming \u00b7 Pacific time</text>";
+    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "4 PCs: gaming hours if off now" : "no gaming &middot; Pacific time") + "</text>";
 
   var draw = function(it, y, big) {
     var v = api.describe(it);
@@ -295,7 +327,7 @@ function shedCountdownPanel(data, top) {
     var compact = {key:it.key, status:it.status, deadline_iso:it.deadline_iso || null, past_point:!!it.past_point};
     var ok = it.needs_ok && it.status !== "on_already_off" && it.status !== "not_needed";
     var r = "<g class='shed-row' data-primary='" + (big ? "1" : "0") + "' data-shed='" + api.esc(JSON.stringify(compact)) + "'>";
-    r += "<title>" + api.esc(it.text || label) + "</title>";
+    r += "<title>" + api.esc(flowShedName(it.text || label, "Hot Water Shed")) + "</title>";
     var ly = big ? y + 19 : y;
     var iconSize = big ? 17 : 12;
     var ls = big ? 15 : 10.5;
@@ -307,12 +339,26 @@ function shedCountdownPanel(data, top) {
       (ly - iconSize + 2) + ") scale(" + (iconSize / 24) + ")' fill='none' stroke='" + v.color +
       "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>";
     r += "<text class='shed-label' data-size='" + ls + "' x='" + (big ? 35 : 30) + "' y='" + ly +
-      "' font-size='" + ls + "' font-weight='" + (big ? 700 : 500) + "' fill='#e6edf3'>" + api.esc(label);
+      "' font-size='" + ls + "' font-weight='" + (big ? 700 : 500) + "' fill='#e6edf3'>" + "<tspan class='shed-name' data-full='" + api.esc(label) + "'>" + api.esc(label) + "</tspan>";
     if (ok) r += "<tspan class='shed-ok' fill='#f2cc60' font-size='" + (big ? 11 : 9) + "'> \u00b7 needs OK</tspan>";
     r += "</text>";
-    r += "<text class='shed-value' data-size='" + vs + "' x='" + (big ? 35 : 378) + "' y='" + (big ? y + 42 : y) +
-      "' text-anchor='" + (big ? "start" : "end") + "' font-size='" + vs + "' font-weight='700' fill='" + v.color + "'>" +
-      api.esc(v.text) + "</text></g>";
+    if (expanded) {
+      var detailY = big ? y + 42 : y + 15;
+      r += "<text class='shed-value' data-size='" + vs + "' x='" + (big ? 35 : 30) + "' y='" + detailY +
+        "' text-anchor='start' font-size='" + vs + "' font-weight='700' fill='" + v.color + "'>" +
+        api.esc(v.text) + "</text>";
+      var gh = it.gaming_4pc_hours;
+      var known = typeof gh === "number" && isFinite(gh);
+      var gameText = known ? "4 PCs " + String(Math.round(gh * 10) / 10) + "h" + (gh >= 48 ? "+" : "") : "4 PCs n/a";
+      var gameColor = known && Math.round(gh * 10) / 10 <= 0 ? "#ff6b6b" : (known ? "#8fd19e" : "#8b949e");
+      r += "<text class='shed-game' data-size='" + (big ? 13 : 10.5) + "' x='" + (big ? 373 : 378) + "' y='" + detailY +
+        "' text-anchor='end' font-size='" + (big ? 13 : 10.5) + "' font-weight='700' fill='" + gameColor + "'>" +
+        api.esc(gameText) + "</text></g>";
+    } else {
+      r += "<text class='shed-value' data-size='" + vs + "' x='" + (big ? 35 : 378) + "' y='" + (big ? y + 42 : y) +
+        "' text-anchor='" + (big ? "start" : "end") + "' font-size='" + vs + "' font-weight='700' fill='" + v.color + "'>" +
+        api.esc(v.text) + "</text></g>";
+    }
     return r;
   };
   var y = top + 31;
@@ -321,7 +367,7 @@ function shedCountdownPanel(data, top) {
     y += 57;
   }
   items.forEach(function(it, index) {
-    out += draw(it, y + 13 + index * 21, false);
+    out += draw(it, y + (expanded ? 11 + index * 32 : 13 + index * 21), false);
   });
   out += "</g>";
   return {svg:out, height:height + 10};
@@ -419,7 +465,15 @@ function buildFlowHtml(data, now) {
       if (!active) txt += L.label || "off";
       else if (L.id === "xfer") txt += flowKw(kw, true) + (L.recv != null ? " \u2192 " + flowKw(L.recv, true) : "");
       else txt += flowKw(kw, true) + (num(m.charger.dc_kw) != null ? " → " + flowKw(num(m.charger.dc_kw), true) : " in");
-      labels += lab(L.lx, L.ly, txt, col, 10.5);
+      if (L.id === "chg") {
+        var chargerValues = txt.slice(L.name.length + 1);
+        if (!active) {
+          labels += lab(300, L.ly, "Hot Water Shed charger off", col, 10.5).replace("<text ", "<text class='charger-wire-label' ");
+        } else {
+          labels += lab(300, L.ly - 10, "Hot Water Shed charger", col, 10.5).replace("<text ", "<text class='charger-wire-label' ");
+          labels += lab(300, L.ly + 7, chargerValues, col, 10.5).replace("<text ", "<text class='charger-wire-label' ");
+        }
+      } else labels += lab(L.lx, L.ly, txt, col, 10.5);
     }
   }
 
@@ -717,13 +771,14 @@ function buildFlowHtml(data, now) {
         if (cur) out.push(cur);
         return out;
       };
-      const planLines = !plan || !plan.text ? [] : String(plan.text).split(" → ").flatMap((part, i, arr) => wrap(part + (i < arr.length - 1 ? " →" : ""), 58));
-      if (plan && plan.text) {
+      const planDisplay = flowShedName(plan && plan.text, "Hot Water Shed");
+      const planLines = !plan || !planDisplay ? [] : planDisplay.split(" → ").flatMap((part, i, arr) => wrap(part + (i < arr.length - 1 ? " →" : ""), 58));
+      if (plan && planDisplay) {
         let baseline = false;
-        (planLines.length <= 3 ? planLines : wrap(plan.text, 58)).slice(0, 3).forEach((t, i) => {
+        (planLines.length <= 3 ? planLines : wrap(planDisplay, 58)).slice(0, 3).forEach((t, i) => {
           const ln = { t: t, c: "#ffd8a8", s: 10.5, w: 600 };
           if (i === 0) baseline = t.startsWith("No change");
-          if (plan.text.startsWith("No change") && baseline) {
+          if (planDisplay.startsWith("No change") && baseline) {
             const semi = t.indexOf(";");
             const current = semi >= 0 ? t.slice(0, semi) : t;
             const rest = semi >= 0 ? t.slice(semi) : "";
@@ -750,7 +805,7 @@ function buildFlowHtml(data, now) {
       top.forEach((o) => {
         const saved = o.conditional ? "if printing" : (num(o.kwh_saved_horizon) == null ? "n/a" : kwh(o.kwh_saved_horizon) + " kWh");
         const ok = o.needs_ok ? "  \u00b7 needs OK" : "";
-        lines.push({ t: "\u2022 " + (o.label || o.key) + ": " + saved + ok, c: o.needs_ok ? "#f2cc60" : "#c9d1d9", s: 10.5, w: 500, opt: true });
+        lines.push({ t: "\u2022 " + flowShedName(o.label || o.key, "Hot Water Shed") + ": " + saved + ok, c: o.needs_ok ? "#f2cc60" : "#c9d1d9", s: 10.5, w: 500, opt: true });
       });
       const headH = 22;
       const lineH = 16;
@@ -787,13 +842,13 @@ function buildFlowHtml(data, now) {
     "<span><i style='background:" + GOLD + "'></i>solar</span>" +
     "<span><i style='background:#3fb950'></i>battery SOC</span>" +
     "<span><i style='background:" + CYAN + "'></i>Power Transfer</span>" +
-    "<span><i style='background:" + CHG + "'></i>shed charger</span>" +
+    "<span><i style='background:" + CHG + "'></i>Hot Water Shed charger</span>" +
     "<span><i style='background:" + MINE + "'></i>mining rigs</span>" +
     "<span><i style='background:" + HOUSE + "'></i>yurt loads</span>" +
     "<span><i style='background:" + HEAT + "'></i>H2O heater</span>" +
     "<span><i style='background:" + DIM + "'></i>off / hold</span></div>";
-  const foot = "<div class='ft'>\u2248 marks estimates: Wildcat 1 standby draw, Print Room and Yurt solar, Power Transfer, shed charger, yurt loads and heater. " +
-    "Yurt loads = Power Station load (from its battery rate, solar and transfer) minus the Print Room rig and shed charger. " +
+  const foot = "<div class='ft'>\u2248 marks estimates: Wildcat 1 standby draw, Print Room and Yurt solar, Power Transfer, Hot Water Shed charger, yurt loads and heater. " +
+    "Yurt loads = Power Station load (from its battery rate, solar and transfer) minus the Print Room rig and Hot Water Shed charger. " +
     "Dots move faster and lines get thicker as more kW flows. Updates automatically every 5 minutes.</div>";
   return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
     "<title>Power flow</title><style>" + css + "</style></head><body>" +
