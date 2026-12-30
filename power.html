@@ -153,8 +153,8 @@ function shedCountdownTick(root, nowMs) {
 
   var now = typeof nowMs === "number" ? nowMs : Date.now();
   var esc = function(v) {
-    return String(v == null ? "" : v).replace(/&/g, "&").replace(/</g, "<")
-      .replace(/>/g, ">").replace(/"/g, """).replace(/'/g, "&#39;");
+    return String(v == null ? "" : v).replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;")
+      .replace(/>/g, "\u0026gt;").replace(/"/g, "\u0026quot;").replace(/'/g, "\u0026#39;");
   };
   var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var when = function(ts) {
