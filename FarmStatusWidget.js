@@ -17296,7 +17296,7 @@ Script.complete();
 // Read-only screen opened by tapping the PRL NET bar. Renders data.prl_net from the public feed.
 
 function pnEsc(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, "&" + "quot;");
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&" + "quot;");
 }
 function pnNum(v, d, prefix, sign, suffix) {
   const n = num(v);
@@ -17346,7 +17346,7 @@ function buildPrlNetHtml(data) {
   const d = data || {};
   const c = d.prl_net || null;
   const o = ["<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><style>" + PN_CSS + "</style></head><body><div class='wrap'>"];
-  o.push("<h1>PRL & BTC trading summary</h1>");
+  o.push("<h1>PRL &amp; BTC trading summary</h1>");
   if (!c) {
     const sf = d.safetrade || {};
     o.push("<div class='sub'>Trading details are not in the feed yet</div>");
