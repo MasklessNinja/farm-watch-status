@@ -51,11 +51,11 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
-<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display & Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
+<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
 <main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main>
 <div class="lg" id="legend"></div>
 <footer class="ft" id="foot"></footer>
-<div class="sleep">To keep the screen on: iPad Settings > Display & Brightness > Auto-Lock > Never.</div>
+<div class="sleep">To keep the screen on: iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</div>
 <noscript>This page needs JavaScript to show the power flow.</noscript>
 <script>
 (function(){
@@ -470,17 +470,34 @@ function buildFlowHtml(data, now) {
       if (producing) z += "<polygon points='" + (x + skew + 5) + "," + (y + 1) + " " + (x + skew + 15) + "," + (y + 1) + " " + (x + 9) + "," + (y + h - 1) + " " + (x + 2) + "," + (y + h - 1) + "' fill='#ffffff' opacity='.13'/>";
       return z;
     };
+    out += "<g class='solar-panels' transform='translate(0 6.6) scale(1 0.77)'>";
     out += "<path d='M" + (c - 29) + ",72 V81 M" + (c + 29) + ",72 V81' stroke='" + (night ? "#46505e" : "#8b949e") + "' stroke-width='2'/>";
     out += panel(c - 49, 29, 49, 22, 6) + panel(c + 2, 29, 49, 22, 6);
     out += panel(c - 54, 54, 54, 24, 6) + panel(c + 2, 54, 54, 24, 6);
     out += "<path d='M" + (c - 53) + ",82 H" + (c + 53) + "' stroke='" + (night ? "#35422f" : "#5d7041") + "' stroke-width='2' stroke-linecap='round'/>";
-    out += txt(c, 98, name, "#d0d7de", 11, 700);
+    out += "</g>";
+    out += txt(c, 84, name, "#d0d7de", 11, 700);
     const approx = key === "wildcat" ? s.wildcat_approx === true : s[key + "_approx"] !== false;
     const live = kw == null ? "n/a" : (approx ? "\u2248" : "") + kw.toFixed(2) + " kW";
     const daily = num(data[key + "_pv_today_kwh"]);
     const today = daily == null ? "n/a" : (approx ? "\u2248" : "") + daily.toFixed(1) + " kWh";
-    out += txt(c, 115, live, producing ? GOLD : "#b1bac5", 13, 700);
-    out += txt(c, 130, "today " + today, "#b1bac5", 10.5, 500);
+    out += txt(c, 100, live, producing ? GOLD : "#b1bac5", 13, 700);
+    out += txt(c, 115, "today " + today, "#b1bac5", 10.5, 500);
+    const records = data.solar_peak_records && typeof data.solar_peak_records === "object" ? data.solar_peak_records : {};
+    const record = records[key] || {};
+    const peak = num(record.kw);
+    let peakDate = "";
+    const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(record.date || ""));
+    if (dateParts) {
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const month = months[Number(dateParts[2]) - 1];
+      if (month) peakDate = month + " " + Number(dateParts[3]);
+    }
+    const peakText = peak == null ? "Peak n/a" : "Peak " + "" + peak.toFixed(1) + " kW";
+    const peakFull = peakText + (peak != null && peakDate ? " · " + peakDate : "");
+    // Keep both the record and its date readable within each array column.
+    const peakSize = peakFull.length > 23 ? 9 : 9.5;
+    out += "<g class='solar-peak'>" + txt(c, 131, peakFull, "#f2cc60", peakSize, 600) + "</g>";
     return out + "</g>";
   };
   g += solarArray("wildcat", nodes.wc, "WILDCAT ARRAYS");
@@ -546,8 +563,12 @@ function buildFlowHtml(data, now) {
     out += "</g></g>";
     out += "<text x='" + c + "' y='" + (y + 19) + "' text-anchor='middle' font-size='" + (key === "wildcat" ? 12 : 11) + "' font-weight='700' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(title) + "</text>";
     out += "<text x='" + c + "' y='" + (y + 52) + "' text-anchor='middle' font-size='29' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='4' paint-order='stroke'>" + fvEsc(soc == null ? "n/a" : Math.round(soc) + "%") + "</text>";
-    out += "<text x='" + c + "' y='" + (y + 75) + "' text-anchor='middle' font-size='10' font-weight='600' fill='#e6edf3' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(sub) + "</text>";
-    const suffix = dir === "charging" ? "charging" : (dir === "discharging" && num(b.hours_to_empty) != null ? "to empty" : "");
+    const capacity = ({ wildcat: 60, printroom: 90, yurt: 32 })[key];
+    const voltage = ({ wildcat: 48, printroom: 48, yurt: 36 })[key];
+    const energyText = (soc == null ? "n/a" : (capacity * level / 100).toFixed(1)) + " / " + capacity + " kWh";
+    out += "<text class='battery-energy' x='" + c + "' y='" + (y + 75) + "' text-anchor='middle' font-size='11.5' font-weight='700' fill='#e6edf3' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(energyText) + "</text>";
+    const timeSuffix = dir === "charging" ? "charging" : (dir === "discharging" && num(b.hours_to_empty) != null ? "to empty" : "");
+    const suffix = voltage + "V" + (timeSuffix ? " · " + timeSuffix : "");
     out += "<rect x='" + (x + 6) + "' y='" + (y + 85) + "' width='" + (w - 12) + "' height='26' rx='4' fill='#0d1117' fill-opacity='.76'/>";
     out += txt(c, y + 96, rt, rc === "#6e7681" ? "#b1bac5" : rc, 11.5, 700);
     out += txt(c, y + 107, suffix, "#c9d1d9", 9, 500);
@@ -611,10 +632,20 @@ function buildFlowHtml(data, now) {
         "<rect x='" + (x + 46) + "' y='" + (y + 7) + "' width='4' height='10' rx='1.5' fill='" + (dim ? "#484f58" : "#8b949e") + "'/>" +
         "<rect x='" + (x + 3) + "' y='" + (y + 3) + "' width='" + (40 * p / 100).toFixed(1) + "' height='18' rx='2' fill='" + fill + "' opacity='0.85'/>";
     };
-    const pc = (x, y, dim) => {
-      const c = dim ? "#484f58" : "#58a6ff";
-      return "<rect x='" + x + "' y='" + y + "' width='18' height='13' rx='2' fill='#161b22' stroke='" + c + "' stroke-width='1.3'/>" +
-        "<rect x='" + (x + 2.5) + "' y='" + (y + 2.5) + "' width='13' height='8' fill='" + c + "' opacity='" + (dim ? "0.35" : "0.55") + "'/>" +
+    const currentPcHours = data.gaming_hours_by_pcs && typeof data.gaming_hours_by_pcs === "object" ? data.gaming_hours_by_pcs : null;
+    const yurtStopOption = (Array.isArray(data.gaming_unlock_options) ? data.gaming_unlock_options : []).find(o => o && o.key === "yurt_stop");
+    const conditionalPcHours = yurtStopOption && yurtStopOption.hours_by_pcs ? yurtStopOption.hours_by_pcs : {};
+    const pcStates = [1, 2, 3, 4].map(n => {
+      const available = currentPcHours ? (num(currentPcHours[String(n)]) ?? 0) > 0 : !gDim;
+      if (available) return "on";
+      return (num(conditionalPcHours[String(n)]) ?? 0) > 0 ? "conditional" : "off";
+    });
+    const litPcs = pcStates.filter(v => v === "on").length;
+    const outlinedPcs = pcStates.filter(v => v === "conditional").length;
+    const pc = (x, y, state) => {
+      const c = state === "off" ? "#484f58" : "#58a6ff";
+      return "<rect x='" + x + "' y='" + y + "' width='18' height='13' rx='2' fill='#161b22' stroke='" + c + "' stroke-width='" + (state === "conditional" ? "1.6" : "1.3") + "'" + (state === "conditional" ? " stroke-dasharray='3 1.5'" : "") + " data-gaming-state='" + state + "'/>" +
+        "<rect x='" + (x + 2.5) + "' y='" + (y + 2.5) + "' width='13' height='8' fill='" + c + "' opacity='" + (state === "on" ? "0.95" : state === "conditional" ? "0" : "0.12") + "'/>" +
         "<path d='M" + (x + 6) + "," + (y + 16) + " H" + (x + 12) + " M" + (x + 9) + "," + (y + 13) + " V" + (y + 16) + "' stroke='" + c + "' stroke-width='1.3'/>";
     };
     budget += "<rect class='budget-node' x='2' y='" + ROW + "' width='190' height='124' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
@@ -628,13 +659,13 @@ function buildFlowHtml(data, now) {
     // Gaming node (left half)
     const gCol = gDim ? "#6e7681" : "#e6edf3";
     budget += txt(12, ROW + 16, "Gaming PCs", gCol, 11.5, 700, "start");
-    for (let i = 0; i < 4; i++) budget += pc(12 + (i % 2) * 26, ROW + 26 + Math.floor(i / 2) * 24, gDim);
+    for (let i = 0; i < 4; i++) budget += "<g class='gaming-monitor' data-pc='" + (i + 1) + "' data-state='" + pcStates[i] + "'>" + pc(12 + (i % 2) * 26, ROW + 26 + Math.floor(i / 2) * 24, pcStates[i]) + "</g>";
     budget += "<path d='M56," + (ROW + 34) + " H70 V" + (ROW + 58) + " H56 M70," + (ROW + 46) + " H104' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6' fill='none'/>";
     budget += "<path d='M56," + (ROW + 58) + " H70' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6'/>";
     budget += smallBatt(104, ROW + 34, gPct, gDim);
-    budget += txt(129, ROW + 50, "\u{1F3AE} " + (gHours == null ? "n/a" : (Math.round(gHours * 10) / 10) + " h"), gCol, 11, 700);
+    budget += txt(129, ROW + 50, "\u{1F3AE} " + (gHours == null ? "n/a" : (num(data.gaming_max_hours) != null && gHours >= num(data.gaming_max_hours) ? String(gHours) + "h+" : (Math.round(gHours * 10) / 10) + " h")), gCol, 11, 700);
     budget += txt(12, ROW + 88, "gaming reserve" + (gPct == null ? "" : " " + gPct.toFixed(1) + "%"), gDim ? "#6e7681" : "#8fd19e", 10, 600, "start");
-    budget += txt(12, ROW + 106, "tonight, 4 PCs", "#8b949e", 9.5, 500, "start");
+    budget += txt(12, ROW + 106, outlinedPcs > 0 ? "dashed: if Yurt rig stops" : (currentPcHours ? litPcs + " of 4 PCs available now" : "tonight, 4 PCs"), "#8b949e", 9.5, 500, "start");
     // Heat pump node (right half)
     const hCol = hpOk ? "#ffb86b" : "#6e7681";
     budget += txt(300, ROW + 16, "Heat pump", hpOk ? "#ffe0b8" : "#6e7681", 11.5, 700, "start");
@@ -662,9 +693,14 @@ function buildFlowHtml(data, now) {
     if (sf || plan || byPcs) {
       const kwh = (v) => (num(v) == null ? "n/a" : (Math.round(num(v) * 10) / 10).toFixed(1));
       const hrs = (v) => (num(v) == null ? "n/a" : String(Math.round(num(v) * 10) / 10));
+      const pcHrs = (v) => {
+        const h = num(v), cap = num(data.gaming_max_hours);
+        if (h == null) return "n/a";
+        return hrs(h) + "h" + (cap != null && h >= cap ? "+" : "");
+      };
       const lines = [];
       if (sf) lines.push({ t: "2 h session needs " + kwh(sf["2h"]) + " kWh more  \u00b7  1 h needs " + kwh(sf["1h"]) + " kWh", c: "#e6edf3", s: 11, w: 700 });
-      if (byPcs) lines.push({ t: [1, 2, 3, 4].map((n) => n + (n === 1 ? " PC " : " PCs ") + hrs(byPcs[String(n)]) + "h").join("  \u00b7  "), c: "#8fd19e", s: 10.5, w: 600 });
+      if (byPcs) lines.push({ t: [1, 2, 3, 4].map((n) => n + (n === 1 ? " PC " : " PCs ") + pcHrs(byPcs[String(n)])).join("  \u00b7  "), c: "#8fd19e", s: 10.5, w: 600 });
       const wrap = (text, max) => {
         const words = String(text).split(/\s+/);
         const out = [];
@@ -676,7 +712,8 @@ function buildFlowHtml(data, now) {
         if (cur) out.push(cur);
         return out;
       };
-      if (plan && plan.text) wrap(plan.text, 58).slice(0, 3).forEach((t) => lines.push({ t: t, c: "#ffd8a8", s: 10.5, w: 600 }));
+      const planLines = !plan || !plan.text ? [] : String(plan.text).split(" → ").flatMap((part, i, arr) => wrap(part + (i < arr.length - 1 ? " →" : ""), 58));
+      if (plan && plan.text) (planLines.length <= 3 ? planLines : wrap(plan.text, 58)).slice(0, 3).forEach((t) => lines.push({ t: t, c: "#ffd8a8", s: 10.5, w: 600 }));
       const top = opts.slice(0, 3);
       top.forEach((o) => {
         const saved = o.conditional ? "if printing" : (num(o.kwh_saved_horizon) == null ? "n/a" : kwh(o.kwh_saved_horizon) + " kWh");
