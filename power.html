@@ -118,15 +118,56 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .det-kv span strong{color:#ffffff}
 
 
+
+/* oak299-fit-layout: reclaim space and keep the top of the page reachable. */
+html,body{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+body{justify-content:flex-start;padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+.dg{overflow-x:hidden;overflow-y:auto;align-items:flex-start;align-items:safe center;-webkit-overflow-scrolling:touch}
+#power-ticker{font-size:clamp(20px,2.2vw,25px);line-height:1.15;padding:3px 0;margin-top:3px}
+@media(min-width:650px){
+#power-bottom{margin-top:3px}
+.hd{padding-bottom:1px}
+.refreshbtn{height:33px}
+.tipbtn{width:34px;height:33px}
+.hd h1{font-size:23px}
+}
+@media(max-width:649px){
+#power-ticker{font-size:17px}
+.hd{gap:6px}
+.hd>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.hd h1{font-size:20px;line-height:1}
+.hd .t{margin-top:3px;gap:2px 7px;font-size:11px;line-height:1.2}
+.refreshbtn{height:29px;min-width:0;padding:0 9px;font-size:13px;gap:4px;border-radius:9px}
+#refreshglyph{font-size:18px}
+.reloadbtn{min-height:25px;padding:0 2px;font-size:12px}
+.tipbtn{width:30px;height:30px}
+#power-details>summary{padding:1px 5px}
+}
+@media(min-width:650px) and (max-width:940px){
+.hd{gap:6px;padding-left:0;padding-right:0}
+.hd>div{gap:8px;min-width:0}
+.hd h1{font-size:20px;white-space:nowrap;flex:none}
+.hd .t{gap:2px 6px;font-size:12px}
+.refreshbtn{min-width:0;padding:0 9px;font-size:14px;gap:4px}
+#refreshglyph{font-size:19px}
+.reloadbtn{padding:0 2px;font-size:12px;white-space:nowrap}
+}
+@media(orientation:landscape) and (max-height:500px){
+.reloadbtn{min-height:28px}
+body{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:calc(2px + env(safe-area-inset-bottom))}
+.hd h1{font-size:19px}
+.refreshbtn,.tipbtn{height:28px}
+#power-ticker{font-size:15px;padding:2px 0}
+}
 </style>
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="errpill nodata" id="pred-err-pill" type="button" title="Prediction error vs measured shunts (tap for details)">Err <span class="err-val">…</span></button><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
-<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
+<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display & Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
 <main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main>
-<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy &amp; legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
+<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy & legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
 <footer class="ft" id="foot"></footer>
-<div class="sleep">To keep the screen on: iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</div>
+<div class="sleep">To keep the screen on: iPad Settings > Display & Brightness > Auto-Lock > Never.</div>
 </div></details>
 <div id="power-ticker" hidden role="region" aria-label="Farm information ticker" title="Tap to pause or resume"><div class="ticker-track"><div class="ticker-group" id="ticker-content"></div><div class="ticker-group" id="ticker-copy" aria-hidden="true"></div></div></div>
 </div>
@@ -454,7 +495,7 @@ function stormPropanePanel(data, top) {
     const sp = data && data.storm_propane && typeof data.storm_propane === "object" ? data.storm_propane : null;
     if (!sp || sp.error || sp.needed == null) return { svg: "", height: 0 };
     const n = v => (typeof v === "number" && isFinite(v)) ? v : null;
-    const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const esc = s => String(s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
     const gal = n(sp.gallons), usd = n(sp.full_cost_usd);
     const wg = sp.with_gaming && typeof sp.with_gaming === "object" ? sp.with_gaming : null;
     const through = sp.through_label ? String(sp.through_label) : "";
@@ -472,13 +513,13 @@ function stormPropanePanel(data, top) {
         sub = "With gaming on generator: " + Number(wg.gallons).toFixed(1) + " gal \u00b7 $" + Math.round(wg.full_cost_usd);
       }
     }
-    const h = sub ? 62 : 46;
+    const h = sub ? 46 : 31;
     const y = top + 6;
     let out = "<g class='storm-propane' data-needed='" + (sp.needed === true ? "1" : "0") + "'>";
     out += "<rect x='2' y='" + y + "' width='386' height='" + (h - 8) + "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
     out += "<text x='12' y='" + (y + 16) + "' text-anchor='start' font-size='11.5' font-weight='700' fill='#e6edf3'>" + esc(title) + "</text>";
     out += "<text class='storm-propane-main' x='378' y='" + (y + 16) + "' text-anchor='end' font-size='12' font-weight='800' fill='" + (sp.needed === true ? "#f2cc60" : "#3fb950") + "'>" + esc(main) + "</text>";
-    if (sub) out += "<text class='storm-propane-gaming' x='12' y='" + (y + 34) + "' text-anchor='start' font-size='11' font-weight='600' fill='#b1bac5'>" + esc(sub) + "</text>";
+    if (sub) out += "<text class='storm-propane-gaming' x='12' y='" + (y + 31) + "' text-anchor='start' font-size='11' font-weight='600' fill='#b1bac5'>" + esc(sub) + "</text>";
     out += "</g>";
     return { svg: out, height: h };
   } catch (e) {
@@ -1921,50 +1962,123 @@ function prepareLargeDiagram(svg) {
   return L;
 }
 
-// oak293: the browser Power flow page rebuilds the diagram layout, so move the
-// storm propane readout below everything else and extend the view to include it.
-function oak293PlaceStormPropane(svg) {
+// oak299-fit-layout: reserve and draw a compact propane row within the diagram.
+function oak293PlaceStormPropane(svg, area, fullH, reserve, rowPx, gapPx) {
   try {
-    if (!svg) return;
+    if (!svg || !area) return;
     var g = svg.querySelector(".storm-propane");
     if (!g) return;
-    g.removeAttribute("transform");
-    var vb = (svg.getAttribute("viewBox") || "0 0 390 800").split(/\s+/).map(Number);
-    var vx = vb[0], vy = vb[1], vw = vb[2], vh = vb[3];
+    if (g.parentNode !== svg) svg.appendChild(g);
+    var rect = g.querySelector("rect");
+    var texts = Array.prototype.slice.call(g.querySelectorAll("text"));
+    if (!rect || texts.length < 2) return;
+    var title = texts[0];
+    var main = g.querySelector(".storm-propane-main");
+    var gaming = g.querySelector(".storm-propane-gaming");
+    var vb = svg.getAttribute("viewBox").split(/\s+/).map(Number);
+    var W = vb[2], unit = W / area.width;
     var sr = svg.getBoundingClientRect();
     if (!sr.width || !sr.height) return;
-    var bottom = vy + vh;
-    var kids = svg.children;
-    for (var i = 0; i < kids.length; i++) {
-      var k = kids[i];
-      if (k === g || k.tagName.toLowerCase() === "defs") continue;
-      var cs = getComputedStyle(k);
-      if (cs.display === "none" || cs.visibility === "hidden") continue;
+
+    var topContent = 0, bottom = 0;
+    // Ignore empty labels and hidden descendants, which can inflate group bounds.
+    function measureVisible(k) {
+      if (!k || k.nodeType !== 1 || k === g) return;
+      var tag = k.tagName.toLowerCase();
+      if (tag === "defs" || tag === "clippath" || tag === "mask" || tag === "marker" ||
+          tag === "title" || tag === "desc" || tag === "style" || tag.indexOf("animate") === 0) return;
+      if (k.getAttribute("display") === "none" || k.getAttribute("visibility") === "hidden") return;
+      if (tag === "g" || tag === "a" || tag === "svg") {
+        var groupStyle = getComputedStyle(k);
+        if (groupStyle.display === "none" || groupStyle.visibility === "hidden") return;
+        Array.prototype.forEach.call(k.children, measureVisible);
+        return;
+      }
+      if (tag === "text" && !k.textContent.trim()) return;
+      if (k.getAttribute("opacity") === "0") return;
       var r = k.getBoundingClientRect();
-      if (!r.width && !r.height) continue;
-      var b = vy + (r.bottom - sr.top) / sr.height * vh;
-      if (b > bottom) bottom = b;
+      if (!r.width && !r.height) return;
+      bottom = Math.max(bottom, (r.bottom - sr.top) / sr.height * fullH);
+      topContent = Math.min(topContent, (r.top - sr.top) / sr.height * fullH);
     }
-    var scale = vw / 390;
-    var rect = g.querySelector("rect");
-    var gh = rect ? parseFloat(rect.getAttribute("height")) + 12 : 62;
-    var top = bottom + 8;
-    var localY = rect ? parseFloat(rect.getAttribute("y")) : 0;
-    g.setAttribute("transform", "translate(" + vx + "," + (top - localY * scale) + ") scale(" + scale + ")");
-    var newH = (top + gh * scale + 6) - vy;
-    if (newH > vh) {
-      svg.setAttribute("viewBox", vx + " " + vy + " " + vw + " " + newH);
-      var px = parseFloat(svg.style.height);
-      if (px > 0) svg.style.height = (px * newH / vh) + "px";
+    Array.prototype.forEach.call(svg.children, measureVisible);
+
+    var top = Math.max(fullH - reserve + gapPx * unit, bottom + gapPx * unit);
+    g.setAttribute("transform", "translate(0," + top + ") scale(" + unit + ")");
+    var width = area.width;
+    laSet(rect, {x:1, y:0, width:width - 2, height:rowPx, rx:8});
+
+    function length(t) {
+      try { return t.getComputedTextLength(); } catch (e) { return t.getBBox().width; }
+    }
+    function line(list, baseline, size) {
+      var pad = 10, minGap = area.width < 600 ? 8 : 18;
+      list.forEach(function(t) {
+        laText(t, 0, baseline, size, "start");
+        t.removeAttribute("textLength");
+        t.removeAttribute("lengthAdjust");
+      });
+      var widths = list.map(length);
+      var total = widths.reduce(function(a, b) { return a + b; }, 0);
+      var available = width - 2 * pad - minGap * (list.length - 1);
+      var factor = total > available && total > 0 ? Math.max(.1, available / total) : 1;
+      list.forEach(function(t, i) {
+        t.setAttribute("font-size", String(size * factor));
+        widths[i] *= factor;
+      });
+      total *= factor;
+      var spacing = list.length > 1 ? (width - 2 * pad - total) / (list.length - 1) : 0;
+      var x = pad;
+      list.forEach(function(t, i) {
+        t.setAttribute("x", String(x));
+        x += widths[i] + spacing;
+      });
+    }
+
+    if (area.width >= 600) {
+      var single = [title, main];
+      if (gaming) single.push(gaming);
+      var font = area.height < 500 ? 14 : Math.min(21, Math.max(15, area.width * .021));
+      line(single, rowPx / 2 + font * .35, font);
+      // Correct the baseline if the text had to shrink to fit.
+      var actual = parseFloat(title.getAttribute("font-size"));
+      single.forEach(function(t) { t.setAttribute("y", String(rowPx / 2 + actual * .35)); });
+      g.setAttribute("data-lines", "1");
+    } else if (gaming) {
+      line([title, main], 16, 11.5);
+      line([gaming], 32, 11.5);
+      // The secondary line is left aligned on narrow phones.
+      gaming.setAttribute("x", "10");
+      g.setAttribute("data-lines", "2");
+    } else {
+      line([title, main], 17, 11.5);
+      g.setAttribute("data-lines", "1");
+    }
+
+    var end = Math.max(fullH, top + rowPx * unit + unit);
+    // Include unexpected overflow by scaling the whole view instead of clipping it.
+    if (topContent < -1 || end > fullH + .5) {
+      var start = topContent < -1 ? topContent - unit : 0;
+      svg.setAttribute("viewBox", "0 " + start + " " + W + " " + (end - start));
     }
   } catch (e) {}
 }
+
 function layoutLargeDiagram(svg, area) {
   var L=prepareLargeDiagram(svg);
   var wide=area.width > area.height*1.05;
   var W=wide?1340:1000;
   var H=W*area.height/area.width;
-  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  var fullH=H, stormReserve=0, stormRowPx=0, stormGapPx=0;
+  var stormPanelEl=svg.querySelector(".storm-propane");
+  if(stormPanelEl){
+    var stormGaming=!!stormPanelEl.querySelector(".storm-propane-gaming");
+    stormRowPx=area.width>=600?(area.height<500?27:Math.min(38,Math.max(31,area.height*.03))):(stormGaming?41:25);
+    stormGapPx=area.height<500?4:7;
+    stormReserve=(stormRowPx+stormGapPx+1)*W/area.width;
+    H-=stormReserve;
+  }
+  svg.setAttribute("viewBox","0 0 "+W+" "+fullH);
   svg.setAttribute("preserveAspectRatio","xMidYMid meet");
   svg.style.width=area.width+"px";
   svg.style.height=area.height+"px";
@@ -2090,6 +2204,7 @@ function layoutLargeDiagram(svg, area) {
   laSet(L.solarRect,{x:1,y:1,width:mainW-2,height:solarH,rx:14});
   var shortLandscape=wide && area.height<500;
   var headerH=wide?(shortLandscape?40:56):68;
+  if(!wide&&stormPanelEl&&solarH<285)headerH=Math.max(48,Math.min(68,solarH*.23));
   L.solarHeader.forEach(function(e){
     var tag=e.tagName.toLowerCase();
     if(tag==="text"){
@@ -2209,6 +2324,47 @@ function layoutLargeDiagram(svg, area) {
       laFit(todayPeak,colW-18);laFit(peak,colW-18);
     }catch(e){}
     laFit(texts[0],colW-24);
+    if(stormPanelEl){
+      try{
+        var svgSolarRect=svg.getBoundingClientRect(), solarUnit=fullH/svgSolarRect.height;
+        var artBounds=panels.getBoundingClientRect();
+        var nameBounds=texts[0].getBoundingClientRect();
+        var visibleArrayTexts=texts.filter(function(t){return t.textContent.trim() && t.getBoundingClientRect().height>0;});
+        var lowest=Math.max.apply(null,visibleArrayTexts.map(function(t){return t.getBoundingClientRect().bottom;}));
+        var sectionBottom=svgSolarRect.top+(solarH-harvestH-2)/solarUnit;
+        if(artBounds.bottom>nameBounds.top+2 || lowest>sectionBottom+3){
+          var solarRows=[[texts[0]],[texts[1],texts[2]],[todayPeak],[peak]].map(function(row){return row.filter(Boolean);}).filter(function(row){return row.length;});
+          var rowFonts=solarRows.map(function(row){return Math.max.apply(null,row.map(function(t){return parseFloat(t.getAttribute("font-size"))||12;}));});
+          var solarStart=headerH+2, solarEnd=solarH-harvestH-3;
+          var solarAvailable=Math.max(40,solarEnd-solarStart);
+          var textNeed=rowFonts.reduce(function(a,f){return a+f*1.08;},0);
+          var artWanted=Math.max(12,Math.min(artHeight,solarAvailable*.30));
+          var textFactor=Math.min(1,Math.max(.2,(solarAvailable-artWanted-6)/textNeed));
+          var newArtHeight=Math.max(10,Math.min(artHeight,solarAvailable-textNeed*textFactor-6));
+          var artBox=panels.getBBox();
+          if(artBox.width>0&&artBox.height>0){
+            var ay=newArtHeight/artBox.height;
+            var ax=Math.min(colW*.93/artBox.width,ay*1.5);
+            panels.setAttribute("transform","translate("+(cxText-ax*(artBox.x+artBox.width/2))+","+(solarStart-ay*artBox.y)+") scale("+ax+","+ay+")");
+          }
+          var cursor=solarStart+newArtHeight+3;
+          solarRows.forEach(function(row,j){
+            row.forEach(function(t){
+              t.setAttribute("font-size",String((parseFloat(t.getAttribute("font-size"))||12)*textFactor));
+              t.setAttribute("y",String(cursor+rowFonts[j]*textFactor*.82));
+            });
+            cursor+=rowFonts[j]*textFactor*1.08;
+          });
+          if(texts[1]&&texts[2]){
+            var liveWidth=texts[1].getComputedTextLength(),dayWidth=texts[2].getComputedTextLength();
+            var dayGap=10*textFactor;
+            var liveStart=cxText-(liveWidth+dayWidth+dayGap)/2;
+            texts[1].setAttribute("x",String(liveStart));
+            texts[2].setAttribute("x",String(liveStart+liveWidth+dayGap));
+          }
+        }
+      }catch(e){}
+    }
   });
 
   // Batteries: wide casings with undistorted text.
@@ -2729,7 +2885,7 @@ function layoutLargeDiagram(svg, area) {
   largeDiagram=L;
   drawLargeInternal(svg,L);
   shedCountdownTick(svg);
-  oak293PlaceStormPropane(svg);
+  oak293PlaceStormPropane(svg, area, fullH, stormReserve, stormRowPx, stormGapPx);
 }
 
 function drawLargeInternal(svg,L){
@@ -2754,11 +2910,16 @@ function drawLargeInternal(svg,L){
 
 
 function layoutDiagram() {
+  var vv = window.visualViewport;
+  if (vv && vv.height > 0 && Math.abs((vv.scale || 1) - 1) < .01) {
+    var layoutHeight = document.documentElement.clientHeight || window.innerHeight;
+    document.body.style.height = vv.height < layoutHeight - 1 ? vv.height + "px" : "";
+  }
   var svg = diagram.querySelector("svg.upper");
   if (!svg || !diagramFullView) return;
   var area = diagram.getBoundingClientRect();
   if (area.width <= 0 || area.height <= 0) return;
-  if(area.width<600 && area.height>=area.width/1.05){
+  if(area.width<600 && (window.innerHeight>=window.innerWidth || area.height>=area.width/1.05)){
     // Portrait phones scroll the diagram so every solar panel and reading stays legible.
     diagram.style.overflowY="auto";
     diagram.style.overflowX="hidden";
@@ -2770,7 +2931,28 @@ function layoutDiagram() {
     diagram.style.overflowX="";
     diagram.style.alignItems="";
     layoutLargeDiagram(svg,area);
+    var shortScreen=area.height<500 && area.width>area.height*1.05;
+    if(shortScreen){
+      // Very short landscape screens need a readable, full-width scrolling diagram.
+      var shortWidth=area.width;
+      var shortHeight=Math.max(area.height,shortWidth*.62);
+      layoutLargeDiagram(svg,{width:shortWidth,height:shortHeight});
+      diagram.style.alignItems="flex-start";
+      diagram.style.overflowY="auto";
+      diagram.style.webkitOverflowScrolling="touch";
+      return;
+    }
+    // If anything still exceeds the view, shrink the complete diagram to fit.
+    var vbNow=(svg.getAttribute("viewBox")||"0 0 1000 1000").split(/\s+/).map(Number);
+    var fitNow=Math.min(area.width/vbNow[2],area.height/vbNow[3]);
+    if(isFinite(fitNow) && fitNow>0 && (vbNow[1]<0 || vbNow[3]*area.width/vbNow[2]>area.height+.5)){
+      svg.style.width=(vbNow[2]*fitNow)+"px";
+      svg.style.height=(vbNow[3]*fitNow)+"px";
+    }
   }
+  // Keep the beginning reachable if an unexpected layout exceeds its container.
+  diagram.style.overflowY="auto";
+  diagram.style.overflowX="hidden";
   return;
   var wide = area.width > area.height * 1.05;
   var width = 390, height = diagramFullView[3];
