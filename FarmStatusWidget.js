@@ -4881,7 +4881,7 @@ function buildFlowHtml(data, now) {
     out += "</g></g>";
     out += "<text x='" + c + "' y='" + (y + 19) + "' text-anchor='middle' font-size='" + (key === "wildcat" ? 12 : 11) + "' font-weight='700' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(title) + "</text>";
     out += "<text x='" + c + "' y='" + (y + 52) + "' text-anchor='middle' font-size='29' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='4' paint-order='stroke'>" + fvEsc(soc == null ? "n/a" : Math.round(soc) + "%") + "</text>";
-    const capacity = ({ wildcat: 60, printroom: 90, yurt: 32 })[key];
+    const capacity = ({ wildcat: 60, printroom: 90, yurt: 27.3 })[key];
     const energyText = (soc == null ? "n/a" : (capacity * level / 100).toFixed(1)) + " / " + capacity + " kWh";
     out += "<text class='battery-energy' x='" + c + "' y='" + (y + 75) + "' text-anchor='middle' font-size='12.5' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(energyText) + "</text>";
     const timeSuffix = dir === "charging" ? "charging" : (dir === "discharging" && num(b.hours_to_empty) != null ? "to empty" : "");
@@ -4919,7 +4919,7 @@ function buildFlowHtml(data, now) {
   let lower = "";
   g += bankNode("wildcat", nodes.wc, "WILDCAT", "60 kWh \u00b7 48V");
   g += bankNode("printroom", nodes.ps, "POWER STATION", "90 kWh \u00b7 48V");
-  g += bankNode("yurt", nodes.ys, "HOT WATER SHED", "32 kWh \u00b7 36V");
+  g += bankNode("yurt", nodes.ys, "HOT WATER SHED", "27.3 kWh \u00b7 36V");
 
   const loadNode = (n, title, value, col, sub) => {
     let out = rect(n, col);
@@ -5310,7 +5310,7 @@ function mineEnergyPanel(r, data, idx) {
   const solar = fm.solar || {};
   const key = r.key === "yurt" ? "yurt" : (r.key === "printroom" ? "printroom" : "wildcat");
   const specs = {
-    yurt: {name:"Hot Water Shed", cap:32, volts:36},
+    yurt: {name:"Hot Water Shed", cap:27.3, volts:36},
     printroom: {name:"Power Station", cap:90, volts:48},
     wildcat: {name:"Wildcat shared", cap:60, volts:48}
   };
@@ -17296,7 +17296,7 @@ Script.complete();
 // Read-only screen opened by tapping the PRL NET bar. Renders data.prl_net from the public feed.
 
 function pnEsc(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&" + "quot;");
+  return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, "&" + "quot;");
 }
 function pnNum(v, d, prefix, sign, suffix) {
   const n = num(v);
@@ -17346,7 +17346,7 @@ function buildPrlNetHtml(data) {
   const d = data || {};
   const c = d.prl_net || null;
   const o = ["<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><style>" + PN_CSS + "</style></head><body><div class='wrap'>"];
-  o.push("<h1>PRL &amp; BTC trading summary</h1>");
+  o.push("<h1>PRL & BTC trading summary</h1>");
   if (!c) {
     const sf = d.safetrade || {};
     o.push("<div class='sub'>Trading details are not in the feed yet</div>");
