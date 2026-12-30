@@ -4121,6 +4121,185 @@ function flowArrowDefs() {
   return "<defs>" + ["#f2cc60", "#39d0d8", "#ff9f43", "#a78bfa", "#58a6ff", "#56d4c8"].map(c => "<marker id='ah-" + c.slice(1) + "' viewBox='0 0 10 10' refX='7' refY='5' markerUnits='userSpaceOnUse' markerWidth='11' markerHeight='11' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='" + c + "'/></marker>").join("") + "</defs>";
 }
 
+function shedCountdownTick(root, nowMs) {
+
+  var now = typeof nowMs === "number" ? nowMs : Date.now();
+  var esc = function(v) {
+    return String(v == null ? "" : v).replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;")
+      .replace(/>/g, "\u0026gt;").replace(/"/g, "\u0026quot;").replace(/'/g, "\u0026#39;");
+  };
+  var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var when = function(ts) {
+    // Convert to Pacific time without relying on recent Intl APIs.
+    var year = new Date(ts).getUTCFullYear();
+    var nthSunday = function(month, n) {
+      var first = new Date(Date.UTC(year, month, 1)).getUTCDay();
+      return 1 + ((7 - first) % 7) + (n - 1) * 7;
+    };
+    var dstStart = Date.UTC(year, 2, nthSunday(2, 2), 10);
+    var dstEnd = Date.UTC(year, 10, nthSunday(10, 1), 9);
+    var offset = ts >= dstStart && ts < dstEnd ? -7 : -8;
+    var d = new Date(ts + offset * 3600000);
+    var h = d.getUTCHours();
+    var m = d.getUTCMinutes();
+    return days[d.getUTCDay()] + " " + (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + " " + (h >= 12 ? "PM" : "AM");
+  };
+  var describe = function(it) {
+    var status = it.status;
+    var text = "n/a", color = "#8b949e";
+    if (status === "on_already_off") {
+      text = it.key === "yurt_stop" ? "\u2713 stopped" : "\u2713 off";
+      color = "#3fb950";
+    } else if (status === "not_needed") {
+      text = "Not needed";
+    } else if (status === "countdown") {
+      var ts = Date.parse(it.deadline_iso);
+      if (isFinite(ts)) {
+        var left = ts - now;
+        if (left <= 0) {
+          text = "Past the point \u2014 generator likely";
+          color = "#ff6b6b";
+        } else {
+          var mins = Math.ceil(left / 60000);
+          var hours = Math.floor(mins / 60);
+          var rest = mins % 60;
+          var duration = hours >= 100 ? Math.floor(hours / 24) + "d " + (hours % 24) + "h" :
+            (hours > 0 ? hours + "h " + (rest < 10 ? "0" : "") + rest + "m" : rest + "m");
+          text = "by " + when(ts) + " \u00b7 " + duration;
+          color = left < 6 * 3600000 ? "#ff6b6b" : "#f2b84b";
+        }
+      }
+    } else if (status === "not_enough_alone") {
+      text = it.past_point ? "Past the point \u2014 generator likely" :
+        (it.key === "best_combo" ? "not enough" : "not enough alone");
+      color = it.past_point ? "#ff6b6b" : "#a0aab7";
+    }
+    return {text:text, color:color};
+  };
+
+  var fit = function(row) {
+    var label = row.querySelector(".shed-label");
+    var value = row.querySelector(".shed-value");
+    var icon = row.querySelector(".shed-icon");
+    if (!label || !value) return;
+    try {
+      label.setAttribute("font-size", label.getAttribute("data-size"));
+      value.setAttribute("font-size", value.getAttribute("data-size"));
+      var lw = label.getComputedTextLength(), vw = value.getComputedTextLength();
+      if (row.getAttribute("data-primary") === "1") {
+        if (lw > 342) label.setAttribute("font-size", String(parseFloat(label.getAttribute("data-size")) * 342 / lw * 0.98));
+        if (vw > 342) value.setAttribute("font-size", String(parseFloat(value.getAttribute("data-size")) * 342 / vw * 0.98));
+        return;
+      }
+      var available = 348 - 8;
+      if (lw + vw > available) {
+        // Give the status priority; shrink both texts only as much as needed.
+        var factor = available / (lw + vw) * 0.98;
+        label.setAttribute("font-size", String(parseFloat(label.getAttribute("data-size")) * factor));
+        value.setAttribute("font-size", String(parseFloat(value.getAttribute("data-size")) * factor));
+      }
+    } catch (e) {}
+  };
+
+  Array.prototype.forEach.call((root && root.querySelectorAll ? root.querySelectorAll(".shed-row") : []), function(row) {
+    var it;
+    try { it = JSON.parse(row.getAttribute("data-shed")); } catch (e) { return; }
+    var view = describe(it);
+    var value = row.querySelector(".shed-value");
+    var icon = row.querySelector(".shed-icon");
+    var ok = row.querySelector(".shed-ok");
+    if (value) {
+      if (value.textContent !== view.text) value.textContent = view.text;
+      value.setAttribute("fill", view.color);
+    }
+    if (icon) icon.setAttribute("stroke", view.color);
+    fit(row);
+  });
+
+  // Build mode is used by the same self-contained function to render SVG.
+  return {esc:esc, describe:describe};
+}
+
+function shedCountdownPanel(data, top) {
+  var api = shedCountdownTick(null);
+  var items = Array.isArray(data.shed_countdowns) ? data.shed_countdowns.filter(function(it) {
+    return it && typeof it === "object";
+  }).slice() : [];
+  if (!items.length) return {svg:"", height:0};
+  var primaryIndex = -1;
+  for (var i = 0; i < items.length; i++) if (items[i].primary) { primaryIndex = i; break; }
+  if (primaryIndex < 0) for (var j = 0; j < items.length; j++) if (items[j].status === "countdown") { primaryIndex = j; break; }
+  if (primaryIndex < 0) for (var k = 0; k < items.length; k++) if (items[k].past_point) { primaryIndex = k; break; }
+  var primary = null;
+  if (primaryIndex >= 0) primary = items.splice(primaryIndex, 1)[0];
+
+  var icons = {
+    rig:"M3 4 H21 V15 H3 Z M6 7 H10 V12 H6 Z M14 7 H18 V12 H14 Z M8 15 V19 M16 15 V19 M5 19 H19",
+    charger:"M13 2 L5 13 H11 L10 22 L19 10 H13 Z",
+    heat:"M12 3 C13 8 19 10 19 16 C19 20 16 22 12 22 C8 22 5 20 5 16 C5 12 8 9 9 8 C9 11 11 12 11 12 C13 9 12 6 12 3 Z",
+    heater:"M12 2 C12 2 5 11 5 15 C5 19 8 22 12 22 C16 22 19 19 19 15 C19 11 12 2 12 2 Z",
+    printer:"M3 3 H21 V21 H3 Z M3 7 H21 M9 7 H15 V11 H9 Z M7 18 H17 M9 15 H15",
+    combo:"M12 2 L22 8 L12 14 L2 8 Z M2 13 L12 19 L22 13 M2 17 L12 23 L22 17"
+  };
+  var short = {
+    yurt_stop:"Yurt stop", shed_charger_off:"Charger", heat_pump_off:"heat pump",
+    h2o_off:"H2O", printers_if_printing:"printers"
+  };
+  var labelFor = function(it, big) {
+    var label = String(it.label || it.key || "");
+    if (it.key === "printers_if_printing") label = "Printers if printing";
+    if (!big && it.key === "best_combo" && Array.isArray(it.actions)) {
+      if (it.actions.length > 2) label = "Combined " + it.actions.length + " loads";
+      else label = it.actions.map(function(a){return short[a] || a;}).join(" + ");
+    }
+    if (!big && it.key === "best_combo") return label;
+    return label;
+  };
+  var height = 25 + (primary ? 57 : 0) + items.length * 21 + 5;
+  var out = "<g class='shed-panel'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
+    "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
+    "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Keep off the generator</text>" +
+    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>no gaming \u00b7 Pacific time</text>";
+
+  var draw = function(it, y, big) {
+    var v = api.describe(it);
+    var label = labelFor(it, big);
+    var compact = {key:it.key, status:it.status, deadline_iso:it.deadline_iso || null, past_point:!!it.past_point};
+    var ok = it.needs_ok && it.status !== "on_already_off" && it.status !== "not_needed";
+    var r = "<g class='shed-row' data-primary='" + (big ? "1" : "0") + "' data-shed='" + api.esc(JSON.stringify(compact)) + "'>";
+    r += "<title>" + api.esc(it.text || label) + "</title>";
+    var ly = big ? y + 19 : y;
+    var iconSize = big ? 17 : 12;
+    var ls = big ? 15 : 10.5;
+    var vs = big ? 16 : 10.5;
+    if (big) {
+      r += "<rect x='8' y='" + y + "' width='374' height='51' rx='7' fill='#171d27'/>";
+    }
+    r += "<path class='shed-icon' d='" + (icons[it.icon] || icons.charger) + "' transform='translate(12 " +
+      (ly - iconSize + 2) + ") scale(" + (iconSize / 24) + ")' fill='none' stroke='" + v.color +
+      "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>";
+    r += "<text class='shed-label' data-size='" + ls + "' x='" + (big ? 35 : 30) + "' y='" + ly +
+      "' font-size='" + ls + "' font-weight='" + (big ? 700 : 500) + "' fill='#e6edf3'>" + api.esc(label);
+    if (ok) r += "<tspan class='shed-ok' fill='#f2cc60' font-size='" + (big ? 11 : 9) + "'> \u00b7 needs OK</tspan>";
+    r += "</text>";
+    r += "<text class='shed-value' data-size='" + vs + "' x='" + (big ? 35 : 378) + "' y='" + (big ? y + 42 : y) +
+      "' text-anchor='" + (big ? "start" : "end") + "' font-size='" + vs + "' font-weight='700' fill='" + v.color + "'>" +
+      api.esc(v.text) + "</text></g>";
+    return r;
+  };
+  var y = top + 31;
+  if (primary) {
+    out += draw(primary, y, true);
+    y += 57;
+  }
+  items.forEach(function(it, index) {
+    out += draw(it, y + 13 + index * 21, false);
+  });
+  out += "</g>";
+  return {svg:out, height:height + 10};
+}
+
+
 function buildFlowHtml(data, now) {
   const m = flowModel(data);
   const s = m.solar || {};
@@ -4489,8 +4668,10 @@ function buildFlowHtml(data, now) {
       unlock += "</g>";
     }
   }
-  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT + 134 + UNLOCK_H) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
-    paths + "<g transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + budget + unlock + "</svg>";
+  let shedPanel = { svg: "", height: 0 };
+  try { shedPanel = shedCountdownPanel(data, 446 + LOWER_SHIFT + 134 + UNLOCK_H); } catch (e) {}
+  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT + 134 + UNLOCK_H + shedPanel.height) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
+    paths + "<g transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + budget + unlock + shedPanel.svg + "</svg>";
 
   const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
     ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
@@ -4515,7 +4696,7 @@ function buildFlowHtml(data, now) {
   return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
     "<title>Power flow</title><style>" + css + "</style></head><body>" +
     "<div class='hd'><div><h1>Power flow</h1><div class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</div></div><a class='x' href='farmview://close' aria-label='Close'>\u2715</a></div>" +
-    "<div class='dg'>" + svg + "</div>" + legend + foot + "</body></html>";
+    "<div class='dg'>" + svg + "</div>" + legend + foot + (shedPanel.height ? "<script>(function(){var tick=" + shedCountdownTick.toString() + ";function run(){tick(document);}run();setInterval(run,1000);document.addEventListener('visibilitychange',run);})();</scr" + "ipt>" : "") + "</body></html>";
 }
 
 // ---------- Animated Pearl mine screen (Dec 28, 2026) ----------
