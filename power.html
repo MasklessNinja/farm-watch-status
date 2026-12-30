@@ -2954,7 +2954,8 @@ function renderExtraPanels(d) {
     var bd = d && d.bank_depletion && typeof d.bank_depletion === "object" ? d.bank_depletion : null;
     var hDays = (bd && num(bd.horizon_days)) || 14;
     var dh = "<div class='det-card'><h3><span>Battery Depletion Forecast</span><span class='det-badge sug'>Empty = 0% SOC</span></h3>";
-    dh += "<p class='det-sub'>" + fvEsc((bd && bd.basis) || "Projected with forecast solar and current usage (including active transfers and 36V shed charger), even while currently charging.") + "</p>";
+    dh += "<p class='det-sub'>" + fvEsc((bd && bd.basis) || "Projected with forecast solar and current usage, even while currently charging.") + "</p>";
+    if (bd && bd.transfer_assumption) dh += "<p class='det-sub'>" + fvEsc(bd.transfer_assumption) + "</p>";
     if (bd && bd.banks) {
       dh += "<table class='det-table'><thead><tr><th>Bank</th><th>To 0% empty</th><th>To 20% reserve</th><th>Lowest projected</th></tr></thead><tbody>";
       ["wildcat", "printroom", "yurt"].forEach(function(k) {
@@ -3021,7 +3022,7 @@ function renderExtraPanels(d) {
     var mh = "<div class='det-card'><h3><span>Suggested Meters (Priority Order)</span>";
     if (sm && Array.isArray(sm.items)) {
       mh += "<span class='det-badge " + (sm.installed_count > 0 ? "ins" : "sug") + "'>" + (sm.installed_count || 0) + " / " + (sm.total_count || sm.items.length) + " installed</span></h3>";
-      mh += "<div class='det-note'><strong>" + fvEsc(sm.device || "ATORCH DT20W (Tuya / Smart Life)") + ":</strong> " + fvEsc(sm.test_first_note || "Buy one first to test.") + " " + fvEsc(sm.power_supply_note || "Each needs its own isolated 5V supply.") + "</div>";
+      mh += "<div class='det-note'><strong>" + fvEsc(sm.device || "ATORCH DT20W (Tuya / Smart Life)") + ":</strong> " + fvEsc(sm.test_first_note || "Buy one first to test.") + " " + fvEsc(sm.power_supply_note || "Each needs its own isolated 5V supply.") + (sm.shunt_note ? " " + fvEsc(sm.shunt_note) : "") + (sm.nous_note ? " " + fvEsc(sm.nous_note) : "") + "</div>";
       mh += "<table class='det-table'><thead><tr><th>#</th><th>Where to install</th><th>Rating / Device</th><th>Status</th></tr></thead><tbody>";
       sm.items.forEach(function(it) {
         var st = it.installed ? "installed" : String(it.status || "suggested");
