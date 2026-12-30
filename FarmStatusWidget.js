@@ -5402,6 +5402,28 @@ function mineExcavator(r, idx) {
   return "<svg class='ex" + (r.mining ? "" : " parked") + "' viewBox='0 0 176 150' preserveAspectRatio='none' aria-hidden='true'><g class='sceneFlip'><g class='quarryBack'></g><g class='concentrator'></g><g class='solarRays'></g><g class='batteryFeed'></g><g class='storedBattery'><g class='batteryGlow'></g></g><g class='solarBeams'><path class='solarGlow'/><path class='solarCore' stroke='" + (r.body || "#f2cc60") + "'/><g class='solarBlast'/></g><g class='digWork'><g class='rock'><g class='rockCrack'/><g class='rockGlow'/><g class='rockExposed'/></g><g class='blastFlash'/><g class='blastDebris'/><line class='boom1'/><line class='boom2'/><line class='stick1'/><line class='stick2'/><circle class='elbow'/><g class='bucket'><g class='scoop'/><g class='jaw'/></g></g></g></svg>";
 }
 
+const MINE_ARRAY_CAP_KW = { yurt: 6.8, printroom: 16.3, wildcat: 17.2 };
+function mineRigPowerSource(bankKey, pvKw, rigW, night, prevMode) {
+  const capKw = MINE_ARRAY_CAP_KW[bankKey] || 10;
+  const capFrac = (pvKw != null && capKw > 0) ? pvKw / capKw : 0;
+  const rigKw = (rigW != null && rigW > 0) ? rigW / 1000 : 0;
+  const loadFrac = (pvKw != null && rigKw > 0.05) ? pvKw / rigKw : (pvKw != null && pvKw > 0.25 ? 1 : 0);
+  if (night || pvKw == null || pvKw <= 0.05) {
+    return { mode: "battery", capKw: capKw, capFrac: capFrac, rigKw: rigKw, loadFrac: loadFrac };
+  }
+  const batCap = prevMode === "battery" ? 0.24 : 0.22;
+  const batLoad = prevMode === "battery" ? 0.55 : 0.50;
+  if (capFrac < batCap || (rigKw > 0.05 && loadFrac < batLoad)) {
+    return { mode: "battery", capKw: capKw, capFrac: capFrac, rigKw: rigKw, loadFrac: loadFrac };
+  }
+  const solCap = prevMode === "solar" ? 0.30 : 0.32;
+  const solLoad = prevMode === "solar" ? 0.85 : 0.90;
+  if (capFrac >= solCap && (rigKw <= 0.05 || loadFrac >= solLoad)) {
+    return { mode: "solar", capKw: capKw, capFrac: capFrac, rigKw: rigKw, loadFrac: loadFrac };
+  }
+  return { mode: "hybrid", capKw: capKw, capFrac: capFrac, rigKw: rigKw, loadFrac: loadFrac };
+}
+
 function mineEnergyPanel(r, data, idx) {
   const fm = flowModel(data || {});
   const solar = fm.solar || {};
@@ -5449,14 +5471,17 @@ function mineEnergyPanel(r, data, idx) {
 
   const panel="<svg viewBox='0 0 27 20' width='27' height='20'><path d='M4,2 H25 L22,15 H1 Z' fill='"+(night?"#223047":(solarOn?"#1d64ad":"#30465c"))+"' stroke='"+(night?"#68778a":"#b8d8f0")+"' stroke-width='1'/><path d='M10,2 L8,15 M18,2 L15,15 M2.5,8.5 H23.5 M12,15 V19 M7,19 H18' fill='none' stroke='"+(night?"#526174":"#b8d8f0")+"' stroke-width='.8'/></svg>";
   const battery="<svg viewBox='0 0 15 27' width='15' height='27'><rect x='5' y='0' width='5' height='3' rx='1' fill='#b1bac5'/><rect x='1.5' y='2.5' width='12' height='23' rx='2' fill='#111820' stroke='"+col+"' stroke-width='1.5'/><rect class='energyBattFill' x='3.3' y='"+(23.7-19.4*level/100).toFixed(2)+"' width='8.4' height='"+(19.4*level/100).toFixed(2)+"' fill='"+col+"'/></svg>";
+  const ps=mineRigPowerSource(key, kw, r.w, night);
+  const srcLbl=!beamOn?"src":(ps.mode==="solar"?"solar":(ps.mode==="hybrid"?"sol+bat":"batt"));
+  const srcCol=!beamOn?"#8b949e":(ps.mode==="solar"?"#f2cc60":(ps.mode==="hybrid"?"#56d4c8":col));
   const beamText=beamOn?(r.w==null?"n/a":mineWText(beamW,r.approx)):"off";
-  return "<div class='energy' data-energy='"+key+"' title='"+fvEsc(spec.name+" "+spec.cap+" kWh · "+spec.volts+"V")+"'>"+wires+
+  return "<div class='energy' data-energy='"+key+"' data-source='"+ps.mode+"' title='"+fvEsc(spec.name+" "+spec.cap+" kWh · "+spec.volts+"V")+"'>"+wires+
     "<div class='enRow enSolar'><span class='enIcon'>"+panel+"</span><b class='enSolarKw'>"+fvEsc(kw==null?"n/a":pre+kw.toFixed(2)+" kW")+"</b>"+
       "<span class='enToday'>today "+fvEsc(daily==null?"n/a":pre+daily.toFixed(1)+" kWh")+"</span></div>"+
     "<div class='enBatt'><span class='enIcon'>"+battery+"</span><div class='enValues'>"+
       "<div class='enLine'><b style='color:"+col+"'>"+fvEsc(soc==null?"n/a":Math.round(soc)+"%")+"</b> "+fvEsc((soc==null?"":"\u2248")+remain+"/"+spec.cap+" kWh")+"</div>"+
       "<div class='enLine enRate'>"+fvEsc(rateText)+"</div></div>"+
-      "<div class='enBeam'><span>beam</span><b>"+fvEsc(beamText)+"</b></div></div>"+
+      "<div class='enBeam'><span>"+srcLbl+"</span><b style='color:"+srcCol+"'>"+fvEsc(beamText)+"</b></div></div>"+
     "<svg class='energyOut' viewBox='0 0 176 12' preserveAspectRatio='none' aria-hidden='true' data-on='"+(beamOn&&num(r.w)!=null&&r.w>0?"1":"0")+"' data-power='"+(num(r.w)||0)+"' data-color='"+r.body+"'></svg>"+
     "</div>";
 }
@@ -6045,11 +6070,40 @@ function buildMineHtml(data, acceptedPct, now) {
 
   const mineFarmPv = num(digFlowSolar.total_kw) != null ? num(digFlowSolar.total_kw) : (num(data.farm_pv_kw) != null ? num(data.farm_pv_kw) : num(data.total_pv_kw));
   const mineSolarKw = mineFarmPv != null ? mineFarmPv : num(data.wildcat_pv_kw);
+  const digFm = flowModel(data || {});
+  const digBanks = digFm.banks || {};
+  const digNightFlag = digFlowSolar.night === true || ((num(digFlowSolar.total_kw) ?? 0) <= 0.05 && data.weather_is_day === false);
   const cfg = {
     total: liveTotal,
     cycle: cycleSec,
-    solar: { kw: mineSolarKw, night: digFlowSolar.night === true || (mineSolarKw != null && mineSolarKw <= 0) },
-    rigs: m.rigs.map(r => ({ active: !!(r.mining && r.hr > 0), hr: r.mining && r.hr > 0 ? r.hr : 0, w: num(r.w), color: r.body }))
+    solar: { kw: mineSolarKw, night: digNightFlag },
+    rigs: m.rigs.map(r => {
+      const bKey = r.key === "yurt" ? "yurt" : (r.key === "printroom" ? "printroom" : "wildcat");
+      const pvKw = num(digFlowSolar[bKey + "_kw"]);
+      const b = digBanks[bKey] || {};
+      const soc = num(b.soc_pct);
+      const ps = mineRigPowerSource(bKey, pvKw, num(r.w), digNightFlag);
+      return {
+        key: r.key,
+        active: !!(r.mining && r.hr > 0),
+        hr: r.mining && r.hr > 0 ? r.hr : 0,
+        w: num(r.w),
+        color: r.body,
+        energy: {
+          bank: bKey,
+          pvKw: pvKw,
+          capKw: ps.capKw,
+          capFrac: ps.capFrac,
+          loadFrac: ps.loadFrac,
+          soc: soc,
+          socColor: flowSocColor(soc),
+          rateKw: num(b.rate_kw),
+          dir: String(b.direction || ""),
+          night: digNightFlag,
+          mode: ps.mode
+        }
+      };
+    })
   };
   cfg.fx = {
     diff: num(data.prl_net_difficulty),
@@ -6439,7 +6493,16 @@ function buildMineHtml(data, acceptedPct, now) {
       ".st-btc .btcline,.st-btc .btcsub{font-size:8.4px!important}" +
       ".st-tangem .tangem-title,.st-tangem .tangem-balance{font-size:8.5px!important}" +
       ".st-tangem .tangem-safe,.st-tangem .tangem-safe svg{width:28px!important;height:17px!important}" +
-    "}";
+      ".depot{height:22px!important;margin:6px 8px 1px!important}" +
+      ".depot-title{font-size:8.5px!important}.depot-count{font-size:7.5px!important}" +
+    "}" +
+    "body:not(.refineryOpen):not(.truckOpen) #mineArea.mine{flex:0 0 52.0vh!important;height:52.0vh!important;min-height:52.0vh!important;max-height:52.0vh!important}" +
+    ".depot{flex:none;height:25px;margin:7px 8px 1px;border-radius:7px;background:linear-gradient(180deg,#121a24,#0d131b);border:1px solid #2e3a48;display:flex;align-items:center;padding:0 6px;gap:6px;position:relative;z-index:4}" +
+    ".depot-head{width:64px;flex:none;display:flex;flex-direction:column;justify-content:center;line-height:1.05;pointer-events:none}" +
+    ".depot-title{font-size:9px;font-weight:800;color:#c9d1d9;letter-spacing:.15px;white-space:nowrap}" +
+    ".depot-count{font-size:7.8px;font-weight:600;color:#8b949e;white-space:nowrap}" +
+    ".depot-yard{flex:1;height:100%;position:relative;min-width:0}" +
+    "body.refineryOpen .depot,body.truckOpen .depot{display:none!important}";
 
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
   const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine<span class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</span></h1>" +
@@ -6454,6 +6517,8 @@ function buildMineHtml(data, acceptedPct, now) {
     "<title>Pearl mine</title><style>" + css + "</style></head><body>" + mineArtDefsSvg +
     "<svg width='0' height='0' style='position:absolute'>" + mineDefs() + "</svg>" +
     head + "<div class='mine' id='mineArea'>" + sites + "</div>" +
+    "<div class='depot' id='trainDepot' title='Parked trains for offline rigs'><div class='depot-head'><span class='depot-title'>Train depot</span><span class='depot-count' id='depotCount'>" +
+      m.rigs.filter(r => !(r.mining && r.hr > 0)).length + " parked</span></div><div class='depot-yard' id='depotYard'></div></div>" +
     stations + vault + btcStation + tangemStation + foot + overlay + script + "</body></html>";
 }
 
@@ -6841,7 +6906,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     }
 
     // Leave the central loading siding through the narrow corridor below the dig sites.
-    var exitY=sites[3].b+7;
+    var exitY=sites[3].b+4;
     pts.push([middle,exitY-4]);
     curve(middle,exitY,middle+4,exitY);
     pts.push([R-4,exitY]);
@@ -6870,7 +6935,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       var rightward=name==="conf"||name==="vault"||name==="tangem";
       return marks[name]+(rightward?x-marks[name+"StartX"]:marks[name+"StartX"]-x);
     }
-    function stopAt(name,centerX){return atStation(name,centerX)+spacing*2;}
+    function stopAt(name,centerX){return atStation(name,centerX)+spacing;}
 
     // Two cars serve each row, one for the left rig and one for the right rig.
     var locoHome=sites[3].b-top-3;
@@ -6891,7 +6956,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       btc:stopAt("btc",W/2),
       tangem:stopAt("tangem",W/2)
     };
-    var vaultCarStops=cars.map(function(c,i){return atStation("vault",center[0])+offsets[i];});
+    var vaultCarStops=cars.map(function(c,i){return atStation("vault",center[0])+spacing;});
 
     function railSignal(x,y,open,id){
       var color=open?"#52d681":"#ff4d4d";
@@ -9196,6 +9261,143 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     drawSidingRails();
   }
   window.__mineEnsureSidings=ensureAllSidings;
+  var depotCache={key:"",route:null};
+  function depotRoute(){
+    if(!depotCache)depotCache={key:"",route:null};
+    var el=document.getElementById("trainDepot");
+    var yard=document.getElementById("depotYard");
+    if(!el||!yard||!G)return null;
+    var cs=getComputedStyle(el);
+    if(cs.display==="none"||el.offsetHeight<4)return null;
+    var key=sidingLayoutKey();
+    if(depotCache.key===key&&depotCache.route)return depotCache.route;
+    var body=document.body.getBoundingClientRect();
+    var sc=body.width>0?body.width/Math.max(1,document.body.offsetWidth):1;
+    if(!isFinite(sc)||sc<=0)sc=1;
+    var yb=yard.getBoundingClientRect();
+    var eb=el.getBoundingClientRect();
+    var W=(document.documentElement&&document.documentElement.clientWidth)||document.body.clientWidth;
+    var R=W-8;
+    var y=(eb.top+eb.bottom)/2;
+    y=(y-body.top)/sc;
+    var left=(yb.left-body.left)/sc+8;
+    var right=Math.min(R-12,(yb.right-body.left)/sc-4);
+    var rad=8;
+    // Branch from mainline right-edge vertical track (R, y-rad) curving left into depot yard along y
+    var pts=[[R,y-rad]];
+    for(var k=1;k<=8;k++){
+      var t=k/8,u=1-t;
+      pts.push([u*u*R+2*u*t*R+t*t*(R-rad), u*u*(y-rad)+2*u*t*y+t*t*y]);
+    }
+    pts.push([left,y]);
+    var path=pathOf(pts);
+    var usableW=Math.max(120, right-left-22);
+    var step=usableW/4;
+    var berths=[];
+    for(var b=0;b<4;b++){
+      var carX=left+12+b*step;
+      var locoX=carX+21;
+      berths.push({rig:b,carX:carX,locoX:locoX,y:y,qLoco:path.len-(locoX-left),qCar:path.len-(carX-left)});
+    }
+    var r={path:path,pts:pts,y:y,left:left,right:right,R:R,rad:rad,berths:berths,rect:{x:(eb.left-body.left)/sc,y:(eb.top-body.top)/sc,w:eb.width/sc,h:eb.height/sc}};
+    depotCache={key:key,route:r};
+    return r;
+  }
+  function rigSpurPose(i){
+    var r=sidingRoute(i,true);
+    if(!r)return null;
+    var pileLogical=r.right?176-65:65;
+    var pileX=r.left+pileLogical/176*r.w;
+    var pileHalf=17, gap=10, carHalf=10;
+    var carX=r.right?pileX-(pileHalf+gap+carHalf):pileX+(pileHalf+gap+carHalf);
+    var qLocoMax=Math.max(30,r.qJ-16);
+    var qCar=clamp(r.qAtX(carX),10,Math.max(10,qLocoMax-21));
+    var qLoco=Math.min(qLocoMax,qCar+21);
+    var pCar=r.path.at(qCar), pLoco=r.path.at(qLoco);
+    return {
+      rig:i,
+      qCar:qCar,
+      qLoco:qLoco,
+      car:{x:pCar.x,y:pCar.y,flip:r.right,fx:pCar.fx,fy:pCar.fy},
+      loco:{x:pLoco.x,y:pLoco.y,flip:r.right,fx:pLoco.fx,fy:pLoco.fy}
+    };
+  }
+  function rigDepotPose(i){
+    var dr=depotRoute();
+    if(!dr||!dr.berths[i])return null;
+    var b=dr.berths[i];
+    return {
+      rig:i,
+      car:{x:b.carX,y:b.y,flip:false,fx:1,fy:0},
+      loco:{x:b.locoX,y:b.y,flip:false,fx:1,fy:0}
+    };
+  }
+  function buildSpurToDepotPath(i){
+    var sr=sidingRoute(i,true), dr=depotRoute();
+    if(!sr||!dr||!G)return null;
+    var sp=rigSpurPose(i);
+    if(!sp)return null;
+    var b=dr.berths[i];
+    var sites=Array.prototype.slice.call(document.querySelectorAll(".site")).map(rect);
+    var exitY=sites[3].b+4;
+    var middle=sr.cx, R=dr.R, rad=6;
+    var pts=[];
+    function add(x,y){
+      if(pts.length){
+        var prev=pts[pts.length-1];
+        if(Math.hypot(prev[0]-x,prev[1]-y)<0.5)return;
+      }
+      pts.push([x,y]);
+    }
+    // Start at spur car position, follow spur curve onto center track
+    for(var q=sp.qCar;q<=sr.qJ;q+=4){var p=sr.path.at(q);add(p.x,p.y);}
+    var jPt=sr.path.at(sr.qJ);add(jPt.x,jPt.y);
+    // Down center track to exitY
+    add(middle,exitY-4);
+    for(var k=1;k<=6;k++){var t=k/6,u=1-t;add(u*u*middle+2*u*t*middle+t*t*(middle+4),u*u*(exitY-4)+2*u*t*exitY+t*t*exitY);}
+    add(R-4,exitY);
+    for(var k2=1;k2<=6;k2++){var t2=k2/6,u2=1-t2;add(u2*u2*(R-4)+2*u2*t2*R+t2*t2*R,u2*u2*exitY+2*u2*t2*exitY+t2*t2*(exitY+4));}
+    // Down right edge to depot switch, curve left into depot berth
+    add(R,dr.y-dr.rad);
+    for(var k3=1;k3<=8;k3++){var t3=k3/8,u3=1-t3;add(u3*u3*R+2*u3*t3*R+t3*t3*(R-dr.rad),u3*u3*(dr.y-dr.rad)+2*u3*t3*dr.y+t3*t3*dr.y);}
+    add(b.locoX,dr.y);
+    add(b.carX,dr.y);
+    var pth=pathOf(pts);
+    return {path:pth, startLocoS:21, endLocoS:Math.max(21,pth.len-21)};
+  }
+  function buildSpurToUnPath(i){
+    var sr=sidingRoute(i,true);
+    if(!sr||!G)return null;
+    var sp=rigSpurPose(i);
+    if(!sp)return null;
+    var pts=[];
+    function add(x,y){
+      if(pts.length){
+        var prev=pts[pts.length-1];
+        if(Math.hypot(prev[0]-x,prev[1]-y)<0.5)return;
+      }
+      pts.push([x,y]);
+    }
+    for(var q=sp.qCar;q<=sr.qJ;q+=4){var p=sr.path.at(q);add(p.x,p.y);}
+    var jPt=sr.path.at(sr.qJ);add(jPt.x,jPt.y);
+    var sStart=mainSNear(jPt.x,jPt.y);
+    var sEnd=G.stops.un;
+    for(var s=sStart+4;s<=sEnd;s+=5){var mp=G.path.at(s);add(mp.x,mp.y);}
+    var ep=G.path.at(sEnd);add(ep.x,ep.y);
+    var pth=pathOf(pts);
+    return {path:pth, startLocoS:21, endLocoS:pth.len};
+  }
+  function poseOnPath(pth, locoS, carBehind, flipReverse){
+    var lS=clamp(locoS,0,pth.len);
+    var cS=clamp(locoS-(carBehind||21),0,pth.len);
+    var lp=pth.at(lS), cp=pth.at(cS);
+    var lFlip=flipReverse?(lp.fx>.35):!(lp.fx>.35);
+    var cFlip=flipReverse?(cp.fx>.35):!(cp.fx>.35);
+    return {
+      loco:{x:lp.x,y:lp.y,flip:lFlip,fx:lp.fx,fy:lp.fy},
+      car:{x:cp.x,y:cp.y,flip:cFlip,fx:cp.fx,fy:cp.fy}
+    };
+  }
   function drawSidingRails(){
     if(!sidingCache)sidingCache={key:"",routes:[]};
     var rails=document.getElementById("railLayer");
@@ -9227,6 +9429,31 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         "<path d='"+d+"' fill='none' stroke='#9aa6b2' stroke-width='1.4' transform='translate(0,3)'/>"+
         "<circle cx='"+jPt[0].toFixed(1)+"' cy='"+jPt[1].toFixed(1)+"' r='2.6' fill='#d7b15a' stroke='#1b2028' stroke-width='0.9'/>"+
         "<rect x='"+(endX-2).toFixed(1)+"' y='"+(endY-5).toFixed(1)+"' width='4' height='10' rx='1' fill='#b84a39' stroke='#e6edf3' stroke-width='0.7'/>"+
+        "</g>";
+    }
+    // Draw connected Train Depot yard track + 4 color-coded berths
+    var dr=depotRoute();
+    if(dr){
+      var dd=dr.pts.map(function(p,k){return (k?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1);}).join(" ");
+      var dties="";
+      for(var dq=6;dq<dr.path.len-4;dq+=8.5){
+        var dp=dr.path.at(dq);
+        var dnx=-dp.fy,dny=dp.fx;
+        dties+="<line x1='"+(dp.x-dnx*4.4).toFixed(1)+"' y1='"+(dp.y-dny*4.4).toFixed(1)+"' x2='"+(dp.x+dnx*4.4).toFixed(1)+"' y2='"+(dp.y+dny*4.4).toFixed(1)+"' stroke='#6b513c' stroke-width='1.7'/>";
+      }
+      var berthMarks="";
+      for(var bi=0;bi<dr.berths.length;bi++){
+        var bh=dr.berths[bi];
+        var bc=(cfg.rigs[bi]&&cfg.rigs[bi].color)||"#8b949e";
+        berthMarks+="<line x1='"+(bh.carX-9).toFixed(1)+"' y1='"+(bh.y+7.5).toFixed(1)+"' x2='"+(bh.locoX+9).toFixed(1)+"' y2='"+(bh.y+7.5).toFixed(1)+"' stroke='"+bc+"' stroke-width='1.6' opacity='0.55'/>";
+      }
+      html+="<g class='depotTrack'>"+
+        "<path d='"+dd+"' fill='none' stroke='#181e26' stroke-width='10.5' stroke-linejoin='round'/>"+dties+
+        "<path d='"+dd+"' fill='none' stroke='#9aa6b2' stroke-width='1.3' transform='translate(0,-2.6)'/>"+
+        "<path d='"+dd+"' fill='none' stroke='#9aa6b2' stroke-width='1.3' transform='translate(0,2.6)'/>"+
+        berthMarks+
+        "<circle cx='"+dr.R.toFixed(1)+"' cy='"+(dr.y-dr.rad).toFixed(1)+"' r='2.6' fill='#d7b15a' stroke='#1b2028' stroke-width='0.9'/>"+
+        "<rect x='"+(dr.left-2).toFixed(1)+"' y='"+(dr.y-5).toFixed(1)+"' width='4' height='10' rx='1' fill='#b84a39' stroke='#e6edf3' stroke-width='0.7'/>"+
         "</g>";
     }
     g.innerHTML=html;
@@ -9393,8 +9620,193 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     try{applyCore(time);}
     finally{play.start=ss;play.duration=sd;}
   }
+  // === Multi-train (4 rig trains) turn-taking & Depot<->Spur transition state ===
+  var depotTransitions=[];
+  var depotTransitNow=null;
+  var trainLocations=[0,1,2,3].map(function(i){return (cfg.rigs[i]&&cfg.rigs[i].active)?"spur":"depot";});
+  // Detect live rig online/offline changes across feed refreshes
+  try{
+    var prevRaw=window.localStorage&&window.localStorage.getItem("farmMineRigActive");
+    var curArr=[0,1,2,3].map(function(i){return !!(cfg.rigs[i]&&cfg.rigs[i].active);});
+    if(prevRaw){
+      var prevArr=JSON.parse(prevRaw);
+      if(Array.isArray(prevArr)&&prevArr.length===4){
+        for(var ti=0;ti<4;ti++){
+          if(prevArr[ti]!==curArr[ti]){
+            trainLocations[ti]=prevArr[ti]?"spur":"depot";
+            depotTransitions.push({rig:ti,to:curArr[ti]?"spur":"depot"});
+          }
+        }
+      }
+    }
+    if(window.localStorage)window.localStorage.setItem("farmMineRigActive",JSON.stringify(curArr));
+  }catch(e){}
+
+  function updateDepotCount(){
+    var el=document.getElementById("depotCount");
+    if(!el)return;
+    var n=0;
+    for(var i=0;i<4;i++)if(trainLocations[i]==="depot")n++;
+    el.textContent=n+" parked";
+  }
+  function queueRigTransition(rigIdx, active){
+    if(rigIdx<0||rigIdx>3||!cfg.rigs[rigIdx])return;
+    var wasActive=!!cfg.rigs[rigIdx].active;
+    cfg.rigs[rigIdx].active=!!active;
+    var siteEl=document.querySelectorAll(".site")[rigIdx];
+    if(siteEl)siteEl.classList.toggle("parked",!active);
+    var targetLoc=active?"spur":"depot";
+    if(wasActive!==!!active || trainLocations[rigIdx]!==targetLoc){
+      // Remove any stale queued transition for this rig
+      depotTransitions=depotTransitions.filter(function(tr){return tr.rig!==rigIdx;});
+      if(trainLocations[rigIdx]!==targetLoc){
+        depotTransitions.push({rig:rigIdx,to:targetLoc});
+      }
+    }
+    activeCars=[];
+    cfg.rigs.forEach(function(r,idx){if(r.active)activeCars.push(idx);});
+    activeCars.sort(function(a,b){return b-a;});
+    try{
+      if(window.localStorage)window.localStorage.setItem("farmMineRigActive",JSON.stringify(cfg.rigs.map(function(r){return !!r.active;})));
+    }catch(e){}
+    window.__mineTrainDirty=true;
+    updateDepotCount();
+  }
+  function stepDepotTransitions(time){
+    if(play.mode==="replay")return null;
+    if(!depotTransitNow&&depotTransitions.length){
+      var next=depotTransitions.shift();
+      var pObj=buildSpurToDepotPath(next.rig);
+      if(pObj){
+        var dist=Math.max(40,pObj.endLocoS-pObj.startLocoS);
+        var dur=clamp(dist/115,1.6,4.2);
+        depotTransitNow={rig:next.rig,to:next.to,t0:time,dur:dur,pathObj:pObj};
+        trainLocations[next.rig]=next.to==="spur"?"transit-to-spur":"transit-to-depot";
+        updateDepotCount();
+      }else{
+        trainLocations[next.rig]=next.to;
+        updateDepotCount();
+      }
+    }
+    if(depotTransitNow){
+      var u=clamp((time-depotTransitNow.t0)/Math.max(0.01,depotTransitNow.dur),0,1);
+      var e=trapProfile(u);
+      var po=depotTransitNow.pathObj;
+      var sLoco=depotTransitNow.to==="depot"?lerp(po.startLocoS,po.endLocoS,e):lerp(po.endLocoS,po.startLocoS,e);
+      var pose=poseOnPath(po.path,sLoco,21,depotTransitNow.to==="spur");
+      var out={rig:depotTransitNow.rig,loco:pose.loco,car:pose.car,to:depotTransitNow.to,u:u};
+      if(u>=1){
+        trainLocations[depotTransitNow.rig]=depotTransitNow.to;
+        depotTransitNow=null;
+        updateDepotCount();
+      }
+      return out;
+    }
+    return null;
+  }
+
+  function multiShareRigs(){
+    var a=activeDigRigs();
+    return a.length?a:[0];
+  }
+  function multiShareSchedule(){
+    var rigs=multiShareRigs();
+    var loadT=rigs.length>=3?2.2:2.8;
+    var unloadT=1.6;
+    var phases=[], t=0;
+    rigs.forEach(function(ri){
+      var pObj=buildSpurToUnPath(ri);
+      var dist=pObj?Math.max(60,pObj.endLocoS-pObj.startLocoS):220;
+      var mv=clamp(dist/85,2.2,4.4);
+      phases.push({type:"load",rig:ri,t0:t,t1:t+loadT});t+=loadT;
+      phases.push({type:"to-un",rig:ri,t0:t,t1:t+mv,pathObj:pObj});t+=mv;
+      phases.push({type:"unload",rig:ri,t0:t,t1:t+unloadT,pathObj:pObj});t+=unloadT;
+      phases.push({type:"return",rig:ri,t0:t,t1:t+mv,pathObj:pObj});t+=mv;
+    });
+    return {phases:phases,total:Math.max(t,4.0),rigs:rigs};
+  }
+  function rigShareTargetFill(ri){
+    var rg=cfg.rigs&&cfg.rigs[ri];
+    if(!rg)return 0;
+    if(!rg.active && !(play.demo && ri===0))return 0;
+    var totHr=0;
+    for(var k=0;k<4;k++){if(cfg.rigs[k]&&cfg.rigs[k].active)totHr+=Math.max(0,cfg.rigs[k].hr||0);}
+    var shareRatio=totHr>0?(Math.max(0,rg.hr||0)/totHr):1;
+    var evPrl=(play.event&&play.event.prl!=null)?Number(play.event.prl):null;
+    var amtScale=(evPrl!=null&&isFinite(evPrl)&&evPrl>0)?clamp(evPrl/Math.max(1,cfg.threshold||20),0.3,1):0.78;
+    return clamp(amtScale*(0.45+0.55*shareRatio),0.25,1);
+  }
+  window.__mineMultiShare=null;
+  function renderMultiShare(elapsed,time){
+    var sched=multiShareSchedule();
+    var st=window.__mineLoadState;
+    st.active=false;st.v=-1;st.braking=false;st.departing=false;st.rig=-1;st.parkedRig=-1;
+    for(var z=0;z<4;z++){st.pouring[z]=0;}
+    var ph=sched.phases[sched.phases.length-1];
+    for(var pi=0;pi<sched.phases.length;pi++){
+      if(elapsed>=sched.phases[pi].t0&&elapsed<sched.phases[pi].t1){ph=sched.phases[pi];break;}
+    }
+    var u=clamp((elapsed-ph.t0)/Math.max(0.001,ph.t1-ph.t0),0,1);
+    var ri=ph.rig;
+    var targetFill=rigShareTargetFill(ri);
+    var sp=rigSpurPose(ri);
+    var pose=null, fill=0, unloadU=0;
+    if(ph.type==="load"){
+      pose=sp?{loco:sp.loco,car:sp.car}:null;
+      st.active=true;st.rig=ri;st.parkedRig=ri;st.phaseType="load";st.v=u;
+      var passes=2, pass=Math.min(passes-1,Math.floor(u*passes)), pu=(u*passes)%1;
+      if(u>=1){pass=passes-1;pu=1;}
+      st.loaderPass=pass;st.loaderU=pu;
+      var pf=pu<0.62?0:(pu>=0.86?1:ease((pu-0.62)/0.24));
+      fill=clamp((pass+pf)/passes,0,1)*targetFill;
+      st.carFill[ri]=fill;
+      st.pouring[ri]=(pu>=0.62&&pu<=0.86)?Math.sin(Math.PI*(pu-0.62)/0.24):0;
+      if(pose){
+        var cArr=[null,null,null,null];cArr[ri]=pose.car;
+        window.__mineSidingPose={loco:pose.loco,cars:cArr,rig:ri};
+      }
+      if(!probing){
+        if(pu>=0.18&&!accented[play.start+":msc"+ri+pass]){accented[play.start+":msc"+ri+pass]=true;playSound("loaderPickup");}
+        if(pu>=0.64&&!accented[play.start+":mpr"+ri+pass]){accented[play.start+":mpr"+ri+pass]=true;playSound("loaderDump");playSound("gemClink");}
+      }
+    }else if(ph.type==="to-un"){
+      window.__mineSidingPose=null;
+      var eOut=trapProfile(u);
+      var po=ph.pathObj||buildSpurToUnPath(ri);
+      pose=po?poseOnPath(po.path,lerp(po.startLocoS,po.endLocoS,eOut),21,false):null;
+      fill=targetFill;
+      st.carFill[ri]=fill;
+      if(pose)currentPose={head:lerp(G.home[ri],G.stops.un,eOut),cars:cars.map(function(){return lerp(G.home[ri],G.stops.un,eOut)-spacing;})};
+    }else if(ph.type==="unload"){
+      window.__mineSidingPose=null;
+      var poU=ph.pathObj||buildSpurToUnPath(ri);
+      pose=poU?poseOnPath(poU.path,poU.endLocoS,21,false):null;
+      unloadU=u;
+      fill=targetFill*(1-ease(u));
+      st.carFill[ri]=fill;
+      currentPose=parkedPose("un");
+      if(!probing&&u>=0.15&&!accented[play.start+":mun"+ri]){accented[play.start+":mun"+ri]=true;playSound("gemClink");}
+    }else{
+      window.__mineSidingPose=null;
+      var eRet=trapProfile(u);
+      var poR=ph.pathObj||buildSpurToUnPath(ri);
+      pose=poR?poseOnPath(poR.path,lerp(poR.endLocoS,poR.startLocoS,eRet),21,true):null;
+      fill=0; // Empty return!
+      st.carFill[ri]=0;
+      if(pose)currentPose={head:lerp(G.stops.un,G.home[ri],eRet),cars:cars.map(function(){return lerp(G.stops.un,G.home[ri],eRet)-spacing;})};
+    }
+    window.__mineMultiShare={rig:ri,type:ph.type,u:u,pose:pose,fill:fill,unloadU:unloadU};
+    baseScene();
+    drawShares(time,0,clamp((elapsed%2.2)/2.2,0,.999));
+    drawDigLoaders(st.v>=0?st.v:-1);
+  }
   function renderSequence(time){
     var elapsed=clamp(time-play.start,0,play.duration);
+    if(play.kind==="share"){
+      renderMultiShare(elapsed,time);
+      return;
+    }
+    window.__mineMultiShare=null;
     if(play.prelude>0){
       if(elapsed<digLoadLen()){
         baseScene();
@@ -9558,7 +9970,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
   }
 
 
-  function finishPlay(){ window.__mineIdleApplied=false;
+  function finishPlay(){ window.__mineIdleApplied=false; window.__mineMultiShare=null;
     play.mode="waiting";
     play.kind=null;
     play.demo=false;
@@ -9808,7 +10220,11 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       if(play.demo&&play.kind===kind&&!interrupt)return;
     }
     if(!G)measure();
-    var saved=copyTrain(currentPose)||parkedPose(play.park||realPark());
+    var _wasWaiting=play.mode!=="replay";
+    var _dRig=0;for(var _di=0;_di<4;_di++){if(cfg.rigs[_di]&&cfg.rigs[_di].active){_dRig=_di;break;}}
+    var _spurMainS=(G&&G.home&&G.home[_dRig]!=null)?G.home[_dRig]:(G?G.locoHome:0);
+    var _spurStartPose={head:_spurMainS,cars:cars.map(function(){return _spurMainS-spacing;})};
+    var saved=_wasWaiting?_spurStartPose:(copyTrain(currentPose)||parkedPose(play.park||realPark()));
     play.mode="replay";
     play.kind=kind;
     play.demo=!!demo;
@@ -9828,10 +10244,9 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       if(kind==="payout"&&activeCars.length){
         // Payout cargo is loaded at the payout station by the station loader, not at a dig siding.
         play.prelude=0;
-      }else if(kind==="share"&&activeCars.length){
-        play.shareUnPose=parkedPose("un");
-        play.prelude=digLoadLen()+travelDuration(parkedPose("home"),play.shareUnPose);
-        play.duration=play.prelude+4.2;
+      }else if(kind==="share"){
+        play.prelude=0;
+        play.duration=multiShareSchedule().total;
       }
       renderSequence(play.start);
       play.stepStart=copyTrain(currentPose);
@@ -9852,8 +10267,8 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     play.from=saved;
     play.returnTo=parkedPose(realPark());
     // Always drive smoothly from saved pose to stepStart whenever distance >= 1 (zero teleports on real OR demo starts).
-    play.outDur=trainDistance(saved,play.stepStart)>=1?travelDuration(saved,play.stepStart):0;
-    play.backDur=travelDuration(play.stepEnd,play.returnTo);
+    play.outDur=kind==="share"?0:(trainDistance(saved,play.stepStart)>=1?travelDuration(saved,play.stepStart):0);
+    play.backDur=kind==="share"?0:travelDuration(play.stepEnd,play.returnTo);
     if(demo){
       demoBadge.innerHTML="DEMO<small>running</small>";
       demoBadge.style.display="block";
@@ -10424,7 +10839,152 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         }
         return pos;
       }
-      function drawDish(ctx,rig,active,p,time,nightNow){
+      var powerModeHyst={};
+      function rigEnergyState(rig, idx){
+        var ov=window.__mineSolarOverride;
+        var base=(rig&&rig.energy)||{bank:"yurt",pvKw:null,capKw:10,capFrac:0,soc:50,socColor:"#3fb950",night:night,mode:"battery"};
+        var pvKw=(ov&&ov.pvKw!==undefined)?(typeof ov.pvKw==="object"?ov.pvKw[base.bank]:ov.pvKw):base.pvKw;
+        var isNight=(ov&&ov.night!==undefined)?!!ov.night:!!base.night;
+        var soc=(ov&&ov.soc!==undefined)?(typeof ov.soc==="object"?ov.soc[base.bank]:ov.soc):base.soc;
+        var socColor=soc==null?"#8b949e":(soc>=40?"#3fb950":(soc>=20?"#ffb020":"#ff6b6b"));
+        var capKw=base.capKw||10;
+        var capFrac=(pvKw!=null&&capKw>0)?pvKw/capKw:0;
+        var rigKw=(rig&&rig.w!=null&&rig.w>0)?rig.w/1000:0;
+        var loadFrac=(pvKw!=null&&rigKw>0.05)?pvKw/rigKw:(pvKw!=null&&pvKw>0.25?1:0);
+        var prev=powerModeHyst[idx];
+        var mode="battery";
+        if(ov&&ov.mode){
+          mode=ov.mode;
+        }else if(!isNight&&pvKw!=null&&pvKw>0.05){
+          var batCap=prev==="battery"?0.24:0.22;
+          var batLoad=prev==="battery"?0.55:0.50;
+          var solCap=prev==="solar"?0.30:0.32;
+          var solLoad=prev==="solar"?0.85:0.90;
+          if(capFrac<batCap||(rigKw>0.05&&loadFrac<batLoad))mode="battery";
+          else if(capFrac>=solCap&&(rigKw<=0.05||loadFrac>=solLoad))mode="solar";
+          else mode="hybrid";
+        }
+        powerModeHyst[idx]=mode;
+        return {bank:base.bank,pvKw:pvKw,capKw:capKw,capFrac:capFrac,rigKw:rigKw,loadFrac:loadFrac,soc:soc,socColor:socColor,night:isNight,mode:mode};
+      }
+
+      function drawSiteBattery(ctx,rig,active,time,en){
+        // Rugged industrial battery bank on upper-mid ridge (x=45..67, y=33..55), clear of solar beam (y<=31) & excavator (y>=68).
+        var soc=en&&en.soc!=null?Math.max(0,Math.min(100,en.soc)):0;
+        var col=(en&&en.socColor)||"#3fb950";
+        var discharging=active&&(en.mode==="battery"||en.mode==="hybrid");
+        var pulse=discharging?(0.78+0.22*Math.sin(time*7.5)):0;
+        ctx.save();
+        if(discharging){
+          ctx.save();
+          ctx.globalCompositeOperation="lighter";
+          var hg=safeRadial(ctx,56,44,2,56,44,18+3*pulse);
+          safeStop(hg,0,"rgba(57,208,216,"+(0.42*pulse).toFixed(3)+")");
+          safeStop(hg,0.55,"rgba(63,185,80,"+(0.20*pulse).toFixed(3)+")");
+          safeStop(hg,1,"rgba(57,208,216,0)");
+          ctx.fillStyle=hg;ctx.beginPath();ctx.arc(56,44,18+3*pulse,0,Math.PI*2);ctx.fill();
+          ctx.restore();
+        }
+        // Mounting concrete/steel pad
+        ctx.fillStyle="#495461";
+        ctx.fillRect(45,53.5,22,2.2);
+        // Top busbar terminals
+        ctx.fillStyle=discharging?"#7cf6ff":"#9aa6b2";
+        ctx.fillRect(49.5,32.5,3.2,2.6);
+        ctx.fillRect(59.3,32.5,3.2,2.6);
+        // Main battery cabinet
+        var cg=ctx.createLinearGradient(46,35,66,54);
+        cg.addColorStop(0,"#2a3542");cg.addColorStop(1,"#141b24");
+        ctx.fillStyle=cg;
+        rr(ctx,46,35,20,18.8,2.5);ctx.fill();
+        ctx.strokeStyle=discharging?"#56e8f0":"#768596";
+        ctx.lineWidth=discharging?1.35:1.0;
+        rr(ctx,46,35,20,18.8,2.5);ctx.stroke();
+        // SOC cell window
+        ctx.fillStyle="#0b1017";
+        ctx.fillRect(48.5,37.3,15,13.8);
+        // Real SOC fill bar from bottom up
+        var fh=12.8*(soc/100);
+        if(fh>0.4){
+          ctx.fillStyle=col;
+          ctx.fillRect(49,50.6-fh,14,fh);
+          ctx.fillStyle="rgba(255,255,255,0.45)";
+          ctx.fillRect(49,50.6-fh,14,1.1);
+        }
+        // 3 horizontal cell dividers
+        ctx.strokeStyle="rgba(11,16,23,0.72)";ctx.lineWidth=0.8;
+        ctx.beginPath();
+        ctx.moveTo(48.5,40.8);ctx.lineTo(63.5,40.8);
+        ctx.moveTo(48.5,44.2);ctx.lineTo(63.5,44.2);
+        ctx.moveTo(48.5,47.6);ctx.lineTo(63.5,47.6);
+        ctx.stroke();
+        // Left-side discharge emitter nozzle
+        ctx.fillStyle=discharging?"#56e8f0":"#667483";
+        ctx.fillRect(43.8,41.3,2.5,3.4);
+        // Tiny lightning bolt overlay when discharging
+        if(discharging){
+          ctx.fillStyle="#ffffff";
+          ctx.beginPath();
+          ctx.moveTo(57.2,38.8);ctx.lineTo(53.4,44.4);ctx.lineTo(56.0,44.4);
+          ctx.lineTo(54.8,49.4);ctx.lineTo(58.8,43.2);ctx.lineTo(56.2,43.2);
+          ctx.closePath();ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawBatteryBeam(ctx,rig,p,time,animate,hybrid){
+        // Electric cyan/emerald energy flow from battery bank emitter (45,43) to rock face (18,44).
+        var power=rig.w!=null?Math.max(0,rig.w):0;
+        var strength=Math.max(0.28,Math.min(1,power/2000));
+        var scale=hybrid?0.72:1.0;
+        var flicker=animate?0.92+0.08*Math.sin(time*17):1;
+        var x1=45,y1=43,x2=18,y2=44;
+        ctx.save();
+        ctx.lineCap="round";
+        // Outer electric plasma conduit
+        var bg=ctx.createLinearGradient(x1,y1,x2,y2);
+        bg.addColorStop(0,"rgba(57,208,216,"+(0.34*strength*flicker*scale).toFixed(3)+")");
+        bg.addColorStop(1,"rgba(86,240,200,"+(0.46*strength*flicker*scale).toFixed(3)+")");
+        ctx.strokeStyle=bg;
+        ctx.lineWidth=(5.5+4.5*strength)*scale;
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+        // Crisp inner core
+        ctx.strokeStyle="rgba(165,248,255,"+((0.65+0.25*strength)*scale).toFixed(3)+")";
+        ctx.lineWidth=(2.1+1.9*strength)*scale;
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+        // Electric zig-zag arc crackle along the conduit
+        ctx.strokeStyle="rgba(230,255,255,"+(0.88*flicker*scale).toFixed(3)+")";
+        ctx.lineWidth=1.0;
+        ctx.beginPath();
+        ctx.moveTo(x1,y1);
+        for(var s=1;s<=4;s++){
+          var f=s/5;
+          var ax=x1+(x2-x1)*f;
+          var ay=y1+(y2-y1)*f+Math.sin(time*24+s*2.3)*(animate?1.7:0.7);
+          ctx.lineTo(ax,ay);
+        }
+        ctx.lineTo(x2,y2);
+        ctx.stroke();
+        // Traveling charge packets
+        if(animate){
+          for(var k=0;k<3;k++){
+            var pu=((time*1.65+k/3)%1);
+            var px=x1+(x2-x1)*pu, py=y1+(y2-y1)*pu;
+            ctx.fillStyle="rgba(215,255,255,"+(0.82*(1-Math.abs(pu-0.5))*scale).toFixed(3)+")";
+            ctx.beginPath();ctx.arc(px,py,1.6+strength*0.8,0,Math.PI*2);ctx.fill();
+          }
+        }
+        // Electric impact glow on rock face
+        var ig=safeRadial(ctx,x2,y2,0,x2,y2,7+3*strength);
+        safeStop(ig,0,"rgba(220,255,255,"+(0.78*flicker*scale).toFixed(3)+")");
+        safeStop(ig,0.45,"rgba(57,208,216,"+(0.42*strength*scale).toFixed(3)+")");
+        safeStop(ig,1,"rgba(57,208,216,0)");
+        ctx.fillStyle=ig;
+        ctx.beginPath();ctx.arc(x2,y2,7+3*strength,0,Math.PI*2);ctx.fill();
+        ctx.restore();
+      }
+
+      function drawDish(ctx,rig,active,p,time,nightNow,solarOn,solarDim){
         // Main concentrator dish sits high in the upper-middle sky (y=8..42, x=76..106) -> ZERO overlap with excavator (y>=70).
         var cards=cardList(rig);
         var n=cards.length;
@@ -10440,19 +11000,21 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         ctx.quadraticCurveTo(72,20,87,34);
         ctx.quadraticCurveTo(101,20,87,6);
         var dg=ctx.createLinearGradient(74,7,100,33);
-        dg.addColorStop(0, active?"#eef9ff":"#a9bdd0");
-        dg.addColorStop(0.55, active?"#8ad0f5":"#6885a5");
-        dg.addColorStop(1, active?"#4688b8":"#353f4a");
+        var sOn = solarOn !== undefined ? !!solarOn : (active && !nightNow);
+        var sScale = solarDim ? 0.48 : 1.0;
+        dg.addColorStop(0, sOn?"#eef9ff":"#8fa2b4");
+        dg.addColorStop(0.55, sOn?"#8ad0f5":"#55687c");
+        dg.addColorStop(1, sOn?"#4688b8":"#2c3540");
         ctx.fillStyle=dg;ctx.fill();
-        ctx.strokeStyle=rig.color||"#f0a35a";ctx.lineWidth=1.7;ctx.stroke();
-        ctx.strokeStyle="rgba(255,255,255,0.55)";ctx.lineWidth=0.8;
+        ctx.strokeStyle=sOn?(rig.color||"#f0a35a"):"#5c6a78";ctx.lineWidth=sOn?1.7:1.2;ctx.stroke();
+        ctx.strokeStyle=sOn?"rgba(255,255,255,0.55)":"rgba(200,215,230,0.22)";ctx.lineWidth=0.8;
         ctx.beginPath();ctx.moveTo(87,9);ctx.quadraticCurveTo(96,20,87,31);ctx.stroke();
-        if(active){
+        if(sOn){
           var charge=p>0.78? (p-0.78)/0.22 : 0.40;
           ctx.save();
           var cg=safeRadial(ctx,fxPt,fyPt,0,fxPt,fyPt,8+4*charge);
-          safeStop(cg,0,"rgba(255,246,198,"+(0.55+0.25*charge).toFixed(3)+")");
-          safeStop(cg,0.55,"rgba(255,188,72,"+(0.28+0.15*charge).toFixed(3)+")");
+          safeStop(cg,0,"rgba(255,246,198,"+((0.55+0.25*charge)*sScale).toFixed(3)+")");
+          safeStop(cg,0.55,"rgba(255,188,72,"+((0.28+0.15*charge)*sScale).toFixed(3)+")");
           safeStop(cg,1,"rgba(255,160,50,0)");
           ctx.fillStyle=cg;
           ctx.beginPath();ctx.arc(fxPt,fyPt,9+4*charge,0,Math.PI*2);ctx.fill();
@@ -10465,14 +11027,14 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           var card=cards[i]||{};
           var watts=card.power_w;
           if(watts==null) watts=active?avg:0;
-          var on=active && watts>1;
-          // Reflective ray into main dish focus when active
+          var on=sOn && watts>1;
+          // Reflective ray into main dish focus ONLY when solar is active
           if(on){
             var bright=Math.max(0.25,Math.min(1,watts/200));
             ctx.save();
             ctx.globalCompositeOperation="lighter";
-            ctx.strokeStyle=nightNow?"rgba(155,210,255,"+(0.38+0.48*bright)+")":"rgba(255,238,165,"+(0.42+0.48*bright)+")";
-            ctx.lineWidth=1.1+1.3*bright;
+            ctx.strokeStyle="rgba(255,238,165,"+((0.42+0.48*bright)*sScale).toFixed(3)+")";
+            ctx.lineWidth=(1.1+1.3*bright)*sScale;
             ctx.beginPath();ctx.moveTo(mx-4,my);ctx.lineTo(fxPt,fyPt);ctx.stroke();
             ctx.restore();
           }
@@ -11237,20 +11799,31 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         if(sc.shake>0){
           ctx.translate((Math.random()-0.5)*2.2*sc.shake,(Math.random()-0.5)*1.6*sc.shake);
         }
-        // Lightweight static terrain: cache each mirrored scene's background by lighting.
-        if(!sc.terrain || sc.terrainNight!==night){
+        var en=rigEnergyState(rig,sc.i);
+        var nightNow=!!en.night;
+        var cloudyNow=!nightNow&&(en.mode==="battery"||en.capFrac<0.22);
+        var terrainKey=nightNow?"N":(cloudyNow?"C":"S");
+        // Lightweight static terrain: cache each mirrored scene's background by lighting (sunny/cloudy/night).
+        if(!sc.terrain || sc.terrainKey!==terrainKey){
           sc.terrain=document.createElement("canvas");
           sc.terrain.width=352;sc.terrain.height=300;
           var tc=sc.terrain.getContext("2d");
           tc.scale(2,2);
           var sky=tc.createLinearGradient(0,0,0,120);
-          if(night){sky.addColorStop(0,"#101a49");sky.addColorStop(.6,"#343b80");sky.addColorStop(1,"#755388");}
+          if(nightNow){sky.addColorStop(0,"#101a49");sky.addColorStop(.6,"#343b80");sky.addColorStop(1,"#755388");}
+          else if(cloudyNow){sky.addColorStop(0,"#445568");sky.addColorStop(.55,"#6d7e90");sky.addColorStop(1,"#a5b0ba");}
           else {sky.addColorStop(0,"#168bd5");sky.addColorStop(.55,"#65c9ed");sky.addColorStop(1,"#ffe0a3");}
           tc.fillStyle=sky;tc.fillRect(0,0,176,150);
-          if(night){
+          if(nightNow){
             tc.fillStyle="#fff5dc";
             stars.forEach(function(st){tc.fillRect(st.x*176,st.y*65,st.s,st.s);});
             tc.beginPath();tc.arc(53,15,5,0,Math.PI*2);tc.fill();
+          }else if(cloudyNow){
+            // Soft overcast cloud deck covering the sky
+            tc.fillStyle="rgba(205,216,226,0.48)";
+            tc.beginPath();tc.ellipse(38,14,24,7,0,0,Math.PI*2);tc.ellipse(58,12,20,8,0,0,Math.PI*2);tc.ellipse(76,16,18,6,0,0,Math.PI*2);tc.fill();
+            tc.fillStyle="rgba(165,178,192,0.42)";
+            tc.beginPath();tc.ellipse(122,15,28,7,0,0,Math.PI*2);tc.ellipse(148,13,22,7,0,0,Math.PI*2);tc.fill();
           }else{
             var sun=tc.createRadialGradient(52,14,1,52,14,22);
             sun.addColorStop(0,"#fffde0");sun.addColorStop(.3,"rgba(255,244,174,.95)");sun.addColorStop(1,"rgba(255,231,150,0)");
@@ -11323,7 +11896,8 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           depth.addColorStop(0,"rgba(40,20,55,0)");depth.addColorStop(1,"rgba(30,20,45,.65)");
           tc.fillStyle=depth;tc.fillRect(0,122,176,28);
           tc.fillStyle="#302632";tc.fillRect(0,141,176,9);
-          sc.terrainNight=night;
+          sc.terrainNight=nightNow;
+          sc.terrainKey=terrainKey;
         }
         ctx.drawImage(sc.terrain,0,0,176,150);
 
@@ -11375,15 +11949,26 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         drawExcDump(ctx,sc,active,cyc);
         drawLoadingHopper(ctx,sc,active,cyc);
         drawLoader(ctx,sc,active,time,dt);
-        // Dish + mirrors + single concentrated dish-to-rock beam in upper sky
-        drawDish(ctx,rig,active,p,time,night);
-        if(active){
-          var beamA=cyc.digging?0.92:0.78;
-          if(cyc.digging&&cyc.u<0.24)beamA=1;
+        // Site battery bank + dish/mirrors + appropriate energy flow (solar, battery, or hybrid)
+        var solarActive=active&&!nightNow&&(en.mode==="solar"||en.mode==="hybrid");
+        var battActive=active&&(en.mode==="battery"||en.mode==="hybrid");
+        drawDish(ctx,rig,active,p,time,nightNow,solarActive,en.mode==="hybrid");
+        drawSiteBattery(ctx,rig,active,time,en);
+        if(solarActive){
+          var beamA=(cyc.digging?0.92:0.78)*(en.mode==="hybrid"?0.48:1.0);
+          if(cyc.digging&&cyc.u<0.24)beamA=en.mode==="hybrid"?0.55:1;
           ctx.save();ctx.globalAlpha=beamA;
-          drawBeam(ctx,rig,p,time,night,cyc.digging);
+          drawBeam(ctx,rig,p,time,false,cyc.digging);
           ctx.restore();
         }
+        if(battActive){
+          var bA=cyc.digging?0.96:0.82;
+          if(cyc.digging&&cyc.u<0.24)bA=1;
+          ctx.save();ctx.globalAlpha=bA;
+          drawBatteryBeam(ctx,rig,p,time,cyc.digging,en.mode==="hybrid");
+          ctx.restore();
+        }
+        sc.powerState=en;
         // impact bloom
         var since=time-sc.blastAt;
         if(active && since>=0 && since<0.45){
@@ -11563,9 +12148,63 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           }
         }
 
+        // Build poses for all 4 individual rig trains (each: 1 loco + 1 ore car)
+        var transitPose=stepDepotTransitions(time);
+        var ms=window.__mineMultiShare;
+        var designatedRig=0;
+        for(var dri=0;dri<4;dri++){if(cfg.rigs[dri]&&cfg.rigs[dri].active){designatedRig=dri;break;}}
+        var pipelineActive=(play.mode==="replay"&&play.kind!=="share"&&play.kind!=="tangem");
+        var allRigTrains=[];
+        var sharedOwner=-1;
+        for(var rti=0;rti<4;rti++){
+          var rCol=(cfg.rigs[rti]&&cfg.rigs[rti].color)||"#f2cc60";
+          var rLoc=trainLocations[rti]||((cfg.rigs[rti]&&cfg.rigs[rti].active)?"spur":"depot");
+          var tLoco=null, tCar=null, tFill=0, tGems=0, tMoving=false;
+          if(ms && ms.rig===rti && ms.pose){
+            tLoco=ms.pose.loco; tCar=ms.pose.car; tFill=ms.fill||0;
+            tGems=tFill>0.03?Math.max(1,Math.round(tFill*6)):0;
+            tMoving=(ms.type==="to-un"||ms.type==="return");
+            if(ms.type!=="load")sharedOwner=rti;
+            rLoc=ms.type==="load"?"spur":"mainline";
+          }else if(transitPose && transitPose.rig===rti){
+            tLoco=transitPose.loco; tCar=transitPose.car; tFill=0; tGems=0; tMoving=true;
+            sharedOwner=rti;
+            rLoc=transitPose.to==="spur"?"transit-to-spur":"transit-to-depot";
+          }else if(pipelineActive && rti===designatedRig && lp){
+            tLoco=lp;
+            tCar=carPositions[0]||posePoint(currentPose?(currentPose.head-spacing):null);
+            tFill=Math.max(svgCarFill(cars[0],0),svgCarFill(cars[rti],rti));
+            var gc=carGemCounts();
+            tGems=gc.reduce(function(a,b){return a+b;},0);
+            tMoving=speed>3;
+            sharedOwner=rti;
+            rLoc="mainline";
+          }else if(rLoc==="depot"){
+            var dp=rigDepotPose(rti);
+            if(dp){tLoco=dp.loco;tCar=dp.car;}
+            else{var spF=rigSpurPose(rti);if(spF){tLoco=spF.loco;tCar=spF.car;}}
+          }else{
+            var spP=rigSpurPose(rti);
+            if(spP){tLoco=spP.loco;tCar=spP.car;}
+          }
+          allRigTrains.push({rig:rti,color:rCol,location:rLoc,loco:tLoco,car:tCar,fill:tFill,gems:tGems,moving:tMoving});
+        }
+        // Keep lp & carPositions pointing to the currently-active train so existing QA checks & puffs follow it!
+        var primaryTr=allRigTrains[sharedOwner>=0?sharedOwner:(ms?ms.rig:designatedRig)]||allRigTrains[0];
+        if(primaryTr&&primaryTr.loco){
+          lp=primaryTr.loco;
+          carPositions=[null,null,null,null];
+          carPositions[primaryTr.rig]=primaryTr.car;
+        }
+        updateDepotCount();
+        var drInfo=depotRoute();
         window.__mineTrainScreenData={
           loco:lp?{x:lp.x,y:lp.y}:null,
           cars:carPositions.map(function(c){return c?{x:c.x,y:c.y}:null;}),
+          trains:allRigTrains.map(function(t){return {rig:t.rig,color:t.color,location:t.location,loco:t.loco?{x:+t.loco.x.toFixed(1),y:+t.loco.y.toFixed(1)}:null,car:t.car?{x:+t.car.x.toFixed(1),y:+t.car.y.toFixed(1)}:null,fill:+t.fill.toFixed(3),gems:t.gems,moving:t.moving};}),
+          sharedTrackOwner:sharedOwner,
+          depot:{rect:drInfo?drInfo.rect:null,parkedRigs:allRigTrains.filter(function(t){return t.location==="depot";}).map(function(t){return t.rig;}),parkedCount:allRigTrains.filter(function(t){return t.location==="depot";}).length},
+          powerModes:scenes.map(function(sc){return sc.powerState||null;}),
           head:currentPose?currentPose.head:null,
           carS:currentPose&&currentPose.cars?currentPose.cars.slice():[],
           mode:play.mode,kind:play.kind,seg:play.segment,demo:play.demo,
@@ -11584,33 +12223,30 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
             spawnTrainPuff(sp1.x,sp1.y+14,0,0,"brake");
           }
         }
-        // Draw metallic coupler bars linking vehicles
+        // Draw metallic coupler bars linking each rig train's loco and car
         tctx.save();
-        tctx.strokeStyle="#8b949e";tctx.lineWidth=1.8;
-        var chain=[];
-        if(lp)chain.push(lp);
-        for(var ci=carPositions.length-1;ci>=0;ci--){if(carPositions[ci])chain.push(carPositions[ci]);}
-        for(var cj=0;cj<chain.length-1;cj++){
-          var a=chain[cj],b=chain[cj+1];
-          if(Math.hypot(a.x-b.x,a.y-b.y)<46){
-            tctx.beginPath();tctx.moveTo(a.x,a.y+2);tctx.lineTo(b.x,b.y+2);tctx.stroke();
+        tctx.strokeStyle="#8b949e";tctx.lineWidth=1.6;
+        for(var tci=0;tci<allRigTrains.length;tci++){
+          var rtC=allRigTrains[tci];
+          if(rtC.loco&&rtC.car&&Math.hypot(rtC.loco.x-rtC.car.x,rtC.loco.y-rtC.car.y)<42){
+            tctx.beginPath();tctx.moveTo(rtC.loco.x,rtC.loco.y+2);tctx.lineTo(rtC.car.x,rtC.car.y+2);tctx.stroke();
           }
         }
         tctx.restore();
 
-        function vehicle(pos,kind,idx,fill){
+        function vehicle(pos,kind,idx,fill,accentCol,gemOverride,isMoving){
           if(!pos)return;
-          var moving=speed>3;
-          var jostle=moving?Math.sin(time*11+idx*1.3)*0.55:0;
+          var moving=isMoving!==undefined?!!isMoving:(speed>3);
+          var jostle=moving?Math.sin(time*11+idx*1.3)*0.5:0;
           var sag=kind==="car"?(fill||0)*2.4:0;
           tctx.save();
           tctx.translate(pos.x,pos.y+jostle);
           // Ground shadow under vehicle
           tctx.fillStyle="rgba(0,0,0,0.36)";
-          tctx.beginPath();tctx.ellipse(0,6.8,11,2.2,0,0,Math.PI*2);tctx.fill();
+          tctx.beginPath();tctx.ellipse(0,6.5,10.5,2.1,0,0,Math.PI*2);tctx.fill();
           var tang=tangentAngle(pos);
           if(tang)tctx.rotate(tang);
-          tctx.scale(pos.flip?-0.64:0.64,0.64);
+          tctx.scale(pos.flip?-0.58:0.58,0.58);
           if(kind==="loco"){
             // Night headlight beam cone
             if(night){
@@ -11634,10 +12270,15 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
             tctx.fillRect(-16,-17,15,19);
             tctx.fillRect(-1,-13,17,15);
             tctx.strokeStyle="#201313";tctx.lineWidth=1;tctx.strokeRect(-16,-17,15,19);
+            // Rig-color stripe along hood so each rig's train is immediately recognizable
+            if(accentCol){
+              tctx.fillStyle=accentCol;
+              tctx.fillRect(-1,-7,17,3.2);
+            }
             // Cab window & roof
             tctx.fillStyle="#aee3f7";
             tctx.fillRect(-13,-14,9,7);
-            tctx.fillStyle="#f2c14e";
+            tctx.fillStyle=accentCol||"#f2c14e";
             tctx.fillRect(-18,-19,19,2.5);
             tctx.fillRect(14,-11,3,5); // headlight lamp
             // Chassis & cowcatcher
@@ -11677,17 +12318,24 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
             tctx.strokeStyle="#cfd8e0";tctx.lineWidth=1;tctx.strokeRect(-16,-11,32,14);
             tctx.strokeStyle="#262c34";tctx.lineWidth=1;
             tctx.beginPath();tctx.moveTo(-6,-11);tctx.lineTo(-6,3);tctx.moveTo(6,-11);tctx.lineTo(6,3);tctx.stroke();
+            if(accentCol){
+              tctx.fillStyle=accentCol;
+              tctx.fillRect(-15,-2.5,30,2.8);
+            }
             // Gems sit in the open top, one per separate slot, drawn over the car walls.
             {
-              var nGems=carGemCounts()[idx]||0;
+              var nGems=gemOverride!=null?gemOverride:(carGemCounts()[idx]||0);
               drawCountPile(tctx,nGems,0,-8,36,24,4,"car","car"+idx);
             }
           }
           tctx.restore();
         }
 
-        cars.forEach(function(car,i){vehicle(carPositions[i],"car",i,svgCarFill(car,i));});
-        vehicle(lp,"loco",9,0);
+        for(var dti=0;dti<allRigTrains.length;dti++){
+          var dtTr=allRigTrains[dti];
+          if(dtTr.car)vehicle(dtTr.car,"car",dtTr.rig,dtTr.fill,dtTr.color,dtTr.gems,dtTr.moving);
+          if(dtTr.loco)vehicle(dtTr.loco,"loco",dtTr.rig,0,dtTr.color,0,dtTr.moving);
+        }
 
         // Trackside loading chute pouring gems & rubble directly from active dig-site hopper into parked car!
         var ls=window.__mineLoadState;
@@ -11840,6 +12488,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       }
       function gemStart(k,total){return .10+(k/Math.max(1,total))*.46;}
       function carGemCounts(){
+        if(window.__mineMultiShare){var _ms=window.__mineMultiShare;var _mo=[0,0,0,0];if(_ms.type!=="return"&&_ms.fill>0.03)_mo[_ms.rig]=Math.max(1,Math.round(_ms.fill*6));return _mo;}
         var alloc=eventCars(),total=alloc.reduce(function(a,b){return a+b;},0);
         var cg=cargoState,ls=window.__mineLoadState,k=0,out=[0,0,0,0];
         if(play.mode!=="replay")return out;
@@ -13681,7 +14330,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           }
         }
         var curHeadKey = (currentPose&&currentPose.head!=null?currentPose.head.toFixed(1):"")+"|"+play.mode+"|"+(play.kind||"")+"|"+window.innerWidth+"x"+window.innerHeight;
-        var needTrainDraw = isReplaying || window.__mineTrainDirty || window.__mineLastTrainKey !== curHeadKey || (typeof trainPuffs!=="undefined" && trainPuffs.length>0);
+        var needTrainDraw = isReplaying || window.__mineTrainDirty || !!depotTransitNow || depotTransitions.length>0 || window.__mineLastTrainKey !== curHeadKey || (typeof trainPuffs!=="undefined" && trainPuffs.length>0);
         if(needTrainDraw){
           window.__mineTrainDirty = false;
           window.__mineLastTrainKey = curHeadKey;
@@ -13801,7 +14450,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
               var cp=td&&td.cars&&td.cars[ci]?td.cars[ci]:{x:lx,y:ly};
               return {index:ci,x:+((cp.x||0).toFixed(1)),y:+((cp.y||0).toFixed(1)),gems:counts[ci]||0,rect:{x:+((cp.x||0)-10).toFixed(1),y:+((cp.y||0)-6).toFixed(1),w:20,h:12}};
             });
-            var returning=play.mode==="replay"&&play.segment==="return";
+            var returning=(play.mode==="replay"&&play.segment==="return")||!!(window.__mineMultiShare&&window.__mineMultiShare.type==="return");
             var mt=window.__mineTruck||null;
             var truckOut=mt?{
               active:true,
@@ -13904,15 +14553,15 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
               applyRefineryHeights(1); fitMineViewport(); measure();
               window.__mineBoxCache=null; measure();
               if(typeof window.__mineEnsureSidings==="function")window.__mineEnsureSidings();
-              var spB=parkedPose("vault");
-              if(spB){currentPose=copyTrain(spB);play.park="vault";}
+              var _drB=0;for(var _bi=0;_bi<4;_bi++){if(cfg.rigs[_bi]&&cfg.rigs[_bi].active){_drB=_bi;break;}}
+              var _sB=(G&&G.home&&G.home[_drB]!=null)?G.home[_drB]:(G?G.locoHome:0);
+              if(play.mode!=="replay"){currentPose={head:_sB,cars:cars.map(function(){return _sB-spacing;})};play.park="home";}
             } else {
               fitMineViewport(); measure();
               if(typeof window.__mineEnsureSidings==="function")window.__mineEnsureSidings();
-              if(d.fromPark && typeof parkedPose==="function" && (stepId==="unconfirmed"||stepId==="confirmed"||stepId==="vault")){
-                var startP=parkedPose(d.fromPark);
-                if(startP){currentPose=copyTrain(startP);play.park=d.fromPark;}
-              }
+              var _drH=0;for(var _hi=0;_hi<4;_hi++){if(cfg.rigs[_hi]&&cfg.rigs[_hi].active){_drH=_hi;break;}}
+              var _sH=(G&&G.home&&G.home[_drH]!=null)?G.home[_drH]:(G?G.locoHome:0);
+              if(play.mode!=="replay"){currentPose={head:_sH,cars:cars.map(function(){return _sH-spacing;})};play.park="home";}
             }
             window.__mineTrainDirty=true;
             startPlay(d.kind,true,{kind:d.kind,labelTime:"demo"},true);
@@ -13929,6 +14578,31 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           stopDemo:function(){
             finishPlay();
             window.__mineTrainDirty=true;
+          },
+          setRigActive:function(rigIdx, active){
+            queueRigTransition(rigIdx, !!active);
+            if(scenes[rigIdx]){scenes[rigIdx].painted=false;}
+            return true;
+          },
+          setSolarState:function(ov){
+            window.__mineSolarOverride=ov||null;
+            scenes.forEach(function(sc){sc.terrain=null;sc.terrainKey=null;});
+            // Also refresh .energy strip source labels when overridden
+            document.querySelectorAll(".site").forEach(function(site,idx){
+              var r=cfg.rigs[idx];
+              if(!r)return;
+              var en=rigEnergyState(r,idx);
+              var ep=site.querySelector(".energy");
+              if(ep)ep.setAttribute("data-source",en.mode);
+              var eb=site.querySelector(".enBeam");
+              if(eb){
+                var sp=eb.querySelector("span"), b=eb.querySelector("b");
+                if(sp)sp.textContent=!r.active?"src":(en.mode==="solar"?"solar":(en.mode==="hybrid"?"sol+bat":"batt"));
+                if(b)b.style.color=!r.active?"#8b949e":(en.mode==="solar"?"#f2cc60":(en.mode==="hybrid"?"#56d4c8":en.socColor));
+              }
+            });
+            window.__mineTrainDirty=true;
+            return scenes.map(function(sc,i){return rigEnergyState(cfg.rigs[i],i);});
           }
         };
       })();
