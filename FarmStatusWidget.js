@@ -17271,7 +17271,7 @@ Script.complete();
 // Read-only screen opened by tapping the PRL NET bar. Renders data.prl_net from the public feed.
 
 function pnEsc(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, """);
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&" + "quot;");
 }
 function pnNum(v, d, prefix, sign, suffix) {
   const n = num(v);
