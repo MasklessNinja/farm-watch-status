@@ -451,7 +451,8 @@ function shedCountdownTick(root, nowMs) {
 function shedCountdownPanel(data, top) {
   var api = shedCountdownTick(null);
   var items = Array.isArray(data.shed_countdowns) ? data.shed_countdowns.filter(function(it) {
-    return it && typeof it === "object";
+    return it && typeof it === "object" && !(it.conditional === true &&
+      (it.key === "printers_if_printing" || (Array.isArray(it.actions) && it.actions.indexOf("printers_if_printing") >= 0)));
   }).slice() : [];
   if (!items.length) return {svg:"", height:0};
   var primaryIndex = -1;
@@ -476,7 +477,7 @@ function shedCountdownPanel(data, top) {
   var expanded = !!((primary && Object.prototype.hasOwnProperty.call(primary, "gaming_4pc_hours")) || items.some(function(it){return Object.prototype.hasOwnProperty.call(it, "gaming_4pc_hours");}));
   var labelFor = function(it, big) {
     var label = String(it.label || it.key || "");
-    if (it.key === "printers_if_printing") label = "Printers if printing";
+    if (it.key === "printers_if_printing") label = it.label && it.conditional !== true ? String(it.label) : "Printers";
     if (!big && !expanded && it.key === "best_combo" && Array.isArray(it.actions)) {
       if (it.actions.length > 2) label = "Combined " + it.actions.length + " loads";
       else label = it.actions.map(function(a){return short[a] || a;}).join(" + ");
