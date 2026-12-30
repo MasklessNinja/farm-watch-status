@@ -888,29 +888,49 @@ function buildFlowHtml(data, now) {
     const c = cx(n);
     const producing = !night && kw != null && kw > 0.02;
     let out = "<g class='solar-array' data-bank='" + key + "'>";
+    // Rated nameplate sizes are not all documented. Use clear-sky estimates:
+    // Wildcat EG4 ~13.6 kW plus 26.7% from its external MPPT solar controllers;
+    // Power Station x1.2 and Hot Water Shed x0.50 of the Wildcat EG4 clear-sky value.
+    const solarCapacities = { wildcat: 17.2, printroom: 16.3, yurt: 6.8 };
+    const solarCapacity = solarCapacities[key] || 0;
+    const panelCount = Math.max(0, Math.round(solarCapacity)); // One drawn panel per kW.
     const panel = (x, y, w, h, skew) => {
       const fill = night ? "#17263b" : (producing ? "#174f91" : "#29415c");
-      let z = "<polygon points='" + (x + skew) + "," + y + " " + (x + w) + "," + y + " " + (x + w - skew) + "," + (y + h) + " " + x + "," + (y + h) +
-        "' fill='" + fill + "' stroke='" + (night ? "#536174" : "#b6c5d4") + "' stroke-width='1.5' stroke-linejoin='round'/>";
+      let z = "<polygon class='solar-module' points='" + (x + skew) + "," + y + " " + (x + w) + "," + y + " " + (x + w - skew) + "," + (y + h) + " " + x + "," + (y + h) +
+        "' fill='" + fill + "' stroke='" + (night ? "#536174" : "#b6c5d4") + "' stroke-width='.8' stroke-linejoin='round'/>";
       let grid = "";
-      for (let i = 1; i < 4; i++) {
-        const top = x + skew + (w - skew) * i / 4;
-        const bottom = x + (w - skew) * i / 4;
+      for (let i = 1; i < 3; i++) {
+        const top = x + skew + (w - skew) * i / 3;
+        const bottom = x + (w - skew) * i / 3;
         grid += "M" + top.toFixed(1) + "," + y + " L" + bottom.toFixed(1) + "," + (y + h) + " ";
       }
-      for (let j = 1; j < 3; j++) {
-        const yy = y + h * j / 3;
-        grid += "M" + (x + skew - skew * j / 3).toFixed(1) + "," + yy.toFixed(1) + " H" + (x + w - skew * j / 3).toFixed(1) + " ";
-      }
-      z += "<path d='" + grid + "' fill='none' stroke='" + (night ? "#30435c" : "#79acd8") + "' stroke-width='.8'/>";
-      if (producing) z += "<polygon points='" + (x + skew + 5) + "," + (y + 1) + " " + (x + skew + 15) + "," + (y + 1) + " " + (x + 9) + "," + (y + h - 1) + " " + (x + 2) + "," + (y + h - 1) + "' fill='#ffffff' opacity='.13'/>";
+      const yy = y + h / 2;
+      grid += "M" + (x + skew / 2).toFixed(1) + "," + yy.toFixed(1) + " H" + (x + w - skew / 2).toFixed(1) + " ";
+      z += "<path d='" + grid + "' fill='none' stroke='" + (night ? "#30435c" : "#79acd8") + "' stroke-width='.45'/>";
+      if (producing) z += "<polygon points='" + (x + skew + w * .10) + "," + (y + 1) + " " + (x + skew + w * .30) + "," + (y + 1) + " " + (x + w * .20) + "," + (y + h - 1) + " " + (x + w * .08) + "," + (y + h - 1) + "' fill='#ffffff' opacity='.13'/>";
       return z;
     };
-    out += "<g class='solar-panels' transform='translate(0 6.6) scale(1 0.77)'>";
-    out += "<path d='M" + (c - 29) + ",72 V81 M" + (c + 29) + ",72 V81' stroke='" + (night ? "#46505e" : "#8b949e") + "' stroke-width='2'/>";
-    out += panel(c - 49, 29, 49, 22, 6) + panel(c + 2, 29, 49, 22, 6);
-    out += panel(c - 54, 54, 54, 24, 6) + panel(c + 2, 54, 54, 24, 6);
-    out += "<path d='M" + (c - 53) + ",82 H" + (c + 53) + "' stroke='" + (night ? "#35422f" : "#5d7041") + "' stroke-width='2' stroke-linecap='round'/>";
+    out += "<g class='solar-panels' data-capacity-kw='" + solarCapacity + "' data-panel-count='" + panelCount + "' transform='translate(0 6.6) scale(1 0.77)'>";
+    const panelCols = 6, panelMaxRows = Math.ceil(Math.max(...Object.values(solarCapacities).map(Math.round)) / panelCols);
+    const panelGapX = 3, panelGapY = 3;
+    const panelW = (116 - (panelCols - 1) * panelGapX) / panelCols;
+    const panelH = (46 - (panelMaxRows - 1) * panelGapY) / panelMaxRows;
+    const panelRows = Math.max(1, Math.ceil(panelCount / panelCols));
+    const panelBottom = 78;
+    const panelTop = panelBottom - panelRows * panelH - (panelRows - 1) * panelGapY;
+    const bottomCount = Math.floor(panelCount / panelRows) + (panelRows - 1 < panelCount % panelRows ? 1 : 0);
+    const bottomWidth = bottomCount * panelW + Math.max(0, bottomCount - 1) * panelGapX;
+    out += "<path d='M" + (c - bottomWidth * .28) + "," + (panelBottom - 2) + " V82 M" + (c + bottomWidth * .28) + "," + (panelBottom - 2) + " V82' stroke='" + (night ? "#46505e" : "#8b949e") + "' stroke-width='2'/>";
+    let panelsDrawn = 0;
+    for (let row = 0; row < panelRows; row++) {
+      const inRow = Math.floor(panelCount / panelRows) + (row < panelCount % panelRows ? 1 : 0);
+      const rowWidth = inRow * panelW + Math.max(0, inRow - 1) * panelGapX;
+      for (let col = 0; col < inRow; col++) {
+        out += panel(Number((c - rowWidth / 2 + col * (panelW + panelGapX)).toFixed(2)), Number((panelTop + row * (panelH + panelGapY)).toFixed(2)), Number(panelW.toFixed(2)), Number(panelH.toFixed(2)), 2.4);
+        panelsDrawn++;
+      }
+    }
+    out += "<path d='M" + (c - bottomWidth / 2) + ",82 H" + (c + bottomWidth / 2) + "' stroke='" + (night ? "#35422f" : "#5d7041") + "' stroke-width='2' stroke-linecap='round'/>";
     out += "</g>";
     out += txt(c, 84, name, "#d0d7de", 11, 700);
     const approx = key === "wildcat" ? s.wildcat_approx === true : s[key + "_approx"] !== false;
@@ -1932,14 +1952,15 @@ function layoutLargeDiagram(svg, area) {
 
   // Solar farm
   laSet(L.solarRect,{x:1,y:1,width:mainW-2,height:solarH,rx:14});
-  var headerH=wide?56:68;
+  var shortLandscape=wide && area.height<500;
+  var headerH=wide?(shortLandscape?40:56):68;
   L.solarHeader.forEach(function(e){
     var tag=e.tagName.toLowerCase();
     if(tag==="text"){
       var t=e.textContent||"";
-      if(t==="Solar farm") laText(e,54,headerH*.62,wide?25:29,"start","#ffffff");
+      if(t==="Solar farm") laText(e,68,headerH*.62,wide?25:29,"start","#ffffff");
       else if(/^Total /.test(t)){
-        laText(e,mainW-20,headerH*.73,wide?40:49,"end",e.getAttribute("fill")==="#c0c8d1"?"#ffffff":"#ffd75e");
+        laText(e,mainW-20,headerH*(shortLandscape?.82:.73),wide?(shortLandscape?30:40):49,"end",e.getAttribute("fill")==="#c0c8d1"?"#ffffff":"#ffd75e");
         laFit(e,mainW*.43);
       }else{
         laText(e,mainW*.30,headerH*.60,wide?16:18,"start","#c9d1d9");
@@ -1989,34 +2010,45 @@ function layoutLargeDiagram(svg, area) {
     var texts=Array.prototype.slice.call(arr.querySelectorAll("text"));
     // Keep a consistent, clear gap between the solar artwork and its readings.
     var nameSize=wide?18:21, liveSize=wide?34:43;
-    var gap=wide?12:14;
-    var textBlock=(wide?108:140);
-    var ps=Math.min(colW*.72/112,Math.max(30,bodyH-textBlock-gap)/44);
-    // On wide landscape screens, allow the artwork to use more of the column.
-    if(wide)ps=Math.min(colW*.80/112,Math.max(30,bodyH-textBlock-gap)/44);
-    var artHeight=40.8*ps;
-    var artTop=bodyTop+Math.max(0,(bodyH-artHeight-gap-textBlock)/2);
+    var gap=wide?10:10;
+    var peakSize=wide?19:23;
+    // Scale spacing only when the solar section is too short for all readings.
+    var neededText=gap+nameSize+liveSize*.88+4+(peakSize+5)*2+8;
+    var fit=Math.min(1,Math.max(.35,(bodyH-40)/neededText));
+    nameSize*=fit;liveSize*=fit;peakSize*=fit;gap*=fit;
+    var nameOffset=gap+nameSize*.78;
+    var liveOffset=nameOffset+liveSize*.88+4*fit;
+    var todayOffset=liveOffset+peakSize+5*fit;
+    var recordOffset=todayOffset+peakSize+5*fit;
+    var textBlock=recordOffset+6;
+    var availableH=Math.max(30,bodyH-textBlock);
+    var baseArtH=50*.77;
+    var artHeight=Math.min(availableH,colW*.93*baseArtH/120*1.5);
+    var artTop=bodyTop+Math.max(0,(bodyH-artHeight-textBlock)/2);
     var artCx=left+colW*.5;
     var artCy=artTop+artHeight/2;
-    panels.setAttribute("transform","translate("+artCx+","+artCy+") scale("+ps+") translate("+(-c)+",-49.3) translate(0,6.6) scale(1,0.77)");
+    var scaleY=artHeight/baseArtH;
+    var scaleX=Math.min(colW*.93/120,scaleY*1.6);
+    panels.setAttribute("transform","translate("+artCx+","+artCy+") scale("+scaleX+","+scaleY+") translate("+(-c)+",-50.5) translate(0,6.6) scale(1,0.77)");
     var cxText=left+colW*.5;
-    var nameY=artTop+artHeight+gap+nameSize*.78;
+    var nameY=artTop+artHeight+nameOffset;
     laText(texts[0],cxText,nameY,nameSize,"middle","#ffffff");
-    laText(texts[1],cxText,nameY+liveSize+5,liveSize,"middle",texts[1].getAttribute("fill")==="#b1bac5"?"#ffffff":"#ffd75e");
+    laText(texts[1],cxText,artTop+artHeight+liveOffset,liveSize,"middle",texts[1].getAttribute("fill")==="#b1bac5"?"#ffffff":"#ffd75e");
     var daily=texts[2];
     var todayPeak=arr.querySelector(".solar-today-peak text");
     var peak=arr.querySelector(".solar-peak text");
     var liveText=texts[1],nameText=texts[0];
-    var liveY=nameY+liveSize+3;
+    var liveY=artTop+artHeight+liveOffset;
     try{
       // Combine today's harvested energy with the live reading to preserve panel size.
-      laText(daily,0,liveY-1,wide?16:19,"start","#d0d7de");
+      var dailySize=(wide?16:19)*fit;
+      laText(daily,0,liveY-1,dailySize,"start","#d0d7de");
       var spacing=wide?12:16;
       var lw=liveText.getComputedTextLength(),dw=daily.getComputedTextLength();
       if(lw+dw+spacing>colW-18){
         var scale=(colW-18-spacing)/(lw+dw);
         liveText.setAttribute("font-size",String(liveSize*scale));
-        daily.setAttribute("font-size",String((wide?16:19)*scale));
+        daily.setAttribute("font-size",String(dailySize*scale));
         lw=liveText.getComputedTextLength();dw=daily.getComputedTextLength();
       }
       var startX=cxText-(lw+dw+spacing)/2;
@@ -2024,9 +2056,8 @@ function layoutLargeDiagram(svg, area) {
       daily.setAttribute("x",String(startX+lw+spacing));
 
       // The two peak readings sit directly together in large, separate lines.
-      var peakSize=wide?19:23;
-      laText(todayPeak,cxText,liveY+(wide?25:32),peakSize,"middle","#8fd8ff");
-      laText(peak,cxText,liveY+(wide?47:59),peakSize,"middle","#f2cc60");
+      laText(todayPeak,cxText,artTop+artHeight+todayOffset,peakSize,"middle","#8fd8ff");
+      laText(peak,cxText,artTop+artHeight+recordOffset,peakSize,"middle","#f2cc60");
       laFit(todayPeak,colW-18);laFit(peak,colW-18);
     }catch(e){}
     laFit(texts[0],colW-24);
@@ -2578,7 +2609,19 @@ function layoutDiagram() {
   if (!svg || !diagramFullView) return;
   var area = diagram.getBoundingClientRect();
   if (area.width <= 0 || area.height <= 0) return;
-  layoutLargeDiagram(svg, area);
+  if(area.width<600 && area.height>=area.width/1.05){
+    // Portrait phones scroll the diagram so every solar panel and reading stays legible.
+    diagram.style.overflowY="auto";
+    diagram.style.overflowX="hidden";
+    diagram.style.alignItems="flex-start";
+    diagram.style.webkitOverflowScrolling="touch";
+    layoutLargeDiagram(svg,{width:area.width,height:Math.max(area.height,area.width*1.85)});
+  }else{
+    diagram.style.overflowY="";
+    diagram.style.overflowX="";
+    diagram.style.alignItems="";
+    layoutLargeDiagram(svg,area);
+  }
   return;
   var wide = area.width > area.height * 1.05;
   var width = 390, height = diagramFullView[3];

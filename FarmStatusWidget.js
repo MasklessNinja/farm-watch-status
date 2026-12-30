@@ -4747,7 +4747,7 @@ function buildFlowHtml(data, now) {
     if (ratio != null) {
       const pct = Math.round(ratio * 100);
       const col = pct >= 100 ? "#3fb950" : (pct >= 70 ? "#d29922" : "#f85149");
-      g += "<g id='fcstPct'>" + txt(190, 19, pct + "% of forecast", col, 11, 700, "start") + "</g>";
+      g += "<g id='fcstPct'>" + txt(184, 19, pct + "% of forecast", col, 10, 700, "start").replace("<text ", "<text textLength='82' lengthAdjust='spacingAndGlyphs' ") + "</g>";
     }
   }
   g += txt(379, 20, "Total " + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#ffffff" : GOLD, 17, 800, "end");
@@ -4757,29 +4757,49 @@ function buildFlowHtml(data, now) {
     const c = cx(n);
     const producing = !night && kw != null && kw > 0.02;
     let out = "<g class='solar-array' data-bank='" + key + "'>";
+    // Rated nameplate sizes are not all documented. Use clear-sky estimates:
+    // Wildcat EG4 ~13.6 kW plus 26.7% from its external MPPT solar controllers;
+    // Power Station x1.2 and Hot Water Shed x0.50 of the Wildcat EG4 clear-sky value.
+    const solarCapacities = { wildcat: 17.2, printroom: 16.3, yurt: 6.8 };
+    const solarCapacity = solarCapacities[key] || 0;
+    const panelCount = Math.max(0, Math.round(solarCapacity)); // One drawn panel per kW.
     const panel = (x, y, w, h, skew) => {
       const fill = night ? "#17263b" : (producing ? "#174f91" : "#29415c");
-      let z = "<polygon points='" + (x + skew) + "," + y + " " + (x + w) + "," + y + " " + (x + w - skew) + "," + (y + h) + " " + x + "," + (y + h) +
-        "' fill='" + fill + "' stroke='" + (night ? "#536174" : "#b6c5d4") + "' stroke-width='1.5' stroke-linejoin='round'/>";
+      let z = "<polygon class='solar-module' points='" + (x + skew) + "," + y + " " + (x + w) + "," + y + " " + (x + w - skew) + "," + (y + h) + " " + x + "," + (y + h) +
+        "' fill='" + fill + "' stroke='" + (night ? "#536174" : "#b6c5d4") + "' stroke-width='.8' stroke-linejoin='round'/>";
       let grid = "";
-      for (let i = 1; i < 4; i++) {
-        const top = x + skew + (w - skew) * i / 4;
-        const bottom = x + (w - skew) * i / 4;
+      for (let i = 1; i < 3; i++) {
+        const top = x + skew + (w - skew) * i / 3;
+        const bottom = x + (w - skew) * i / 3;
         grid += "M" + top.toFixed(1) + "," + y + " L" + bottom.toFixed(1) + "," + (y + h) + " ";
       }
-      for (let j = 1; j < 3; j++) {
-        const yy = y + h * j / 3;
-        grid += "M" + (x + skew - skew * j / 3).toFixed(1) + "," + yy.toFixed(1) + " H" + (x + w - skew * j / 3).toFixed(1) + " ";
-      }
-      z += "<path d='" + grid + "' fill='none' stroke='" + (night ? "#30435c" : "#79acd8") + "' stroke-width='.8'/>";
-      if (producing) z += "<polygon points='" + (x + skew + 5) + "," + (y + 1) + " " + (x + skew + 15) + "," + (y + 1) + " " + (x + 9) + "," + (y + h - 1) + " " + (x + 2) + "," + (y + h - 1) + "' fill='#ffffff' opacity='.13'/>";
+      const yy = y + h / 2;
+      grid += "M" + (x + skew / 2).toFixed(1) + "," + yy.toFixed(1) + " H" + (x + w - skew / 2).toFixed(1) + " ";
+      z += "<path d='" + grid + "' fill='none' stroke='" + (night ? "#30435c" : "#79acd8") + "' stroke-width='.45'/>";
+      if (producing) z += "<polygon points='" + (x + skew + w * .10) + "," + (y + 1) + " " + (x + skew + w * .30) + "," + (y + 1) + " " + (x + w * .20) + "," + (y + h - 1) + " " + (x + w * .08) + "," + (y + h - 1) + "' fill='#ffffff' opacity='.13'/>";
       return z;
     };
-    out += "<g class='solar-panels' transform='translate(0 6.6) scale(1 0.77)'>";
-    out += "<path d='M" + (c - 29) + ",72 V81 M" + (c + 29) + ",72 V81' stroke='" + (night ? "#46505e" : "#8b949e") + "' stroke-width='2'/>";
-    out += panel(c - 49, 29, 49, 22, 6) + panel(c + 2, 29, 49, 22, 6);
-    out += panel(c - 54, 54, 54, 24, 6) + panel(c + 2, 54, 54, 24, 6);
-    out += "<path d='M" + (c - 53) + ",82 H" + (c + 53) + "' stroke='" + (night ? "#35422f" : "#5d7041") + "' stroke-width='2' stroke-linecap='round'/>";
+    out += "<g class='solar-panels' data-capacity-kw='" + solarCapacity + "' data-panel-count='" + panelCount + "' transform='translate(0 6.6) scale(1 0.77)'>";
+    const panelCols = 6, panelMaxRows = Math.ceil(Math.max(...Object.values(solarCapacities).map(Math.round)) / panelCols);
+    const panelGapX = 3, panelGapY = 3;
+    const panelW = (116 - (panelCols - 1) * panelGapX) / panelCols;
+    const panelH = (46 - (panelMaxRows - 1) * panelGapY) / panelMaxRows;
+    const panelRows = Math.max(1, Math.ceil(panelCount / panelCols));
+    const panelBottom = 78;
+    const panelTop = panelBottom - panelRows * panelH - (panelRows - 1) * panelGapY;
+    const bottomCount = Math.floor(panelCount / panelRows) + (panelRows - 1 < panelCount % panelRows ? 1 : 0);
+    const bottomWidth = bottomCount * panelW + Math.max(0, bottomCount - 1) * panelGapX;
+    out += "<path d='M" + (c - bottomWidth * .28) + "," + (panelBottom - 2) + " V82 M" + (c + bottomWidth * .28) + "," + (panelBottom - 2) + " V82' stroke='" + (night ? "#46505e" : "#8b949e") + "' stroke-width='2'/>";
+    let panelsDrawn = 0;
+    for (let row = 0; row < panelRows; row++) {
+      const inRow = Math.floor(panelCount / panelRows) + (row < panelCount % panelRows ? 1 : 0);
+      const rowWidth = inRow * panelW + Math.max(0, inRow - 1) * panelGapX;
+      for (let col = 0; col < inRow; col++) {
+        out += panel(Number((c - rowWidth / 2 + col * (panelW + panelGapX)).toFixed(2)), Number((panelTop + row * (panelH + panelGapY)).toFixed(2)), Number(panelW.toFixed(2)), Number(panelH.toFixed(2)), 2.4);
+        panelsDrawn++;
+      }
+    }
+    out += "<path d='M" + (c - bottomWidth / 2) + ",82 H" + (c + bottomWidth / 2) + "' stroke='" + (night ? "#35422f" : "#5d7041") + "' stroke-width='2' stroke-linecap='round'/>";
     out += "</g>";
     out += txt(c, 84, name, "#d0d7de", 11, 700);
     const approx = key === "wildcat" ? s.wildcat_approx === true : s[key + "_approx"] !== false;
