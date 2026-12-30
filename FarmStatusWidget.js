@@ -4626,9 +4626,9 @@ function buildFlowHtml(data, now) {
   const LOWER_SHIFT = 68;
   const balanceSvg = batteryBalancePanel(data);
   const PILL_SPACE = balanceSvg ? 36 : 0;
-  addLink({ id: "s-wc", d: "M65,140 L65,184", kw: num(s.wildcat_kw), approx: s.wildcat_approx === true, color: GOLD, lx: 65, ly: 166 });
-  addLink({ id: "s-ps", d: "M195,140 L195,184", kw: num(s.printroom_kw), approx: s.printroom_approx !== false, color: GOLD, lx: 195, ly: 166 });
-  addLink({ id: "s-ys", d: "M325,140 L325,184", kw: num(s.yurt_kw), approx: s.yurt_approx !== false, color: GOLD, lx: 325, ly: 166 });
+  addLink({ id: "s-wc", d: "M65,164 L65,208", kw: num(s.wildcat_kw), approx: s.wildcat_approx === true, color: GOLD, lx: 65, ly: 166 });
+  addLink({ id: "s-ps", d: "M195,164 L195,208", kw: num(s.printroom_kw), approx: s.printroom_approx !== false, color: GOLD, lx: 195, ly: 166 });
+  addLink({ id: "s-ys", d: "M325,164 L325,208", kw: num(s.yurt_kw), approx: s.yurt_approx !== false, color: GOLD, lx: 325, ly: 166 });
   // Bank-to-bank links (drawn in the gap between the bank row and the load row)
   const tOn = m.transfer.on === true;
   addLink({ id: "xfer", d: "M112,244 C96,312 164,312 148,244", kw: tOn ? num(m.transfer.sent_kw) : 0, approx: true, color: CYAN,
@@ -4734,7 +4734,7 @@ function buildFlowHtml(data, now) {
   let g = "";
   // Solar farm with one array group for each battery bank.
   const sunKw = num(s.total_kw);
-  g += "<rect x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
+  g += "<rect x='2' y='1' width='386' height='173' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
   if (night) {
     g += "<path d='M24,5 A9,9 0 1 0 31,20 A8,8 0 0 1 24,5 Z' fill='#c9d5ef'/><circle cx='39' cy='9' r='1' fill='#c9d5ef'/><circle cx='44' cy='18' r='.8' fill='#c9d5ef'/>";
   } else {
@@ -4751,6 +4751,36 @@ function buildFlowHtml(data, now) {
     }
   }
   g += txt(379, 20, "Total " + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#ffffff" : GOLD, 17, 800, "end");
+
+  // Farm-wide harvest uses only the three arrays' displayed solar totals.
+  // Those figures already exclude Power Transfers and charger energy.
+  let harvestStale = false;
+  try {
+    const feedMs = Date.parse(String(data.updated_iso || ""));
+    if (isFinite(feedMs)) {
+      const harvestFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+      const harvestDay = ms => {
+        const parts = harvestFmt.formatToParts(new Date(ms));
+        const part = t => (parts.find(p => p.type === t) || {}).value;
+        return part("year") + "-" + part("month") + "-" + part("day");
+      };
+      harvestStale = harvestDay(feedMs) < harvestDay(Date.now());
+    }
+  } catch (e) {}
+  let harvestTenths = 0, harvestKnown = 0, harvestApprox = false;
+  for (const harvestKey of ["wildcat", "printroom", "yurt"]) {
+    const value = harvestStale ? null : num(data[harvestKey + "_pv_today_kwh"]);
+    if (value != null && value >= 0) {
+      harvestTenths += Math.round(Number(value.toFixed(1)) * 10);
+      harvestKnown++;
+      const basis = String(data[harvestKey + "_pv_today_basis"] || "");
+      const estimated = harvestKey === "wildcat" ? s.wildcat_approx === true : s[harvestKey + "_approx"] !== false;
+      if (estimated || basis.indexOf("approx") === 0) harvestApprox = true;
+    }
+  }
+  const harvestValue = harvestKnown ? (harvestApprox ? "\u2248" : "") + (harvestTenths / 10).toFixed(1) + " kWh" : "n/a";
+  const harvestDetail = harvestStale ? "Waiting for today's data" :
+    (harvestKnown > 0 && harvestKnown < 3 ? harvestValue + " (" + harvestKnown + " of 3 arrays)" : harvestValue);
 
   const solarArray = (key, n, name) => {
     const kw = num(s[key + "_kw"]);
@@ -4804,7 +4834,8 @@ function buildFlowHtml(data, now) {
     out += txt(c, 84, name, "#d0d7de", 11, 700);
     const approx = key === "wildcat" ? s.wildcat_approx === true : s[key + "_approx"] !== false;
     const live = kw == null ? "n/a" : (approx ? "\u2248" : "") + kw.toFixed(2) + " kW";
-    const daily = num(data[key + "_pv_today_kwh"]);
+    const dailyRaw = harvestStale ? null : num(data[key + "_pv_today_kwh"]);
+    const daily = dailyRaw != null && dailyRaw >= 0 ? dailyRaw : null;
     const today = daily == null ? "n/a" : (approx ? "\u2248" : "") + daily.toFixed(1) + " kWh";
     out += txt(c, 100, live, producing ? GOLD : "#b1bac5", 13, 700);
     out += txt(c, 114, "today " + today, "#b1bac5", 10.5, 500);
@@ -4841,6 +4872,9 @@ function buildFlowHtml(data, now) {
   g += solarArray("wildcat", nodes.wc, "WILDCAT ARRAYS");
   g += solarArray("printroom", nodes.ps, "POWER STATION");
   g += solarArray("yurt", nodes.ys, "HOT WATER SHED");
+  g += "<g class='solar-harvest' data-known='"+harvestKnown+"'><path class='solar-harvest-line' d='M12,148 H378' stroke='#30363d' stroke-width='1'/>" +
+    txt(12, 164, "Farm-wide solar harvested today", "#e6edf3", 11.5, 700, "start").replace("<text ", "<text class='solar-harvest-label' ") +
+    txt(378, 164, harvestDetail, night ? "#ffffff" : GOLD, 13, 800, "end").replace("<text ", "<text class='solar-harvest-value' ") + "</g>";
   g += "<path d='M130,31 V143 M260,31 V143' stroke='#30363d' stroke-width='1'/>";
 
   const bankNode = (key, n, title, sub) => {
@@ -5136,8 +5170,12 @@ function buildFlowHtml(data, now) {
   try { targetPanel = gamingTargetPanel(data, 446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H, false); } catch (e) {}
   let shedPanel = { svg: "", height: 0 };
   try { shedPanel = shedCountdownPanel(data, 446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height); } catch (e) {}
-  const svg = "<svg viewBox='0 0 390 " + (446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height + shedPanel.height) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
-    paths + "<g transform='translate(0 " + (LOWER_SHIFT + PILL_SPACE) + ")'>" + lowerPaths + lower + labels + "</g>" + g + balanceSvg + rvFridgeIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + rabbitHeaterIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + budget + unlock + targetPanel.svg + shedPanel.svg + "</svg>";
+    const harvestSplit = g.indexOf("<path d='M130,31 V143 M260,31 V143' stroke='#30363d' stroke-width='1'/>") + "<path d='M130,31 V143 M260,31 V143' stroke='#30363d' stroke-width='1'/>".length;
+    const harvestSolar = g.slice(0, harvestSplit), harvestRest = g.slice(harvestSplit);
+  const svg = "<svg viewBox='0 0 390 " + (446 + 24 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height + shedPanel.height) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
+    paths + "<g class='harvest-shifted' transform='translate(0 24)'>" + "<g transform='translate(0 " + (LOWER_SHIFT + PILL_SPACE) + ")'>" + lowerPaths + lower + labels + "</g>" + "</g>" +
+    harvestSolar + "<g class='harvest-shifted' transform='translate(0 24)'>" + harvestRest + "</g>" +
+    "<g class='harvest-shifted' transform='translate(0 24)'>" + balanceSvg + rvFridgeIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + rabbitHeaterIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + budget + unlock + targetPanel.svg + shedPanel.svg + "</g></svg>";
 
   const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
     ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +

@@ -883,6 +883,36 @@ function buildFlowHtml(data, now) {
   }
   g += txt(379, 20, "Total " + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#ffffff" : GOLD, 17, 800, "end");
 
+  // Farm-wide harvest uses only the three arrays' displayed solar totals.
+  // Those figures already exclude Power Transfers and charger energy.
+  let harvestStale = false;
+  try {
+    const feedMs = Date.parse(String(data.updated_iso || ""));
+    if (isFinite(feedMs)) {
+      const harvestFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+      const harvestDay = ms => {
+        const parts = harvestFmt.formatToParts(new Date(ms));
+        const part = t => (parts.find(p => p.type === t) || {}).value;
+        return part("year") + "-" + part("month") + "-" + part("day");
+      };
+      harvestStale = harvestDay(feedMs) < harvestDay(Date.now());
+    }
+  } catch (e) {}
+  let harvestTenths = 0, harvestKnown = 0, harvestApprox = false;
+  for (const harvestKey of ["wildcat", "printroom", "yurt"]) {
+    const value = harvestStale ? null : num(data[harvestKey + "_pv_today_kwh"]);
+    if (value != null && value >= 0) {
+      harvestTenths += Math.round(Number(value.toFixed(1)) * 10);
+      harvestKnown++;
+      const basis = String(data[harvestKey + "_pv_today_basis"] || "");
+      const estimated = harvestKey === "wildcat" ? s.wildcat_approx === true : s[harvestKey + "_approx"] !== false;
+      if (estimated || basis.indexOf("approx") === 0) harvestApprox = true;
+    }
+  }
+  const harvestValue = harvestKnown ? (harvestApprox ? "\u2248" : "") + (harvestTenths / 10).toFixed(1) + " kWh" : "n/a";
+  const harvestDetail = harvestStale ? "Waiting for today's data" :
+    (harvestKnown > 0 && harvestKnown < 3 ? harvestValue + " (" + harvestKnown + " of 3 arrays)" : harvestValue);
+
   const solarArray = (key, n, name) => {
     const kw = num(s[key + "_kw"]);
     const c = cx(n);
@@ -935,7 +965,8 @@ function buildFlowHtml(data, now) {
     out += txt(c, 84, name, "#d0d7de", 11, 700);
     const approx = key === "wildcat" ? s.wildcat_approx === true : s[key + "_approx"] !== false;
     const live = kw == null ? "n/a" : (approx ? "\u2248" : "") + kw.toFixed(2) + " kW";
-    const daily = num(data[key + "_pv_today_kwh"]);
+    const dailyRaw = harvestStale ? null : num(data[key + "_pv_today_kwh"]);
+    const daily = dailyRaw != null && dailyRaw >= 0 ? dailyRaw : null;
     const today = daily == null ? "n/a" : (approx ? "\u2248" : "") + daily.toFixed(1) + " kWh";
     out += txt(c, 100, live, producing ? GOLD : "#b1bac5", 13, 700);
     out += txt(c, 114, "today " + today, "#b1bac5", 10.5, 500);
@@ -972,6 +1003,9 @@ function buildFlowHtml(data, now) {
   g += solarArray("wildcat", nodes.wc, "WILDCAT ARRAYS");
   g += solarArray("printroom", nodes.ps, "POWER STATION");
   g += solarArray("yurt", nodes.ys, "HOT WATER SHED");
+  g += "<g class='solar-harvest' data-known='"+harvestKnown+"'><path class='solar-harvest-line' d='M12,148 H378' stroke='#30363d' stroke-width='1'/>" +
+    txt(12, 164, "Farm-wide solar harvested today", "#e6edf3", 11.5, 700, "start").replace("<text ", "<text class='solar-harvest-label' ") +
+    txt(378, 164, harvestDetail, night ? "#ffffff" : GOLD, 13, 800, "end").replace("<text ", "<text class='solar-harvest-value' ") + "</g>";
   g += "<path d='M130,31 V143 M260,31 V143' stroke='#30363d' stroke-width='1'/>";
 
   const bankNode = (key, n, title, sub) => {
@@ -1714,7 +1748,7 @@ function prepareLargeDiagram(svg) {
   L.solar = laGroup(svg,"large-solar",solarEls);
   L.solarRect = solar;
   L.solarHeader = solarEls.filter(function(e) {
-    return e !== solar && !e.classList.contains("solar-array");
+    return e !== solar && !e.classList.contains("solar-array") && !e.classList.contains("solar-harvest");
   });
   L.dividers = [makeGroup("tmp"),makeGroup("tmp")].map(function() {
     var p=document.createElementNS(NS,"path");
@@ -1950,6 +1984,31 @@ function layoutLargeDiagram(svg, area) {
     bottomY=loadY+loadH+bottomGap+fridgeSpace;
   }
 
+  // Reserve a dedicated row for the farm-wide daily solar harvest.
+  var harvestGroup=L.solar.querySelector(".solar-harvest");
+  var harvestH=harvestGroup?(wide?(area.height<500?20:32):38):0;
+  if(harvestGroup){
+    if(wide){
+      // Keep the lower loads inside fixed-height landscape layouts.
+      var harvestFromSolar=harvestH*.40,harvestFromBank=harvestH*.45,harvestFromWires=harvestH*.15;
+      solarH-=harvestFromSolar;bankH-=harvestFromBank;wireGap-=harvestFromWires;
+      var harvestShift=harvestH-harvestFromSolar;
+      solarH+=harvestH;
+      bankTop+=harvestShift;bankBody+=harvestShift;
+      bankBottom+=harvestShift-harvestFromBank;
+      pillY+=harvestShift-harvestFromBank;
+    }else if(area.width<600 || H-bottomY-harvestH>=desiredGen+(L.shed?10:0)+desiredReserve+2+fridgeSpace){
+      solarH+=harvestH;
+      bankTop+=harvestH;bankBody+=harvestH;bankBottom+=harvestH;
+      pillY+=harvestH;loadY+=harvestH;bottomY+=harvestH;
+    }else{
+      // Portrait iPads and tablets share the added row between the two main sections.
+      var solarShare=harvestH*.5,bankShare=harvestH-solarShare;
+      solarH+=harvestH-solarShare;bankH-=bankShare;
+      bankTop+=bankShare;bankBody+=bankShare;
+    }
+  }
+
   // Solar farm
   laSet(L.solarRect,{x:1,y:1,width:mainW-2,height:solarH,rx:14});
   var shortLandscape=wide && area.height<500;
@@ -2001,12 +2060,24 @@ function layoutLargeDiagram(svg, area) {
   }
 
   var colW=mainW/3;
-  L.dividers.forEach(function(p,i){p.setAttribute("d","M"+(colW*(i+1))+","+(headerH+5)+" V"+(solarH-12));});
+  if(harvestGroup){
+    var harvestTop=solarH-harvestH;
+    var harvestLabel=harvestGroup.querySelector(".solar-harvest-label");
+    var harvestAmount=harvestGroup.querySelector(".solar-harvest-value");
+    var harvestSize=wide?(area.height<500?13:18):23;
+    var harvestY=harvestTop+harvestH*.65;
+    harvestGroup.querySelector(".solar-harvest-line").setAttribute("d","M20,"+harvestTop+" H"+(mainW-20));
+    laText(harvestAmount,mainW-20,harvestY,harvestSize+2,"end");
+    laFit(harvestAmount,mainW*.43);
+    laText(harvestLabel,20,harvestY,harvestSize,"start");
+    laFit(harvestLabel,Math.max(40,mainW-56-harvestAmount.getComputedTextLength()));
+  }
+  L.dividers.forEach(function(p,i){p.setAttribute("d","M"+(colW*(i+1))+","+(headerH+5)+" V"+(solarH-12-harvestH));});
   Array.prototype.forEach.call(L.solar.querySelectorAll(".solar-array"),function(arr,i){
     var c=65+i*130, left=i*colW;
     arr.removeAttribute("transform");
     var panels=arr.querySelector(".solar-panels");
-    var bodyTop=headerH+4, bodyH=solarH-bodyTop-4;
+    var bodyTop=headerH+4, bodyH=solarH-bodyTop-4-harvestH;
     var texts=Array.prototype.slice.call(arr.querySelectorAll("text"));
     // Keep a consistent, clear gap between the solar artwork and its readings.
     var nameSize=wide?18:21, liveSize=wide?34:43;
@@ -2615,7 +2686,7 @@ function layoutDiagram() {
     diagram.style.overflowX="hidden";
     diagram.style.alignItems="flex-start";
     diagram.style.webkitOverflowScrolling="touch";
-    layoutLargeDiagram(svg,{width:area.width,height:Math.max(area.height,area.width*1.85)});
+    layoutLargeDiagram(svg,{width:area.width,height:Math.max(area.height,area.width*1.89)});
   }else{
     diagram.style.overflowY="";
     diagram.style.overflowX="";
