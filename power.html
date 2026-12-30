@@ -374,6 +374,151 @@ function shedCountdownPanel(data, top) {
 }
 
 
+function gamingTargetPanel(data, top, wide) {
+  var d = data.gaming_battery_targets;
+  if (!d || typeof d !== "object" || !d.by_pcs || !d.forecast) return {svg:"", height:0};
+  var f = d.forecast;
+  if (!f.power_station || !f.wildcat || !f.water_heater_shed) return {svg:"", height:0};
+  var W = wide ? 780 : 390;
+  var RED = "#ff6b6b", GREEN = "#8fd19e", WHITE = "#e6edf3", GRAY = "#9ca7b3";
+  var out = "";
+  function T(x,y,t,c,size,weight,anchor) {
+    out += "<text x='" + x + "' y='" + y + "' text-anchor='" + (anchor || "start") + "' font-size='" + (size || 10.5) +
+      "' font-weight='" + (weight || 500) + "' fill='" + (c || WHITE) + "'>" + fvEsc(t) + "</text>";
+  }
+  function day(iso) {
+    var p = String(iso || "").slice(0,10).split("-").map(Number);
+    return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(Date.UTC(p[0],p[1]-1,p[2])).getUTCDay()] || "";
+  }
+  function clock(iso) {
+    var p = String(iso || "").slice(11,16).split(":").map(Number);
+    return (p[0]%12 || 12) + ":" + String(p[1]).padStart(2,"0") + (p[0]>=12 ? " PM" : " AM");
+  }
+  function color(r) { return r && r.possible && r.forecast_ok ? GREEN : RED; }
+  function row(n,group) { return group && group.by_pcs && group.by_pcs[String(n)]; }
+  function groupRow(n,r) {
+    out += "<g class='gaming-target-row' data-pc='" + n + "'>";
+  }
+  var D = day(d.sunset_iso);
+  var title = "Battery needed by " + D + " sunset, " + clock(d.sunset_iso);
+  var plan = d.yurt_running === false ? "current plan, Yurt stopped" : "current plan, Yurt running";
+  var alt = d.if_yurt_stopped && d.if_yurt_stopped.by_pcs ? d.if_yurt_stopped : null;
+
+  function forecast(left,width,y,vertical) {
+    T(left,y,"Forecast at " + D + " sunset","#c9d1d9",10.5,700);
+    var banks = [["Power Station",f.power_station],["Wildcat",f.wildcat],["Hot Water Shed",f.water_heater_shed]];
+    banks.forEach(function(b,i) {
+      var pct = num(b[1].pct), kwh = num(b[1].kwh);
+      if (vertical) {
+        var yy = y + 23 + i*43;
+        out += "<rect x='" + left + "' y='" + (yy-14) + "' width='" + width + "' height='36' rx='6' fill='#161d27'/>";
+        T(left+9,yy, b[0], "#c9d1d9",11,600);
+        T(left+width-9,yy+6,(pct == null ? "n/a" : pct.toFixed(1)+"%"),WHITE,16,700,"end");
+        T(left+9,yy+14,(kwh == null ? "n/a" : kwh.toFixed(1))+" / "+b[1].capacity_kwh+" kWh",GRAY,10,500);
+      } else {
+        var gap=6, bw=(width-2*gap)/3, xx=left+i*(bw+gap);
+        out += "<rect x='" + xx + "' y='" + (y+7) + "' width='" + bw + "' height='49' rx='6' fill='#161d27'/>";
+        T(xx+bw/2,y+20,b[0],"#c9d1d9",10,600,"middle");
+        T(xx+bw/2,y+35,(pct == null ? "n/a" : pct.toFixed(1)+"%"),WHITE,14,700,"middle");
+        T(xx+bw/2,y+49,(kwh == null ? "n/a" : kwh.toFixed(1))+" / "+b[1].capacity_kwh+" kWh",GRAY,9.5,500,"middle");
+      }
+    });
+    return vertical ? y+143 : y+56;
+  }
+
+  function table(left,width,y) {
+    var c1=left+width*.38, c2=left+width*.62, c3=left+width;
+    T(left,y,"Current plan",WHITE,10.5,700);
+    T(c1,y,"Power Station","#c9d1d9",10,600,"middle");
+    T(c2,y,"Wildcat","#c9d1d9",10,600,"middle");
+    T(c3,y,"Forecast gap","#c9d1d9",10,600,"end");
+    var all=false;
+    for(var n=1;n<=4;n++){
+      var r=d.by_pcs[String(n)] || {};
+      y += wide ? 22 : 20;
+      var c=color(r);
+      groupRow(n,r);
+      T(left,y,n+(n===1?" PC":" PCs"),c,11,700);
+      if(!r.possible){
+        T(left+width*.18,y,r.status==="impossible" ? "Not possible even at 100%" : "Unavailable",RED,11,700);
+      }else{
+        var t=r.target || {};
+        T(c1,y,t.power_station_pct+"%",c,12,700,"middle");
+        T(c2,y,(t.mode==="both" || t.mode==="all" ? t.power_station_pct : t.wildcat_pct)+"%",c,12,700,"middle");
+        var gap=num(r.shortfall_kwh);
+        T(c3,y,r.forecast_ok ? "Enough" : (gap != null && gap>0 ? gap.toFixed(1)+" kWh short" : "Too low"),c,10.5,650,"end");
+        if(t.mode==="all") all=true;
+      }
+      out += "</g>";
+    }
+    if(all){
+      y+=18;
+      var req=[];
+      for(var j=1;j<=4;j++){
+        var rr=d.by_pcs[String(j)];
+        if(rr && rr.target && rr.target.mode==="all")
+          req.push(j+(j===1?" PC ":" PCs ")+rr.target.power_station_pct+"%");
+      }
+      T(left,y,"Hot Water Shed also needed: "+req.join(", "),"#c9d1d9",9.5,500);
+    }
+    if(alt){
+      y+=10;
+      out += "<path d='M"+left+","+y+" H"+(left+width)+"' stroke='#30394b' stroke-width='1'/>";
+      y+=18;
+      T(left,y,"if Yurt stopped (needs OK)","#f2cc60",10.5,700);
+      T(left+width,y,"stop now; both banks","#c9d1d9",9.5,500,"end");
+      var impossible=false;
+      for(var k=1;k<=4;k++){var ar=alt.by_pcs[String(k)];if(!ar || !ar.possible)impossible=true;}
+      if(!impossible){
+        y+=21;
+        for(var m=1;m<=4;m++){
+          var a=alt.by_pcs[String(m)], ac=color(a);
+          var xx=left+(m-1)*width/4;
+          out += "<g class='gaming-target-alt' data-pc='"+m+"'>";
+          T(xx,y,m+(m===1?" PC: ":" PCs: ")+(a.target.mode==="all"?"all ":"")+a.target.power_station_pct+"%",ac,11,700);
+          out += "</g>";
+        }
+      }else{
+        for(var q=1;q<=4;q++){
+          var aa=alt.by_pcs[String(q)] || {};
+          y+=18;
+          out += "<g class='gaming-target-alt' data-pc='"+q+"'>";
+          T(left,y,q+(q===1?" PC":" PCs"),color(aa),10.5,650);
+          T(left+55,y,aa.possible ? aa.target.power_station_pct+"% "+(aa.target.mode==="all"?"all 3 banks":"both banks") :
+            (aa.status==="impossible"?"Not possible even at 100%":"Unavailable"),color(aa),10.5,650);
+          out += "</g>";
+        }
+      }
+    }
+    return y;
+  }
+
+  T(12,20,title,WHITE,11.5,700);
+  T(12,36,"2 h gaming, "+clock(d.gaming_start_iso)+"–"+clock(d.gaming_end_iso)+" PT  ·  "+plan,"#c9d1d9",10,500);
+  var endY;
+  if(wide){
+    forecast(12,244,58,true);
+    out += "<path d='M272,48 V"+(58+143-7)+"' stroke='#30394b' stroke-width='1'/>";
+    endY=Math.max(201,table(290,W-302,58));
+  }else{
+    var fy=forecast(12,W-24,55,false);
+    endY=table(12,W-24,fy+20);
+  }
+  endY+=20;
+  var reserve=num(d.reserve_pct);
+  T(12,endY,"Keeps "+(reserve==null?20:reserve)+"% reserve through "+day(d.horizon_end_iso)+" "+clock(d.horizon_end_iso)+" PT. Gap = both banks combined.",GRAY,9.5,500);
+  if(d.failure_before_sunset){
+    endY+=16;
+    T(12,endY,"Forecast already falls below reserve before sunset: "+day(d.failure_before_sunset.time)+" "+clock(d.failure_before_sunset.time)+" PT.",RED,9.5,600);
+  }
+  var h=endY+11;
+  var cls=wide?"gaming-target-wide":"gaming-target-narrow";
+  var svg="<g class='gaming-target "+cls+"' transform='translate(0,"+(top+5)+")'"+(wide?" display='none'":"")+
+    "><rect class='gaming-target-node' x='2' y='0' width='"+(W-4)+"' height='"+h+
+    "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>"+out+"</g>";
+  return {svg:svg,height:h+8};
+}
+
 function buildFlowHtml(data, now) {
   const m = flowModel(data);
   const s = m.solar || {};
@@ -825,10 +970,16 @@ function buildFlowHtml(data, now) {
     }
   }
   budget = "<g class='budget'>" + budget + "</g>";
+  let targetPanel = { svg: "", height: 0 };
+  try { targetPanel = gamingTargetPanel(data, 446 + LOWER_SHIFT + 134 + UNLOCK_H, false); } catch (e) {}
+  try {
+    var targetWide = gamingTargetPanel(data, 446 + LOWER_SHIFT + 134 + UNLOCK_H, true);
+    targetPanel = {svg:targetPanel.svg + targetWide.svg, height:targetPanel.height};
+  } catch (e) {}
   let shedPanel = { svg: "", height: 0 };
-  try { shedPanel = shedCountdownPanel(data, 446 + LOWER_SHIFT + 134 + UNLOCK_H); } catch (e) {}
-  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT + 134 + UNLOCK_H + shedPanel.height) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
-    paths + "<g class='lower-section' transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + budget + unlock + shedPanel.svg + "</svg>";
+  try { shedPanel = shedCountdownPanel(data, 446 + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height); } catch (e) {}
+  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height + shedPanel.height) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
+    paths + "<g class='lower-section' transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + budget + unlock + targetPanel.svg + shedPanel.svg + "</svg>";
 
   const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
     ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
@@ -1248,6 +1399,35 @@ function layoutDiagram() {
       height = py + Math.max(ph, sh) * ps + 6;
     } else {
       shed.removeAttribute("transform");
+    }
+  }
+  var targetNarrow = svg.querySelector(".gaming-target-narrow");
+  var targetWidePanel = svg.querySelector(".gaming-target-wide");
+  if (targetNarrow) {
+    if (!wide && targetWidePanel) {
+      targetNarrow.setAttribute("display", "none");
+      targetWidePanel.removeAttribute("display");
+      var tw = targetWidePanel.querySelector(".gaming-target-node");
+      var twh = parseFloat(tw.getAttribute("height"));
+      var ts = (width - 8) / 776;
+      targetWidePanel.setAttribute("transform", "translate(" + (viewLeft + 4) + "," + (height + 4) +
+        ") scale(" + ts + ") translate(-2,0)");
+      height += 4 + twh * ts + 4;
+    } else {
+      if (targetWidePanel) targetWidePanel.setAttribute("display", "none");
+      targetNarrow.removeAttribute("display");
+      var tn = targetNarrow.querySelector(".gaming-target-node");
+      var tnh = parseFloat(tn.getAttribute("height"));
+      if (wide) {
+        // Landscape has room to the right; keep the existing diagram large.
+        var ns = 0.95;
+        if (tnh * ns > height - 28) ns = (height - 28) / tnh;
+        targetNarrow.setAttribute("transform", "translate(" + (width + 10) + ",24) scale(" + ns + ") translate(-2,0)");
+        width += 10 + 386 * ns + 4;
+      } else {
+        targetNarrow.setAttribute("transform", "translate(0," + (height + 4) + ")");
+        height += 4 + tnh + 4;
+      }
     }
   }
   svg.setAttribute("viewBox", viewLeft + " 0 " + width + " " + height);
