@@ -122,11 +122,11 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="errpill nodata" id="pred-err-pill" type="button" title="Prediction error vs measured shunts (tap for details)">Err <span class="err-val">…</span></button><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
-<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
+<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display & Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
 <main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main>
-<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy &amp; legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
+<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy & legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
 <footer class="ft" id="foot"></footer>
-<div class="sleep">To keep the screen on: iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</div>
+<div class="sleep">To keep the screen on: iPad Settings > Display & Brightness > Auto-Lock > Never.</div>
 </div></details>
 <div id="power-ticker" hidden role="region" aria-label="Farm information ticker" title="Tap to pause or resume"><div class="ticker-track"><div class="ticker-group" id="ticker-content"></div><div class="ticker-group" id="ticker-copy" aria-hidden="true"></div></div></div>
 </div>
@@ -875,8 +875,10 @@ function buildFlowHtml(data, now) {
     const ratio = num(data.solar_ratio);
     if (ratio != null) {
       const pct = Math.round(ratio * 100);
-      const col = pct >= 100 ? "#3fb950" : (pct >= 70 ? "#d29922" : "#f85149");
-      g += "<g id='fcstPct'>" + txt(190, 19, pct + "% of forecast", col, 11, 700, "start") + "</g>";
+      const feedColors = { green: "#3fb950", yellow: "#d29922", red: "#f85149", neutral: "#a0aab6" };
+      const feedColor = String(data.solar_color || "").toLowerCase();
+      const col = Object.prototype.hasOwnProperty.call(feedColors, feedColor) ? feedColors[feedColor] : (pct >= 100 ? "#3fb950" : (pct >= 70 ? "#d29922" : "#f85149"));
+      g += "<g id='fcstPct'>" + txt(190, 19, "Wildcat " + pct + "% of forecast", col, 11, 700, "start") + "</g>";
     }
   }
   g += txt(379, 20, "Total " + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#ffffff" : GOLD, 17, 800, "end");
@@ -940,8 +942,8 @@ function buildFlowHtml(data, now) {
         if (part("year") && todayPeaks.date !== currentDay && todayPeaks.date < currentDay) todayPeak = 0;
       } catch (e) {}
     }
-    const todayPeakText = "Today peak " + (todayPeak == null ? "n/a" : todayPeak.toFixed(1) + " kW");
-    const peakText = peak == null ? "Record n/a" : "Record " + peak.toFixed(1) + " kW";
+    const todayPeakText = "Today peak " + (todayPeak == null ? "n/a" : (Math.round(todayPeak * 10) / 10).toFixed(1) + " kW");
+    const peakText = peak == null ? "Record n/a" : "Record " + (Math.round(peak * 10) / 10).toFixed(1) + " kW";
     const peakFull = peakText + (peak != null && peakDate ? " (" + peakDate + ")" : "");
     out += "<g class='solar-today-peak'>" + txt(c, 128, todayPeakText, "#8fd8ff", 9.5, 700) + "</g>";
     out += "<g class='solar-peak'>" + txt(c, 142, peakFull, "#f2cc60", 9.5, 700) + "</g>";
@@ -978,7 +980,7 @@ function buildFlowHtml(data, now) {
     if (rate != null && dir) {
       if (dir === "charging") {
         const h = num(b.hours_to_full), t = String(b.time_text || "");
-        rt = "\u2191" + flowKw(rate) + " " + ((t === "Full" || (h != null && h <= 0)) ? "Full" : (/not full/i.test(t) ? "n/full" : (h != null ? flowHours(h) : "\u2014")));
+        rt = "\u2191" + flowKw(rate) + " " + ((t === "Full" || (h != null && h <= 0)) ? "Full" : (/not full/i.test(t) ? "not full" : (h != null ? flowHours(h) : "\u2014")));
         rc = "#52d681";
       } else if (dir === "discharging") {
         const h = num(b.hours_to_empty);
@@ -1062,18 +1064,18 @@ function buildFlowHtml(data, now) {
     const bdRoot = (data && data.bank_depletion && typeof data.bank_depletion === "object") ? data.bank_depletion : null;
     const dep = (b && b.depletion) || (bdRoot && bdRoot.banks && bdRoot.banks[key]) || null;
     const hDays = (bdRoot && num(bdRoot.horizon_days)) || 14;
-    let depText = "0% empty: n/a", depCol = "#9da7b3", depAttr = "";
+    let depText = "forecast empty n/a", depCol = "#9da7b3", depAttr = "";
     if (dep) {
       if (dep.depletes && dep.empty_iso) {
         const ms = Date.parse(dep.empty_iso);
         const remH = isFinite(ms) ? Math.max(0, (ms - Date.now()) / 3600000) : num(dep.empty_hours);
         if (remH != null) {
-          depText = "0% empty: " + fmtDepleteDur(remH);
+          depText = "forecast empty " + fmtDepleteDur(remH);
           depCol = remH <= 6 ? "#ff6b6b" : (remH <= 24 ? "#ffb020" : "#79c0ff");
           depAttr = " data-deplete-iso='" + fvEsc(dep.empty_iso) + "'";
         }
       } else {
-        depText = ">" + hDays + "d to 0% empty";
+        depText = "forecast >" + hDays + "d to empty";
         depCol = "#52d681";
       }
     }
@@ -1954,6 +1956,28 @@ function layoutLargeDiagram(svg, area) {
       e.setAttribute("transform","translate("+(e.tagName.toLowerCase()==="path"||tag==="circle"?5:0)+","+(headerH*.60-18)+") scale("+(wide?1.25:1.45)+")");
     }
   });
+  var forecastGroup=L.solarHeader.find(function(e){return e.id==="fcstPct";});
+  if(forecastGroup){
+    try{
+      var forecastText=forecastGroup.querySelector("text");
+      var leftEnd=0, totalHeader=null;
+      L.solarHeader.forEach(function(e){
+        if(e.tagName.toLowerCase()!=="text")return;
+        if(/^Total /.test(e.textContent||"")){totalHeader=e;return;}
+        var hb=e.getBBox();
+        leftEnd=Math.max(leftEnd,hb.x+hb.width);
+      });
+      var rightStart=totalHeader?totalHeader.getBBox().x:mainW-20;
+      var gapH=12, leftLimit=leftEnd+gapH, rightLimit=rightStart-gapH;
+      var forecastSize=wide?15:18;
+      laText(forecastText,leftLimit,headerH*.60,forecastSize,"start");
+      laFit(forecastText,Math.max(20,rightLimit-leftLimit));
+      var forecastWidth=forecastText.getComputedTextLength();
+      var preferredX=wide?mainW*.47:mainW*.43;
+      var forecastX=Math.max(leftLimit,Math.min(preferredX,rightLimit-forecastWidth));
+      forecastText.setAttribute("x",String(forecastX));
+    }catch(e){}
+  }
 
   var colW=mainW/3;
   L.dividers.forEach(function(p,i){p.setAttribute("d","M"+(colW*(i+1))+","+(headerH+5)+" V"+(solarH-12));});
@@ -2926,7 +2950,7 @@ function renderExtraPanels(d) {
         if (!b) return;
         var errTxt = (b.enough_data && num(b.mae_pct) != null) ? ("±" + Number(b.mae_pct).toFixed(1) + "%") : "not enough data";
         var latest = (num(b.last_actual_soc) != null && num(b.last_predicted_soc) != null)
-          ? (b.last_actual_soc + "% actual vs " + b.last_predicted_soc + "% pred")
+          ? (b.last_actual_soc + "% last measured reading vs " + b.last_predicted_soc + "% pred")
           : "—";
         ah += "<tr><td><strong>" + fvEsc(b.label || k) + "</strong></td><td>" + fvEsc(errTxt) + "</td><td>" + fvEsc(String(b.n || 0)) + "</td><td>" + fvEsc(latest) + "</td></tr>";
       });
@@ -2970,7 +2994,7 @@ function renderExtraPanels(d) {
     var hDays = (bd && num(bd.horizon_days)) || 14;
     var dh = "<div class='det-card'><h3><span>Battery Depletion Forecast</span><span class='det-badge sug'>Empty = 0% SOC</span></h3>";
     dh += "<p class='det-sub'>" + fvEsc((bd && bd.basis) || "Projected with forecast solar and current usage, even while currently charging.") + "</p>";
-    if (bd && bd.transfer_assumption) dh += "<p class='det-sub'>" + fvEsc(bd.transfer_assumption) + "</p>";
+    if (bd && bd.transfer_assumption) dh += "<p class='det-sub'>" + fvEsc(String(bd.transfer_assumption).replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:[+-]\d{2}:\d{2}|Z)?/g, function(m) { return fmtPtShort(m) || m; })) + "</p>";
     if (bd && bd.banks) {
       dh += "<table class='det-table'><thead><tr><th>Bank</th><th>To 0% empty</th><th>To 20% reserve</th><th>Lowest projected</th></tr></thead><tbody>";
       ["wildcat", "printroom", "yurt"].forEach(function(k) {
@@ -3163,7 +3187,10 @@ function tickShedCountdowns() {
       var ms = Date.parse(el.getAttribute("data-deplete-iso") || "");
       if (!isFinite(ms)) return;
       var remH = Math.max(0, (ms - nowMs) / 3600000);
-      el.textContent = "0% empty: " + fmtDepleteDur(remH);
+      el.textContent = "forecast empty " + fmtDepleteDur(remH);
+      var depBank = el.closest(".battery-bank");
+      var depBg = depBank && Array.prototype.slice.call(depBank.children).find(function(e) { return e.tagName.toLowerCase() === "rect"; });
+      if (depBg && el.ownerSVGElement && el.ownerSVGElement.__large) laFit(el, parseFloat(depBg.getAttribute("width")) - 4);
       el.setAttribute("fill", remH <= 6 ? "#ff6b6b" : (remH <= 24 ? "#ffb020" : "#79c0ff"));
     });
   } catch (e) {}
