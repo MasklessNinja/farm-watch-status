@@ -2983,26 +2983,30 @@ function renderExtraPanels(d) {
     depEl.innerHTML = dh;
   }
 
-  // 3b. Gaming PCs Generator Propane Cost panel (headline = full generator; secondary = PC energy only)
+  // 3b. Gaming PCs Generator Propane Cost panel (1-4 PCs: full generator total 1h/2h/4h + per PC/h + secondary PC-only/h)
   var gpEl = document.getElementById("details-gaming-propane");
   if (gpEl) {
     var gp = d && d.gaming_propane_cost && typeof d.gaming_propane_cost === "object" ? d.gaming_propane_cost : null;
     var fg = gp && gp.full_generator ? gp.full_generator : null;
-    var gh = "<div class='det-card'><h3><span>Generator Propane Cost for Gaming</span><span class='det-badge ord'>Estimate</span></h3>";
-    if (gp && fg) {
-      gh += "<div class='det-note'><strong>Full generator running cost (est.):</strong> " +
-        "<strong>1 h: $" + Number(fg.usd_1h).toFixed(2) + "</strong> (" + fg.gal_1h + " gal) · " +
-        "<strong>2 h: $" + Number(fg.usd_2h).toFixed(2) + "</strong> (" + fg.gal_2h + " gal) · " +
-        "<strong>4 h: $" + Number(fg.usd_4h).toFixed(2) + "</strong> (" + fg.gal_4h + " gal)" +
-        "<div style='font-size:11px;color:#9da7b3;margin-top:3px'>" + fvEsc(gp.generator_model_note || "") + " at $" + Number(gp.propane_usd_per_gal || 3.99).toFixed(2) + "/gal.</div></div>";
-      if (Array.isArray(gp.rows) && gp.rows.length) {
-        gh += "<p class='det-sub' style='margin-bottom:4px'><strong>PC-energy-only share (secondary estimate):</strong> " + fvEsc(gp.pc_only_note || "Only the energy the PCs use.") + " ($" + Number(gp.propane_usd_per_gal || 3.99).toFixed(2) + "/gal ÷ " + Number(gp.propane_kwh_per_gal || 4.0).toFixed(1) + " kWh/gal)</p>";
-        gh += "<table class='det-table' style='font-size:11.5px;color:#b1bac5'><thead><tr><th>PCs</th><th>Load</th><th>1 h</th><th>2 h</th><th>4 h</th></tr></thead><tbody>";
-        gp.rows.forEach(function(r) {
-          gh += "<tr><td>" + fvEsc(String(r.pcs)) + " PC" + (r.pcs === 1 ? "" : "s") + "</td><td>" + fvEsc(flowKw(r.kw, true)) + "</td><td>$" + Number(r.usd_per_h).toFixed(2) + "</td><td>$" + Number(r.usd_2h).toFixed(2) + "</td><td>$" + Number(r.usd_4h).toFixed(2) + "</td></tr>";
-        });
-        gh += "</tbody></table>";
-      }
+    var gh = "<div class='det-card'><h3><span>Generator Propane Cost for Gaming</span><span class='det-badge ord'>Estimates</span></h3>";
+    if (gp && fg && Array.isArray(gp.rows) && gp.rows.length) {
+      gh += "<p class='det-sub'>" + fvEsc(gp.generator_model_note || "") + " At $" + Number(gp.propane_usd_per_gal || 3.99).toFixed(2) + "/gal (~$" + Number(fg.usd_1h).toFixed(2) + "/h full generator). " + fvEsc(gp.pc_only_note || "") + "</p>";
+      gh += "<table class='det-table'><thead><tr><th>PCs</th><th>Per PC / h</th><th>1 h total</th><th>2 h total</th><th>4 h total</th><th style='color:#8b949e'>PC energy only</th></tr></thead><tbody>";
+      gp.rows.forEach(function(r) {
+        var perPc = num(r.full_usd_per_pc_h) != null ? r.full_usd_per_pc_h : (fg.usd_1h / r.pcs);
+        var f1 = num(r.full_usd_1h) != null ? r.full_usd_1h : fg.usd_1h;
+        var f2 = num(r.full_usd_2h) != null ? r.full_usd_2h : fg.usd_2h;
+        var f4 = num(r.full_usd_4h) != null ? r.full_usd_4h : fg.usd_4h;
+        var pcH = num(r.pc_only_usd_h) != null ? r.pc_only_usd_h : r.usd_per_h;
+        var hiCol = r.pcs === 1 ? "#ffb020" : "#e6edf3";
+        gh += "<tr><td><strong>" + fvEsc(String(r.pcs)) + " PC" + (r.pcs === 1 ? "" : "s") + "</strong></td>" +
+          "<td style='color:" + hiCol + "'><strong>$" + Number(perPc).toFixed(2) + "/PC/h</strong></td>" +
+          "<td>$" + Number(f1).toFixed(2) + "</td>" +
+          "<td>$" + Number(f2).toFixed(2) + "</td>" +
+          "<td>$" + Number(f4).toFixed(2) + "</td>" +
+          "<td style='color:#8b949e;font-size:11px'>$" + Number(pcH).toFixed(2) + "/h (" + fvEsc(flowKw(r.kw, true)) + ")</td></tr>";
+      });
+      gh += "</tbody></table>";
     } else {
       gh += "<p class='det-sub'>Generator propane cost estimate unavailable.</p>";
     }
