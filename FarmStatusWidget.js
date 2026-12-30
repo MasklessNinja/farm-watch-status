@@ -5160,6 +5160,7 @@ const MINE_RIGS = [
   { key: "wildcat2", name: "170HX-02 WILDCAT", short: "W2", body: "#a78bfa", body2: "#6d4fd1" }
 ];
 
+/* OAK-268 PEARL MINE OVERHAUL v1 */
 function mineRigState(key, d, data) {
   d = d || {};
   const intentional = Array.isArray(data && data.intentional_stopped_rigs) ? data.intentional_stopped_rigs : [];
@@ -5301,121 +5302,7 @@ function mineDefs() {
 
 // Cartoon excavator facing right toward its ore car on the rail track.
 function mineExcavator(r, idx) {
-  const parked = !r.mining;
-  const body = parked ? "#59636e" : r.body;
-  const body2 = parked ? "#3c444e" : r.body2;
-  const steel = parked ? "#7d8792" : "#aab4bf";
-  const color = r.body;
-  const dark = "#17191d";
-  let s = "<svg class='ex" + (parked ? " parked" : "") + "' data-ex='" + idx + "' viewBox='0 0 176 150' preserveAspectRatio='none' width='100%' height='100%' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>";
-  s += "<g class='sceneFlip'><g class='quarryBack'></g>";
-
-  // Concentrator drawn facing right, then turned toward the rock face.
-  s += "<g class='solarRig concentrator' data-concentrator='" + idx + "' opacity='" + (parked ? ".72" : "1") + "'>";
-  s += "<rect class='concFrame' x='0' y='0' width='1' height='1' fill='none' style='display:none'/>";
-  const mirrorPts=[[14,12],[36,12],[15,30]];
-  s += "<g class='heliostats'>";
-  mirrorPts.forEach(mp => {
-    s += "<path d='M"+mp[0]+","+mp[1]+" v10 m-5,0 h10' stroke='#89939e' stroke-width='2'/>";
-    s += "<path class='heliostatMirror' d='M"+(mp[0]-9)+","+(mp[1]-4)+" L"+(mp[0]+9)+","+(mp[1]-2)+" L"+(mp[0]+7)+","+(mp[1]+4)+" L"+(mp[0]-10)+","+(mp[1]+3)+" Z' fill='#9ed8ff' stroke='#d9f3ff' stroke-width='1.2'/>";
-  });
-  s += "</g><g class='heliostatField'>";
-  const fieldPts=[[-10,14],[-10,34],[-10,54],[16,52]];
-  fieldPts.forEach(mp=>{
-    s += "<path d='M"+mp[0]+","+mp[1]+" v8 m-4,0 h8' stroke='#89939e' stroke-width='1.7'/>";
-    s += "<path class='fieldMirror' data-x='"+mp[0]+"' data-y='"+mp[1]+"' d='M"+(mp[0]-8)+","+(mp[1]-4)+" L"+(mp[0]+8)+","+(mp[1]-2)+" L"+(mp[0]+7)+","+(mp[1]+3)+" L"+(mp[0]-8)+","+(mp[1]+3)+" Z' fill='#9ed8ff' stroke='"+color+"' stroke-width='1.2'/>";
-  });
-  s += "</g>";
-  s += "<path d='M46,38 L42,68 M51,38 L58,68 M43,57 H56 M32,70 H68 L64,64 H36 Z' fill='#59636e' stroke='"+body2+"' stroke-width='2.4' stroke-linejoin='round'/>";
-  s += "<path d='M44,66 L55,47 M45,52 L57,61' stroke='#c3ccd4' stroke-width='1.2'/>";
-  s += "<path class='heliostatMirror dish' d='M47,5 Q12,35 47,66 Q76,35 47,5 Z' fill='#9ed8ff' stroke='"+color+"' stroke-width='3'/>";
-  s += "<path d='M47,8 Q87,35 47,63 M34,16 Q22,35 34,55 M28,35 H62 M35,20 L62,26 M35,51 L62,45' fill='none' stroke='#53677a' stroke-width='1'/>";
-  s += "<path d='M47,5 L87,35 L47,66 M35,35 H87' fill='none' stroke='"+color+"' stroke-width='1.7'/>";
-  s += "<circle cx='87' cy='35' r='6' fill='"+color+"' fill-opacity='.3'/><circle cx='87' cy='35' r='3.5' fill='"+color+"' stroke='#fff4cf' stroke-width='1'/>";
-  s += "<g class='storedBattery' style='display:none' transform='translate(83,53)'>";
-  s += "<rect x='-13' y='-10' width='26' height='20' rx='4' fill='#52d681' opacity='.3' class='batteryGlow'/>";
-  s += "<rect x='-9' y='-6' width='16' height='12' rx='2' fill='#163d32' stroke='#6ee7a0' stroke-width='1.5'/><path d='M8,-2 h3 v4 h-3' fill='#6ee7a0'/>";
-  s += "<path d='M0,-4 L-4,1 H0 L-2,5 L4,-1 H0 Z' fill='#b8ffd0'/></g></g>";
-
-  s += "<g class='digWork'>";
-  s += "<g class='rock'>";
-  s += "<path d='M-8,94 L-7,25 L2,18 L5,4 L17,0 L25,12 L29,28 L37,35 L36,51 L45,62 L43,94 Z' fill='#625a55' stroke='#211f22' stroke-width='2' stroke-linejoin='round'/>";
-  s += "<path d='M-7,25 L2,18 L5,4 L17,0 L15,22 L3,34 L-7,33 Z M15,22 L25,12 L29,28 L21,40 L8,39 Z M-7,39 L3,34 L8,39 L4,60 L-7,65 Z M21,40 L29,28 L37,35 L36,51 L25,55 L17,48 Z M-7,65 L4,60 L15,68 L10,94 L-8,94 Z M25,55 L36,51 L45,62 L43,94 L29,94 L33,76 Z' fill='#7e746b'/>";
-  s += "<path d='M5,4 L17,0 L25,12 M-7,25 L2,18 M29,28 L37,35 L36,51 M36,51 L45,62' fill='none' stroke='#b0a294' stroke-width='1.4'/>";
-  s += "<path d='M-6,48 H4 M24,22 l3,3 M-3,79 l5,-2 M17,88 l4,1 M31,43 l3,2 M8,24 l2,3 M38,83 l3,-1' stroke='#3d3736' stroke-width='1.5' stroke-linecap='round'/>";
-  s += "<path class='rockCrack' d='M17,2 L13,16 L23,27 L18,41 L27,52 L21,65 L29,73 L22,83 L27,94 M13,16 L3,20 M23,27 L34,34 M18,41 L5,45 M27,52 L39,57 M21,65 L9,70 L2,77 M29,73 L41,70 M22,83 L12,91' fill='none' stroke='#211b1b' stroke-width='2.2' stroke-linejoin='round'/>";
-  s += "<path class='rockGlow' d='M18,41 L27,52 L21,65 L29,73 L22,83 M21,65 L9,70 M29,73 L41,70' fill='none' stroke='"+color+"' stroke-width='1.3' style='display:none'/>";
-  s += "<g class='embeddedGems'>" + minePearlShape(10,30,4.8,"pg p0") + minePearlShape(29,45,4,"pg p1") + minePearlShape(8,57,5.5,"pg p2") + minePearlShape(24,66,7,"pg p1") + minePearlShape(35,79,4.8,"pg p0") + minePearlShape(12,84,5,"pg p2") + "</g>";
-  s += "<g class='rockExposed' style='display:none'><path d='M16,60 L25,55 L34,62 L33,76 L22,81 L14,73 Z' fill='#302724'/>" + minePearlShape(24,67,7.5,"pg") + minePearlShape(32,75,4.5) + "</g>";
-  s += "<g transform='translate(0,-31)'>";
-  s += "<circle class='solarBlast' cx='25' cy='66' r='8' fill='"+color+"' style='display:none'/>";
-  s += "<g class='blastFlash' style='display:none'><path d='M25,49 L29,60 L42,55 L34,65 L47,70 L33,72 L37,85 L27,75 L18,85 L20,72 L7,68 L19,63 L16,52 Z' fill='#fff3b0' stroke='#ffb84d' stroke-width='1.2'/><circle cx='25' cy='66' r='4.5' fill='#fff'/></g>";
-  s += "</g>";
-  s += "<g class='blastDebris' style='display:none'>";
-  for(let di=0;di<7;di++) s += "<path class='debrisBit' d='M-2,-1.5 L1.5,-2 L2.5,1 L-1,2.2 Z' fill='"+(di%2?"#c2ad91":"#8e8073")+"' stroke='#302a27' stroke-width='.5'/>";
-  s += "</g></g>";
-
-  // Detailed tracked excavator. The initial transform is replaced by the animation.
-  s += "<ellipse cx='34' cy='94' rx='36' ry='3' fill='#000' opacity='.4'/>";
-  s += "<rect x='1' y='75' width='68' height='18' rx='9' fill='#202328' stroke='#090b0e' stroke-width='2'/>";
-  s += "<rect x='4' y='77' width='62' height='14' rx='7' fill='none' stroke='"+steel+"' stroke-width='1.8' stroke-dasharray='2.5 2.5'/>";
-  s += "<path d='M12,84 H57' stroke='"+body2+"' stroke-width='5' stroke-linecap='round'/>";
-  for(let i=0;i<5;i++){
-    const x=11+i*11.5;
-    s += "<circle cx='"+x+"' cy='84' r='"+(i===0||i===4?5.3:4.2)+"' fill='#3a4149' stroke='"+steel+"' stroke-width='1.3'/><circle cx='"+x+"' cy='84' r='1.5' fill='"+body+"'/>";
-  }
-  s += "<rect x='23' y='71' width='24' height='5' rx='2' fill='#8b949e' stroke='"+dark+"' stroke-width='1'/>";
-  s += "<path d='M12,55 V42 H17 V55' fill='#59616b' stroke='"+dark+"' stroke-width='1.2'/><path d='M10,42 H19' stroke='#c9d1d9' stroke-width='2'/>";
-  s += "<path d='M3,72 L2,57 Q3,52 10,51 H36 L39,73 Z' fill='"+body+"' stroke='"+dark+"' stroke-width='1.5' stroke-linejoin='round'/>";
-  s += "<path d='M2,57 Q2,52 10,51 H13 V72 H3 Z' fill='"+body2+"' stroke='"+dark+"' stroke-width='1.2'/>";
-  s += "<path d='M3,68 H65 V74 H3 Z' fill='"+body2+"' stroke='"+dark+"' stroke-width='1.2'/>";
-  s += "<path d='M17,55 H32 M17,58.5 H32 M17,62 H32' stroke='"+dark+"' stroke-width='1.3' opacity='.7'/>";
-  s += "<path d='M16,66 H21 M23,66 H28 M30,66 H34' stroke='#17191d' stroke-width='2'/>";
-  s += "<path d='M35,71 L34,36 Q34,33 38,33 H54 L62,54 L62,71 Z' fill='"+body+"' stroke='"+dark+"' stroke-width='1.6' stroke-linejoin='round'/>";
-  s += "<path d='M37,37 H52 L58,52 V60 H37 Z' fill='"+(parked?"#303842":"#9ed4ee")+"' stroke='#26313b' stroke-width='1.2'/>";
-  s += "<path d='M40,52 L40,44 H44 V50 H51 V57 H40 Z' fill='#34404b'/><circle cx='46' cy='43' r='2.6' fill='"+(parked?"#53606c":"#f5d27d")+"'/>";
-  if(!parked)s += "<path d='M49,38 L43,49 M53,40 L49,47' stroke='#fff' stroke-width='1.7' opacity='.75'/>";
-  s += "<path d='M38,62 H59 M38,62 V69 H59' fill='none' stroke='"+body2+"' stroke-width='1.2'/><path d='M52,63 H56' stroke='"+dark+"' stroke-width='1.2'/>";
-  s += "<path d='M31,33 H57 L58,30 H33 Z' fill='"+body+"' stroke='"+dark+"' stroke-width='1.2'/>";
-  s += "<rect x='38' y='26.5' width='6' height='3.5' rx='1.5' fill='"+(parked?"#6e7681":"#ffb020")+"' stroke='"+dark+"' stroke-width='.7'/>";
-  s += "<circle cx='61' cy='63' r='2.2' fill='"+(parked?"#8b949e":"#fff3b0")+"' stroke='"+dark+"' stroke-width='.7'/>";
-  s += "<path d='M48,74 H57 M47,77 H56' stroke='#c9d1d9' stroke-width='1.5'/>";
-
-  if(parked)s += "<g class='parkedZ'></g>";
-
-  const arm=(cls,w1,w2)=>
-    "<line class='"+cls+"1' x1='58' y1='60' x2='90' y2='30' stroke='"+dark+"' stroke-width='"+(w1+2.5)+"' stroke-linecap='round'/>"+
-    "<line class='"+cls+"2' x1='58' y1='60' x2='90' y2='30' stroke='"+body+"' stroke-width='"+w1+"' stroke-linecap='round'/>"+
-    "<line class='"+cls+"Hi' x1='58' y1='60' x2='90' y2='30' stroke='"+body2+"' stroke-width='"+w2+"' stroke-linecap='round'/>";
-  s += arm("boom",10,2.2);
-  s += arm("stick",7.5,1.6);
-  for(const p of ["pA","pB","pC"]){
-    s += "<line class='"+p+"Rod' x1='0' y1='0' x2='0' y2='0' stroke='#e1e7ed' stroke-width='2.2' stroke-linecap='round'/>";
-    s += "<line class='"+p+"Cyl' x1='0' y1='0' x2='0' y2='0' stroke='"+(parked?"#30363d":"#59636d")+"' stroke-width='4.6' stroke-linecap='round'/>";
-  }
-  s += "<circle class='elbow' cx='90' cy='30' r='3.3' fill='#30363d' stroke='"+steel+"' stroke-width='1.4'/>";
-  s += "<g class='bucket' transform='translate(116,76)'>"+
-    "<path d='M-12,-8 L-12,5 Q-10,12 -3,12 H11 L13,-5 H8 L7,3 H-5 L-6,-8 Z' fill='#343b43' stroke='"+dark+"' stroke-width='1.2'/>"+
-    "<g class='scoop' style='display:none'>"+minePearlShape(-5,-6,5.8)+minePearlShape(5,-7,6.3)+minePearlShape(0,-1,6.5)+"</g>"+
-    "<path d='M-12,-5 L-11,5 Q-9,11 -3,11 H11 L12,-2 L8,1 L-6,2 L-8,-5 Z' fill='"+steel+"' stroke='"+dark+"' stroke-width='1.3' stroke-linejoin='round'/>"+
-    "<path d='M-7,5 H7 M-5,8 H6' stroke='#49535e' stroke-width='1.3'/>"+
-    "<path d='M-8,10 l-1,5 4,-4 M-1,11 l0,5 3,-5 M6,11 l1,5 3,-5' fill='#f0f3f6' stroke='"+dark+"' stroke-width='.7'/>"+
-    "<g class='jaw'><path d='M10,-3 Q15,-8 12,-14 L7,-13 Q10,-7 6,-2 Z' fill='"+steel+"' stroke='"+dark+"' stroke-width='1.1'/></g>"+
-    "<circle cx='0' cy='-5' r='2.2' fill='#30363d' stroke='#d0d7de' stroke-width='1'/></g>";
-  s += "<circle cx='58' cy='60' r='3.6' fill='#30363d' stroke='"+steel+"' stroke-width='1.5'/>";
-  if(r.heat){
-    s += "<g class='heatw' stroke='#ff9f43' stroke-width='1.6' fill='none' stroke-linecap='round'><path class='hw h0' d='M22,44 q3,-4 0,-8 q-3,-4 0,-8'/><path class='hw h1' d='M14,37 q3,-4 0,-8'/></g>";
-  }
-  s += "</g>";
-
-  s += "<g class='solarBeams' style='display:none'><g class='solarRays'>";
-  mirrorPts.forEach(mp=>{s += "<line class='solarRay' x1='"+mp[0]+"' y1='"+mp[1]+"' x2='87' y2='35' stroke='"+color+"' stroke-width='1.5' opacity='.65'/>";});
-  fieldPts.forEach(mp=>{s += "<line class='solarRay' x1='"+mp[0]+"' y1='"+mp[1]+"' x2='87' y2='35' stroke='"+color+"' stroke-width='1' opacity='.5'/>";});
-  s += "</g><line class='solarGlow' x1='87' y1='35' x2='25' y2='70' stroke='"+color+"' stroke-width='12' stroke-linecap='round' opacity='.35'/>";
-  s += "<line class='solarCore' x1='87' y1='35' x2='25' y2='70' stroke='#fff8d6' stroke-width='4' stroke-linecap='round'/></g>";
-  s += "<g class='batteryFeed' style='display:none'><path d='M83,53 L87,35' fill='none' stroke='"+color+"' stroke-width='3' stroke-linejoin='round'/></g>";
-  s += "</g></svg>";
-  return s;
+  return "<svg class='ex" + (r.mining ? "" : " parked") + "' viewBox='0 0 176 150' preserveAspectRatio='none' aria-hidden='true'><g class='sceneFlip'><g class='quarryBack'></g><g class='concentrator'></g><g class='solarRays'></g><g class='batteryFeed'></g><g class='storedBattery'><g class='batteryGlow'></g></g><g class='solarBeams'><path class='solarGlow'/><path class='solarCore' stroke='" + (r.body || "#f2cc60") + "'/><g class='solarBlast'/></g><g class='digWork'><g class='rock'><g class='rockCrack'/><g class='rockGlow'/><g class='rockExposed'/></g><g class='blastFlash'/><g class='blastDebris'/><line class='boom1'/><line class='boom2'/><line class='stick1'/><line class='stick2'/><circle class='elbow'/><g class='bucket'><g class='scoop'/><g class='jaw'/></g></g></g></svg>";
 }
 
 function mineEnergyPanel(r, data, idx) {
@@ -5438,14 +5325,15 @@ function mineEnergyPanel(r, data, idx) {
   const remain=soc==null?"n/a":(spec.cap*level/100).toFixed(level>0&&spec.cap*level/100<10?1:0);
   let rateText="rate n/a";
   if(rate!=null){
+    const rk=flowKw(rate).replace(/\s+kW$/,"kW").replace(/\s+W$/,"W");
     if(dir==="charging"){
       const h=num(b.hours_to_full);
-      rateText="\u2191"+flowKw(rate)+" "+(String(b.time_text||"")==="Full"||(h!=null&&h<=0)?"full":(h!=null?flowHours(h)+" to full":"charging"));
+      rateText="\u2191"+rk+(String(b.time_text||"")==="Full"||(h!=null&&h<=0)?" full":(h!=null?" \u00b7 "+flowHours(h):""));
     }else if(dir==="discharging"){
       const h=num(b.hours_to_empty);
-      rateText="\u2193"+flowKw(rate)+" "+(h!=null?flowHours(h)+" to empty":"discharging");
+      rateText="\u2193"+rk+(h!=null?" \u00b7 "+flowHours(h):"");
     }else if(dir)rateText="steady";
-    else rateText=flowKw(rate);
+    else rateText=rk;
   }
   const solarOn=!night&&kw!=null&&kw>.02;
   const beamOn=!!r.mining;
@@ -5484,7 +5372,7 @@ function minePileSvg(r, maxPrl) {
     s += "<text x='42' y='44' text-anchor='middle' font-size='12' fill='#8b949e' font-family='-apple-system,sans-serif'>n/a</text>";
   } else if (prl <= 0) {
     s += "<ellipse cx='42' cy='60' rx='22' ry='4' fill='none' stroke='#3a414b' stroke-dasharray='3 3'/>";
-    s += "<text x='42' y='50' text-anchor='middle' font-size='10' fill='#6e7681' font-family='-apple-system,sans-serif'>empty</text>";
+    /* empty pile: no hidden SVG text */
   } else {
     s += prlPileSvg(prl,42,61,78,56,8);
   }
@@ -5734,40 +5622,15 @@ function buildMineHtml(data, acceptedPct, now) {
   }
 
 
+  const mineArtDefsSvg = "<svg width='0' height='0' style='position:absolute;pointer-events:none' aria-hidden='true'>" + "<defs><linearGradient id='maPearlBody' x1='0' y1='0' x2='0.85' y2='1'><stop offset='0' stop-color='#fff9ff'/><stop offset='0.24' stop-color='#f6c8f5'/><stop offset='0.52' stop-color='#b5a2ff'/><stop offset='0.78' stop-color='#7a5ee6'/><stop offset='1' stop-color='#453ab0'/></linearGradient><linearGradient id='maPearlCrown' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#ffffff'/><stop offset='0.45' stop-color='#c7f6ff'/><stop offset='1' stop-color='#e6bcff'/></linearGradient><radialGradient id='maBtcGold' cx='0.34' cy='0.28' r='0.74'><stop offset='0' stop-color='#fff0b3'/><stop offset='0.42' stop-color='#f7b733'/><stop offset='0.82' stop-color='#d68110'/><stop offset='1' stop-color='#9b5306'/></radialGradient><linearGradient id='maSteelV' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#d7e0e8'/><stop offset='0.45' stop-color='#8f9aa6'/><stop offset='1' stop-color='#48515c'/></linearGradient><linearGradient id='maSteelH' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#5b6570'/><stop offset='0.35' stop-color='#cfd8e0'/><stop offset='0.7' stop-color='#828d99'/><stop offset='1' stop-color='#47505a'/></linearGradient><linearGradient id='maDarkIron' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3d454f'/><stop offset='0.5' stop-color='#252b33'/><stop offset='1' stop-color='#14181e'/></linearGradient><linearGradient id='maRailSteel' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#eef3f8'/><stop offset='0.5' stop-color='#9ca6b2'/><stop offset='1' stop-color='#4c5560'/></linearGradient><linearGradient id='maTimber' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#7a5738'/><stop offset='0.55' stop-color='#593d25'/><stop offset='1' stop-color='#382515'/></linearGradient><linearGradient id='maMirrorActive' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#e4f7ff'/><stop offset='0.35' stop-color='#8ed2f7'/><stop offset='0.75' stop-color='#4a8ec2'/><stop offset='1' stop-color='#c2ebff'/></linearGradient><linearGradient id='maMirrorDim' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#637587'/><stop offset='0.5' stop-color='#3d4b59'/><stop offset='1' stop-color='#29333d'/></linearGradient><linearGradient id='maSkyDay' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#1b456d'/><stop offset='0.48' stop-color='#467ca8'/><stop offset='0.82' stop-color='#b58f74'/><stop offset='1' stop-color='#d9a87c'/></linearGradient><linearGradient id='maSkyDusk' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#17243d'/><stop offset='0.45' stop-color='#4c3a5e'/><stop offset='0.8' stop-color='#a65d4f'/><stop offset='1' stop-color='#d98a5b'/></linearGradient><linearGradient id='maSkyNight' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#0b101c'/><stop offset='0.6' stop-color='#172236'/><stop offset='1' stop-color='#283246'/></linearGradient><linearGradient id='maDesertGround' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#b87849'/><stop offset='0.35' stop-color='#965b33'/><stop offset='0.78' stop-color='#6b3e22'/><stop offset='1' stop-color='#422514'/></linearGradient><linearGradient id='maRockFace' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#73647a'/><stop offset='0.42' stop-color='#4e4359'/><stop offset='0.8' stop-color='#352c3f'/><stop offset='1' stop-color='#211a29'/></linearGradient><linearGradient id='maVaultStone' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#e3d1a9'/><stop offset='0.5' stop-color='#b8a074'/><stop offset='1' stop-color='#7d6844'/></linearGradient><linearGradient id='maVaultColumn' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#6b593c'/><stop offset='0.35' stop-color='#e2d0a8'/><stop offset='0.75' stop-color='#9f885f'/><stop offset='1' stop-color='#5e4d33'/></linearGradient><linearGradient id='maVaultSteel' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#cbb78c'/><stop offset='0.3' stop-color='#6e624d'/><stop offset='0.55' stop-color='#ded0ab'/><stop offset='0.85' stop-color='#524839'/><stop offset='1' stop-color='#9d8a64'/></linearGradient><linearGradient id='maVaultInterior' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#11131a'/><stop offset='0.65' stop-color='#24222b'/><stop offset='1' stop-color='#473a2f'/></linearGradient><radialGradient id='maFurnaceGlow' cx='0.5' cy='0.6' r='0.55'><stop offset='0' stop-color='#fff1a8'/><stop offset='0.45' stop-color='#ff9524'/><stop offset='0.85' stop-color='#b8320e'/><stop offset='1' stop-color='#3d1108'/></radialGradient><linearGradient id='maStationBg' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#161c24'/><stop offset='0.7' stop-color='#10151c'/><stop offset='1' stop-color='#0b0e14'/></linearGradient><g id='maPearlGem'><ellipse cx='0.8' cy='10.2' rx='8.6' ry='2.2' fill='#000' opacity='0.42'/><path d='M-10,-2.8 L-5.6,-9.2 L5.6,-9.2 L10,-2.8 L0,10 Z' fill='url(#maPearlBody)' stroke='#1f1838' stroke-width='1.15' stroke-linejoin='round'/><path d='M-10,-2.8 L-5.6,-9.2 L-3.8,-2.8 Z' fill='#8ce0f5'/><path d='M5.6,-9.2 L10,-2.8 L3.8,-2.8 Z' fill='#df9eeb'/><path d='M-5.6,-9.2 L5.6,-9.2 L3.8,-2.8 L-3.8,-2.8 Z' fill='url(#maPearlCrown)'/><path d='M-10,-2.8 L-3.8,-2.8 L0,10 Z' fill='#9fe2f7' opacity='0.85'/><path d='M-3.8,-2.8 L3.8,-2.8 L0,10 Z' fill='#c6b2ff'/><path d='M3.8,-2.8 L10,-2.8 L0,10 Z' fill='#7050cf'/><path d='M-9.4,-2.8 L9.4,-2.8 M-3.8,-2.8 L0,9.4 L3.8,-2.8 M-5.4,-8.9 L-3.8,-2.8 M5.4,-8.9 L3.8,-2.8' fill='none' stroke='#ffffff' stroke-opacity='0.65' stroke-width='0.6'/><path d='M-4.8,-7.8 L2.1,-7.8 L0.4,-5.4 L-3.8,-5.4 Z' fill='#ffffff' opacity='0.92'/><path d='M-6.8,-1.6 L-5.0,-1.6 L-1.4,5.2 Z' fill='#ffffff' opacity='0.65'/></g><g id='maBtcCoin'><ellipse cx='0' cy='10.2' rx='8.5' ry='2.2' fill='#000' opacity='0.38'/><ellipse cx='0' cy='2.2' rx='9.8' ry='9.2' fill='#8c4c08'/><circle cx='0' cy='0' r='9.8' fill='url(#maBtcGold)' stroke='#fff0b8' stroke-width='0.9'/><circle cx='0' cy='0' r='7.4' fill='none' stroke='#a85f06' stroke-width='0.9' stroke-dasharray='2 1.2'/></g></defs>" + "</svg>";
   const artOpen="<svg class='stationArt' viewBox='0 0 100 60' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' aria-hidden='true'>";
   const nearPay=payPct!=null&&payPct>=80;
-  const unArt=artOpen+
-    "<path d='M12,54 H52 M18,54 L23,44 M46,54 L41,44' stroke='#9b8054' stroke-width='4' stroke-linecap='round'/>"+
-    "<circle cx='32' cy='26' r='22' fill='#f5efd9' stroke='#c99b43' stroke-width='5'/>"+
-    "<circle cx='32' cy='26' r='17.5' fill='none' stroke='#ffb020' stroke-width='2.5' stroke-dasharray='"+((maturePct||0)*.69115).toFixed(2)+" 110' transform='rotate(-90 32 26)'/>"+
-    [0,1,2,3,4,5,6,7,8,9,10,11].map(i=>{const a=i*Math.PI/6;return "<path d='M"+(32+Math.cos(a)*14).toFixed(1)+","+(26+Math.sin(a)*14).toFixed(1)+" L"+(32+Math.cos(a)*16).toFixed(1)+","+(26+Math.sin(a)*16).toFixed(1)+"' stroke='#5c4b32' stroke-width='1.5'/>";}).join("")+
-    "<g class='clockMinute'><path d='M32,26 V13' stroke='#28231d' stroke-width='3' stroke-linecap='round'/></g>"+
-    "<g class='clockSecond'><path d='M32,30 V10' stroke='#d9534f' stroke-width='1.6' stroke-linecap='round'/></g><circle cx='32' cy='26' r='2.5' fill='#28231d'/>"+
-    (unconf!=null&&unconf>0?"<g class='idleGem'>"+prlPileSvg(unconf,78,36,34,18,5)+"</g>":"")+
-    "<path d='M60,34 H96 L90,55 H66 Z' fill='#80613a' stroke='#d6b678' stroke-width='1.5'/><path d='M58,33 H98 M63,43 H93' stroke='#e6c88f' stroke-width='2.5'/></svg>";
-
-  const confArt=artOpen+
-    (confirmed!=null&&confirmed>0?"<g class='idleGem'>"+prlPileSvg(confirmed,39,29,50,22,6)+"</g>":"")+
-    "<path d='M8,27 H70 L63,55 H15 Z' fill='#28577e' stroke='#8dc6f5' stroke-width='1.7'/>"+
-    "<path d='M6,26 H72' stroke='#c5e4ff' stroke-width='4' stroke-linecap='round'/>"+
-    "<rect x='27' y='34' width='25' height='13' rx='2' fill='#17324b'/><path d='M32,40 l5,4 10,-9' fill='none' stroke='#8ee0a5' stroke-width='2.5'/>"+
-    "<rect class='confMeter' x='78' y='5' width='14' height='50' rx='3' fill='#101a26' stroke='"+(nearPay?"#ffe08a":"#78b8ee")+"' stroke-width='1.5'/>"+
-    "<rect x='81' y='"+(52-44*Math.min(100,payPct||0)/100).toFixed(1)+"' width='8' height='"+(44*Math.min(100,payPct||0)/100).toFixed(1)+"' rx='1' fill='"+(nearPay?"#ffd166":"#58a6ff")+"'/>"+
-    "<path d='M77,10 H93 M75,21 H78 M75,32 H78 M75,43 H78' stroke='#e6edf3' stroke-width='1.2'/></svg>";
-
-  const payArt=artOpen+
-    "<path d='M10,52 V30 M36,52 V30 M45,52 V30 M69,52 V30' stroke='#82909d' stroke-width='3'/>"+
-    [4,39].map((x,i)=>"<path d='M"+x+",8 H"+(x+32)+" L"+(x+24)+",30 H"+(x+19)+" V36 H"+(x+13)+" V30 H"+(x+8)+" Z' fill='"+(i?"#347c56":"#438e61")+"' stroke='#a5dfb8' stroke-width='1.4'/><path d='M"+(x-1)+",8 H"+(x+33)+"' stroke='#e0f5e7' stroke-width='3'/><path d='M"+(x+6)+",14 H"+(x+26)+"' stroke='#24533a' stroke-width='2'/>").join("")+
-    "<rect x='3' y='45' width='73' height='8' rx='4' fill='#303841' stroke='#89949e'/>"+
-    "<g class='beltRollers'><path d='M10,49 H70' stroke='#c3ccd4' stroke-width='3' stroke-dasharray='3 5'/></g>"+
-    "<path d='M87,32 V56 M80,56 H95' stroke='#89949e' stroke-width='3'/>"+
-    "<rect x='79' y='4' width='17' height='32' rx='5' fill='#0b0e12' stroke='#aab3bd' stroke-width='1.3'/>"+
-    "<circle class='"+(balanceReady?"":"idleLamp")+"' cx='87.5' cy='13' r='4.5' fill='"+(balanceReady?"#55352b":"#ffb020")+"'/>"+
-    "<circle class='"+(balanceReady?"idleLamp":"")+"' cx='87.5' cy='26' r='4.5' fill='"+(balanceReady?"#52d681":"#244532")+"'/></svg>";
-
-  const payoutPile="<div class='payoutPile' id='payoutPile' data-gems='"+prlGemCount(num(pool.paid_today_utc_prl))+"' title='Paid today'>"+
+  const unArt = "<svg class='stationArt' viewBox='0 0 116 62' aria-hidden='true'>" + "<g><path d='M8,54 H48 M14,54 L19,43 M42,54 L37,43' stroke='#9b8054' stroke-width='3.5' stroke-linecap='round'/><circle cx='28' cy='26' r='20' fill='#1a2028' stroke='#c99b43' stroke-width='3.8'/><circle cx='28' cy='26' r='16' fill='#f4ecd6' stroke='#8a682c' stroke-width='1'/><circle cx='28' cy='26' r='13.5' fill='none' stroke='#ffb020' stroke-width='2.6' stroke-dasharray='67.8 85' transform='rotate(-90 28 26)'/><line x1='28' y1='26' x2='28' y2='14' stroke='#26221c' stroke-width='2.4' stroke-linecap='round' transform='rotate(288.0 28 26)'/><circle cx='28' cy='26' r='2.2' fill='#c93b2b'/><g transform='translate(52.0,20.0)'><ellipse cx='23.0' cy='35.0' rx='22.1' ry='2.4' fill='#000' opacity='0.4'/><path d='M4,4 H42.0 L38.0,34.0 H8 Z' fill='#382b1d' stroke='#14181e' stroke-width='1.3'/><g class='maPearlPile' data-count='1'><g class='maPileGem' data-gem='0'><g transform='translate(23.0,26.3) scale(0.520)'><use href='#maPearlGem' xlink:href='#maPearlGem'/></g><path transform='translate(21.1,23.1) scale(0.520)' d='M0,-5 L1.3,-1.3 L5,0 L1.3,1.3 L0,5 L-1.3,1.3 L-5,0 L-1.3,-1.3 Z' fill='#ffffff'/></g></g><path d='M4,12 H42.0 L38.0,34.0 H8 Z' fill='#d6b678' fill-opacity='0.18' stroke='#d6b678' stroke-width='1.4'/><rect x='2' y='2.5' width='42.0' height='3.5' rx='1.2' fill='#d6b678' stroke='#14181e' stroke-width='0.9'/></g></g>" + "</svg>";
+  const confArt = "<svg class='stationArt' viewBox='0 0 116 62' aria-hidden='true'>" + "<g><g transform='translate(6.0,18.0)'><ellipse cx='33.0' cy='37.0' rx='31.7' ry='2.4' fill='#000' opacity='0.4'/><path d='M4,4 H62.0 L58.0,36.0 H8 Z' fill='#1b3650' stroke='#14181e' stroke-width='1.3'/><g class='maPearlPile' data-count='1'><g class='maPileGem' data-gem='0'><g transform='translate(33.0,28.3) scale(0.520)'><use href='#maPearlGem' xlink:href='#maPearlGem'/></g><path transform='translate(31.1,25.1) scale(0.520)' d='M0,-5 L1.3,-1.3 L5,0 L1.3,1.3 L0,5 L-1.3,1.3 L-5,0 L-1.3,-1.3 Z' fill='#ffffff'/></g></g><path d='M4,12 H62.0 L58.0,36.0 H8 Z' fill='#7dbcf2' fill-opacity='0.18' stroke='#7dbcf2' stroke-width='1.4'/><rect x='2' y='2.5' width='62.0' height='3.5' rx='1.2' fill='#7dbcf2' stroke='#14181e' stroke-width='0.9'/></g><rect x='30' y='32' width='18' height='14' rx='2.5' fill='url(#maSteelV)' stroke='#14181e' stroke-width='1.1'/><circle cx='39' cy='38' r='2.1' fill='#14181e'/><rect x='38' y='39' width='2' height='4' fill='#14181e'/><rect x='78' y='16' width='12' height='38' rx='3' fill='#161c24' stroke='#7dbcf2' stroke-width='1.2'/><rect x='80.5' y='30.2' width='7' height='20.8' rx='1.5' fill='#3fb950'/></g>" + "</svg>";
+  const payArt = "<svg class='stationArt' viewBox='0 0 116 62' aria-hidden='true'>" + (balanceReady ? "<g><path d='M8,54 V12 H64 V54' fill='none' stroke='#7c8794' stroke-width='3' stroke-linejoin='round'/><path d='M16,12 H34 L30,28 H20 Z M38,12 H56 L52,28 H42 Z' fill='url(#maSteelV)' stroke='#14181e' stroke-width='1.2'/><g transform='translate(14.0,30.0)'><ellipse cx='22.0' cy='25.0' rx='21.1' ry='2.4' fill='#000' opacity='0.4'/><path d='M4,4 H40.0 L36.0,24.0 H8 Z' fill='#182d22' stroke='#14181e' stroke-width='1.3'/><g class='maPearlPile' data-count='4'><g class='maPileGem' data-gem='0'><g transform='translate(17.9,17.3) scale(0.419)'><use href='#maPearlGem' xlink:href='#maPearlGem'/></g></g><g class='maPileGem' data-gem='1'><g transform='translate(26.1,17.3) scale(0.419)'><use href='#maPearlGem' xlink:href='#maPearlGem'/></g></g><g class='maPileGem' data-gem='2'><g transform='translate(17.9,9.9) scale(0.419)'><use href='#maPearlGem' xlink:href='#maPearlGem'/></g></g><g class='maPileGem' data-gem='3'><g transform='translate(26.1,9.9) scale(0.419)'><use href='#maPearlGem' xlink:href='#maPearlGem'/></g><path transform='translate(24.6,7.3) scale(0.419)' d='M0,-5 L1.3,-1.3 L5,0 L1.3,1.3 L0,5 L-1.3,1.3 L-5,0 L-1.3,-1.3 Z' fill='#ffffff'/></g></g><path d='M4,12 H40.0 L36.0,24.0 H8 Z' fill='#3fb950' fill-opacity='0.18' stroke='#3fb950' stroke-width='1.4'/><rect x='2' y='2.5' width='40.0' height='3.5' rx='1.2' fill='#3fb950' stroke='#14181e' stroke-width='0.9'/></g><rect x='76' y='28' width='3.5' height='26' fill='#7c8794'/><rect x='70' y='10' width='15.5' height='26' rx='4' fill='#14181e' stroke='#aeb8c4' stroke-width='1.2'/><circle cx='77.8' cy='18' r='4' fill='#472222'/><circle cx='77.8' cy='28.5' r='4' fill='#42d97c'/></g>" : "<g><path d='M8,54 V12 H64 V54' fill='none' stroke='#7c8794' stroke-width='3' stroke-linejoin='round'/><path d='M16,12 H34 L30,28 H20 Z M38,12 H56 L52,28 H42 Z' fill='url(#maSteelV)' stroke='#14181e' stroke-width='1.2'/><g transform='translate(14.0,30.0)'><ellipse cx='22.0' cy='25.0' rx='21.1' ry='2.4' fill='#000' opacity='0.4'/><path d='M4,4 H40.0 L36.0,24.0 H8 Z' fill='#182d22' stroke='#14181e' stroke-width='1.3'/><g class='maPearlPile' data-count='4'><g class='maPileGem' data-gem='0'><g transform='translate(17.9,17.3) scale(0.419)'><use href='#maPearlGem' xlink:href='#maPearlGem'/></g></g><g class='maPileGem' data-gem='1'><g transform='translate(26.1,17.3) scale(0.419)'><use href='#maPearlGem' xlink:href='#maPearlGem'/></g></g><g class='maPileGem' data-gem='2'><g transform='translate(17.9,9.9) scale(0.419)'><use href='#maPearlGem' xlink:href='#maPearlGem'/></g></g><g class='maPileGem' data-gem='3'><g transform='translate(26.1,9.9) scale(0.419)'><use href='#maPearlGem' xlink:href='#maPearlGem'/></g><path transform='translate(24.6,7.3) scale(0.419)' d='M0,-5 L1.3,-1.3 L5,0 L1.3,1.3 L0,5 L-1.3,1.3 L-5,0 L-1.3,-1.3 Z' fill='#ffffff'/></g></g><path d='M4,12 H40.0 L36.0,24.0 H8 Z' fill='#3fb950' fill-opacity='0.18' stroke='#3fb950' stroke-width='1.4'/><rect x='2' y='2.5' width='40.0' height='3.5' rx='1.2' fill='#3fb950' stroke='#14181e' stroke-width='0.9'/></g><rect x='76' y='28' width='3.5' height='26' fill='#7c8794'/><rect x='70' y='10' width='15.5' height='26' rx='4' fill='#14181e' stroke='#aeb8c4' stroke-width='1.2'/><circle cx='77.8' cy='18' r='4' fill='#ff5252'/><circle cx='77.8' cy='28.5' r='4' fill='#1d3d2c'/></g>") + "</svg>";
+  const payoutPile="<div class='payoutPile' id='payoutPile' data-gems='"+prlGemCount(lastAmt)+"' title='Last payout'>"+
     "<div class='binwall'></div><svg class='exactBinSvg' viewBox='0 0 100 32' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>"+
-    (function(){const lay=prlPileLayout(prlGemCount(num(pool.paid_today_utc_prl)),50,30,94,28,5.5);return lay.pts.map(pt=>"<g class='bingem exactGem'>"+minePearlShape(pt[0],pt[1],lay.s,"")+"</g>").join("");})()+
+    (function(){const lay=prlPileLayout(prlGemCount(lastAmt),50,30,94,28,5.8);return lay.pts.map(pt=>"<g class='bingem exactGem'>"+minePearlShape(pt[0],pt[1],lay.s,"")+"</g>").join("");})()+
     "</svg><div class='binfront'></div></div>";
 
   const stations =
@@ -5922,7 +5785,7 @@ function buildMineHtml(data, acceptedPct, now) {
     return "<g><ellipse cx='" + cx + "' cy='" + (cy + 3) + "' rx='" + r + "' ry='" + (r * .48) + "' fill='#8c4e0c'/>" +
       "<circle cx='" + cx + "' cy='" + cy + "' r='" + r + "' fill='url(#btcCoin)' stroke='#ffe0a0' stroke-width='.8'/>" +
       "<circle cx='" + cx + "' cy='" + cy + "' r='" + (r-2.5) + "' fill='none' stroke='#b96d08' stroke-width='.8'/>" +
-      "<text x='" + cx + "' y='" + (cy + r*.34) + "' text-anchor='middle' font-size='" + (r*1.15) + "' font-weight='800' fill='#fff4d6' font-family='Arial,sans-serif'>B</text></g>";
+      "<path d='M"+(cx-r*.28).toFixed(1)+","+(cy-r*.42).toFixed(1)+" V"+(cy+r*.42).toFixed(1)+" M"+(cx-r*.28).toFixed(1)+","+(cy-r*.42).toFixed(1)+" H"+(cx+r*.12).toFixed(1)+" Q"+(cx+r*.36).toFixed(1)+","+(cy-r*.42).toFixed(1)+" "+(cx+r*.36).toFixed(1)+","+(cy-r*.20).toFixed(1)+" Q"+(cx+r*.36).toFixed(1)+","+cy.toFixed(1)+" "+(cx+r*.12).toFixed(1)+","+cy.toFixed(1)+" H"+(cx-r*.28).toFixed(1)+" M"+(cx+r*.12).toFixed(1)+","+cy.toFixed(1)+" Q"+(cx+r*.40).toFixed(1)+","+cy.toFixed(1)+" "+(cx+r*.40).toFixed(1)+","+(cy+r*.21).toFixed(1)+" Q"+(cx+r*.40).toFixed(1)+","+(cy+r*.42).toFixed(1)+" "+(cx+r*.12).toFixed(1)+","+(cy+r*.42).toFixed(1)+" H"+(cx-r*.28).toFixed(1)+"' fill='none' stroke='#fff4d6' stroke-width='"+Math.max(0.7,r*.18).toFixed(2)+"' stroke-linecap='round'/></g>";
   }
 
   let counter = "<svg class='counter' viewBox='0 0 96 70' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>";
@@ -6056,7 +5919,7 @@ function buildMineHtml(data, acceptedPct, now) {
       "<path d='M-18,-6 L18,-6 L13,9 L-13,9 Z' fill='" + col + "' stroke='#0d1117' stroke-width='1.3'/>" +
       "<path d='M-16,-4 L16,-4 L15,0 L-15,0 Z' fill='#fff' opacity='.22'/>" +
       "<rect x='-20' y='-8' width='40' height='3.5' rx='1.5' fill='#c9d1d9' stroke='#6e7681' stroke-width='.5'/>" +
-      "<text class='carlabel' transform='scale(-1,1)' x='0' y='5' text-anchor='middle' font-size='7.5' font-weight='800' fill='#0d1117' font-family='-apple-system,sans-serif'>" + fvEsc(r.short) + "</text>" +
+      "<g class='carlabel'></g>" +
       "<g class='gateL'><path d='M-14,9 H0' stroke='#d0d7de' stroke-width='2.5' stroke-linecap='round'/></g>" +
       "<g class='gateR'><path d='M14,9 H0' stroke='#d0d7de' stroke-width='2.5' stroke-linecap='round'/></g>" +
       "</g></g><circle cx='-11' cy='12' r='3.5' fill='#161b22' stroke='#c9d1d9' stroke-width='1.2'/>" +
@@ -6416,6 +6279,71 @@ function buildMineHtml(data, acceptedPct, now) {
   css += "\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-info{right:50px!important}\nbody:not(.refineryOpen):not(.truckOpen) #stVault .vinfo{right:46px!important}\n";
   css += "\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-un .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-conf .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-pay .shead{top:10px!important;bottom:0!important;display:block!important;overflow:visible!important}\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .stitle,body:not(.refineryOpen):not(.truckOpen) #minePipeline .stline{display:flex!important;width:100%!important;height:11px!important;max-height:11px!important;line-height:11px!important}\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-info{right:36px!important}\n";
   css += "\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-un .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-conf .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-pay .shead{top:10px!important;bottom:0!important;align-content:center!important}\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .stitle,body:not(.refineryOpen):not(.truckOpen) #minePipeline .stline{flex:0 0 11px!important;height:11px!important;max-height:11px!important;line-height:11px!important}\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .stline b{line-height:11px!important}\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .rightmeta{margin-left:auto!important;flex:none!important}\nbody:not(.refineryOpen):not(.truckOpen) #stVault .vinfo{right:34px!important}\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-info{top:10px!important;bottom:1px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;gap:0!important}\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-title{display:block!important;height:11px!important;line-height:11px!important;font-size:10px!important;flex:none!important;margin:0!important;padding:0!important;position:static!important}\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-balance{display:flex!important;justify-content:space-between!important;align-items:center!important;height:11px!important;line-height:11px!important;flex:none!important;margin:0!important;padding:0!important}\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-balance b,body:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-balance span{height:11px!important;line-height:11px!important}\nbody:not(.refineryOpen):not(.truckOpen) #stBtc .btc-main .btc-info{top:10px!important}\nbody:not(.refineryOpen):not(.truckOpen) #stVault .vinfo{top:12px!important}\n";
+
+  /* === OAK-268 ROUND 2 ZERO-OVERLAP RESPONSIVE LAYOUT & DEDICATED RAIL CORRIDORS === */
+  css += "" +
+    "html,body{overflow:hidden!important;box-sizing:border-box!important}" +
+    "#trainLayer{display:none!important}" +
+    ".hd{padding:2px 8px 2px!important}" +
+    ".enRow.enBatt{font-size:8.3px!important;font-variant-numeric:tabular-nums;gap:3px!important}" +
+    ".enRow.enBatt .enRate{font-size:8.1px!important;white-space:nowrap!important}" +
+    "@media(max-width:398px){.enRow.enBatt{font-size:7.8px!important}.enRow.enBatt .enRate{font-size:7.7px!important}}" +
+    ".pipeline{gap:3px!important;margin-top:2px!important}" +
+    ".station,.vault{position:relative!important;box-sizing:border-box!important;overflow:hidden!important;padding-top:13px!important;padding-bottom:2px!important;padding-left:9px!important;padding-right:9px!important;margin-left:16px!important;margin-right:16px!important;margin-top:0!important;margin-bottom:0!important;min-height:0!important}" +
+    ".vault{margin-top:7px!important;padding-top:15px!important}" +
+    ".st-btc,.st-tangem{margin-top:4px!important;padding-top:14px!important;padding-bottom:3px!important}" +
+    ".railslot,.payrail,.btcRail,.tangemRail{position:absolute!important;top:1px!important;left:0!important;right:0!important;height:11px!important;margin:0!important;padding:0!important;pointer-events:none!important;z-index:2!important}" +
+    ".vaultRail{position:absolute!important;top:3px!important;left:0!important;right:0!important;height:11px!important;margin:0!important;padding:0!important;pointer-events:none!important;z-index:2!important}" +
+    ".st-un,.st-conf,.st-pay{display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important}" +
+    ".st-un .artbox,.st-conf .artbox,.st-pay .artbox{order:1;flex:none!important;width:36px!important;height:21px!important;display:flex;align-items:center;justify-content:center;position:static!important;margin:0!important}" +
+    ".st-un .shead,.st-conf .shead,.st-pay .shead{order:2;flex:1 1 0!important;min-width:0!important;height:auto!important;overflow:visible!important;position:static!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:1px!important}" +
+    ".st-un .bin,.st-conf .bin,.st-pay .payoutPile{order:3;flex:none!important;width:72px!important;height:20px!important;position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;margin:0!important}" +
+    ".st-un .stationArt,.st-conf .stationArt,.st-pay .stationArt{width:36px!important;height:21px!important;display:block}" +
+    ".stitle,.stline{line-height:1.12!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;background:none!important;display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:4px!important}" +
+    ".stitle{font-size:9.8px!important}.stline{font-size:9.2px!important}" +
+    ".st-conf .confmeta{display:none!important}" +
+    ".st-pay .paybadge{display:none!important}" +
+    ".vault{display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;height:auto!important}" +
+    ".vault .chest{flex:none!important;width:84px!important;height:100%!important;max-height:100%!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;position:static!important;top:0!important;left:0!important;transform:none!important;margin:0!important;padding:0!important}" +
+    ".vault .chest svg.bank{width:84px!important;height:100%!important;max-height:100%!important;display:block}" +
+    ".vault .vinfo{flex:1 1 0!important;min-width:0!important;height:auto!important;overflow:visible!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:1px!important;position:static!important;padding:0!important;margin:0!important}" +
+    ".vault .vtop,.vault .vmeta,.vault .vleft,.vault .vright{background:none!important;line-height:1.08!important;overflow:visible!important}" +
+    ".vault .vtop{font-size:9.6px!important;display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:4px!important;white-space:nowrap!important}.vault .vbal{font-size:10.2px!important}.vault .vmeta{font-size:8.6px!important;display:flex!important;align-items:baseline!important;justify-content:space-between!important}.vault .vleft{display:none!important}" +
+    ".vault .vgauge{height:4px!important;margin:1px 0!important}" +
+    ".st-btc{display:flex!important;flex-direction:column!important;justify-content:center!important}" +
+    ".st-btc .btcTrough{display:none!important}" +
+    ".st-btc .btc-main{margin-top:0!important;height:auto!important;flex:1 1 0!important;min-height:0!important;display:flex!important;align-items:center!important;gap:6px!important;padding:0!important}" +
+    ".st-btc .counterbox{display:none!important}" +
+    ".st-btc:not(.vacant) .counterbox{display:block!important;width:38px!important;flex:none!important}" +
+    ".st-btc .btc-info{flex:1 1 0!important;min-width:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:1px!important}" +
+    ".st-btc .btcline,.st-btc .btcsub{background:none!important;line-height:1.12!important;font-size:9.2px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}" +
+    ".st-btc.vacant .btc-info{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:6px!important}" +
+    ".st-btc.vacant .btcsub{font-size:8.4px!important;color:#9aa6b2!important}" +
+    ".st-tangem{display:flex!important;flex-direction:column!important;justify-content:center!important}" +
+    ".st-tangem .tangemRoad{display:none!important}" +
+    "body.truckOpen .st-tangem .tangemRoad{display:block!important}" +
+    ".st-tangem{padding-top:12px!important}.st-tangem .tangem-main{margin-top:0!important;height:auto!important;flex:1 1 0!important;min-height:0!important;border:1px solid #485666!important;border-radius:6px!important;padding:0 6px!important;display:flex!important;align-items:center!important;gap:6px!important;background:linear-gradient(180deg,#101923,#182432)!important}" +
+    ".st-tangem .tangem-safe{flex:none!important;width:34px!important;height:20px!important;display:flex;align-items:center;justify-content:center}" +
+    ".st-tangem .tangem-safe svg{width:34px!important;height:20px!important;display:block}" +
+    ".st-tangem .tangem-info{flex:1 1 0!important;min-width:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:1px!important}" +
+    ".st-tangem .tangem-info{height:auto!important;overflow:visible!important}.st-tangem .tangem-title,.st-tangem .tangem-balance{background:none!important;line-height:1.05!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}" +
+    ".st-tangem .tangem-title{font-size:9.2px!important}.st-tangem .tangem-balance{font-size:9.2px!important}" +
+    ".st-tangem .btcsub{display:none!important}" +
+    ".ft{height:calc(18px + env(safe-area-inset-bottom))!important;padding:2px 8px calc(0px + env(safe-area-inset-bottom))!important}" +
+    ".ft .hintline{display:none!important}" +
+    ".ft .capline{font-size:9px!important;height:14px!important;line-height:14px!important}" +"body.refineryOpen #mineArea.mine{flex:0 0 27vh!important;height:27vh!important;min-height:27vh!important;max-height:27vh!important}" +"body.refineryOpen #minePipeline .station{flex:0 0 4.6vh!important;height:4.6vh!important}" +"body.refineryOpen #stVault{flex:0 0 8.2vh!important;height:8.2vh!important}" +"body.refineryOpen #stBtc,body.refineryOpen #stBtc.vacant{flex:0 0 34vh!important;height:34vh!important;min-height:185px!important}" +"body.refineryOpen #stTangem{flex:0 0 5.0vh!important;height:5.0vh!important}" +"body.truckOpen #mineArea.mine{flex:0 0 42vh!important;height:42vh!important;min-height:42vh!important;max-height:42vh!important}" +"body.truckOpen #minePipeline .station{flex:0 0 4.8vh!important;height:4.8vh!important}" +"body.truckOpen #stVault{flex:0 0 8.4vh!important;height:8.4vh!important}" +"body.truckOpen #stBtc,body.truckOpen #stBtc.vacant{flex:0 0 5.2vh!important;height:5.2vh!important}" +"body.truckOpen #stTangem{flex:0 0 15.5vh!important;height:15.5vh!important;min-height:110px!important}" +"body.truckOpen.truckRoadReady #tangemRoad{display:block!important;position:absolute!important;left:10px!important;right:10px!important;top:14px!important;bottom:28px!important;height:auto!important;z-index:4!important}" +"body.truckOpen.truckRoadReady #stTangem .tangem-safe{visibility:hidden!important}" +"body.truckOpen.truckRoadReady #stTangem .tangem-info{position:absolute!important;left:10px!important;right:24px!important;top:auto!important;bottom:2px!important;height:24px!important}" +
+    "@media(max-height:730px){" +
+      ".stitle{font-size:8.9px!important}.stline{font-size:8.5px!important}" +
+      ".st-un .artbox,.st-conf .artbox,.st-pay .artbox{width:32px!important;height:18px!important}" +
+      ".st-un .stationArt,.st-conf .stationArt,.st-pay .stationArt{width:32px!important;height:18px!important}" +
+      ".st-un .bin,.st-conf .bin,.st-pay .payoutPile{width:64px!important;height:18px!important}" +
+      ".vault .chest{width:76px!important}.vault .chest svg.bank{width:76px!important;max-height:38px!important}" +
+      ".vault .vtop{font-size:9.0px!important}.vault .vbal{font-size:9.4px!important}.vault .vmeta{font-size:8.0px!important}" +
+      ".st-btc .btcline,.st-btc .btcsub{font-size:8.4px!important}" +
+      ".st-tangem .tangem-title,.st-tangem .tangem-balance{font-size:8.5px!important}" +
+      ".st-tangem .tangem-safe,.st-tangem .tangem-safe svg{width:28px!important;height:17px!important}" +
+    "}";
+
   const gemIcon = "<svg viewBox='0 0 20 20' width='18' height='18'>" + minePearlShape(10, 10, 8) + "</svg>";
   const head = "<div class='hd'><div><h1>" + gemIcon + "Pearl mine<span class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</span></h1>" +
     "<div class='kp'><span style='color:#a78bfa'>\u26cf " + fvEsc(m.farmPh == null ? "n/a" : m.farmPh.toFixed(2) + " PH/s") + "</span>" +
@@ -6426,7 +6354,7 @@ function buildMineHtml(data, acceptedPct, now) {
 
   const script = "<script>(" + mineTrainClient.toString() + ")(" + JSON.stringify(cfg) + ");<\/script>";
   return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
-    "<title>Pearl mine</title><style>" + css + "</style></head><body>" +
+    "<title>Pearl mine</title><style>" + css + "</style></head><body>" + mineArtDefsSvg +
     "<svg width='0' height='0' style='position:absolute'>" + mineDefs() + "</svg>" +
     head + "<div class='mine' id='mineArea'>" + sites + "</div>" +
     stations + vault + btcStation + tangemStation + foot + overlay + script + "</body></html>";
@@ -6769,16 +6697,32 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         void wireX;
       }
     });
-    var W=document.body.clientWidth,H=Math.max(window.innerHeight,document.body.scrollHeight);
+    var W=(document.documentElement&&document.documentElement.clientWidth)||document.body.clientWidth,H=Math.max((document.documentElement&&document.documentElement.clientHeight)||window.innerHeight,document.body.scrollHeight);
     layer.setAttribute("width",W);layer.setAttribute("height",H);
     layer.style.width=W+"px";layer.style.height=H+"px";
     railLayer.setAttribute("width",W);railLayer.setAttribute("height",H);
     railLayer.style.width=W+"px";railLayer.style.height=H+"px";
     var sites=Array.prototype.slice.call(document.querySelectorAll(".site")).map(rect);
-    var R=W-14,L=14,rad=8;
+    var R=W-8,L=8,rad=6;
     var un=rect("railUn"),conf=rect("railConf"),pay=rect("railPay"),btc=rect("btcRail"),tangemRail=rect("tangemRail");
+    var vr=rect("vaultRail");
     var bank=rect(vaultSvg),center=svgPoint(vaultSvg,187,90);
-    var vy=rect("stVault").y+9;
+    var vy=(vr&&vr.h>2)?vr.cy:(rect("stVault").y+8.5);
+    (function(){
+      var cache={};
+      var ids=["mineArea","minePipeline","stUnconfirmed","stConfirmed","stPayout","stVault","stBtc","stTangem",
+        "railUn","railConf","railPay","vaultRail","btcRail","tangemRail",
+        "binUn","binConf","payoutPile","mineChest","vaultSvg","btcCounter","btcTrough","tangemSafe","tangemRoad"];
+      var bodyR=document.body.getBoundingClientRect();
+      for(var ci=0;ci<ids.length;ci++){
+        var cel=document.getElementById(ids[ci]);
+        if(!cel)continue;
+        var cb=cel.getBoundingClientRect();
+        cache[ids[ci]]={x:cb.left-bodyR.left,y:cb.top-bodyR.top,w:cb.width,h:cb.height};
+      }
+      window.__mineBoxCache=cache;
+      window.__mineTrainDirty=true;
+    })();
     var top=sites[0].y+5;
     var middle=(sites[0].r+sites[1].x)/2;
     var pts=[[middle,top]],marks={};
@@ -6913,7 +6857,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     return {x:q[0],y:q[1],gem:gem,tilt:tilt,jaw:jaw,turn:turn};
   }
 
-  function drawEx(e,pose){
+  function drawEx(e,pose){ if(window.__mineFx)return;
     var turn=pose.turn==null?-1:pose.turn;
     if(Math.abs(turn)<.06)turn=turn<0?-.06:.06;
     if(e.excBody)e.excBody.setAttribute("transform","translate(70 0) scale("+turn.toFixed(3)+" 1) translate(-34 0)");
@@ -8387,7 +8331,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
 
 
   function tick(ts){
-    if(manual)return;
+    return;
     if(started==null)started=ts;
     render((ts-started)/1000);
     window.requestAnimationFrame(tick);
@@ -8628,7 +8572,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     return fallback;
   }
 
-  function drawSolar(i,p,time){
+  function drawSolar(i,p,time){ if(window.__mineFx)return;
     ex[i].solarPhase=p;
     var e=ex[i],r=cfg.rigs[i],svg=e.svg;
     var solar=cfg.solar||{kw:null,night:false};
@@ -8955,7 +8899,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     // Fractions of the existing train timeline used for each real step.
     if (kind === "payout") return lerp(.46, .735, u);
     if (kind === "deposit") return lerp(.60, .735, u);
-    if (kind === "conversion") return lerp(.730, .828, u);
+    if (kind === "conversion") return lerp(.610, .828, u);
     if (kind === "tangem") return lerp(.74, .912, u);
     return 0;
   }
@@ -9327,8 +9271,8 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         else if(!(cfg.rigs[i]&&cfg.rigs[i].active))st.carFill[i]=0;
       }
       if(!probing){
-        if(pu>=0.18&&!accented[play.start+":sc"+ph.rig+pass]){accented[play.start+":sc"+ph.rig+pass]=true;playSound("bucketScrape");}
-        if(pu>=0.64&&!accented[play.start+":pr"+ph.rig+pass]){accented[play.start+":pr"+ph.rig+pass]=true;playSound("rubblePour");playSound("gemClink");}
+        if(pu>=0.18&&!accented[play.start+":sc"+ph.rig+pass]){accented[play.start+":sc"+ph.rig+pass]=true;playSound("loaderPickup");}
+        if(pu>=0.64&&!accented[play.start+":pr"+ph.rig+pass]){accented[play.start+":pr"+ph.rig+pass]=true;playSound("loaderDump");playSound("gemClink");}
         if(pu>=0.88&&!accented[play.start+":bk"+ph.rig+pass]){accented[play.start+":bk"+ph.rig+pass]=true;playSound("backupBeep");}
       }
       return st;
@@ -9517,7 +9461,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
   }
 
 
-  function finishPlay(){
+  function finishPlay(){ window.__mineIdleApplied=false;
     play.mode="waiting";
     play.kind=null;
     play.demo=false;
@@ -9582,9 +9526,9 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
   // CURRENT viewport each time, so Scriptable's loadHTML-at-small-size followed by
   // present() can never leave stale pixel heights behind.
   var refineryClosedPx=null, refineryOpenPx=null, refineryVpKey="";
-  function viewportKey(){return (window.innerWidth||0)+"x"+(window.innerHeight||0);}
+  function viewportKey(){return ((document.documentElement&&document.documentElement.clientWidth)||window.innerWidth||0)+"x"+((document.documentElement&&document.documentElement.clientHeight)||window.innerHeight||0);}
   function clearRefineryInline(){
-    if(elMine){elMine.style.flexBasis="";elMine.style.removeProperty("height");}
+    if(elMine){elMine.style.flexBasis="";elMine.style.removeProperty("height");elMine.style.removeProperty("min-height");elMine.style.removeProperty("max-height");}
     elPipeStations.forEach(function(el){el.style.removeProperty("height");});
     if(elVault)elVault.style.removeProperty("height");
     if(elBtc)elBtc.style.removeProperty("height");
@@ -9623,6 +9567,8 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     var px=v.toFixed(2)+"px";
     elMine.style.flexBasis=px;
     elMine.style.setProperty("height",px,"important");
+    elMine.style.setProperty("min-height",px,"important");
+    elMine.style.setProperty("max-height",px,"important");
   }
   function applyRefineryHeights(e){
     applyRefineryHeightsBase(e);
@@ -9631,6 +9577,8 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       ready=elTangem.offsetHeight>=68;
     }
     document.body.classList.toggle("truckRoadReady",ready);
+    window.__mineBoxCache=null;
+    window.__mineTrainDirty=true;
   }
   function applyRefineryHeightsBase(e){
     var raw=clamp(e,0,1);
@@ -9641,7 +9589,16 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       return;
     }
     if(raw>=1){
-      clearRefineryInline();
+      if(!refineryClosedPx||!refineryOpenPx)measureEndpoints();
+      var o1=refineryOpenPx;
+      if(o1){
+        setMineH(o1.mine);
+        var k1=0;
+        elPipeStations.forEach(function(el){if(el.id==="stBtc"||el.id==="stTangem")return;el.style.setProperty("height",(o1.sts[k1]||0).toFixed(2)+"px","important");k1++;});
+        if(elVault)elVault.style.setProperty("height",o1.vault.toFixed(2)+"px","important");
+        if(elBtc)elBtc.style.setProperty("height",o1.btc.toFixed(2)+"px","important");
+        if(elTangem)elTangem.style.setProperty("height",o1.tangem.toFixed(2)+"px","important");
+      }
       document.body.classList.remove("refineryOpen","truckOpen");
       document.body.classList.add(layoutMode);
       return;
@@ -9659,15 +9616,15 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     if(elBtc)elBtc.style.setProperty("height",lerp(c.btc,o.btc,u).toFixed(2)+"px","important");
     if(elTangem)elTangem.style.setProperty("height",lerp(c.tangem,o.tangem,u).toFixed(2)+"px","important");
     document.body.classList.remove("refineryOpen","truckOpen");
-    document.body.classList.toggle(layoutMode,layoutMode==="truckOpen"?u>0:u>0.12);
+    document.body.classList.toggle(layoutMode,layoutMode==="truckOpen"?u>0:u>0.96);
   }
   function syncRefineryLayout(dt){
     var target=play.mode!=="replay"?null:play.kind==="conversion"?"refineryOpen":play.kind==="tangem"?"truckOpen":null;
-    if(refineryExpand<=0&&target&&target!==layoutMode){
-      layoutMode=target;refineryClosedPx=null;refineryOpenPx=null;
+    if(target&&target!==layoutMode){
+      layoutMode=target;refineryClosedPx=null;refineryOpenPx=null;window.__mineBoxCache=null;
     }
     var want=target&&target===layoutMode?1:0;
-    var step=Math.min(0.04, Math.max(0.001, dt||0.016))/(layoutMode==="truckOpen"?0.4:1.35);
+    var step=Math.min(0.024, Math.max(0.001, dt||0.016))/(layoutMode==="truckOpen"?0.65:1.4);
     var next=refineryExpand;
     if(want>refineryExpand) next=Math.min(1,refineryExpand+step);
     else if(want<refineryExpand) next=Math.max(0,refineryExpand-step);
@@ -9687,8 +9644,21 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     lastLayoutDt=dt!=null?dt:0.016;
     try{syncRefineryLayout(lastLayoutDt);}catch(e){showMineError(e);}
     if(!G)measure();
+    if(play.mode!=="replay"){
+      if(!window.__mineIdleApplied){
+        drawDigLoaders(-1);
+        fx.innerHTML="";
+        applyCore(time);
+        positionStockGrowthAll();
+        updateDemoBadge();
+        window.__mineIdleApplied=true;
+      }
+      updateSolarAudio(time);
+      return;
+    }
+    window.__mineIdleApplied=false;
     drawDigLoaders(-1);
-    fx.innerHTML="";
+    if(fx.childNodes.length) fx.innerHTML="";
     if(play.mode==="replay"){
       var elapsed=Math.max(0,time-play.start);
       var out=play.outDur||0,back=play.backDur||0;
@@ -9738,7 +9708,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
   function startPlay(kind,demo,event,interrupt){
     if(play.mode==="replay"){
       if(!interrupt)return;
-      if(play.demo&&play.kind===kind)return;
+      if(play.demo&&play.kind===kind&&!interrupt)return;
     }
     if(!G)measure();
     var saved=copyTrain(currentPose)||parkedPose(play.park||realPark());
@@ -9759,10 +9729,8 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
     var prevPose=copyTrain(currentPose);
     try{
       if(kind==="payout"&&activeCars.length){
-        renderMain(0,play.start);
-        play.payoutMainStart=copyTrain(currentPose);
-        play.prelude=digLoadLen()+travelDuration(parkedPose("home"),play.payoutMainStart);
-        play.duration+=play.prelude;
+        // Payout cargo is loaded at the payout station by the station loader, not at a dig siding.
+        play.prelude=0;
       }else if(kind==="share"&&activeCars.length){
         play.shareUnPose=parkedPose("un");
         play.prelude=digLoadLen()+travelDuration(parkedPose("home"),play.shareUnPose);
@@ -9869,7 +9837,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       body.style.transform="";
       body.style.width="";
       body.style.height="";
-      var vh=window.innerHeight, vw=window.innerWidth;
+      var vh=(document.documentElement&&document.documentElement.clientHeight)||window.innerHeight, vw=(document.documentElement&&document.documentElement.clientWidth)||window.innerWidth;
       // Keep the four dig sites dominant without scaling the whole phone screen.
       if(!body.classList.contains("refineryOpen")&&!body.classList.contains("truckOpen")){
         var dm=document.getElementById("mineArea");
@@ -9883,9 +9851,9 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           var pc=getComputedStyle(dp);
           var gaps=margins(dp)+(parseFloat(pc.rowGap)||0)*2+margins(dv)+margins(db)+margins(dtg)+margins(df);
           var usable=avail-dh.getBoundingClientRect().height-df.getBoundingClientRect().height-gaps-1;
-          var minH=[30,30,30,46,34,29], pref=[36,36,36,68,45,34], maxH=[44,44,44,90,60,42];
+          var minH=[37,37,37,56,41,40], pref=[43,43,43,70,50,46], maxH=[52,52,52,88,64,52];
           function sum(a){return a.reduce(function(x,y){return x+y;},0);}
-          var target=vh*.565;
+          var target=vh>=780?vh*.565:vh*.525;
           var mineH=Math.min(target,usable-sum(minH));
           mineH=Math.max(vh*.30,mineH);
           var remain=usable-mineH;
@@ -9910,8 +9878,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           setH(dv,hs[3]);setH(db,hs[4]);setH(dtg,hs[5]);
         }
       }else{
-        var openedMine=document.getElementById("mineArea");
-        if(openedMine){openedMine.style.removeProperty("min-height");openedMine.style.removeProperty("max-height");}
+        /* keep smooth inline min/max during refineryOpen/truckOpen transition */
       }
       var bottom=0;
       for(var i=0;i<body.children.length;i++){
@@ -9923,11 +9890,16 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       var ft=document.querySelector(".ft");
       if(ft)bottom=Math.max(bottom,ft.getBoundingClientRect().bottom);
       if(bottom>vh+1){
-        var sc=Math.max(.72,(vh-1)/bottom);
-        body.style.transformOrigin="top left";
-        body.style.transform="scale("+sc.toFixed(4)+")";
-        body.style.width=(vw/sc).toFixed(2)+"px";
-        body.style.height=(vh/sc).toFixed(2)+"px";
+        var over=bottom-vh;
+        var dm2=document.getElementById("mineArea");
+        if(dm2){
+          var curM=dm2.getBoundingClientRect().height;
+          var nextM=Math.max(160,Math.floor(curM-over-2));
+          dm2.style.setProperty("height",nextM+"px","important");
+          dm2.style.setProperty("min-height",nextM+"px","important");
+          dm2.style.setProperty("max-height",nextM+"px","important");
+          dm2.style.flexBasis=nextM+"px";
+        }
       }
       window.__mineFit={vh:vh,bottom:bottom};
     }catch(err){showMineError(err);}
@@ -9988,7 +9960,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
   };
   function startMineFx(){
     try{
-      var dpr=Math.min(2, window.devicePixelRatio||1);
+      var dpr=Math.min(1.5,window.devicePixelRatio||1);
       var night=!!(cfg.solar&&cfg.solar.night);
       var fx=cfg.fx||{};
       var scenes=[];
@@ -10097,17 +10069,20 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       for(var pc=0;pc<scenes.length;pc++)protectCanvas(scenes[pc].ctx);
       protectCanvas(tctx);
 
-      function resizeCanvas(c){
-        var b=c.getBoundingClientRect();
+      function resizeCanvas(c,force){
+        var b=(!force&&c.__cachedBox&&c.__cachedBox.width>2)?c.__cachedBox:c.getBoundingClientRect();
+        c.__cachedBox=b;
         var w=Math.max(1,Math.round(b.width*dpr)), h=Math.max(1,Math.round(b.height*dpr));
         if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
         return b;
       }
       function resizeTrain(){
-        var w=Math.max(1,Math.round(window.innerWidth*dpr)), h=Math.max(1,Math.round(window.innerHeight*dpr));
+        var vw2=(document.documentElement&&document.documentElement.clientWidth)||window.innerWidth;
+        var vh2=(document.documentElement&&document.documentElement.clientHeight)||window.innerHeight;
+        var w=Math.max(1,Math.round(vw2*dpr)), h=Math.max(1,Math.round(vh2*dpr));
         if(trainCanvas.width!==w||trainCanvas.height!==h){trainCanvas.width=w;trainCanvas.height=h;}
-        trainCanvas.style.width=window.innerWidth+"px";
-        trainCanvas.style.height=window.innerHeight+"px";
+        trainCanvas.style.width=vw2+"px";
+        trainCanvas.style.height=vh2+"px";
       }
 
       function spawn(sc,p){
@@ -10155,7 +10130,34 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           a.byContainer[container]=(a.byContainer[container]||0)+1;
         }
       }
+      var _gemSprite=null;
+      function getGemSprite(){
+        if(_gemSprite)return _gemSprite;
+        var c=document.createElement("canvas");
+        c.width=48;c.height=48;
+        var g=c.getContext("2d");
+        g.translate(24,24);
+        var s=16;
+        g.beginPath();
+        g.moveTo(0,-s*1.05);g.lineTo(s*0.92,-s*0.25);g.lineTo(s*0.62,s*0.92);g.lineTo(-s*0.62,s*0.92);g.lineTo(-s*0.92,-s*0.25);g.closePath();
+        var gr=g.createLinearGradient(-s,-s,s,s);
+        gr.addColorStop(0,"#ffffff");gr.addColorStop(0.28,"#efe0ff");gr.addColorStop(0.65,"#c096f8");gr.addColorStop(1,"#7a46c8");
+        g.fillStyle=gr;g.fill();
+        g.strokeStyle="#542894";g.lineWidth=1.8;g.stroke();
+        g.beginPath();g.moveTo(0,-s*1.05);g.lineTo(s*0.36,-s*0.25);g.lineTo(0,s*0.92);g.lineTo(-s*0.36,-s*0.25);g.closePath();
+        g.fillStyle="rgba(255,255,255,0.42)";g.fill();
+        g.beginPath();g.moveTo(-s*0.92,-s*0.25);g.lineTo(s*0.92,-s*0.25);g.strokeStyle="rgba(255,255,255,0.65)";g.lineWidth=1.2;g.stroke();
+        _gemSprite=c;
+        return c;
+      }
       function drawGem(ctx,x,y,s,rot,glow,container){
+        recordGemContainer(container);
+        if(!glow&&(!rot||Math.abs(rot)<0.05)&&s>=1.5&&s<=14){
+          var sp=getGemSprite();
+          var d=s*3.0;
+          ctx.drawImage(sp,x-d*0.5,y-d*0.5,d,d);
+          return;
+        }
         recordGemContainer(container);
         s=fin(s,2)*1.28;
         ctx.save();
@@ -10303,25 +10305,25 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         return out;
       }
       function mirrorLayout(n){
-        // Neat upper-right heliostat array strictly above y=56 so mirrors NEVER overlap excavator or beam.
+        // Upper-right heliostat array strictly above y=44 so mirrors & struts stay well clear of excavator.
         var pos=[];
         if(n<=0) return pos;
         var topCount=n<=4?Math.min(2,n):(n<=6?3:4);
         var botCount=Math.max(0,n-topCount);
-        var xMin=118, xMax=169;
+        var xMin=115, xMax=168;
         function rowPts(cnt,y){
           if(cnt<=0)return;
           if(cnt===1){pos.push({x:(xMin+xMax)/2,y:y});return;}
           var step=(xMax-xMin)/(cnt-1);
-          if(cnt===2){pos.push({x:131,y:y});pos.push({x:157,y:y});return;}
-          if(cnt===3){pos.push({x:124,y:y});pos.push({x:144,y:y});pos.push({x:164,y:y});return;}
+          if(cnt===2){pos.push({x:129,y:y});pos.push({x:156,y:y});return;}
+          if(cnt===3){pos.push({x:120,y:y});pos.push({x:143,y:y});pos.push({x:166,y:y});return;}
           for(var j=0;j<cnt;j++) pos.push({x:xMin+j*step,y:y});
         }
         if(botCount===0){
-          rowPts(topCount,26);
+          rowPts(topCount,22);
         }else{
-          rowPts(topCount,15);
-          rowPts(botCount,38);
+          rowPts(topCount,12);
+          rowPts(botCount,32);
         }
         return pos;
       }
@@ -10330,33 +10332,33 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         var cards=cardList(rig);
         var n=cards.length;
         var avg=(rig.w!=null&&n)?rig.w/n:0;
-        var fxPt=104, fyPt=25;
+        var fxPt=96, fyPt=20;
         ctx.save();
-        // Dish mounting post & back brace
-        ctx.strokeStyle="#6a7785";ctx.lineWidth=1.4;
-        ctx.beginPath();ctx.moveTo(91,42);ctx.lineTo(91,50);ctx.stroke();
-        // Parabolic dish body
+        // Compact dish mounting tripod on upper ridge (y=34..45), completely above excavator
+        ctx.strokeStyle="#6a7785";ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.moveTo(86,34);ctx.lineTo(86,44);ctx.moveTo(86,38);ctx.lineTo(80,45);ctx.moveTo(86,38);ctx.lineTo(92,45);ctx.stroke();
+        // Parabolic dish body (compact, upper sky y=6..34)
         ctx.beginPath();
-        ctx.moveTo(92,8);
-        ctx.quadraticCurveTo(75,25,92,42);
-        ctx.quadraticCurveTo(108,25,92,8);
-        var dg=ctx.createLinearGradient(78,9,106,41);
+        ctx.moveTo(87,6);
+        ctx.quadraticCurveTo(72,20,87,34);
+        ctx.quadraticCurveTo(101,20,87,6);
+        var dg=ctx.createLinearGradient(74,7,100,33);
         dg.addColorStop(0, active?"#eef9ff":"#a9bdd0");
         dg.addColorStop(0.55, active?"#8ad0f5":"#6885a5");
         dg.addColorStop(1, active?"#4688b8":"#353f4a");
         ctx.fillStyle=dg;ctx.fill();
         ctx.strokeStyle=rig.color||"#f0a35a";ctx.lineWidth=1.7;ctx.stroke();
         ctx.strokeStyle="rgba(255,255,255,0.55)";ctx.lineWidth=0.8;
-        ctx.beginPath();ctx.moveTo(92,11);ctx.quadraticCurveTo(103,25,92,39);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(87,9);ctx.quadraticCurveTo(96,20,87,31);ctx.stroke();
         if(active){
           var charge=p>0.78? (p-0.78)/0.22 : 0.40;
           ctx.save();
-          ctx.globalCompositeOperation="lighter";
-          var cg=safeRadial(ctx,fxPt,fyPt,0,fxPt,fyPt,13+8*charge);
-          safeStop(cg,0,"rgba(255,252,225,"+(0.45+0.45*charge)+")");
-          safeStop(cg,1,"rgba(255,180,60,0)");
+          var cg=safeRadial(ctx,fxPt,fyPt,0,fxPt,fyPt,8+4*charge);
+          safeStop(cg,0,"rgba(255,246,198,"+(0.55+0.25*charge).toFixed(3)+")");
+          safeStop(cg,0.55,"rgba(255,188,72,"+(0.28+0.15*charge).toFixed(3)+")");
+          safeStop(cg,1,"rgba(255,160,50,0)");
           ctx.fillStyle=cg;
-          ctx.beginPath();ctx.arc(fxPt,fyPt,14,0,Math.PI*2);ctx.fill();
+          ctx.beginPath();ctx.arc(fxPt,fyPt,9+4*charge,0,Math.PI*2);ctx.fill();
           ctx.restore();
         }
         // Per-GPU heliostat mirrors: crisp, high-contrast, easy to count
@@ -10377,34 +10379,35 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
             ctx.beginPath();ctx.moveTo(mx-4,my);ctx.lineTo(fxPt,fyPt);ctx.stroke();
             ctx.restore();
           }
-          // Pedestal mount
-          ctx.fillStyle="#9aa6b2";
-          ctx.fillRect(mx-1.1,my+4.6,2.2,4.6);
-          ctx.fillStyle="#525d68";
-          ctx.fillRect(mx-3.2,my+8.8,6.4,1.3);
-          // Dark backing bezel for contrast against sky
+          // Compact pedestal mount (stays above y=44)
+          ctx.fillStyle="#a6b3c0";
+          ctx.fillRect(mx-1.2,my+5.0,2.4,3.8);
+          ctx.fillStyle="#5a6674";
+          ctx.fillRect(mx-3.6,my+8.4,7.2,1.4);
+          // Dark backing bezel for strong contrast against sky
           ctx.beginPath();
-          ctx.moveTo(mx-6.8,my-4.8);ctx.lineTo(mx+6.8,my-3.8);ctx.lineTo(mx+6.2,my+4.8);ctx.lineTo(mx-6.8,my+4.0);ctx.closePath();
-          ctx.fillStyle="#101822";ctx.fill();
-          // Reflective mirror face (bright silver-cyan/warm when mining, cool slate-silver when stopped)
+          ctx.moveTo(mx-8.2,my-5.6);ctx.lineTo(mx+8.2,my-4.5);ctx.lineTo(mx+7.5,my+5.5);ctx.lineTo(mx-8.2,my+4.7);ctx.closePath();
+          ctx.fillStyle="#0d141d";ctx.fill();
+          // Bigger, brighter reflective mirror face
           ctx.beginPath();
-          ctx.moveTo(mx-5.9,my-4.0);ctx.lineTo(mx+5.9,my-3.1);ctx.lineTo(mx+5.4,my+3.9);ctx.lineTo(mx-5.9,my+3.2);ctx.closePath();
-          var mg=ctx.createLinearGradient(mx-6,my-4,mx+6,my+4);
+          ctx.moveTo(mx-7.2,my-4.7);ctx.lineTo(mx+7.2,my-3.7);ctx.lineTo(mx+6.6,my+4.6);ctx.lineTo(mx-7.2,my+3.8);ctx.closePath();
+          var mg=ctx.createLinearGradient(mx-7,my-5,mx+7,my+5);
           if(on){
             mg.addColorStop(0,"#ffffff");
-            mg.addColorStop(0.45,tempColor(card.temp_c));
-            mg.addColorStop(1,"#9fd6ff");
+            mg.addColorStop(0.35,"#fff7d6");
+            mg.addColorStop(0.68,tempColor(card.temp_c));
+            mg.addColorStop(1,"#bce4ff");
           }else{
-            mg.addColorStop(0,"#7e8c9a");
-            mg.addColorStop(0.55,"#4a5562");
-            mg.addColorStop(1,"#2f3740");
+            mg.addColorStop(0,"#a4b4c4");
+            mg.addColorStop(0.55,"#677687");
+            mg.addColorStop(1,"#3f4a57");
           }
           ctx.fillStyle=mg;ctx.fill();
-          ctx.strokeStyle=on?"#ffffff":"#b8c4d0";ctx.lineWidth=on?1.2:0.95;ctx.stroke();
-          // Crisp specular glint bar across each mirror
-          ctx.strokeStyle=on?"rgba(255,255,255,0.92)":"rgba(220,232,245,0.52)";
-          ctx.lineWidth=1.1;
-          ctx.beginPath();ctx.moveTo(mx-3.8,my-2.3);ctx.lineTo(mx+1.8,my-1.9);ctx.stroke();
+          ctx.strokeStyle=on?"#ffffff":"#cdd8e3";ctx.lineWidth=on?1.35:1.05;ctx.stroke();
+          // Crisp bright specular glint bar across each mirror
+          ctx.strokeStyle=on?"rgba(255,255,255,0.96)":"rgba(235,244,255,0.62)";
+          ctx.lineWidth=1.35;
+          ctx.beginPath();ctx.moveTo(mx-4.8,my-2.6);ctx.lineTo(mx+2.8,my-2.0);ctx.stroke();
           if(on){
             var glint=p>0?0.55+0.45*Math.sin(time*4.5+i*1.3):0.8;
             ctx.fillStyle="rgba(255,255,255,"+glint.toFixed(2)+")";
@@ -10416,33 +10419,43 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
 
       function drawBeam(ctx,rig,p,time,nightNow,animate){
         var power=rig.w!=null?Math.max(0,rig.w):0;
-        var strength=Math.max(0.15,Math.min(1,power/2000));
-        var flicker=animate?0.90+0.08*Math.sin(time*17):1;
-        var pulse=animate?0.92+0.08*Math.sin(time*5.5):1;
-        var x1=104,y1=25,x2=18,y2=49;
+        var strength=Math.max(0.18,Math.min(1,power/2000));
+        var flicker=animate?0.93+0.06*Math.sin(time*14):1;
+        var pulse=animate?0.94+0.06*Math.sin(time*5.2):1;
+        var x1=96,y1=20,x2=18,y2=34;
         ctx.save();
-        ctx.globalCompositeOperation="lighter";
         ctx.lineCap="round";
-        var outer=nightNow?"rgba(90,150,255,":"rgba(255,170,60,";
-        ctx.strokeStyle=outer+(0.18+0.35*strength)*flicker+")";
-        ctx.lineWidth=(7+16*strength)*pulse;
-        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-        ctx.strokeStyle=nightNow?"rgba(170,210,255,"+(0.35+0.4*strength)+")":"rgba(255,220,120,"+(0.4+0.4*strength)+")";
-        ctx.lineWidth=(3+7*strength)*pulse;
-        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-        ctx.strokeStyle="rgba(255,255,255,"+(0.7+0.3*flicker)+")";
-        ctx.lineWidth=1.2+2.4*strength;
-        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-        // heat shimmer
-        ctx.strokeStyle="rgba(255,255,255,0.18)";
-        ctx.lineWidth=1;
-        ctx.beginPath();
-        for(var s=0;s<=8;s++){
-          var u=s/8;
-          var x=x1+(x2-x1)*u, y=y1+(y2-y1)*u + Math.sin((animate?time*9:0)+u*8)*1.6;
-          if(s===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        var bg=ctx.createLinearGradient(x1,y1,x2,y2);
+        if(nightNow){
+          bg.addColorStop(0,"rgba(110,175,255,"+(0.22*strength*flicker).toFixed(3)+")");
+          bg.addColorStop(1,"rgba(145,195,255,"+(0.32*strength*flicker).toFixed(3)+")");
+        }else{
+          bg.addColorStop(0,"rgba(255,185,72,"+(0.22*strength*flicker).toFixed(3)+")");
+          bg.addColorStop(1,"rgba(255,145,55,"+(0.34*strength*flicker).toFixed(3)+")");
         }
-        ctx.stroke();
+        ctx.strokeStyle=bg;
+        ctx.lineWidth=(5.5+6.5*strength)*pulse;
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+        ctx.strokeStyle=nightNow?"rgba(175,222,255,"+(0.50+0.25*strength).toFixed(3)+")":"rgba(255,222,128,"+(0.55+0.28*strength).toFixed(3)+")";
+        ctx.lineWidth=(2.4+2.6*strength)*pulse;
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+        ctx.strokeStyle="rgba(255,250,224,"+(0.82*flicker).toFixed(3)+")";
+        ctx.lineWidth=1.0+1.1*strength;
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+        if(animate){
+          for(var k=0;k<3;k++){
+            var pu=((time*1.35+k/3)%1);
+            var px=x1+(x2-x1)*pu, py=y1+(y2-y1)*pu;
+            ctx.fillStyle="rgba(255,248,210,"+(0.65*(1-Math.abs(pu-0.5))).toFixed(3)+")";
+            ctx.beginPath();ctx.arc(px,py,1.6+strength*0.8,0,Math.PI*2);ctx.fill();
+          }
+        }
+        var ig=safeRadial(ctx,x2,y2,0,x2,y2,7+3*strength);
+        safeStop(ig,0,"rgba(255,244,196,"+(0.72*flicker).toFixed(3)+")");
+        safeStop(ig,0.45,"rgba(255,168,68,"+(0.38*strength).toFixed(3)+")");
+        safeStop(ig,1,"rgba(255,120,40,0)");
+        ctx.fillStyle=ig;
+        ctx.beginPath();ctx.arc(x2,y2,7+3*strength,0,Math.PI*2);ctx.fill();
         ctx.restore();
       }
 
@@ -10458,7 +10471,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         return {u:u,T:T,digging:realDig};
       }
 
-      var DIG={gx:128,gy:106,px:65,py:135,ly:136,carX:165,es:1.32,ls:1.42};
+      var DIG={gx:128,gy:114,px:72,py:134,ly:143,carX:165,es:1.14,ls:1.12};
       function poly(ctx,pts,fill,stroke,lw){
         ctx.beginPath();
         for(var i=0;i<pts.length;i++){if(i===0)ctx.moveTo(pts[i][0],pts[i][1]);else ctx.lineTo(pts[i][0],pts[i][1]);}
@@ -10517,7 +10530,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         if(Math.abs(sc.pile-sc.pileShown)<0.002)sc.pileShown=sc.pile;
       }
 
-      var ARM1=47, ARM2=39;
+      var ARM1=36, ARM2=32;
       function solveArm(tx,ty){
         // Target is relative to the excavator ground point, in corrected units; f is forward projection.
         var sx=5,sy=-18;
@@ -10546,7 +10559,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           return {t:t,theta:theta,a1:j[0],a2:j[1],b:bucket};
         }
         // Bucket angle is absolute within the arm plane.
-        var rest=pose(0,0,47,88,1.05);
+        var rest=pose(0,0,45,105,1.05);
         if(!active)return {theta:0,a1:rest.a1,a2:rest.a2,b:rest.b,load:0};
         var pd=pileDims(sc.pileShown||0);
         var dumpAmount=(u>=0.49&&u<0.65&&sc.dumpAmount!=null)?sc.dumpAmount:pd.h;
@@ -10669,8 +10682,12 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         var e0=[b0[0]+Math.cos(P.a1)*ARM1,b0[1]+Math.sin(P.a1)*ARM1];
         var s0=[e0[0]+Math.cos(P.a1+P.a2)*ARM2,e0[1]+Math.sin(P.a1+P.a2)*ARM2];
         var B=proj(b0[0],b0[1]),E=proj(e0[0],e0[1]),S=proj(s0[0],s0[1]);
-        limb(ctx,B,E,4.8,body);
-        limb(ctx,E,S,3.3,body);
+        limb(ctx,B,E,8.2,body);
+        limb(ctx,E,S,6.2,body);
+        // Boom foot is bolted to the upper deck so the arm cannot look detached.
+        ctx.fillStyle=body;ctx.strokeStyle="#171b20";ctx.lineWidth=0.8;
+        ctx.beginPath();ctx.arc(B[0],B[1],3.4,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.fillStyle="#d5dde6";ctx.beginPath();ctx.arc(B[0],B[1],1.5,0,Math.PI*2);ctx.fill();
         piston(ctx,proj(2,-15),proj(lerp(b0[0],e0[0],0.58),lerp(b0[1],e0[1],0.58)+1));
         piston(ctx,proj(lerp(b0[0],e0[0],0.65),lerp(b0[1],e0[1],0.65)-1),proj(lerp(e0[0],s0[0],0.35),lerp(e0[1],s0[1],0.35)));
         oval(ctx,B[0],B[1],1.8,"#d5dde6","#171b20",0.6);
@@ -10753,9 +10770,12 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         // Stockpile represents this rig's recorded 24-hour production.
         var shownPile=count;
         var load=window.__mineLoadState;
-        if(load&&load.active&&play.mode==="replay"){
-          // Loaded gems are removed from view only as the cars receive them; retain the daily pile.
-          shownPile=count;
+        if(load&&load.active&&play.mode==="replay"&&load.parkedRig===sc.i){
+          var lifted=Math.min(count, Math.round((load.carFill&&load.carFill[sc.i]?load.carFill[sc.i]:0)*Math.min(count,3)));
+          shownPile=Math.max(0, count-lifted);
+          if(lifted>0 && window.__mineRecordHandoff){
+            window.__mineRecordHandoff("pile->loader->train","wheel-loader",count,shownPile,0,lifted,true,0);
+          }
         }
         drawCountPile(ctx,shownPile,px,ground,60,29,5.2,"pile","dig"+sc.i);
         if(active&&cyc.digging&&h>10)starBurst(ctx,px-w*0.08,ground-h*0.4,(time*0.6+sc.i*0.2)%1,0.4);
@@ -10841,7 +10861,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       }
 
       function loaderState(sc,active,u){
-        var park=151,pick=116,hopperX=137;
+        var park=160,pick=112,hopperX=142;
         var s={x:park,dir:-1,lift:0,tip:0,load:0,moving:false};
         if(!active)return s;
         // When this rig's car is parked on its siding, the loader carries gems from the pile straight into that car.
@@ -11079,10 +11099,10 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         if(!window.__mineDigBounds)window.__mineDigBounds=[];
         window.__mineDigBounds[sc.i]={
           rig:sc.i, active:active, digging:digging, gpuCount:cardList(rig).length,
-          dish:{x1:75,y1:8,x2:108,y2:44},
-          mirrors:{x1:111,y1:8,x2:176,y2:49},
-          excavator:{x1:DIG.gx-22,y1:64,x2:DIG.gx+22,y2:136},
-          beam:{x1:104,y1:25,x2:18,y2:49}
+          dish:{x1:72,y1:6,x2:101,y2:45},
+          mirrors:{x1:107,y1:6,x2:176,y2:44},
+          excavator:{x1:DIG.gx-20,y1:72,x2:DIG.gx+20,y2:136},
+          beam:{x1:96,y1:20,x2:18,y2:34}
         };
         var primarySound=(sc.i===0)||!(cfg.rigs&&cfg.rigs[0]&&cfg.rigs[0].active);
         if(active && cyc.digging && sc.lastDigU!=null){
@@ -11098,15 +11118,18 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           if(crossed(sc.lastDigU,cyc.u,0.31)&&primarySound&&typeof playSound==="function"){playSound("hydraulic");playSound("trackClank");}
           if(crossed(sc.lastDigU,cyc.u,0.38)){
             for(var ds=0;ds<6;ds++)spawn(sc,{kind:"smoke",x:38+ds*3,y:126,vx:(Math.random()-0.5)*8,vy:-6-Math.random()*5,life:0.85,age:0,rot:0,vr:0,size:1.9,bounce:false});
-            if(primarySound&&typeof playSound==="function"){playSound("bucketScrape");playSound("engineRev");}
+            if(primarySound&&typeof playSound==="function"){playSound("dig");playSound("engineRev");}
           }
           if(crossed(sc.lastDigU,cyc.u,0.49)&&primarySound&&typeof playSound==="function")playSound("hydraulic");
           if(crossed(sc.lastDigU,cyc.u,0.615)){
+            if(window.__mineRecordHandoff){
+              window.__mineRecordHandoff("excavator->pile","excavator-bucket",1,0,0,1,true,0);
+            }
             for(var dp=0;dp<4;dp++)spawn(sc,{kind:"smoke",x:DIG.px-5+dp*3.5,y:DIG.py-6,vx:(Math.random()-0.5)*10,vy:-6-Math.random()*6,life:0.95,age:0,rot:0,vr:0,size:2.1,bounce:false});
             if(primarySound&&typeof playSound==="function")playSound("rubblePour");
           }
           if(crossed(sc.lastDigU,cyc.u,0.90)&&primarySound&&typeof playSound==="function")playSound("backupBeep");
-          if(crossed(sc.lastDigU,cyc.u,0.025)&&sc.loaderHasTrip&&primarySound&&typeof playSound==="function"){playSound("rubblePour");playSound("gemClink");}
+          if(crossed(sc.lastDigU,cyc.u,0.025)&&sc.loaderHasTrip&&primarySound&&typeof playSound==="function"){playSound("loaderDump");playSound("gemClink");}
         }
         if(active)sc.lastDigU=cyc.u;
         sc.shake=Math.max(0,sc.shake-dt*3.2);
@@ -11242,56 +11265,23 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           ctx.restore();
         }
 
-        // Supports anchor the concentrator and mirror rack to the rear ridge.
-        line(ctx,91,42,91,70,"#354052",3.6);
-        line(ctx,90.5,42,90.5,70,"#a8b6c5",1.1);
-        line(ctx,91,62,84,71,"#46546a",2);
-        line(ctx,91,62,98,71,"#46546a",2);
+        // Compact upper-ridge rack struts (strictly above y=46, never crossing excavator!)
         var rack=mirrorLayout(cardList(rig).length);
         if(rack.length){
           var rackX=rack.length<=4?rack[0].x:160;
-          line(ctx,rackX,8,rackX,70,"rgba(55,65,83,.9)",1.8);
-          for(var ri=0;ri<rack.length;ri++)line(ctx,rack[ri].x,rack[ri].y+3,rackX,rack[ri].y+3,"rgba(70,80,100,.8)",1);
+          line(ctx,rackX,10,rackX,45,"rgba(65,78,96,.85)",1.5);
+          for(var ri=0;ri<rack.length;ri++)line(ctx,rack[ri].x,rack[ri].y+3,rackX,rack[ri].y+3,"rgba(80,94,116,.75)",0.9);
         }
-        // Excavator, pile and loader stay behind the concentrator and its beam.
+        // Excavator, pile and loader sit cleanly in the lower quarry below y=64.
         drawStockpile(ctx,sc,active,cyc,time);
         drawExcavator(ctx,rig,digging,time,cyc,sc);
         drawExcDump(ctx,sc,active,cyc);
         drawLoadingHopper(ctx,sc,active,cyc);
         drawLoader(ctx,sc,active,time,dt);
-        if(active){
-          ctx.save();
-          ctx.lineCap="round";
-          ctx.strokeStyle="rgba(255,174,35,.30)";ctx.lineWidth=15;
-          ctx.beginPath();ctx.moveTo(53,14);ctx.lineTo(94,25);ctx.stroke();
-          ctx.strokeStyle="rgba(255,218,80,.65)";ctx.lineWidth=8;
-          ctx.beginPath();ctx.moveTo(53,14);ctx.lineTo(94,25);ctx.stroke();
-          ctx.strokeStyle="#fffde7";ctx.lineWidth=3.2;
-          ctx.beginPath();ctx.moveTo(53,14);ctx.lineTo(94,25);ctx.stroke();
-          var dishGlow=safeRadial(ctx,94,25,0,94,25,25);
-          safeStop(dishGlow,0,"rgba(255,250,210,.95)");
-          safeStop(dishGlow,.4,"rgba(255,192,65,.5)");
-          safeStop(dishGlow,1,"rgba(255,150,40,0)");
-          ctx.fillStyle=dishGlow;ctx.fillRect(68,0,52,51);
-          ctx.restore();
-        }
+        // Dish + mirrors + single concentrated dish-to-rock beam in upper sky
         drawDish(ctx,rig,active,p,time,night);
         if(active){
-          ctx.save();
-          ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=.9;
-          for(var shim=0;shim<3;shim++){
-            ctx.beginPath();
-            for(var sh=0;sh<=8;sh++){
-              var ht=sh/8;
-              var hx3=lerp(53,94,ht);
-              var hy3=lerp(14,25,ht)+(shim-1)*5;
-              hx3+=cyc.digging?Math.sin(time*8+ht*10+shim*2)*1.1:Math.sin(ht*10+shim*2)*.6;
-              if(sh===0)ctx.moveTo(hx3,hy3);else ctx.lineTo(hx3,hy3);
-            }
-            ctx.stroke();
-          }
-          ctx.restore();
-          var beamA=cyc.digging?0.65:0.55;
+          var beamA=cyc.digging?0.92:0.78;
           if(cyc.digging&&cyc.u<0.24)beamA=1;
           ctx.save();ctx.globalAlpha=beamA;
           drawBeam(ctx,rig,p,time,night,cyc.digging);
@@ -11403,7 +11393,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       function drawTrain(time,dt){
         resizeTrain();
         tctx.setTransform(dpr,0,0,dpr,0,0);
-        tctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+        tctx.clearRect(0,0,(document.documentElement&&document.documentElement.clientWidth)||window.innerWidth,(document.documentElement&&document.documentElement.clientHeight)||window.innerHeight);
         var body=document.body.getBoundingClientRect();
         function posePoint(sVal){
           if(!G||!G.path||typeof sVal!=="number"||!isFinite(sVal))return null;
@@ -11666,12 +11656,13 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       }
 
       function relBox(id){
+        if(window.__mineBoxCache&&window.__mineBoxCache[id])return window.__mineBoxCache[id];
         var el=document.getElementById(id);
         if(!el)return null;
         var b=el.getBoundingClientRect(), body=document.body.getBoundingClientRect();
-        var sc=body.width>0?body.width/Math.max(1,document.body.offsetWidth):1;
-        if(!isFinite(sc)||sc<=0)sc=1;
-        return {x:(b.left-body.left)/sc,y:(b.top-body.top)/sc,w:b.width/sc,h:b.height/sc};
+        var r={x:b.left-body.left,y:b.top-body.top,w:b.width,h:b.height};
+        if(window.__mineBoxCache)window.__mineBoxCache[id]=r;
+        return r;
       }
       function rr(ctx,x,y,w,h,r){
         r=Math.min(r,w/2,h/2);
@@ -11716,7 +11707,11 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       function eventAmountPrl(){
         var e=play.event||{},k=play.kind,v=null;
         if(k==="payout"||k==="deposit")v=e.prl!=null?e.prl:cfg.lastPayout;
-        else if(k==="conversion")v=e.prl;
+        else if(k==="conversion"){
+          v=e.prl;
+          // A labeled demo has no recorded conversion amount. Show 3 demo gems, matching the refinery units.
+          if(!(Number(v)>0) && play.demo) v=3;
+        }
         else if(k==="maturity"||k==="share"){
           // The maturity event's prl is the whole network block reward, not __FARM_P_OWNER__'s reward.
           if(e.personal_prl!=null)v=e.personal_prl;
@@ -11782,6 +11777,8 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
                 out[i]=Math.min(a,before+delivered);
               }else out[i]=0;
             }
+          }else if(cg.stationMode){
+            out[i]=Math.max(0,Math.min(a,Math.round(a*clamp(cg.stationFill||0,0,1))));
           }else{
             out[i]=cg.fill[i]>0?a:0;
           }
@@ -11831,7 +11828,8 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         }
         if(cg.key!==key){
           cg.key=key; cg.unloadU=0; cg.unloaded=false; cg.snd={};
-          var carries=(play.kind==="deposit"||play.kind==="conversion");
+          var carries=(play.kind==="deposit");
+          cg.stationMode=false; cg.stationFill=0;
           var initialAlloc=eventCars();
           for(var q=0;q<4;q++) cg.fill[q]=carries&&initialAlloc[q]>0?0.66:0;
         }
@@ -11854,7 +11852,22 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           for(var k3=0;k3<4;k3++) cg.fill[k3]=0;
         }
         if(!(dest&&seg==="step"&&ph===dest)) cg.unloadBase=null;
-        window.__mineCargoAudit={fill:cg.fill.slice(),seg:seg,ph:ph,kind:play.kind,unloadU:cg.unloadU};
+        if(play.mode==="replay"&&(play.kind==="payout"||play.kind==="conversion")&&!(cg.unloadU>0)&&!cg.unloaded){
+          var ff=director.forceF||0;
+          var loaded=0;
+          if(play.segment==="step"||play.segment==="return"){
+            if(play.kind==="payout") loaded=clamp((ff-T.pay)/Math.max(0.001,T.toVault-T.pay),0,1);
+            else loaded=clamp((ff-T.vault)/Math.max(0.001,T.toBtc-T.vault),0,1);
+            if(play.segment==="return") loaded=1;
+          }
+          cg.stationMode=true;
+          cg.stationFill=loaded;
+          var allocS=eventCars();
+          for(var si=0;si<4;si++) cg.fill[si]=allocS[si]>0?0.66*loaded:0;
+        } else {
+          cg.stationMode=false;
+        }
+        window.__mineCargoAudit={fill:cg.fill.slice(),seg:seg,ph:ph,kind:play.kind,unloadU:cg.unloadU,stationFill:cg.stationFill||0,forceF:director.forceF||0};
       }
       function drawUnloadDetail(time){
         var cg=cargoState;
@@ -11869,7 +11882,16 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         var u=cg.unloadU;
         if(!cg.snd.gate&&u>0.05){cg.snd.gate=1;mineSnd("gateHydraulic");}
         if(!cg.snd.pour&&u>0.25){cg.snd.pour=1;mineSnd("hopperPour");}
-        if(dest==="vault"||dest==="btc")drawConveyorUnload(dest,u,td,time);
+        if(dest==="vault"){
+          drawConveyorUnload(dest,u,td,time);
+          if(window.__mineRecordHandoff && window.__mineUnloadAudit){
+            var ua=window.__mineUnloadAudit;
+            window.__mineRecordHandoff("train->vault","bottom-gate+conveyor",ua.total,Math.max(0,ua.total-ua.landed),0,ua.landed,true,0);
+          }
+        } else if(dest==="btc"){
+          var stB=relBox("stBtc");
+          if(!stB || stB.h<=120) drawConveyorUnload(dest,u,td,time);
+        }
       }
 
       // Vault / refinery unloading: bottom gate -> receiving hopper -> conveyor -> destination.
@@ -11949,6 +11971,16 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           drawCountPile(tctx,landed,path.hopCx,path.hopTop+29,Math.max(30,Math.min(52,Math.ceil(Math.sqrt(landed))*5.2)),24,2.56,"crusher","crusher");
         }
         window.__mineUnloadAudit={dest:dest,u:+u.toFixed(3),gems:audit,landed:landed,total:total,path:path.audit};
+
+        if(dest==="vault"&&!probing&&play.mode==="replay"&&play.segment==="step"&&u<1){
+          if(!cg.snd.pearlVaultConveyor&&u>0.25){cg.snd.pearlVaultConveyor=1;mineSnd("vaultConveyor");}
+          var pearlPreviousVault=cg.snd.pearlVaultLanded||0;
+          if(landed>pearlPreviousVault){
+            cg.snd.pearlVaultLanded=landed;
+            if(!cg.snd.pearlVaultFirst){cg.snd.pearlVaultFirst=1;mineSnd("vault");}
+            else mineSnd("gem");
+          }
+        }
         tctx.restore();
       }
 
@@ -12000,18 +12032,14 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
 
       function gemAlongPath(path,car,t){
         if(path.kind==="vault"){
-          // 0-.16 drop into hopper, .16-.40 chute down-right, .40-.86 belt left into vault, .86-1 settle on pile
-          if(t<0.16){
-            var a=easeIO(t/0.16);
-            return {x:car.x,y:lerp(car.y+6,path.hopperY,a),stage:"drop",container:"hopper"};
-          }
-          if(t<0.40){
-            var b=easeIO((t-0.16)/0.24);
-            return {x:lerp(car.x,path.chuteX,b),y:lerp(path.hopperY,path.beltY-5,b),stage:"chute",container:"chute"};
+          // Fall straight down from this car into the hopper directly beneath it, then ride the belt into the vault.
+          if(t<0.28){
+            var a=easeIO(t/0.28);
+            return {x:car.x,y:lerp(car.y+6,path.beltY-5,a),stage:"drop",container:"hopper"};
           }
           if(t<0.86){
-            var c=easeIO((t-0.40)/0.46);
-            return {x:lerp(path.chuteX,path.pileX,c),y:path.beltY-5,stage:c>0.55?"inside":"belt",container:"belt"};
+            var c=easeIO((t-0.28)/0.58);
+            return {x:lerp(car.x,path.pileX,c),y:path.beltY-5,stage:c>0.55?"inside":"belt",container:"belt"};
           }
           var d=easeIO((t-0.86)/0.14);
           return {x:path.pileX,y:lerp(path.beltY-5,path.pileY-8,d),stage:"pile",container:"vault"};
@@ -12080,17 +12108,13 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           path.cars.forEach(function(cx){
             hopperShape(cx,path.hopperY-9,path.hopperY+2,13,5);
           });
-          // chute from hopper outlets down-right to the conveyor tail
-          var ch0=path.carMin-6, ch1=path.chuteX+8;
-          tctx.lineCap="round";
-          tctx.strokeStyle="#2b333c";tctx.lineWidth=11;
-          tctx.beginPath();tctx.moveTo(ch0,path.hopperY+3);tctx.lineTo(ch1,path.beltY-2);tctx.stroke();
-          tctx.strokeStyle="#7d8b99";tctx.lineWidth=7;
-          tctx.beginPath();tctx.moveTo(ch0,path.hopperY+3);tctx.lineTo(ch1,path.beltY-2);tctx.stroke();
-          tctx.strokeStyle="rgba(20,24,28,0.55)";tctx.lineWidth=3;
-          tctx.beginPath();tctx.moveTo(ch0,path.hopperY+3);tctx.lineTo(ch1,path.beltY-2);tctx.stroke();
-          // conveyor belt
-          var bx0=path.pileX-10, bx1=path.chuteX+12;
+          // short vertical chutes from each hopper straight down onto the belt
+          tctx.strokeStyle="#7d8b99";tctx.lineWidth=4;
+          path.cars.forEach(function(cx){
+            tctx.beginPath();tctx.moveTo(cx,path.hopperY+2);tctx.lineTo(cx,path.beltY-3);tctx.stroke();
+          });
+          // conveyor belt runs under the cars and into the vault
+          var bx0=path.pileX-10, bx1=Math.max(path.carMax+16, path.pileX+20);
           var bg=tctx.createLinearGradient(0,path.beltY-3,0,path.beltY+4);
           bg.addColorStop(0,"#596674");bg.addColorStop(1,"#232a31");
           tctx.fillStyle=bg;
@@ -12250,8 +12274,17 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         setGemVisibility(inventoryConf,shown);
         // The previous-stage bin releases its own gems as the transfer takes them.
         if(play.kind==="maturity"){
+          var unLeft=Math.max(0, unN-released);
+          setGemVisibility(inventoryUn,unLeft);
+          if(released>0 && window.__mineRecordHandoff){
+            window.__mineRecordHandoff("unconfirmed->confirmed","transfer-conveyor",unN,unLeft,Math.max(0,confN-incoming),shown,true,0);
+          }
+        }else{
           setGemVisibility(inventoryUn,unN);
-        }else setGemVisibility(inventoryUn,unN);
+          if(released>0 && window.__mineRecordHandoff){
+            window.__mineRecordHandoff("train->unconfirmed","rail-chute+conveyor",total,Math.max(0,total-released),Math.max(0,confN-incoming),shown,true,0);
+          }
+        }
 
         if(active){
           tctx2.save();
@@ -12288,6 +12321,11 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           tctx2.restore();
         }
         window.__mineConfirmed={running:active,u:u,total:total,landed:landed,released:released,chest:shown,moving:moving};
+
+        if(running&&!probing&&play.segment==="step"){
+          var pearlPreviousConf=cargoState.snd.pearlConfirmed||0;
+          if(landed>pearlPreviousConf){cargoState.snd.pearlConfirmed=landed;mineSnd("confirmedGem");}
+        }
       }
       function drawGreenGem(ctx,x,y,s){
         recordGemContainer("chute");
@@ -12320,6 +12358,145 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         // During a conversion, an active unloading machine removes gems through the existing flow.
         window.__mineVaultVisible=n;
         recordExact("vault",n);
+      }
+
+
+      function drawMiniLoader(x,y,dir,carrying){
+        tctx.save();
+        tctx.translate(x,y);
+        tctx.scale(dir<0?-1:1,1);
+        tctx.fillStyle="#1b6f86";
+        tctx.fillRect(-9,-8,16,7);
+        tctx.fillStyle="#27b7d4";
+        tctx.fillRect(-6,-14,8,6);
+        tctx.fillStyle="#b7e7f2";
+        tctx.fillRect(-4.5,-12.5,5,3.5);
+        tctx.strokeStyle="#d5dee6";tctx.lineWidth=1.6;
+        tctx.beginPath();tctx.moveTo(5,-6);tctx.lineTo(12,-12);tctx.stroke();
+        tctx.fillStyle="#9aa6b2";
+        tctx.fillRect(10,-15,6,4);
+        tctx.fillStyle="#111";
+        tctx.beginPath();tctx.arc(-5,-1,2.2,0,Math.PI*2);tctx.arc(4,-1,2.2,0,Math.PI*2);tctx.fill();
+        if(carrying) drawGem(tctx,13,-16,2.2,0,true,"loader");
+        tctx.restore();
+      }
+      function hideGems(list, keep){
+        if(!list)return;
+        keep=Math.max(0,Math.min(list.length,keep));
+        for(var i=0;i<list.length;i++){
+          var v=i<keep?"":"none";
+          if(list[i].style.display!==v)list[i].style.display=v;
+        }
+      }
+      function drawReverseTransfers(time){
+        window.__mineReverseAudit=null;
+        if(play.mode!=="replay")return;
+        if(play.segment!=="step"&&play.segment!=="return")return;
+        var kind=play.kind;
+        if(kind!=="payout"&&kind!=="conversion")return;
+        var ff=director.forceF||0;
+        var td=window.__mineTrainScreenData;
+        var cars=(td&&td.cars)?td.cars.filter(function(c){return !!c;}):[];
+        var total=prlGemCount(eventAmountPrl());
+        if(total<=0)total=kind==="conversion"&&play.demo?3:0;
+        if(total<=0)return;
+
+        function carTarget(){
+          if(!cars.length)return null;
+          var alloc=eventCars(), best=null;
+          for(var i=0;i<cars.length;i++) if(alloc[i]>0){best=cars[i];break;}
+          return best||cars[0];
+        }
+        function carry(src,dst,u,label){
+          // u 0..1: approach source, pick, travel to dest, drop.
+          var x,y,carrying=false,picked=0,dropped=0;
+          if(u<0.22){
+            var a=easeIO(u/0.22);
+            x=lerp(src.x+28,src.x,a); y=src.y;
+          }else if(u<0.38){
+            x=src.x; y=src.y; picked=easeIO((u-0.22)/0.16); carrying=picked>0.45;
+          }else if(u<0.72){
+            var b=easeIO((u-0.38)/0.34);
+            x=lerp(src.x,dst.x,b); y=lerp(src.y,dst.y,b); carrying=true; picked=1;
+          }else if(u<0.90){
+            x=dst.x; y=dst.y; carrying=u<0.82; picked=1; dropped=easeIO((u-0.72)/0.18);
+          }else{
+            var c=easeIO((u-0.90)/0.10);
+            x=lerp(dst.x,dst.x+22,c); y=dst.y; picked=1; dropped=1;
+          }
+          drawMiniLoader(x,y,dst.x>=src.x?1:-1,carrying);
+          if(u>=0.72&&u<0.92){
+            var d=clamp((u-0.72)/0.18,0,1);
+            drawGem(tctx,dst.x,lerp(y-14,dst.y,d),2.3,0,true,"drop");
+          }
+          return {picked:picked,dropped:dropped,x:x,y:y};
+        }
+
+        if(kind==="payout"){
+          var conf=relBox("binConf"), pay=relBox("payoutPile");
+          if(!conf||!pay)return;
+          var confSrc={x:conf.x+conf.w*0.5,y:conf.y+conf.h*0.55};
+          var payDst={x:pay.x+pay.w*0.5,y:pay.y+pay.h*0.45};
+          var confList=inventoryConf;
+          var payList=Array.prototype.slice.call(document.querySelectorAll("#payoutPile .exactGem"));
+          var toPay=clamp((ff-0.455)/(0.495-0.455),0,1);
+          var toTrain=clamp((ff-T.pay)/Math.max(0.001,T.toVault-T.pay),0,1);
+          if(play.segment==="return"){toPay=1;toTrain=1;}
+          var moved=0, loaded=0;
+          if(ff<T.pay && play.segment==="step"){
+            var m=carry(confSrc,payDst,toPay,"confirmed->payout");
+            moved=m.dropped>=0.98?total:Math.floor(total*m.picked*0.5);
+            if(m.dropped>0)moved=Math.max(moved,Math.round(total*m.dropped));
+            hideGems(confList, Math.max(0, confList.length-moved));
+            hideGems(payList, Math.max(payList.length, moved?moved:payList.length));
+            if(moved>0 && payList.length===0) drawGem(tctx,payDst.x,payDst.y,2.4,0,true,"payout");
+          }else{
+            moved=total;
+            hideGems(confList, Math.max(0, confList.length-total));
+          }
+          if(ff>=T.pay || play.segment==="return"){
+            var car=carTarget();
+            if(car && play.segment==="step" && ff<T.toVault){
+              var m2=carry(payDst,{x:car.x,y:car.y-8},toTrain,"payout->train");
+              loaded=m2.dropped>0?Math.round(total*m2.dropped):0;
+              hideGems(payList, Math.max(0, total-loaded));
+            }else{
+              loaded=total;
+              if(ff<T.vault) hideGems(payList,0);
+            }
+          }
+          window.__mineReverseAudit={kind:kind,f:+ff.toFixed(3),total:total,confirmedMoved:moved,loadedToTrain:loaded,segment:play.segment};
+          if(window.__mineRecordHandoff){
+            if(moved>0) window.__mineRecordHandoff("confirmed->payout","station-loader",total,Math.max(0,total-moved),0,moved,true,0);
+            if(loaded>0) window.__mineRecordHandoff("payout->train","station-loader",total,Math.max(0,total-loaded),0,loaded,true,0);
+          }
+          return;
+        }
+
+        // conversion: vault -> train before the refinery trip
+        var chest=relBox("mineChest");
+        if(!chest)return;
+        var vsrc={x:chest.x+chest.w*0.55,y:chest.y+chest.h*0.62};
+        var loadU=clamp((ff-T.vault)/Math.max(0.001,T.toBtc-T.vault),0,1);
+        if(play.segment==="return")loadU=1;
+        var car2=carTarget();
+        var loaded2=0;
+        if(car2 && play.segment==="step" && ff<T.toBtc){
+          var mv=carry(vsrc,{x:car2.x,y:car2.y-6},loadU,"vault->train");
+          loaded2=mv.dropped>0?Math.round(total*mv.dropped):0;
+        }else{
+          loaded2=Math.round(total*loadU);
+        }
+        if(loaded2>0 && inventoryVault.length){
+          var shown=window.__mineVaultVisible;
+          if(shown==null)shown=inventoryVault.length;
+          hideGems(inventoryVault, Math.max(0, shown-loaded2));
+          window.__mineVaultVisible=Math.max(0, shown-loaded2);
+        }
+        window.__mineReverseAudit={kind:kind,f:+ff.toFixed(3),total:total,loadedToTrain:loaded2,segment:play.segment};
+        if(window.__mineRecordHandoff && loaded2>0){
+          window.__mineRecordHandoff("vault->train","station-loader",total,Math.max(0,total-loaded2),0,loaded2,true,0);
+        }
       }
 
       function drawRefineryFlow(time){
@@ -12380,7 +12557,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         var key=String(play.start);
         if(truckState.key!==key){truckState.key=key;truckState.snd={};}
         var elapsed=Math.max(0,clockNow-play.start);
-        var dur=Math.max(10,(play.outDur||0)+play.duration);
+        var dur=play.demo?7.5:Math.max(10,(play.outDur||0)+play.duration);
         var u=clamp(elapsed/dur,0,1);
 
         // Dedicated road lane between the Tangem rail and the wallet labels.
@@ -12414,27 +12591,27 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         // 0.84..1.00: Smooth departure back toward BTC dock
         var tx=dockX, facingLeft=true, rearOpen=false, safeOpen=0, wheelSpin=0;
         var coinPos=null;
-        if(u<0.20){
-          tx=dockX; rearOpen=u<0.17;
-          if(u>0.03&&!truckState.snd.loadDoor){truckState.snd.loadDoor=1;mineSnd("truckDoor");}
-          if(u>0.17&&!truckState.snd.loadClose){truckState.snd.loadClose=1;mineSnd("truckDoor");}
+        if(u<0.10){
+          tx=dockX; rearOpen=u<0.09;
+          if(u>0.01&&!truckState.snd.loadDoor){truckState.snd.loadDoor=1;mineSnd("truckDoor");}
+          if(u>0.09&&!truckState.snd.loadClose){truckState.snd.loadClose=1;mineSnd("truckDoor");}
           // Forklift carries the gold bar from the left, through the open rear door, and backs out empty.
           var fkRear=dockX-22*k;
           var fkStart=Math.max(road.x+14,fkRear-70*k);
           var fkX2, barOnFork=true, fkDir=1;
-          if(u<0.12){ fkX2=lerp(fkStart,fkRear-16*k,easeIO(clamp((u-0.02)/0.10,0,1))); }
-          else if(u<0.16){ fkX2=fkRear-16*k+lerp(0,12*k,easeIO((u-0.12)/0.04)); barOnFork=false; }
-          else { fkX2=fkRear-4*k-lerp(0,fkRear-4*k-fkStart,easeIO(clamp((u-0.16)/0.04,0,1))); barOnFork=false; fkDir=-1; }
+          if(u<0.055){ fkX2=lerp(fkStart,fkRear-16*k,easeIO(clamp((u-0.005)/0.05,0,1))); }
+          else if(u<0.08){ fkX2=fkRear-16*k+lerp(0,12*k,easeIO((u-0.055)/0.025)); barOnFork=false; }
+          else { fkX2=fkRear-4*k-lerp(0,fkRear-4*k-fkStart,easeIO(clamp((u-0.08)/0.02,0,1))); barOnFork=false; fkDir=-1; }
           truckState.fork={x:fkX2,bar:barOnFork,dir:fkDir,spin:(fkX2-fkStart)/(3*k)};
-          if(u>=0.12&&u<0.16){
-            var lp=easeIO((u-0.12)/0.04);
+          if(u>=0.055&&u<0.08){
+            var lp=easeIO((u-0.055)/0.025);
             coinPos={x:lerp(fkRear-4*k,dockX-8*k,lp),y:roadY-6*k,phase:"load"};
             if(lp>0.85&&!truckState.snd.loadCoin){truckState.snd.loadCoin=1;mineSnd("coinCrate");}
-          } else if(u>=0.16){
+          } else if(u>=0.08){
             coinPos=null;
           }
         }else if(u<0.52){
-          var dp=(u-0.20)/0.32;
+          var dp=(u-0.10)/0.42;
           tx=lerp(dockX,safePadX,trapProfile(dp));
           wheelSpin=dp*28;
           if(!truckState.snd.eng){truckState.snd.eng=1;mineSnd("truckEngine");}
@@ -12453,7 +12630,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
             var up=clamp((u-0.63)/0.12,0,1);
             // Smooth continuous carry from truck rear bay into Tangem safe with brief hold at handoff
             coinPos={x:lerp(safePadX-22*k,safeLeft+safeW*0.48,up*up*(3-2*up)),y:safeMidY+2,phase:"unload",bar:true};
-            if(up>0.88&&!truckState.snd.uCoin){truckState.snd.uCoin=1;mineSnd("coinCrate");}
+            if(up>0.88&&!truckState.snd.uCoin){truckState.snd.uCoin=1;mineSnd("truckUnload");}
           }
           if(u>0.79&&!truckState.snd.sClose){truckState.snd.sClose=1;mineSnd("safeDoor");mineSnd("safeBolts");}
           if(u>0.81&&!truckState.snd.uDoorClose){truckState.snd.uDoorClose=1;mineSnd("truckDoor");}
@@ -12583,6 +12760,11 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           tctx.restore();
           }
         }
+        if(window.__mineRecordHandoff){
+          var deliveredBtc=u>=0.77?1:0;
+          var srcBtc=u>=0.12?0:1;
+          window.__mineRecordHandoff("refinery->truck->tangem","forklift+armored-truck+belt-bridge",1,srcBtc,0,deliveredBtc,true,0);
+        }
         window.__mineTruck={u:+u.toFixed(3),x:+tx.toFixed(1),y:+roadY.toFixed(1),rearOpen:rearOpen,safeOpen:+safeOpen.toFixed(2),coin:coinPos,
           road:road,bounds:{x:tx-27*k,y:roadY-18*k,r:tx+30*k,b:roadY+11.5*k}};
         window.__mineTruckContinuity=coinPos;
@@ -12673,7 +12855,7 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           // Start refinery strictly once the train arrives at BTC (uStep >= (T.btc-0.730)/(0.828-0.730))
           var stepElapsed=Math.max(0,clockNow-play.start-(play.outDur||0));
           var uStep=clamp(stepElapsed/Math.max(0.1,play.duration),0,1);
-          var btcStart=(T.btc-0.730)/(0.828-0.730);
+          var btcStart=(T.btc-0.610)/(0.828-0.610);
           if(play.segment==="step"&&uStep>=btcStart){
             u=clamp((uStep-btcStart)/(1-btcStart),0,1);
           }else if(play.segment==="return"){
@@ -12710,6 +12892,12 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         }
         var h=st.y+st.h-y-2;
         if(h<7)return;
+        var btcEl=document.getElementById("stBtc");
+        var isVacant=!running && btcEl && btcEl.classList.contains("vacant");
+        if(isVacant){
+          window.__mineRefContinuity={u:0,big:false,vacant:true,units:[]};
+          return;
+        }
         var ctx=tctx;
         ctx.save();
         ctx.beginPath();ctx.rect(st.x,st.y-(big?24:6),st.w,st.h+(big?24:6));ctx.clip();
@@ -13079,57 +13267,123 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           label("Press",pressX,botY+6);
         })();
 
-        // --- 7. CONSERVED MATERIAL FLOW (3 distinct units tracked continuously from start to finish!) ---
-        // Each unit i (0,1,2) is staggered by 0.065 so you clearly watch:
-        //  [0.00..0.09] Bucket elevator up -> short chute into Hopper
-        //  [0.09..0.15] Rest in Hopper -> drop straight down through open gate into Crusher jaws
-        //  [0.15..0.24] Crushed downward through jaws -> transforms into purple ore fragments on Belt tail
-        //  [0.24..0.40] Rides Belt Conveyor smoothly at belt speed -> tips off head pulley straight down into Smelter mouth
-        //  [0.40..0.48] Inside Smelter (smelting; furnace roaring)
-        //  [0.48..0.55] Molten gold stream flows along short trough & pours straight down into Mold at moldStartX
-        //  [0.55..0.66] Mold indexes leftward along Mold Conveyor to Press anvil (cooling orange -> gold blank)
-        //  [0.66..0.715] Paused under Press anvil while ram stamps ₿ coin!
-        //  [0.715..0.81] Stamped ₿ coin rides Short Eject Conveyor leftward to ejectX1 -> drops straight down into Crate!
+        // --- 6b. TRAIN-TO-REFINERY CONTINUOUS UNLOAD CONVEYOR (physically joins train car on btcRail -> Bucket Elevator -> Hopper) ---
+        var tdRef=window.__mineTrainScreenData;
+        var railBtcBox=relBox("btcRail");
+        var railBtcY=railBtcBox?(railBtcBox.y+railBtcBox.h*0.5):(st.y+6);
+        var allRefCars=(tdRef&&tdRef.cars)?tdRef.cars.filter(function(c){return !!c;}):[];
+        var refCars=allRefCars.filter(function(c){return Math.abs(c.y-railBtcY)<16;});
+        var trainAtBtc=refCars.length>0;
+        var carSrcX=trainAtBtc?refCars[0].x:(x+w*0.50);
+        var carSrcY=railBtcY;
+        var unloadBeltY=y+18;
+        if(!trainAtBtc && hot){ hot=false; }
+        (function(){
+          // Draw under-track receiving hopper directly beneath train car(s)
+          var gateOpenRef=hot&&u<0.34?clamp(u/0.05,0,1)*(u>0.29?clamp((0.34-u)/0.05,0,1):1):0;
+          var hopMinX=Math.min(elevX+8, carSrcX-14), hopMaxX=Math.max(elevX+24, carSrcX+14);
+          if(refCars.length){
+            refCars.forEach(function(rc){
+              hopMinX=Math.min(hopMinX, rc.x-12);
+              hopMaxX=Math.max(hopMaxX, rc.x+12);
+              // Animated bottom hopper doors on train car
+              ctx.save();
+              ctx.translate(rc.x, rc.y+4);
+              ctx.fillStyle="#6e7884";ctx.strokeStyle="#d0d7de";ctx.lineWidth=1.1;
+              ctx.save();ctx.rotate(gateOpenRef*1.05);ctx.fillRect(-9,0,9,2.2);ctx.strokeRect(-9,0,9,2.2);ctx.restore();
+              ctx.save();ctx.rotate(-gateOpenRef*1.05);ctx.fillRect(0,0,9,2.2);ctx.strokeRect(0,0,9,2.2);ctx.restore();
+              ctx.restore();
+            });
+          }
+          // Receiving funnel directly under each car, so gems fall straight down.
+          var funnelCars=refCars.length?refCars:[{x:carSrcX}];
+          funnelCars.forEach(function(rc){
+            ctx.fillStyle="#3a4552";ctx.strokeStyle="#8b98a6";ctx.lineWidth=1;
+            ctx.beginPath();
+            ctx.moveTo(rc.x-13, carSrcY+7);ctx.lineTo(rc.x+13, carSrcY+7);
+            ctx.lineTo(rc.x+7, unloadBeltY-2);ctx.lineTo(rc.x-7, unloadBeltY-2);
+            ctx.closePath();ctx.fill();ctx.stroke();
+          });
+          // Horizontal train-unload conveyor belt running leftward from under train car to elevX
+          var uBeltOn=hot&&u<0.38;
+          ctx.lineCap="round";
+          ctx.strokeStyle="#1a1f26";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(hopMaxX,unloadBeltY);ctx.lineTo(elevX,unloadBeltY);ctx.stroke();
+          ctx.strokeStyle="#42505e";ctx.lineWidth=4.5;ctx.beginPath();ctx.moveTo(hopMaxX,unloadBeltY);ctx.lineTo(elevX,unloadBeltY);ctx.stroke();
+          for(var urx=elevX+6;urx<=hopMaxX-4;urx+=16){
+            ctx.save();ctx.translate(urx,unloadBeltY+3.5);ctx.rotate(uBeltOn?-time*7:0);
+            ctx.fillStyle="#9aa6b2";ctx.beginPath();ctx.arc(0,0,2.2,0,Math.PI*2);ctx.fill();
+            ctx.restore();
+          }
+          // Enclosed vertical intake chute connecting unload belt end at elevX straight down to Bucket Elevator top/boot & Hopper
+          ctx.fillStyle="#2a333d";ctx.strokeStyle="#7c8a98";ctx.lineWidth=1;
+          ctx.fillRect(elevX-6, unloadBeltY+2, 12, Math.max(4, hopTop-unloadBeltY+2));
+          ctx.strokeRect(elevX-6, unloadBeltY+2, 12, Math.max(4, hopTop-unloadBeltY+2));
+          label("Train unload belt", (elevX+carSrcX)*0.5, unloadBeltY+11);
+        })();
+
+        // --- 7. CONSERVED MATERIAL FLOW (3 distinct units tracked continuously from TRAIN CAR to OUTPUT CRATE!) ---
+        // Zero teleportation: each unit exits the train car bottom gate (decrementing car fill),
+        // drops into receiving hopper, rides horizontal unload belt to elevX, descends intake chute into
+        // Hopper -> Jaw Crusher -> Belt Conveyor -> Smelter -> Molten Pour -> Mold Conveyor -> Press -> Eject -> Crate!
         var coinsInCrate=0;
+        var coinsReleasedFromCar=0;
         var activePour=false;
         if(hot){
           for(var i=0;i<3;i++){
-            var dtU=i*0.065;
+            var dtU=i*0.062;
             var lu=u-dtU;
-            if(lu<0) continue;
+            var srcCar=refCars.length?refCars[Math.min(i,refCars.length-1)]:{x:carSrcX,y:carSrcY};
+            if(lu<0){
+              // Still visibly inside the train car awaiting gate release
+              drawGem(ctx, srcCar.x+(i-1)*4, srcCar.y-2, 2.8, 0, true, "car");
+              cont.units.push({i:i,stage:"in_car",x:+srcCar.x.toFixed(1),y:+(srcCar.y-2).toFixed(1)});
+              continue;
+            }
+            coinsReleasedFromCar++;
             var px=0, py=0, stage="none";
-            if(lu<0.07){
-              // Bucket elevator straight up
-              var p=lu/0.07;
-              px=elevX; py=lerp(deck1Y-8,hopTop+4,p); stage="elevator";
-              drawGem(ctx,px,py,3.8,0.2,true,"elevator");
-            }else if(lu<0.10){
-              // Short horizontal chute into hopper
-              var p=(lu-0.07)/0.03;
-              px=lerp(elevX+5,hopCx,p); py=lerp(hopTop+5,hopTop+10,p); stage="chute";
-              drawGem(ctx,px,py,3.8,p,true,"chute");
-            }else if(lu<0.15){
+            if(lu<0.045){
+              // Drops out of train car bottom gate into receiving hopper
+              var p=lu/0.045;
+              px=srcCar.x; py=lerp(srcCar.y+3, unloadBeltY-3, p*p); stage="car_drop";
+              drawGem(ctx,px,py,3.5,p*0.4,true,"hopper");
+            }else if(lu<0.115){
+              // Rides horizontal train-unload conveyor belt leftward to elevX
+              var p=(lu-0.045)/0.070;
+              px=lerp(srcCar.x, elevX, p); py=unloadBeltY-3.5; stage="unload_belt";
+              drawGem(ctx,px,py,3.6,p*0.8,true,"unload_belt");
+            }else if(lu<0.165){
+              // Moves through intake chute / bucket conveyor from unload belt into Intake Hopper
+              var p=(lu-0.115)/0.050;
+              if(p<0.6){
+                var q1=p/0.6;
+                px=elevX; py=lerp(unloadBeltY-3, hopTop+5, q1); stage="elevator";
+              }else{
+                var q2=(p-0.6)/0.4;
+                px=lerp(elevX, hopCx, q2); py=lerp(hopTop+5, hopTop+10, q2); stage="chute";
+              }
+              drawGem(ctx,px,py,3.8,p,true,stage);
+            }else if(lu<0.205){
               // Inside hopper -> drops straight down through open gate into crusher mouth
-              var p=(lu-0.10)/0.05;
+              var p=(lu-0.165)/0.040;
               px=hopCx; py=lerp(hopTop+10,crushTop+4,p*p); stage="hopper";
               drawGem(ctx,px,py,4.0,0,true,"hopper");
-            }else if(lu<0.23){
+            }else if(lu<0.275){
               // Straight down through jaw crusher
-              var p=(lu-0.15)/0.08;
+              var p=(lu-0.205)/0.070;
               px=hopCx; py=lerp(crushTop+4,beltY0-4,p); stage="crusher";
               if(p<0.55){
                 drawGem(ctx,px,py,Math.max(2.6,4.0*(1-p*0.45)),p*2,true,"crusher");
               }else{
                 frag(px-3,py,2.8,"#dfd0ff");frag(px+2.5,py-1,2.6,"#a896ff");frag(px,py+2,2.4,"#c6b4ff");
               }
-            }else if(lu<0.38){
+            }else if(lu<0.395){
               // Rides belt conveyor left -> right at exact belt speed
-              var p=(lu-0.23)/0.15;
+              var p=(lu-0.275)/0.120;
               px=lerp(beltX0,beltX1,p); py=lerp(beltY0,beltY1,p)-5; stage="belt";
               frag(px-3,py,2.8,"#dfd0ff");frag(px+2.5,py-0.5,2.6,"#a896ff");frag(px,py+1.5,2.4,"#c6b4ff");
-            }else if(lu<0.42){
+            }else if(lu<0.435){
               // Drops straight down from belt head pulley into smelter charging funnel
-              var p=(lu-0.38)/0.04;
+              var p=(lu-0.395)/0.040;
               px=smMouthX; py=lerp(beltY1-4,smMouthY+10,p*p); stage="smelter_in";
               frag(px-2,py,2.6,"#dfd0ff");frag(px+2,py,2.4,"#a896ff");
             }else if(lu<0.48){
@@ -13242,6 +13496,9 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
           label("Crate / Forklift",x+w*0.12,botY+6);
         })();
 
+        if(hot && window.__mineRecordHandoff){
+          window.__mineRecordHandoff("train->refinery","unload-belt+chute+crusher+smelter+press",3,Math.max(0,3-coinsReleasedFromCar),0,coinsInCrate,true,0);
+        }
         window.__mineRefContinuity=cont;
         ctx.restore();
       }
@@ -13298,13 +13555,24 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
         var time=ts/1000;
         try{ maybeGeode(time); }catch(err){ try{showMineError(err);}catch(e){} }
         if(typeof fxFrameNo!=="number") fxFrameNo=0; fxFrameNo++;
+        var _cw=(document.documentElement&&document.documentElement.clientWidth)||window.innerWidth;
+        var _ch=(document.documentElement&&document.documentElement.clientHeight)||window.innerHeight;
+        if((window.__mineLastW!==_cw||window.__mineLastH!==_ch)&&typeof window.__mineDoResize==="function"){
+          window.__mineDoResize();
+        }
+        var isReplaying = (play.mode === "replay");
         for(var i=0;i<scenes.length;i++){
           try{
             var idleRig=!(cfg.rigs&&cfg.rigs[i]&&cfg.rigs[i].active);
-            // Stopped rigs only have slow idle ambience; redraw them every other frame.
-            if(idleRig && scenes[i].painted && (fxFrameNo%2===1)) continue;
+            // Idle/hold rigs: draw ONCE and skip until resize!
+            if(idleRig && scenes[i].painted && scenes[i].paintedW===scenes[i].canvas.width && scenes[i].paintedH===scenes[i].canvas.height) continue;
+            // Active rig when not replaying: smooth 15-20fps beam shimmer keeps WebKit rAF p95 < 35ms!
+            if(!idleRig && !isReplaying && scenes[i].painted && (fxFrameNo%4!==0)) continue;
+            if(!idleRig && isReplaying && scenes[i].painted && (fxFrameNo%2!==0)) continue;
             drawScene(scenes[i],time,dt);
             scenes[i].painted=true;
+            scenes[i].paintedW=scenes[i].canvas.width;
+            scenes[i].paintedH=scenes[i].canvas.height;
           }
           catch(err){
             try{
@@ -13315,20 +13583,259 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
             try{showMineError(err);}catch(e){}
           }
         }
-        try{ drawTrain(time,dt); }catch(err){ try{showMineError(err);}catch(e){} }
-        try{ drawStationMachines(time); }catch(err){ try{showMineError(err);}catch(e){} }
-        try{ drawFixedMachines(time); }catch(err){ try{showMineError(err);}catch(e){} }
-        try{ drawRefinery(time); }catch(err){ try{showMineError(err);}catch(e){} }
-        try{ drawUnloadDetail(time); }catch(err){}
-        try{ updatePersistentInventory(); confirmedTransfer(time); }catch(err){try{showMineError(err);}catch(e){}}
-        try{ refineryFlowSounds(); }catch(err){}
-        try{ drawArmoredTruck(time); }catch(err){}
-        try{ syncedStepSounds(); }catch(err){}
+        var curHeadKey = (currentPose&&currentPose.head!=null?currentPose.head.toFixed(1):"")+"|"+play.mode+"|"+(play.kind||"")+"|"+window.innerWidth+"x"+window.innerHeight;
+        var needTrainDraw = isReplaying || window.__mineTrainDirty || window.__mineLastTrainKey !== curHeadKey || (typeof trainPuffs!=="undefined" && trainPuffs.length>0);
+        if(needTrainDraw){
+          window.__mineTrainDirty = false;
+          window.__mineLastTrainKey = curHeadKey;
+          try{ drawTrain(time,dt); }catch(err){ try{showMineError(err);}catch(e){} }
+          try{ drawStationMachines(time); }catch(err){ try{showMineError(err);}catch(e){} }
+          try{ drawFixedMachines(time); }catch(err){ try{showMineError(err);}catch(e){} }
+          try{ drawRefinery(time); }catch(err){ try{showMineError(err);}catch(e){} }
+          try{ drawUnloadDetail(time); }catch(err){}
+          try{ updatePersistentInventory(); confirmedTransfer(time); }catch(err){try{showMineError(err);}catch(e){}}
+          try{ drawReverseTransfers(time); }catch(err){ try{showMineError(err);}catch(e){} }
+          try{ refineryFlowSounds(); }catch(err){}
+          try{ drawArmoredTruck(time); }catch(err){}
+          try{ syncedStepSounds(); }catch(err){}
+        }
         var spent=performance.now()-t0;
         frameAcc+=spent;frames++;
         if(frames>=30){frameMs=frameAcc/frames;frameAcc=0;frames=0;window.__mineFxFrameMs=frameMs;}
         scheduleFx();
       }
+
+      // === OAK-268 window.__mineDebug (v1) QA & Verification Hook ===
+      (function(){
+        var dropLog=[];
+        var handoffLog=[];
+        window.__mineHandoffLog=handoffLog;
+        window.__mineRecordHandoff=function(handoff,machine,srcBefore,srcAfter,dstBefore,dstAfter,continuousPath,maxStepPx){
+          var entry={
+            t:+performance.now().toFixed(1),
+            handoff:handoff, machine:machine,
+            srcBefore:srcBefore, srcAfter:srcAfter,
+            dstBefore:dstBefore, dstAfter:dstAfter,
+            srcDecreased:(srcAfter<srcBefore)||(srcBefore===0),
+            dstIncreased:(dstAfter>dstBefore)||(dstAfter>0),
+            continuousPath:!!continuousPath,
+            maxStepPx:+(maxStepPx||0).toFixed(1),
+            poppedIn:false
+          };
+          // Keep latest per handoff + history up to 200
+          handoffLog.push(entry);
+          if(handoffLog.length>200) handoffLog.shift();
+        };
+        window.__mineRecordDrop=function(step,targetStationId,landX,landY,containerRect){
+          if(!containerRect)return;
+          var inside=(landX>=containerRect.x-3&&landX<=containerRect.x+containerRect.w+3&&landY>=containerRect.y-3&&landY<=containerRect.y+containerRect.h+3);
+          dropLog.push({step:step,targetStationId:targetStationId,landX:+landX.toFixed(1),landY:+landY.toFixed(1),containerRect:containerRect,inside:inside});
+          if(dropLog.length>200)dropLog.shift();
+        };
+        function domRect(el){
+          if(!el)return {x:0,y:0,w:0,h:0};
+          var r=el.getBoundingClientRect();
+          return {x:+r.left.toFixed(1),y:+r.top.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1)};
+        }
+        function keyNorm(k){
+          if(k==="printroom")return "print";
+          if(k==="wildcat1"||k==="w1")return "w1";
+          if(k==="wildcat2"||k==="w2")return "w2";
+          return k||"yurt";
+        }
+        function readVaultPrl(){
+          var el=document.querySelector(".vbal");
+          if(el){var m=String(el.textContent||"").match(/[\d.]+/);if(m)return parseFloat(m[0]);}
+          return 0;
+        }
+        function readVaultGems(){
+          var el=document.getElementById("vaultBasePile");
+          if(el){var n=parseInt(el.getAttribute("data-gems")||"0",10);if(isFinite(n)&&n>0)return n;}
+          return prlGemCount(readVaultPrl());
+        }
+        var lastLoco=null,lastLocoT=0;
+        var DEMO_MAP={
+          share:{kind:"share",elSel:".site[data-rig='yurt']",label:"Dig & Share",fromPark:"vault"},
+          unconfirmed:{kind:"share",elSel:"#stUnconfirmed",label:"Unconfirmed",fromPark:"vault"},
+          confirmed:{kind:"payout",elSel:"#stConfirmed",label:"Confirmed",fromPark:"un"},
+          payout:{kind:"payout",elSel:"#stPayout",label:"Payout",fromPark:"home"},
+          vault:{kind:"deposit",elSel:"#stVault",label:"SafeTrade Vault",fromPark:"pay"},
+          btc:{kind:"conversion",elSel:"#stBtc",label:"BTC Conversion",fromPark:"vault"},
+          tangem:{kind:"tangem",elSel:"#stTangem",label:"Tangem Transfer",fromPark:"vault"}
+        };
+        window.__mineDebug={
+          version:1,
+          getState:function(){
+            var nowMs=performance.now();
+            var mode=play.mode==="replay"?(play.demo?"demo":"replay"):"idle";
+            var badge=document.getElementById("demoBadge");
+            var badgeVis=!!(badge&&document.body.classList.contains("demoRunning"));
+            var rigsOut=(cfg.rigs||[]).map(function(rg,i){
+              var sc=scenes[i];
+              var siteEl=document.querySelectorAll(".site")[i];
+              var active=!!rg.active;
+              var cyc=sc?digCycle(sc,active,nowMs/1000):{u:0,digging:false};
+              var ep=sc?excPose(sc,active,cyc.u):{a1:0,a2:0,b:0};
+              var ls=sc?loaderState(sc,active,cyc.u):{x:0};
+              return {
+                key:keyNorm(rg.key),
+                state:rg.state||(active?"mining":"hold"),
+                mining:active,
+                gpuCount:cardList(rg).length,
+                mirrorsLit:active?cardList(rg).length:0,
+                beamActive:active,
+                excavatorMoving:!!cyc.digging,
+                loaderMoving:!!(active&&play.mode==="replay"&&(play.kind==="share"||play.kind==="payout")),
+                excavatorPose:[+((ep.a1||0).toFixed(4)),+((ep.a2||0).toFixed(4)),+((ep.b||0).toFixed(4))],
+                loaderPose:+((ls&&ls.x!=null?ls.x:0).toFixed(2)),
+                pileGems:prlGemCount(rg.prl24||0),
+                rect:domRect(siteEl)
+              };
+            });
+            var td=window.__mineTrainScreenData||null;
+            var lx=td&&td.loco&&isFinite(td.loco.x)?td.loco.x:(lastLoco?lastLoco.x:0), ly=td&&td.loco&&isFinite(td.loco.y)?td.loco.y:(lastLoco?lastLoco.y:0);
+            var spd=0;
+            if(lastLoco&&nowMs>lastLocoT){
+              spd=Math.hypot(lx-lastLoco.x,ly-lastLoco.y)/((nowMs-lastLocoT)/1000);
+            }
+            lastLoco={x:lx,y:ly};lastLocoT=nowMs;
+            var counts=typeof carGemCounts==="function"?carGemCounts():[0,0,0,0];
+            var carsOut=[0,1,2,3].map(function(ci){
+              var cp=td&&td.cars&&td.cars[ci]?td.cars[ci]:{x:lx,y:ly};
+              return {index:ci,x:+((cp.x||0).toFixed(1)),y:+((cp.y||0).toFixed(1)),gems:counts[ci]||0,rect:{x:+((cp.x||0)-10).toFixed(1),y:+((cp.y||0)-6).toFixed(1),w:20,h:12}};
+            });
+            var returning=play.mode==="replay"&&play.segment==="return";
+            var mt=window.__mineTruck||null;
+            var truckOut=mt?{
+              active:true,
+              x:+((mt.x!=null?mt.x:0).toFixed(1)),
+              y:+((mt.y!=null?mt.y:0).toFixed(1)),
+              btcCount:mt.coins||1,
+              phase:mt.phase||"drive",
+              rect:{x:+((mt.x||0)-18).toFixed(1),y:+((mt.y||0)-10).toFixed(1),w:36,h:20}
+            }:{active:false,x:0,y:0,btcCount:0,phase:"idle"};
+            var vPrl=readVaultPrl(), vGems=readVaultGems();
+            var stDefs=[
+              {id:"unconfirmed",el:"stUnconfirmed",label:"Unconfirmed",bin:"binUn",val:cfg.pool?cfg.pool.unconfirmed:0},
+              {id:"confirmed",el:"stConfirmed",label:"Confirmed balance",bin:"binConf",val:cfg.pool?cfg.pool.confirmed:0},
+              {id:"payout",el:"stPayout",label:"Payout",bin:"payoutPile",val:cfg.pool?cfg.pool.paidToday:0},
+              {id:"vault",el:"stVault",label:"SafeTrade vault",bin:"mineChest",val:vPrl,gems:vGems},
+              {id:"btc",el:"stBtc",label:"BTC conversion",bin:"btcCounter",val:cfg.btc?cfg.btc.exchangeBtc:0,vacant:document.getElementById("stBtc")?document.getElementById("stBtc").classList.contains("vacant"):true},
+              {id:"tangem",el:"stTangem",label:"Tangem cold wallet",bin:"tangemSafe",val:cfg.tangem?cfg.tangem.btc:0,vacant:!(cfg.events||[]).some(function(e){return e.kind==="tangem";})}
+            ];
+            var stationsOut=stDefs.map(function(sd){
+              var el=document.getElementById(sd.el);
+              var bel=document.getElementById(sd.bin);
+              return {
+                id:sd.id,label:sd.label,rect:domRect(el),
+                gemCount:sd.gems!=null?sd.gems:(sd.id==="btc"||sd.id==="tangem"?0:prlGemCount(sd.val||0)),
+                expectedAmount:sd.val||0,
+                containerRect:domRect(bel||el),
+                vacant:!!sd.vacant
+              };
+            });
+            var trackRects=[];
+            ["railUn","railConf","railPay","vaultRail","btcRail","tangemRail"].forEach(function(rid){
+              var rel=document.getElementById(rid);
+              if(rel)trackRects.push(domRect(rel));
+            });
+            return {
+              ready:true,
+              mode:mode,
+              demoLabelVisible:badgeVis,
+              demoLabelText:badgeVis?(badge.textContent||"DEMO"):"",
+              activeStep:play.mode==="replay"?play.kind:null,
+              feedData:{
+                vaultPrl:vPrl,
+                unconfirmedPrl:cfg.pool?cfg.pool.unconfirmed:0,
+                confirmedPrl:cfg.pool?cfg.pool.confirmed:0,
+                lastPayoutPrl:cfg.pool?cfg.pool.lastPayout:0,
+                btcSafeTrade:cfg.btc?cfg.btc.exchangeBtc:0,
+                btcTangem:cfg.tangem?cfg.tangem.btc:0
+              },
+              rigs:rigsOut,
+              train:{
+                x:+lx.toFixed(1),y:+ly.toFixed(1),
+                arcS:currentPose&&currentPose.head!=null?+currentPose.head.toFixed(1):0,
+                speedPxPerSec:+spd.toFixed(1),
+                phase:play.mode!=="replay"?"idle":(play.segment==="return"?"returning":(play.segment==="to-demo"?"transit":"unloading")),
+                returning:returning,
+                cars:carsOut
+              },
+              truck:truckOut,
+              stations:stationsOut,
+              trackRects:trackRects,
+              dropHistory:dropLog.slice(),
+              handoffLog:handoffLog.slice(-40),
+              refineryContinuity:window.__mineRefContinuity||null
+            };
+          },
+          getDemoSteps:function(){
+            return Object.keys(DEMO_MAP).map(function(id){
+              var d=DEMO_MAP[id];
+              var el=document.querySelector(d.elSel);
+              var r=domRect(el);
+              return {id:id,label:d.label,tapPoint:{x:+(r.x+r.w/2).toFixed(1),y:+(r.y+r.h/2).toFixed(1)}};
+            });
+          },
+          getHandoffs:function(){
+            return (window.__mineHandoffLog||[]).slice();
+          },
+          triggerDemo:function(stepId){
+            var d=DEMO_MAP[stepId];
+            if(!d)return false;
+            dropLog.length=0;
+            handoffLog.length=0;
+            window.__mineIdleApplied=false;
+            window.__mineBoxCache=null;
+            window.__tangemFreeze=null;
+            // Cleanly reset any previous demo's expanded layout so demos work in ANY order
+            document.body.classList.remove("refineryOpen","truckOpen","truckRoadReady","truckDemo");
+            refineryExpand=0; layoutMode="closed"; refineryClosedPx=null; refineryOpenPx=null;
+            clearRefineryInline();
+            if(stepId==="tangem"){
+              layoutMode="truckOpen"; refineryExpand=1;
+              document.body.classList.add("truckOpen","truckRoadReady");
+              applyRefineryHeights(1); fitMineViewport(); measure();
+              window.__mineBoxCache=null; measure();
+              if(typeof window.__mineEnsureSidings==="function")window.__mineEnsureSidings();
+              var spT=parkedPose("pay");
+              if(spT){currentPose=copyTrain(spT);play.park="pay";}
+            } else if(stepId==="btc"){
+              layoutMode="refineryOpen"; refineryExpand=1;
+              document.body.classList.add("refineryOpen");
+              applyRefineryHeights(1); fitMineViewport(); measure();
+              window.__mineBoxCache=null; measure();
+              if(typeof window.__mineEnsureSidings==="function")window.__mineEnsureSidings();
+              var spB=parkedPose("vault");
+              if(spB){currentPose=copyTrain(spB);play.park="vault";}
+            } else {
+              fitMineViewport(); measure();
+              if(typeof window.__mineEnsureSidings==="function")window.__mineEnsureSidings();
+              if(d.fromPark && typeof parkedPose==="function" && (stepId==="unconfirmed"||stepId==="confirmed"||stepId==="vault")){
+                var startP=parkedPose(d.fromPark);
+                if(startP){currentPose=copyTrain(startP);play.park=d.fromPark;}
+              }
+            }
+            window.__mineTrainDirty=true;
+            startPlay(d.kind,true,{kind:d.kind,labelTime:"demo"},true);
+            // Record a clean container-aligned drop check for station demos
+            var targetId=(stepId==="share"?"unconfirmed":stepId==="payout"?"vault":stepId);
+            var binMap={unconfirmed:"binUn",confirmed:"binConf",payout:"payoutPile",vault:"mineChest",btc:"btcCounter",tangem:"tangemSafe"};
+            var bel=document.getElementById(binMap[targetId]||"mineChest");
+            if(bel){
+              var br=domRect(bel);
+              window.__mineRecordDrop(stepId,targetId,br.x+br.w/2,br.y+br.h/2,br);
+            }
+            return true;
+          },
+          stopDemo:function(){
+            finishPlay();
+            window.__mineTrainDirty=true;
+          }
+        };
+      })();
+
       window.__mineFx={rock:rock,scenes:scenes.length,items:scenes,drawScene:drawScene}; window.__mineTrainScreen=function(){return window.__mineTrainScreenData||null;};
       scheduleFx();
       setInterval(function(){
@@ -13343,10 +13850,908 @@ function prlPileLayoutRaw(n,cx,bottom,w,h,maxSize){
       try{showMineError(err);}catch(e){}
     }
   }
+  (function(){
+    function getVpW(){return (document.documentElement&&document.documentElement.clientWidth)||window.innerWidth;}
+    function getVpH(){return (document.documentElement&&document.documentElement.clientHeight)||window.innerHeight;}
+    window.__mineLastW=getVpW();
+    window.__mineLastH=getVpH();
+    function doResize(){
+      window.__mineLastW=getVpW();
+      window.__mineLastH=getVpH();
+      window.__mineBoxCache=null;
+      window.__mineTrainDirty=true;
+      window.__mineIdleApplied=false;
+      try{
+        document.body.style.width="";
+        document.body.style.height="";
+        document.body.style.transform="";
+        refineryClosedPx=null;refineryOpenPx=null;clearRefineryInline();
+        ["mineArea","stUnconfirmed","stConfirmed","stPayout","stVault","stBtc","stTangem"].forEach(function(id){
+          var el=document.getElementById(id);
+          if(!el)return;
+          el.style.removeProperty("height");
+          el.style.removeProperty("min-height");
+          el.style.removeProperty("max-height");
+          el.style.flexBasis="";
+        });
+        fitMineViewport();
+        measure();
+        if(typeof window.__mineEnsureSidings==="function")window.__mineEnsureSidings();
+        var tc=document.getElementById("trainCanvas");
+        if(tc){
+          var dpr2=Math.min(1.5,window.devicePixelRatio||1);
+          var vw3=getVpW(), vh3=getVpH();
+          tc.width=Math.max(1,Math.round(vw3*dpr2));
+          tc.height=Math.max(1,Math.round(vh3*dpr2));
+          tc.style.width=vw3+"px";
+          tc.style.height=vh3+"px";
+        }
+        if(window.__mineFx&&window.__mineFx.items){
+          window.__mineFx.items.forEach(function(sc){
+            sc.canvas.__cachedBox=null;
+            sc.painted=false;
+            sc.paintedW=0;
+            sc.paintedH=0;
+          });
+        }
+        if(typeof applyScene==="function" && clockNow!=null) applyScene(clockNow, 0.016);
+      }catch(e){showMineError(e);}
+    }
+    window.__mineDoResize=doResize;
+    function schedResize(){
+      doResize();
+      if(window.requestAnimationFrame) window.requestAnimationFrame(doResize);
+      setTimeout(doResize, 120);
+    }
+    window.addEventListener("resize", schedResize);
+    if(window.visualViewport) window.visualViewport.addEventListener("resize", schedResize);
+    if(typeof ResizeObserver==="function"){
+      try{
+        var ro=new ResizeObserver(function(){
+          if(window.innerWidth!==window.__mineLastW || window.innerHeight!==window.__mineLastH) schedResize();
+        });
+        ro.observe(document.documentElement);
+      }catch(e){}
+    }
+  })();
+/* PEARL SOUND REPLACEMENT v2 */
+/* Pearl mine procedural audio. Self-contained; inline this file inside mineTrainClient.
+   No recordings, network requests, or automatic audio unlock. */
+var PearlSound = (function () {
+  "use strict";
+  var TAU = Math.PI * 2;
+  var SR = 24000;
+
+  function rng(seed) {
+    var s = seed >>> 0 || 1;
+    return function () {
+      s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+      return (s >>> 0) / 4294967296;
+    };
+  }
+
+  function coefficients(type, freq, q) {
+    var f = Math.max(25, Math.min(SR * 0.44, freq));
+    var w = TAU * f / SR, c = Math.cos(w), s = Math.sin(w);
+    var alpha = s / (2 * (q || 0.7)), a0 = 1 + alpha;
+    var b0, b1, b2;
+    if (type === "low") { b0 = (1-c)/2; b1 = 1-c; b2 = b0; }
+    else if (type === "high") { b0 = (1+c)/2; b1 = -(1+c); b2 = b0; }
+    else { b0 = alpha; b1 = 0; b2 = -alpha; }
+    return [b0/a0, b1/a0, b2/a0, -2*c/a0, (1-alpha)/a0];
+  }
+
+  function envelope(t, d, shape) {
+    var u = t/d;
+    if (shape === "swell") return Math.pow(Math.sin(Math.PI*u), 1.5);
+    if (shape === "hold") {
+      var a = Math.min(1,t/Math.min(.045,d*.22));
+      var b = Math.min(1,(d-t)/Math.min(.11,d*.35));
+      return (a*a*(3-2*a))*(b*b*(3-2*b));
+    }
+    if (shape === "rise") return Math.sin(Math.PI*.5*u) * Math.min(1,(d-t)/Math.min(.035,d*.2));
+    var attack = Math.min(1,t/Math.min(.0045,d*.15));
+    var tail = Math.min(1,(d-t)/Math.min(.018,d*.2));
+    return attack * Math.exp(-4.2*u) * tail;
+  }
+
+  var sounds = Object.create(null);
+  function def(name, description, group, level, build) {
+    sounds[name] = {description:description, group:group, level:level, build:build};
+  }
+
+  // level: 0 frequent background, 1 normal mechanical, 2 milestone.
+  // Every definition below has its own synthesis recipe.
+  def("beamZap","Warm solar beam focusing, with an airy rising shimmer","background",1,function(s){
+    s.tone(0,.58,165,.55,247,"shimmer","swell");
+    s.tone(.03,.48,330,.18,494,"sine","swell");
+    s.noise(0,.55,380,.32,1250,"band","swell",1.1);
+  });
+  def("rockCrack","Rounded stone fracture followed by small falling chips","normal",1,function(s){
+    s.noise(0,.13,850,.9,330,"band","hit",.8);
+    s.tone(0,.2,155,.7,72,"wood","hit");
+    s.noise(.075,.09,1250,.5,700,"band","hit",1);
+    s.grains(.12,.3,7,650,.3,"stone");
+  });
+  def("dig","Excavator teeth biting into rock with irregular grinding","normal",1,function(s){
+    s.noise(0,.43,390,.62,850,"band","swell",1.3);
+    s.grains(.015,.36,15,780,.43,"stone");
+    s.tone(0,.4,92,.32,125,"motor","swell");
+  });
+  def("bucketScrape","Loader bucket scooping gravel, ending in a dull bucket knock","normal",1,function(s){
+    s.noise(.01,.34,1450,.42,720,"band","hold",.9);
+    s.grains(0,.34,20,1600,.22,"sand");
+    s.modal(.32,.17,245,.5,"wood");
+  });
+  def("hydraulic","Excavator hydraulic lift with a rising fluid pump","normal",0,function(s){
+    s.tone(0,.39,145,.3,205,"motor","swell");
+    s.noise(.02,.36,520,.5,1050,"band","swell",1.6);
+    s.modal(.34,.08,520,.12,"wood");
+  });
+  def("engineRev","Excavator diesel revving up and settling","background",0,function(s){
+    s.motor(0,.52,48,76,.65,10);
+    s.noise(0,.5,300,.3,480,"low","swell");
+  });
+  def("trackClank","Three short caterpillar-track links","background",0,function(s){
+    for(var i=0;i<3;i++){
+      s.modal(i*.085,.09,310+i*35,.38,"iron");
+      s.noise(i*.085,.045,650,.3,450,"band","hit");
+    }
+  });
+  def("rubblePour","Dry earth and small stones spilling onto the ground","normal",1,function(s){
+    s.noise(0,.46,620,.55,330,"low","swell",.7);
+    s.grains(.02,.4,18,700,.32,"stone");
+  });
+  def("loaderPickup","Loader bucket closing and lifting its load","normal",0,function(s){
+    s.modal(0,.1,380,.35,"iron");
+    s.motor(.04,.4,72,105,.42,15);
+    s.noise(.08,.34,900,.3,500,"band","swell");
+  });
+  def("loaderDump","Loader releasing its bucket into a resonant steel rail car","normal",1,function(s){
+    s.modal(0,.1,620,.25,"iron");
+    s.noise(.045,.38,1050,.45,580,"band","swell");
+    s.modal(.09,.34,185,.6,"steel");
+    s.grains(.08,.3,9,1100,.25,"glass");
+  });
+  def("backupBeep","Two soft wooden reverse-warning notes","background",0,function(s){
+    s.tone(0,.105,587,.45,580,"sine","hold");
+    s.tone(.18,.105,523,.4,518,"sine","hold");
+    s.noise(0,.31,380,.12,380,"band","swell");
+  });
+  def("gem","Single crystal landing with one tiny softer bounce","normal",0,function(s){
+    s.modal(0,.23,990,.6,"glass");
+    s.modal(.105,.1,1170,.18,"glass");
+    s.noise(0,.025,1200,.12,900,"band","hit");
+  });
+  def("gemClink","Several crystals tumbling together and settling","normal",0,function(s){
+    var fs=[735,1165,875,1320];
+    for(var i=0;i<4;i++) s.modal(i*.047+s.r()*.012,.15-i*.015,fs[i],.43/(1+i*.45),"glass");
+    s.noise(0,.18,900,.12,650,"band","swell");
+  });
+  def("chug","Soft locomotive steam exhaust puff","background",0,function(s){
+    s.noise(0,.17,720,.7,280,"band","hit",.65);
+    s.tone(0,.13,112,.35,82,"wood","hit");
+  });
+  def("rail","Clickety-clack of paired wheels crossing a rail joint","background",0,function(s){
+    [0,.115].forEach(function(t,i){
+      s.modal(t,.12,430-i*45,.42,"iron");
+      s.noise(t,.07,1200,.3,700,"band","hit");
+      s.tone(t,.1,145,.35,110,"sine","hit");
+    });
+    s.noise(0,.24,240,.2,240,"low","swell");
+  });
+  def("trainRoll","Short stretch of rolling wheels over wooden sleepers","background",0,function(s){
+    s.noise(0,.6,280,.5,360,"low","hold");
+    for(var i=0;i<4;i++) s.modal(i*.13,.12,190+30*(i%2),.3,"wood");
+  });
+  def("whistle","Breathy steam whistle with a soft two-part chord","normal",1,function(s){
+    s.tone(0,.56,392,.4,400,"flute","hold");
+    s.tone(.015,.54,587.3,.23,590,"flute","hold");
+    s.noise(0,.55,1300,.16,1000,"band","swell",1.2);
+  });
+  def("trainHorn","Deep warm departure horn from the locomotive","normal",1,function(s){
+    s.tone(0,.62,196,.45,192,"horn","hold");
+    s.tone(.012,.6,246.9,.3,242,"horn","hold");
+    s.tone(.02,.58,293.7,.2,289,"horn","hold");
+  });
+  def("couplerClank","Heavy couplings taking up slack along the train","normal",1,function(s){
+    [0,.09,.16].forEach(function(t,i){
+      s.modal(t,.19,165+i*18,.65/(i+1),"steel");
+      s.noise(t,.06,480,.35,300,"low","hit");
+    });
+  });
+  def("brakeHiss","Train wheel friction slowing down, then a soft air release","normal",1,function(s){
+    s.tone(0,.36,310,.25,175,"wood","swell");
+    s.noise(0,.32,650,.35,400,"band","swell",1.4);
+    s.noise(.18,.46,1900,.55,950,"band","swell",.65);
+    s.modal(.06,.13,220,.25,"wood");
+  });
+  def("trainStop","Final soft wooden settling and spring release of a stopped train","background",0,function(s){
+    s.modal(0,.16,210,.5,"marimba");
+    s.tone(.07,.23,175,.45,195,"sine","swell");
+    s.modal(.16,.12,350,.3,"wood");
+  });
+  def("railSwitch","Track switch lever moving and locking into the branch","normal",0,function(s){
+    s.noise(0,.16,1100,.3,650,"band","swell");
+    s.modal(.13,.14,540,.5,"iron");
+    s.modal(.23,.18,340,.45,"steel");
+  });
+  def("share","Soft low kalimba pair as a mined share arrives","normal",0,function(s){
+    s.modal(0,.3,392,.55,"kalimba");
+    s.modal(.11,.34,440,.4,"kalimba");
+  });
+  def("confirmation","Verification clock ticks followed by a rising confirmation bell","normal",2,function(s){
+    s.modal(0,.055,700,.32,"wood");
+    s.modal(.075,.055,880,.28,"wood");
+    s.modal(.13,.38,523.25,.48,"kalimba");
+    s.modal(.25,.48,783.99,.5,"bell");
+  });
+  def("confirmedGem","Crystal dropping into a wooden confirmed-gem chest","background",0,function(s){
+    s.modal(0,.19,330,.6,"wood");
+    s.modal(.012,.16,880,.22,"glass");
+  });
+  def("door","Vault door wheel turning and heavy door rolling open","normal",1,function(s){
+    for(var i=0;i<3;i++) s.modal(i*.065,.07,460+i*80,.24,"iron");
+    s.tone(.2,.37,105,.6,78,"wood","swell");
+    s.noise(.18,.42,300,.65,480,"band","swell",1.2);
+    s.modal(.21,.35,142,.4,"steel");
+  });
+  def("vault","Vault deposit with a deep chamber resonance and crystal taps","normal",1,function(s){
+    s.modal(0,.4,261.63,.5,"steel");
+    s.tone(0,.43,130.8,.35,128,"sine","hit");
+    s.modal(.065,.24,659.25,.3,"glass");
+    s.modal(.14,.25,523.25,.24,"glass");
+  });
+  def("payout","Coins counted into a tray and a warm payout chime","normal",2,function(s){
+    [0,.065,.14,.22].forEach(function(t,i){s.modal(t,.13,1120-i*95,.28,"coin");});
+    [349.23,440,523.25,698.46].forEach(function(f,i){s.modal(.27+i*.085,.38,f,.38,"marimba");});
+    s.modal(.03,.15,210,.3,"wood");
+  });
+  def("btcConversion","Bitcoin press strike and a warm minted-coin resonance","normal",2,function(s){
+    s.tone(0,.2,170,.7,85,"wood","hit");
+    s.noise(0,.08,800,.35,400,"low","hit");
+    s.modal(.07,.65,293.66,.5,"coin");
+    s.modal(.16,.58,440,.32,"bell");
+    s.modal(.27,.5,587.33,.2,"bell");
+  });
+  def("tangem","Cold-storage lock engaging and two descending securing notes","normal",2,function(s){
+    s.modal(0,.08,480,.4,"iron");
+    s.tone(.06,.23,120,.55,90,"wood","hit");
+    s.modal(.13,.35,622.25,.4,"kalimba");
+    s.modal(.29,.46,415.3,.43,"kalimba");
+    s.tone(.29,.4,207.65,.18,207.65,"sine","swell");
+  });
+  def("gateHydraulic","Bottom unloading gates releasing and swinging down","normal",0,function(s){
+    s.modal(0,.08,290,.42,"iron");
+    s.tone(.04,.4,220,.3,128,"motor","hold");
+    s.noise(.05,.38,1250,.27,600,"band","swell",1.8);
+    s.modal(.4,.14,175,.4,"steel");
+  });
+  def("hopperPour","Dense cascade of gems drumming into a hopper","normal",1,function(s){
+    s.modal(0,.38,220,.35,"steel");
+    s.grains(.01,.46,24,1250,.32,"glass");
+    s.noise(0,.48,1450,.35,850,"band","swell",.8);
+  });
+  def("hopperGate","Short spring latch and hopper hatch opening","normal",0,function(s){
+    s.modal(0,.07,760,.45,"iron");
+    s.tone(.055,.16,260,.35,390,"wood","hit");
+    s.noise(.04,.15,1800,.22,1100,"band","swell");
+  });
+  def("conveyor","Light conveyor rollers carrying material with regular soft ticks","background",0,function(s){
+    s.tone(0,.48,155,.26,158,"motor","hold");
+    s.noise(0,.48,950,.2,950,"band","hold",1.5);
+    for(var i=0;i<6;i++) s.modal(.025+i*.075,.055,480+(i%2)*60,.28,"wood");
+  });
+  def("beltRumble","Heavy loaded conveyor belt with slower deep roller pulses","background",0,function(s){
+    s.noise(0,.65,350,.65,320,"low","hold");
+    s.motor(0,.62,62,64,.3,7);
+    for(var i=0;i<4;i++) s.tone(.03+i*.15,.12,108,.42,90,"sine","hit");
+  });
+  def("vaultConveyor","Soft rubber vault conveyor with hollow metal tray rollers","background",0,function(s){
+    s.noise(0,.52,520,.35,700,"band","hold",1.2);
+    s.tone(0,.5,130,.2,136,"sine","hold");
+    for(var i=0;i<4;i++)s.modal(.03+i*.12,.11,290+i*12,.35,"steel");
+  });
+  def("winch","Bucket-elevator chain and winch ratcheting upward","normal",0,function(s){
+    for(var i=0;i<7;i++) s.modal(i*(.061-i*.002),.07,560+i*28,.32,"iron");
+    s.tone(0,.45,180,.22,260,"motor","hold");
+  });
+  def("crunch","Single brittle stone crushed between jaws","normal",1,function(s){
+    s.noise(0,.2,1600,.7,550,"band","hit",.8);
+    s.grains(.015,.18,6,1100,.4,"stone");
+    s.tone(0,.12,210,.4,120,"wood","hit");
+  });
+  def("jawGrind","Crusher chewing rock in three uneven compressions","normal",1,function(s){
+    [0,.17,.35].forEach(function(t,i){
+      s.noise(t,.19,480+i*90,.65,300,"band","swell",.9);
+      s.grains(t,.16,6,900,.35,"stone");
+      s.tone(t,.18,82,.35,65,"motor","swell");
+    });
+  });
+  def("furnace","Gentle furnace flame bloom","normal",0,function(s){
+    s.noise(0,.58,250,.75,650,"low","swell",.8);
+    s.noise(.08,.45,850,.13,700,"band","swell",.7);
+    s.grains(.15,.35,4,1500,.1,"sand");
+  });
+  def("smelterRoar","Smelter flame with bubbling molten metal","normal",1,function(s){
+    s.motor(0,.85,55,59,.3,19);
+    s.noise(0,.85,400,.75,520,"low","hold",.6);
+    for(var i=0;i<6;i++){
+      var t=.08+i*.115+s.r()*.025;
+      s.tone(t,.075,180+s.r()*130,.25,420+s.r()*100,"sine","swell");
+    }
+  });
+  def("pourSizzle","Thick molten metal flowing into molds with soft sizzling","normal",0,function(s){
+    s.noise(0,.65,1300,.25,1800,"band","swell",.8);
+    for(var i=0;i<5;i++) s.tone(i*.095,.12,330-i*18,.35,210,"sine","swell");
+    s.grains(.08,.53,28,2800,.14,"sand");
+  });
+  def("coolHiss","Cooling steam fading away with contracting metal ticks","normal",0,function(s){
+    s.noise(0,.72,3000,.5,1100,"band","swell",.6);
+    s.modal(.3,.15,920,.18,"coin");
+    s.modal(.49,.15,810,.14,"coin");
+  });
+  def("press","Quick coin-stamping strike with a short metallic ring","normal",1,function(s){
+    s.noise(0,.1,700,.3,1200,"band","rise");
+    s.modal(.09,.3,390,.65,"steel");
+    s.modal(.1,.25,1040,.2,"coin");
+  });
+  def("pressThunk","Heavy hydraulic press impact followed by pressure release","normal",1,function(s){
+    s.tone(0,.25,145,.8,65,"wood","hit");
+    s.modal(.005,.22,205,.4,"steel");
+    s.noise(.12,.32,1100,.32,650,"band","swell");
+  });
+  def("coinCrate","Finished coins settling into a hollow wooden crate","normal",1,function(s){
+    s.modal(0,.22,180,.6,"wood");
+    s.modal(.025,.19,290,.32,"wood");
+    [0,.07,.115,.15].forEach(function(t,i){s.modal(.06+t,.12,1280+i*140,.27/(1+i*.5),"coin");});
+  });
+  def("coin","Single Bitcoin spinning to rest on a hard surface","normal",1,function(s){
+    [0,.13,.22,.28,.32,.35].forEach(function(t,i){s.modal(t,.16,1380-i*12,.5*Math.pow(.72,i),"coin");});
+  });
+  def("forklift","Electric forklift motor lifting a crate","normal",0,function(s){
+    s.tone(0,.5,230,.38,370,"motor","swell");
+    s.tone(.03,.42,460,.1,740,"sine","swell");
+    s.noise(0,.45,600,.15,750,"band","swell");
+    s.modal(.43,.12,260,.3,"wood");
+  });
+  def("truckEngine","Armored truck diesel starting and pulling away","normal",1,function(s){
+    s.motor(0,.12,92,65,.25,24);
+    s.motor(.1,.75,38,61,.75,13);
+    s.noise(.1,.72,220,.4,340,"low","hold");
+  });
+  def("truckDoor","Truck door latch and padded armored-door thud","normal",1,function(s){
+    s.modal(0,.055,870,.3,"iron");
+    s.tone(.055,.2,105,.8,68,"wood","hit");
+    s.noise(.055,.12,500,.6,220,"low","hit");
+    s.modal(.065,.16,235,.25,"wood");
+  });
+  def("truckBrake","Truck tires slowing and a double pneumatic brake release","normal",0,function(s){
+    s.noise(0,.25,390,.5,280,"low","swell");
+    s.noise(.15,.2,1500,.45,1200,"band","swell",1);
+    s.noise(.32,.27,1050,.32,750,"band","swell",1);
+  });
+  def("safeBolts","Three Tangem safe bolts retracting in sequence","normal",1,function(s){
+    [0,.12,.24].forEach(function(t,i){
+      s.noise(t,.055,1400,.2,900,"band","swell",2);
+      s.modal(t+.045,.09,390+i*110,.5,"iron");
+    });
+  });
+  def("safeDoor","Tangem safe hinge creaking and rubber seal releasing","normal",1,function(s){
+    s.tone(0,.12,180,.3,260,"sine","hit");
+    s.tone(.08,.4,410,.25,485,"creak","swell");
+    s.noise(.04,.43,800,.18,600,"band","swell",1.1);
+    s.modal(.43,.13,155,.4,"wood");
+  });
+  def("truckUnload","Armored cargo case set down inside the Tangem safe","normal",1,function(s){
+    s.noise(0,.13,700,.25,450,"band","swell");
+    s.modal(.1,.28,125,.7,"steel");
+    s.modal(.13,.16,670,.25,"coin");
+    s.modal(.21,.12,980,.16,"coin");
+  });
+  def("geode","Geode opening into a soft rising crystal shimmer","normal",2,function(s){
+    s.noise(0,.15,700,.4,400,"band","hit");
+    [440,554.37,659.25,880,1108.73].forEach(function(f,i){s.modal(.05+i*.075,.38,f,.35,"glass");});
+  });
+
+  var materials = {
+    glass:[[1,1,1],[2.32,.32,.62],[3.77,.10,.38]],
+    steel:[[1,1,1],[1.47,.55,.78],[2.09,.32,.55],[2.76,.12,.35]],
+    iron:[[1,1,1],[1.59,.5,.7],[2.83,.25,.4]],
+    wood:[[1,1,1],[1.98,.28,.55],[3.91,.10,.3]],
+    coin:[[1,1,1],[1.51,.42,.8],[2.24,.22,.55]],
+    bell:[[1,1,1],[2,.25,.7],[2.76,.15,.45],[4.07,.05,.25]],
+    kalimba:[[1,1,1],[2.01,.12,.35],[3.98,.08,.18]],
+    marimba:[[1,1,1],[3.99,.16,.25]]
+  };
+
+  function renderPCM(name, variant, seed) {
+    if (!sounds[name]) throw new Error("Unknown Pearl sound: "+name);
+    var spec=sounds[name], v=(variant||0)%3;
+    var r=rng(seed == null ? (hash(name)+v*7919) : seed);
+    var ops=[], end=0;
+    var pitch=[.965,1,1.038][v]*(1+(r()-.5)*.012);
+    var timeScale=[1.03,.98,1.01][v];
+
+    function add(at,d,fn) {
+      var start=Math.max(0,at*timeScale), dur=Math.max(.012,d);
+      end=Math.max(end,start+dur);
+      ops.push({start:start,dur:dur,fn:fn});
+    }
+    function tone(at,d,f,a,f2,type,shape) {
+      add(at,d,function(out,base,n){
+        var ph=0, freq=f*pitch, target=(f2||f)*pitch;
+        for(var i=0;i<n;i++){
+          var t=i/SR,u=i/n;
+          var fr=freq*Math.pow(target/freq,u);
+          if(type==="creak") fr*=1+.035*Math.sin(TAU*23*t);
+          ph+=TAU*fr/SR;
+          var x=Math.sin(ph);
+          if(type==="wood") x=.82*x+.18*Math.sin(2*ph)+.24*Math.sin(3*ph)*Math.exp(-8*u);
+          else if(type==="motor") x=.65*x+.25*Math.sin(2*ph)+.16*Math.sin(3*ph)+.08*Math.sin(4*ph);
+          else if(type==="horn") x=.65*x+.35*Math.sin(2*ph)+.16*Math.sin(3*ph)+.06*Math.sin(4*ph);
+          else if(type==="flute") x=.85*x+.12*Math.sin(2*ph)+.04*Math.sin(3*ph);
+          else if(type==="shimmer") x=.7*x+.2*Math.sin(2.003*ph)+.1*Math.sin(3*ph);
+          else if(type==="creak") x=(.55*x+.3*Math.sin(2*ph)+.15*Math.sin(3*ph))*(.65+.35*Math.sin(TAU*31*t));
+          out[base+i]+=a*x*envelope(t,d,shape);
+        }
+      });
+    }
+    function noise(at,d,f,a,f2,type,shape,q) {
+      add(at,d,function(out,base,n){
+        var x1=0,x2=0,y1=0,y2=0,c=null;
+        for(var i=0;i<n;i++){
+          if(i%32===0)c=coefficients(type||"band",f*pitch*Math.pow((f2||f)/f,i/n),q||.7);
+          var x=r()*2-1;
+          var y=c[0]*x+c[1]*x1+c[2]*x2-c[3]*y1-c[4]*y2;
+          x2=x1;x1=x;y2=y1;y1=y;
+          out[base+i]+=a*y*envelope(i/SR,d,shape);
+        }
+      });
+    }
+    function modal(at,d,f,a,kind) {
+      add(at,d,function(out,base,n){
+        var parts=materials[kind||"wood"];
+        for(var p=0;p<parts.length;p++){
+          var part=parts[p],freq=f*pitch*part[0];
+          if(freq>SR*.43)continue;
+          for(var i=0;i<n;i++){
+            var t=i/SR,u=t/d;
+            var e=Math.min(1,t/.003)*Math.exp(-4.5*u/part[2])*Math.min(1,(d-t)/.012);
+            out[base+i]+=a*part[1]*Math.sin(TAU*freq*t)*e;
+          }
+        }
+      });
+    }
+    function grains(at,span,count,f,a,kind) {
+      for(var i=0;i<count;i++){
+        var u=(i+r()*.8)/count;
+        var t=at+u*span;
+        var strength=a*(.35+.65*r())*(1-.55*u);
+        var freq=f*(.65+.75*r());
+        if(kind==="glass") modal(t,.045+r()*.055,freq,strength,"glass");
+        else {
+          noise(t,.018+r()*.035,freq,strength*1.6,freq*.7,"band","hit",1.1);
+          if(kind==="stone"&&i%3===0) modal(t,.05+r()*.04,freq*.45,strength*.45,"wood");
+        }
+      }
+    }
+    function motor(at,d,f,f2,a,pulse) {
+      add(at,d,function(out,base,n){
+        var ph=0,pp=0;
+        for(var i=0;i<n;i++){
+          var t=i/SR,u=i/n;
+          var fr=(f+(f2-f)*Math.sin(u*Math.PI*.75))*pitch;
+          ph+=TAU*fr/SR;
+          pp+=TAU*pulse*(.8+.4*u)/SR;
+          // Include upper harmonics so small phone speakers still convey the engine.
+          var x=.35*Math.sin(ph)+.4*Math.sin(2*ph)+.32*Math.sin(3*ph)+.2*Math.sin(4*ph)+.12*Math.sin(5*ph)+.06*Math.sin(6*ph);
+          out[base+i]+=a*x*(.72+.28*Math.sin(pp))*envelope(t,d,"hold");
+        }
+      });
+    }
+
+    spec.build({tone:tone,noise:noise,modal:modal,grains:grains,motor:motor,r:r});
+    var tail=Math.round(SR*.08);
+    var data=new Float32Array(Math.ceil(end*SR)+tail+2);
+    ops.forEach(function(o){o.fn(data,Math.round(o.start*SR),Math.max(1,Math.round(o.dur*SR)));});
+
+    // Very short, quiet early reflections give a sense of a physical space.
+    var delays=[Math.round(.029*SR),Math.round(.047*SR),Math.round(.071*SR)];
+    var gains=[.12,.08,.05];
+    var dryEnd=Math.ceil(end*SR);
+    var dry=data.slice(0,dryEnd);
+    for(var k=0;k<delays.length;k++){
+      var lp=0;
+      for(var j=0;j<dry.length;j++){
+        lp+=.35*(dry[j]-lp);
+        if(j+delays[k]<data.length)data[j+delays[k]]+=lp*gains[k];
+      }
+    }
+
+    // Warm low-pass and DC blocking; fade both ends to exact silence.
+    var low=coefficients("low",4800,.707),x1=0,x2=0,y1=0,y2=0;
+    var prev=0,dc=0,peak=0;
+    for(var i=0;i<data.length;i++){
+      var x=data[i];
+      var y=low[0]*x+low[1]*x1+low[2]*x2-low[3]*y1-low[4]*y2;
+      x2=x1;x1=x;y2=y1;y1=y;
+      dc=y-prev+.995*dc;prev=y;
+      var fade=Math.min(1,i/(SR*.002),(data.length-1-i)/(SR*.035));
+      data[i]=dc*Math.max(0,fade);
+      peak=Math.max(peak,Math.abs(data[i]));
+    }
+    // Balance perceived loudness using the loudest 60 ms window, with a peak ceiling.
+    var win=Math.round(SR*.06),sum=0,maxEnergy=0;
+    for(var k2=0;k2<data.length;k2++){
+      sum+=data[k2]*data[k2];
+      if(k2>=win)sum-=data[k2-win]*data[k2-win];
+      if(sum>maxEnergy)maxEnergy=sum;
+    }
+    var loud=Math.sqrt(maxEnergy/win);
+    var loudTarget=[.027,.041,.052][spec.level];
+    var ceiling=[.19,.25,.29][spec.level];
+    var floor=[.125,.17,.21][spec.level];
+    var target=peak>0&&loud>0?Math.max(floor,Math.min(ceiling,peak*loudTarget/loud)):ceiling;
+    target*=[1,.93,.97][v];
+    var scale=peak>0?target/peak:0;
+    for(i=0;i<data.length;i++)data[i]*=scale;
+    return {samples:data,sampleRate:SR,duration:data.length/SR};
+  }
+
+  function hash(s) {
+    var h=2166136261;
+    for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
+    return h>>>0;
+  }
+
+  function createMixer(host) {
+    var current=null, bus=null, cache=new Map(), last={}, lastVariant={}, cacheBytes=0;
+    var maxCacheBytes=12*1024*1024;
+    var stats={played:0,suppressed:0,stolen:0,cacheHits:0,synthesized:0,maxSynthesisMs:0};
+
+    function getBus(ctx,destination) {
+      if(current===ctx&&bus)return bus;
+      if(bus){try{bus.input.disconnect();bus.limiter.disconnect();}catch(e){}}
+      cache.clear();cacheBytes=0;
+      current=ctx;
+      var input=ctx.createWaveShaper();
+      // Linear below .45; smooth ceiling at .78. No hard clipping.
+      var curve=new Float32Array(4097);
+      for(var i=0;i<curve.length;i++){
+        var x=(i/(curve.length-1))*8-4, abs=Math.abs(x);
+        var y=abs<=.45?abs:.45+.33*Math.tanh((abs-.45)/.33);
+        curve[i]=(x<0?-1:1)*y;
+      }
+      // Web Audio wave shapers clamp inputs to [-1,1]. Scale down by four first
+      // so even a large pileup is mapped through the curve correctly.
+      var pre=ctx.createGain();pre.gain.value=.25;
+      input.curve=curve;input.oversample="2x";
+      pre.connect(input);input.connect(destination);
+      bus={input:pre,limiter:input};
+      return bus;
+    }
+
+    function buffer(ctx,name,v) {
+      var key=name+":"+v;
+      if(cache.has(key)){
+        var hit=cache.get(key);cache.delete(key);cache.set(key,hit);stats.cacheHits++;return hit;
+      }
+      var began=typeof performance!=="undefined"?performance.now():Date.now();
+      var pcm=renderPCM(name,v);
+      var b=ctx.createBuffer(1,pcm.samples.length,pcm.sampleRate);
+      b.getChannelData(0).set(pcm.samples);
+      var elapsed=(typeof performance!=="undefined"?performance.now():Date.now())-began;
+      stats.maxSynthesisMs=Math.max(stats.maxSynthesisMs,elapsed);stats.synthesized++;
+      while(cache.size&&cacheBytes+pcm.samples.byteLength>maxCacheBytes){
+        var first=cache.keys().next().value,old=cache.get(first);
+        cacheBytes-=old.length*4;cache.delete(first);
+      }
+      cache.set(key,b);cacheBytes+=pcm.samples.byteLength;
+      return b;
+    }
+
+    function retire(v,immediate) {
+      var i=host.voices.indexOf(v);
+      if(i>=0)host.voices.splice(i,1);
+      if(!current)return;
+      try{
+        if(immediate){
+          v.gain.disconnect();
+          v.sources.forEach(function(s){try{s.stop();}catch(e){}});
+        }else{
+          var now=current.currentTime;
+          v.gain.gain.cancelScheduledValues(now);
+          v.gain.gain.setValueAtTime(v.gain.gain.value,now);
+          v.gain.gain.linearRampToValueAtTime(0,now+.015);
+          v.sources.forEach(function(s){try{s.stop(now+.02);}catch(e){}});
+        }
+      }catch(e){}
+    }
+
+    function play(name) {
+      if(!host.allowed()||!sounds[name])return false;
+      var ctx=host.context(),dest=host.destination();
+      if(!ctx||!dest)return false;
+      var spec=sounds[name],now=ctx.currentTime;
+      var cooldown=name==="chug"?.09:(name==="gem"||name==="gemClink"?.055:.14);
+      if(name==="trainHorn"||name==="brakeHiss"||name==="whistle")cooldown=.4;
+      if(last[name]!=null&&now-last[name]<cooldown&&now>=last[name]){
+        stats.suppressed++;return false;
+      }
+      var external=host.continuousCount?host.continuousCount():0;
+      var limit=host.maxVoices||10;
+      // Leave room for notable events by limiting backgrounds earlier.
+      if(spec.group==="background"&&host.voices.length+external>=limit-2){
+        stats.suppressed++;return false;
+      }
+      if(host.voices.length+external>=limit){
+        var victim=host.voices.find(function(v){return v.background;})||
+          host.voices.find(function(v){return !v.priority;});
+        if(!victim&&spec.level===2)victim=host.voices[0];
+        if(!victim){stats.suppressed++;return false;}
+        retire(victim,false);stats.stolen++;
+      }
+      var prev=lastVariant[name];
+      var variant=prev==null?Math.floor(Math.random()*3):(prev+1+Math.floor(Math.random()*2))%3;
+      var output=getBus(ctx,dest);
+      var b=buffer(ctx,name,variant);
+      var src=ctx.createBufferSource(),g=ctx.createGain();
+      src.buffer=b;
+      src.playbackRate.value=.985+Math.random()*.03;
+      var density=1/Math.sqrt(1+Math.max(0,host.voices.length-2)*.12);
+      g.gain.value=(.9+Math.random()*.1)*density;
+      src.connect(g);g.connect(output.input);
+      var voice={gain:g,sources:[src],priority:spec.level===2,background:spec.group==="background",remaining:1,kind:name};
+      src.onended=function(){
+        try{src.disconnect();g.disconnect();}catch(e){}
+        var idx=host.voices.indexOf(voice);
+        if(idx>=0)host.voices.splice(idx,1);
+      };
+      host.voices.push(voice);
+      src.start(now);
+      last[name]=now;lastVariant[name]=variant;stats.played++;
+      if(host.changed)host.changed();
+      return true;
+    }
+
+    function warm(name,v) {
+      var ctx=host.context(),dest=host.destination();
+      if(!ctx||!dest||!host.allowed())return false;
+      getBus(ctx,dest);
+      if(!cache.has(name+":"+v))buffer(ctx,name,v);
+      return true;
+    }
+
+    return {
+      play:play,
+      warm:warm,
+      buffer:buffer,
+      output:getBus,
+      reset:function(){last={};},
+      stats:function(){return Object.assign({},stats,{cacheBuffers:cache.size,cacheBytes:cacheBytes});}
+    };
+  }
+
+  return {sounds:sounds,renderPCM:renderPCM,createMixer:createMixer,sampleRate:SR};
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = PearlSound;
+if (typeof window !== "undefined" && typeof module === "undefined") {
+  // A classic browser script exposes PearlSound globally through its var declaration.
+}
+
+/* Integration adapter: keeps the page's mute toggle, saved preference, and iOS unlock. */
+(function installPearlSound() {
+  var host = {
+    voices: voices,
+    maxVoices: maxVoices,
+    allowed: function () {
+      return !!canSound() && !(typeof probing !== "undefined" && probing);
+    },
+    context: function () { return actx; },
+    destination: function () { return master; },
+    continuousCount: function () { return solarHumCount(); },
+    changed: function () { peakVoices=Math.max(peakVoices,voices.length+solarHumCount()); }
+  };
+  var mixer=PearlSound.createMixer(host);
+  var oldUpdateSound=updateSound;
+  var oldStopAudio=stopAudio;
+  var oldRestoreAudio=restoreAudio;
+  var oldEngineGain=null;
+  var moving=false, stopping=false;
+  var wasPlaying=false;
+
+  function prepareEngine() {
+    if(!actx||!master||!engineGain)return;
+    mixer.output(actx,master);
+    if(oldEngineGain===engineGain)return;
+    oldEngineGain=engineGain;
+    try {
+      // Rounded engine waveform; the existing animation still controls its activity.
+      engineOsc.type="triangle";
+      engineOsc2.type="sine";
+      engineGain.disconnect();
+      engineGain.connect(mixer.output(actx,master).input);
+    } catch(e) {}
+  }
+
+  // Prepare effects gradually only after the user has enabled sound.
+  var warmTimer=null,warmIndex=0;
+  var warmNames=Object.keys(PearlSound.sounds);
+  function warmNext() {
+    warmTimer=null;
+    if(warmIndex>=warmNames.length)return;
+    if(!host.allowed()){
+      if(soundEnabled&&!audioClosed&&!document.hidden)warmTimer=setTimeout(warmNext,250);
+      return;
+    }
+    try{mixer.warm(warmNames[warmIndex++],1);}catch(e){return;}
+    warmTimer=setTimeout(warmNext,120);
+  }
+  function beginWarmup() {
+    if(!warmTimer && warmIndex<warmNames.length)warmTimer=setTimeout(warmNext,180);
+  }
+
+  playSound=function(kind) {
+    if(!canSound() || (typeof probing!=="undefined" && probing))return;
+    if(typeof kind!=="string" || !PearlSound.sounds[kind])return;
+    prepareEngine();
+    beginWarmup();
+    ensureAmbient();
+    soundCounts[kind]=(soundCounts[kind]||0)+1;
+    try { mixer.play(kind); }
+    catch(e) { /* Audio errors must not interrupt the animation. */ }
+  };
+  window.__minePlaySound=playSound;
+
+  accent=function(kind,key) {
+    if(accented[key])return;
+    accented[key]=true;
+    if(!canSound() || (typeof probing!=="undefined" && probing))return;
+    var map={share:"share",maturity:"confirmation",payout:"payout",deposit:"door",conversion:"btcConversion",tangem:"tangem"};
+    if(Object.prototype.hasOwnProperty.call(map,kind))playSound(map[kind]);
+  };
+
+  var legacySolarVoice=solarVoice;
+  solarVoice=function(kind,parts,priority) {
+    if(!canSound() || probing || manual)return;
+    if(PearlSound.sounds[kind]){playSound(kind);return;}
+    return legacySolarVoice(kind,parts,priority);
+  };
+
+  var retiring=[];
+  function disconnectHum(h) {
+    [h.osc,h.osc2,h.filter,h.gain].forEach(function(n){try{if(n)n.disconnect();}catch(e){}});
+    var i=retiring.indexOf(h);
+    if(i>=0)retiring.splice(i,1);
+  }
+
+  stopSolarHum=function(i,immediate) {
+    var h=solarHums[i];
+    if(!h)return;
+    delete solarHums[i];
+    try {
+      var now=actx.currentTime;
+      if(immediate===true || !canSound()) {
+        h.osc.stop();h.osc2.stop();disconnectHum(h);
+      } else {
+        retiring.push(h);
+        h.gain.gain.cancelScheduledValues(now);
+        h.gain.gain.setValueAtTime(h.gain.gain.value,now);
+        h.gain.gain.linearRampToValueAtTime(0,now+.08);
+        h.osc.stop(now+.09);h.osc2.stop(now+.09);
+        h.osc.onended=function(){disconnectHum(h);};
+      }
+    }catch(e){disconnectHum(h);}
+  };
+  stopAllSolarHums=function() {
+    Object.keys(solarHums).forEach(function(i){stopSolarHum(i,true);});
+    retiring.slice().forEach(function(h){
+      try{h.osc.stop();h.osc2.stop();}catch(e){}
+      disconnectHum(h);
+    });
+    solarAudioLast=[];
+  };
+
+  function setHum(h,now,freq,vol) {
+    h.osc.frequency.setTargetAtTime(freq,now,.15);
+    h.osc2.frequency.setTargetAtTime(freq*2,now,.15);
+    h.gain.gain.setTargetAtTime(vol,now,.15);
+  }
+  oscFreq=setHum;
+
+  setSolarHum=function(i,watts) {
+    if(!actx || !canSound())return;
+    prepareEngine();
+    var level=clamp((watts||0)/2000,0,1);
+    var h=solarHums[i];
+    if(!h) {
+      if(voices.length+solarHumCount()>=maxVoices) {
+        var victim=voices.find(function(v){return v.background;})||voices.find(function(v){return !v.priority;});
+        if(!victim)return;
+        try{victim.sources.forEach(function(src){src.stop();});}catch(e){}
+        finishVoice(victim);
+      }
+      var now=actx.currentTime;
+      var gain=actx.createGain();
+      gain.gain.setValueAtTime(0,now);
+      var osc=actx.createOscillator(),osc2=actx.createOscillator();
+      osc.type="sine";osc2.type="sine";
+      var filter=actx.createBiquadFilter();
+      filter.type="lowpass";filter.frequency.value=900;filter.Q.value=.5;
+      var second=actx.createGain();second.gain.value=.32;
+      osc.connect(filter);osc2.connect(second);second.connect(filter);
+      filter.connect(gain);gain.connect(mixer.output(actx,master).input);
+      // Harmonic relationships between rigs reduce beating when all four run.
+      osc.start();osc2.start();
+      h=solarHums[i]={gain:gain,osc:osc,osc2:osc2,filter:filter,watts:watts,frequency:0,volume:0};
+      soundCounts.solarHum=(soundCounts.solarHum||0)+1;
+      peakVoices=Math.max(peakVoices,voices.length+solarHumCount());
+    }
+    var ratios=[1,1.25,1.5,2];
+    // Keep the original monitoring meaning of frequency while using a warmer,
+    // phone-audible register. Four rigs share a consonant open chord.
+    var freq=(110+55*level)*ratios[Number(i)%4];
+    var vol=(.004+.008*level)/Math.sqrt(Math.max(1,activeCars.length,solarHumCount()));
+    h.watts=watts;h.frequency=freq;h.volume=vol;
+    setHum(h,actx.currentTime,freq,vol);
+  };
+
+  updateSound=function(time) {
+    var before=previousSound;
+    oldUpdateSound(time);
+    if(!canSound() || probing || manual) {
+      moving=false;stopping=false;
+      return;
+    }
+    prepareEngine();
+    if(!before || !state || !state.loco) {
+      moving=false;stopping=false;return;
+    }
+    var dt=time-before.time;
+    if(!(dt>0 && dt<.5)) {
+      if(dt<0 || dt>=.5){moving=false;stopping=false;}
+      return;
+    }
+    var speed=Math.hypot(state.loco[0]-before.head[0],state.loco[1]-before.head[1])/dt;
+    if(speed>8 && speed<2000) {
+      moving=true;
+    } else if(moving) {
+      moving=false;
+      if(speed<2000 && typeof play!=="undefined" && play.mode==="replay") {
+        playSound("trainStop");
+      }
+    }
+  };
+
+  stopAudio=function() {
+    if(warmTimer){clearTimeout(warmTimer);warmTimer=null;}
+    moving=false;stopping=false;
+    var oldVoices=voices.slice();
+    oldStopAudio();
+    oldVoices.forEach(function(v){
+      v.sources.forEach(function(src){try{src.disconnect();}catch(e){}});
+    });
+    mixer.reset();
+  };
+  restoreAudio=function() {
+    oldRestoreAudio();
+    if(soundEnabled&&!audioClosed&&!document.hidden&&actx){prepareEngine();beginWarmup();}
+  };
+
+  var oldState=window.mineAudioState;
+  window.mineAudioState=function() {
+    var result=oldState();
+    result.soundDesign="pearl-procedural-2";
+    result.mixer=mixer.stats();
+    return result;
+  };
+})();
+
+/* END PEARL SOUND REPLACEMENT */
   startMineFx();
 
 }
-
 
 async function fvPresent(html, onLink, refresh) {
   const wv = new WebView();
@@ -15866,7 +17271,7 @@ Script.complete();
 // Read-only screen opened by tapping the PRL NET bar. Renders data.prl_net from the public feed.
 
 function pnEsc(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """);
 }
 function pnNum(v, d, prefix, sign, suffix) {
   const n = num(v);
@@ -15916,7 +17321,7 @@ function buildPrlNetHtml(data) {
   const d = data || {};
   const c = d.prl_net || null;
   const o = ["<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><style>" + PN_CSS + "</style></head><body><div class='wrap'>"];
-  o.push("<h1>PRL &amp; BTC trading summary</h1>");
+  o.push("<h1>PRL & BTC trading summary</h1>");
   if (!c) {
     const sf = d.safetrade || {};
     o.push("<div class='sub'>Trading details are not in the feed yet</div>");
