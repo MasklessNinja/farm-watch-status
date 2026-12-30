@@ -3403,6 +3403,42 @@ function grokUsageText(data) {
   return Math.round(pct) + "%";
 }
 
+// Estimated remaining AI usage. Credit-derived estimates require the same
+// matching credit amount that permits the dollar amount to be displayed.
+function grokUsageRunoutText(data) {
+  const shown = grokUsageText(data);
+  if (!shown) return null;
+  const f = data.grok_usage_runout;
+  if (!f || typeof f !== "object") return null;
+  if (!data.grok_usage_observed_iso || f.observed_iso !== data.grok_usage_observed_iso ||
+      f.reset_iso !== data.grok_usage_reset_iso) return null;
+  const pct = num(data.grok_usage_pct);
+  if (pct < 100) {
+    if (f.basis !== "included") return null;
+  } else {
+    if (f.basis !== "credits" || shown.charAt(0) !== "$" ||
+        !(data.grok_usage_credits_left_usd > 0)) return null;
+  }
+  const now = Date.now();
+  const observed = Date.parse(String(data.grok_usage_observed_iso || ""));
+  if (!Number.isFinite(observed) || now - observed > 24 * 3600000 ||
+      observed - now > 5 * 60000) return null;
+  if (f.state === "lasts") return "lasts";
+  if (f.state !== "depletes" || !f.at_iso) return null;
+  const end = Date.parse(String(f.at_iso));
+  if (!Number.isFinite(end)) return null;
+  const reset = Date.parse(String(data.grok_usage_reset_iso || ""));
+  if (Number.isFinite(reset) && end >= reset) return "lasts";
+  const remaining = end - now;
+  if (remaining <= 0) return "~0m";
+  const minutes = Math.max(1, Math.round(remaining / 60000));
+  if (minutes < 60) return "~" + minutes + "m";
+  const hours = remaining / 3600000;
+  if (hours < 9.95) return "~" + (Math.round(hours * 10) / 10).toFixed(1).replace(/\.0$/, "") + "h";
+  if (hours < 47.5) return "~" + Math.round(hours) + "h";
+  return "~" + Math.round(hours / 24) + "d";
+}
+
 function alertDisplay(data, ageMin) {
   let level = String(data.alert_level || "none");
   let text = String(data.alert_text || "");
@@ -14216,7 +14252,29 @@ if (!data) {
   // Hidden when the feed has no value, or when the weekly reset has passed without a
   // newer reading. No tap target of its own, so the alert bar keeps its existing tap.
   const grokUsageShown = grokUsageText(data);
-  if (grokUsageShown) {
+  if (grokUsageShown && grokUsageRunoutText(data)) {
+    alertBar.addSpacer(6);
+    const runoutText = grokUsageRunoutText(data);
+    const combinedUsage = grokUsageShown + " \u00b7 " + runoutText;
+    let usageWidth = 6;
+    for (const ch of combinedUsage) {
+      if (ch === "." || ch === " " || ch === "\u00b7") usageWidth += 3.5;
+      else if (ch === "m" || ch === "%" || ch === "~") usageWidth += 10;
+      else if (/[a-z]/.test(ch)) usageWidth += 6.8;
+      else usageWidth += 7.3;
+    }
+    const usageSlot = alertBar.addStack();
+    usageSlot.layoutHorizontally();
+    usageSlot.centerAlignContent();
+    usageSlot.size = new Size(Math.ceil(usageWidth), 15);
+    usageSlot.addSpacer();
+    const usageCombined = usageSlot.addText(combinedUsage);
+    usageCombined.font = Font.semiboldSystemFont(11);
+    usageCombined.textColor = new Color("#C9D1D9");
+    usageCombined.lineLimit = 1;
+    usageCombined.minimumScaleFactor = 0.65;
+    usageSlot.addSpacer();
+  } else if (grokUsageShown) {
     alertBar.addSpacer(6);
     let gu;
     if (grokUsageShown.charAt(0) === '$') {
@@ -15808,7 +15866,7 @@ Script.complete();
 // Read-only screen opened by tapping the PRL NET bar. Renders data.prl_net from the public feed.
 
 function pnEsc(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """);
 }
 function pnNum(v, d, prefix, sign, suffix) {
   const n = num(v);
@@ -15858,7 +15916,7 @@ function buildPrlNetHtml(data) {
   const d = data || {};
   const c = d.prl_net || null;
   const o = ["<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><style>" + PN_CSS + "</style></head><body><div class='wrap'>"];
-  o.push("<h1>PRL &amp; BTC trading summary</h1>");
+  o.push("<h1>PRL & BTC trading summary</h1>");
   if (!c) {
     const sf = d.safetrade || {};
     o.push("<div class='sub'>Trading details are not in the feed yet</div>");
