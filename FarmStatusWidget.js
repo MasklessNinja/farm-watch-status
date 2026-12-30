@@ -4536,9 +4536,17 @@ function batteryBalancePanel(data) {
   return out + "</g>";
 }
 
+function rabbitHeaterIndicator(data, y) {
+  if (!data || data.rabbit_heater_on !== true) return "";
+  return "<g class='rabbit-heater-indicator' role='img' aria-label='Rabbit heater ON' transform='translate(211 " + y + ")'>" +
+    "<rect width='154' height='26' rx='6' fill='#ffb020' stroke='#ffcf66' stroke-width='1'/>" +
+    "<path d='M14 3 C14 3 7 12 7 16 A7 7 0 0 0 21 16 C21 12 14 3 14 3 Z' fill='none' stroke='#211500' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/>" +
+    "<text x='28' y='17.5' font-size='12' font-weight='800' fill='#211500'>Rabbit heater ON</text></g>";
+}
+
 function rvFridgeIndicator(data, y) {
   if (!data || data.rv_fridge_on !== true) return "";
-  return "<g class='rv-fridge-indicator' role='img' aria-label='RV fridge ON' transform='translate(220 " + y + ")'>" +
+  return "<g class='rv-fridge-indicator' role='img' aria-label='RV fridge ON' transform='translate(" + (data.rabbit_heater_on === true ? 48 : 220) + " " + y + ")'>" +
     "<rect width='136' height='26' rx='6' fill='#ffb020' stroke='#ffcf66' stroke-width='1'/>" +
     "<path d='M8 4 H20 V22 H8 Z M8 11 H20 M11 7 V8 M11 14 V17' fill='none' stroke='#211500' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/>" +
     "<text x='28' y='17.5' font-size='12' font-weight='800' fill='#211500'>RV fridge ON</text></g>";
@@ -5066,7 +5074,7 @@ function buildFlowHtml(data, now) {
   let shedPanel = { svg: "", height: 0 };
   try { shedPanel = shedCountdownPanel(data, 446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height); } catch (e) {}
   const svg = "<svg viewBox='0 0 390 " + (446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height + shedPanel.height) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
-    paths + "<g transform='translate(0 " + (LOWER_SHIFT + PILL_SPACE) + ")'>" + lowerPaths + lower + labels + "</g>" + g + balanceSvg + rvFridgeIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + budget + unlock + targetPanel.svg + shedPanel.svg + "</svg>";
+    paths + "<g transform='translate(0 " + (LOWER_SHIFT + PILL_SPACE) + ")'>" + lowerPaths + lower + labels + "</g>" + g + balanceSvg + rvFridgeIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + rabbitHeaterIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + budget + unlock + targetPanel.svg + shedPanel.svg + "</svg>";
 
   const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
     ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
