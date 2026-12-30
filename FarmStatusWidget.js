@@ -4495,44 +4495,33 @@ function batteryBalancePanel(data) {
   const b = data && data.battery_balance;
   if (!b || typeof b !== "object") return "";
   const items = [
-    ["cloudy", "Cloudy stretch", "No gaming. Power Station and Wildcat through the cloudy forecast on the current plan."],
-    ["gaming_4pc", "4 PCs · 2 h", "Tonight's 2-hour session on all 4 PCs, plus getting through the cloudy forecast."]
+    ["cloudy", "Cloudy", "Cloudy stretch", "No gaming. Power Station and Wildcat through the cloudy forecast on the current plan."],
+    ["gaming_4pc", "4 PCs·2h", "4 PCs · 2 h", "Tonight's 2-hour session on all 4 PCs, plus getting through the cloudy forecast."]
   ];
   let out = "<g class='battery-balance'>";
   items.forEach((item, i) => {
     const v = b[item[0]] && typeof b[item[0]] === "object" ? b[item[0]] : {};
     const k = typeof v.kwh === "number" && isFinite(v.kwh) ? v.kwh : null;
     const state = k == null ? "unavailable" : (k < 0 || v.status === "deficit" ? "deficit" : "surplus");
-    const col = state === "deficit" ? "#ff6b6b" : state === "surplus" ? "#52d681" : "#a0aab6";
-    const bg = state === "deficit" ? "#29191c" : state === "surplus" ? "#13271e" : "#161b22";
-    const x = i === 0 ? 15 : 204, y = 158, w = 171, h = 38;
+    const col = state === "deficit" ? "#ff7b72" : state === "surplus" ? "#56e08a" : "#c9d1d9";
+    const bg = state === "deficit" ? "#2b171a" : state === "surplus" ? "#10291c" : "#161b22";
+    const x = i === 0 ? 12 : 203, y = 321, w = 175, h = 25;
     const value = k == null ? "n/a" : (state === "deficit" ? "−" : "+") + Math.abs(k).toFixed(1) + " kWh";
     out += "<g class='battery-balance-badge' data-balance='" + item[0] + "' data-state='" + state + "'>";
-    out += "<title>" + fvEsc(item[2] + " " + (k == null ? "Unavailable." : value + " versus reserve.")) + "</title>";
-    out += "<rect class='battery-balance-box' x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' rx='9' fill='" + bg + "' stroke='" + col + "' stroke-width='1.2'/>";
-    out += "<g transform='translate(" + (x + 8) + "," + (y + 7) + ")' fill='none' stroke='" + col + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>";
+    out += "<title>" + fvEsc(item[3] + " " + (k == null ? "Unavailable." : value + " versus reserve.")) + "</title>";
+    out += "<rect class='battery-balance-box' x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' rx='12.5' fill='" + bg + "' stroke='" + col + "' stroke-width='1'/>";
+    out += "<g class='battery-balance-icon' transform='translate(" + (x + 6) + "," + (y + 3) + ") scale(.62)' fill='none' stroke='" + col + "' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'>";
     if (i === 0) {
       out += "<path d='M6,19 H21 C25,19 26,15 24,12 C23,10 21,10 20,10 C19,4 10,3 8,10 C2,10 1,19 6,19 Z'/>";
     } else {
       out += "<path d='M7,7 H20 C23,7 25,10 26,16 C27,22 23,23 20,19 L18,17 H9 L7,19 C4,23 0,22 1,16 C2,10 4,7 7,7 Z M7,10 V15 M4.5,12.5 H9.5 M18,11 H18.1 M22,14 H22.1'/>";
     }
     out += "</g>";
-    out += "<text x='" + (x + 41) + "' y='" + (y + 14) + "' font-size='11' font-weight='600' fill='#e6edf3'>" + item[1] + "</text>";
-    out += "<text class='battery-balance-value' x='" + (x + 41) + "' y='" + (y + 31) + "' font-size='15' font-weight='800' fill='" + col + "'>" + value + "</text>";
-    if (k != null && Math.abs(k) < 100) {
-      out += "<text class='battery-balance-state' x='" + (x + w - 8) + "' y='" + (y + 30) + "' text-anchor='end' font-size='10' font-weight='500' fill='" + col + "'>" + state + "</text>";
-    }
+    out += "<text class='battery-balance-label' data-full='" + fvEsc(item[2]) + "' x='" + (x + 27) + "' y='" + (y + 16) + "' font-size='10.5' font-weight='600' fill='#ffffff'>" + fvEsc(item[1]) + "</text>";
+    out += "<text class='battery-balance-value' x='" + (x + w - 8) + "' y='" + (y + 17) + "' text-anchor='end' font-size='14' font-weight='800' fill='" + col + "'>" + value + "</text>";
     out += "</g>";
   });
   return out + "</g>";
-}
-
-function batteryBalanceWire(id, x, startY, endX, endY, left, right, center) {
-  const edge = id === "s-ps" ? center : id === "s-wc" ? left : right;
-  if (id === "s-ps") return "M" + x + "," + startY + " L" + edge + "," + (Number(startY) + 8) +
-    " L" + edge + ",211 L" + endX + "," + endY;
-  return "M" + x + "," + startY + " L" + x + ",146 L" + edge + ",146 L" + edge + ",209 L" +
-    x + ",209 L" + endX + "," + endY;
 }
 
 function buildFlowHtml(data, now) {
@@ -4565,17 +4554,17 @@ function buildFlowHtml(data, now) {
   // Three dedicated wires connect each solar array to its own battery.
   const LOWER_SHIFT = 68;
   const balanceSvg = batteryBalancePanel(data);
-  const BALANCE_SHIFT = balanceSvg ? 46 : 0;
+  const PILL_SPACE = balanceSvg ? 36 : 0;
   addLink({ id: "s-wc", d: "M65,140 L65,184", kw: num(s.wildcat_kw), approx: s.wildcat_approx === true, color: GOLD, lx: 65, ly: 166 });
   addLink({ id: "s-ps", d: "M195,140 L195,184", kw: num(s.printroom_kw), approx: s.printroom_approx !== false, color: GOLD, lx: 195, ly: 166 });
   addLink({ id: "s-ys", d: "M325,140 L325,184", kw: num(s.yurt_kw), approx: s.yurt_approx !== false, color: GOLD, lx: 325, ly: 166 });
   // Bank-to-bank links (drawn in the gap between the bank row and the load row)
   const tOn = m.transfer.on === true;
   addLink({ id: "xfer", d: "M112,244 C96,312 164,312 148,244", kw: tOn ? num(m.transfer.sent_kw) : 0, approx: true, color: CYAN,
-    lx: 78, ly: 326, label: tOn ? null : "off", name: "\u26a1 transfer", recv: tOn ? num(m.transfer.received_kw) : null });
+    lx: PILL_SPACE ? 100 : 78, ly: PILL_SPACE ? 274 : 326, label: tOn ? null : "off", name: "\u26a1 transfer", recv: tOn ? num(m.transfer.received_kw) : null });
   const chgAc = num(m.charger.ac_kw);
   addLink({ id: "chg", d: "M242,244 C226,312 294,312 278,244", kw: chgAc, approx: true, color: CHG,
-    lx: 312, ly: 326, label: (chgAc != null && chgAc > 0.02) ? null : "off", name: "charger" });
+    lx: 312, ly: PILL_SPACE ? 272 : 326, label: (chgAc != null && chgAc > 0.02) ? null : "off", name: "charger" });
   // Banks -> loads
   const rigLink = (id, from, to, rig, color, name) => {
     const r = rig || {};
@@ -4596,11 +4585,34 @@ function buildFlowHtml(data, now) {
   const hOn = m.heater.on === true;
   addLink({ id: "ys-hw", d: "M" + cx(nodes.ys) + ",244 C" + cx(nodes.ys) + ",320 " + cx(nodes.hw) + ",300 " + cx(nodes.hw) + ",372", kw: hOn ? num(m.heater.kw) ?? num(m.heater.rated_kw) : 0, approx: true, color: HEAT, below: true, label: hOn ? null : "off", name: "H2O" });
 
-  for (const L of links) {
-    if (BALANCE_SHIFT && (L.id === "s-wc" || L.id === "s-ps" || L.id === "s-ys")) {
-      L.d = batteryBalanceWire(L.id, L.lx, 138, L.lx, 184 + BALANCE_SHIFT, 4, 386, 195);
-    }
+  // Put both compact balance pills directly below the batteries.
+  // Outer battery feeds pass around the outside; bank-to-bank links run above.
+  if (PILL_SPACE) {
+    links.forEach(L => {
+      const top = 194 - (LOWER_SHIFT + PILL_SPACE);
+      const bottom = 312 - (LOWER_SHIFT + PILL_SPACE);
+      if (L.id === "xfer" || L.id === "chg") {
+        const a = L.id === "xfer" ? 112 : 242, b = a + 36;
+        L.d = "M" + a + "," + top + " C" + a + "," + (152 - LOWER_SHIFT - PILL_SPACE) +
+          " " + b + "," + (152 - LOWER_SHIFT - PILL_SPACE) + " " + b + "," + top;
+        return;
+      }
+      if (L.id.indexOf("s-") === 0) return;
+      const match = /^M([\d.]+),244 C[\d.,]+ [\d.,]+ ([\d.]+),372$/.exec(L.d);
+      if (!match) return;
+      const from = Number(match[1]), to = match[2];
+      if (from === 195) {
+        L.d = "M195," + bottom + " L195,300 C195,340 " + to + ",337 " + to + ",372";
+      } else {
+        const side = from === 65 ? 9 : 381;
+        const edge = from === 65 ? 4 : 386;
+        L.d = "M" + side + "," + (bottom - 14) + " C" + edge + "," + (bottom - 14) +
+          " " + edge + "," + (bottom - 10) + " " + edge + "," + (bottom - 6) +
+          " L" + edge + ",300 C" + edge + ",342 " + to + ",337 " + to + ",372";
+      }
+    });
   }
+
   let paths = "", labels = "", lowerPaths = "";
   const isSolar = L => L.id === "s-wc" || L.id === "s-ps" || L.id === "s-ys";
   for (const L of links) {
@@ -4627,7 +4639,7 @@ function buildFlowHtml(data, now) {
     const active = L.forceActive === true || (L.forceActive !== false && kw != null && kw > 0.02 && L.label !== "off" && L.label !== "hold");
     const col = active ? L.color : "#6e7681";
     if (isSolar(L)) {
-      if (!night && num(L.kw) == null) labels += lab(L.lx + 28, BALANCE_SHIFT ? 151 - LOWER_SHIFT - BALANCE_SHIFT : L.ly - LOWER_SHIFT, "n/a", "#8b949e", 10.5);
+      if (!night && num(L.kw) == null) labels += lab(L.lx + 28, L.ly - LOWER_SHIFT - PILL_SPACE, "n/a", "#8b949e", 10.5);
     } else if (L.id === "xfer" || L.id === "chg") {
       let txt = L.name + " ";
       if (!active) txt += L.label || "off";
@@ -4636,10 +4648,10 @@ function buildFlowHtml(data, now) {
       if (L.id === "chg") {
         var chargerValues = txt.slice(L.name.length + 1);
         if (!active) {
-          labels += lab(300, L.ly, "Hot Water Shed charger off", col, 10.5).replace("<text ", "<text class='charger-wire-label' ");
+          labels += lab(PILL_SPACE ? 290 : 300, L.ly, "Hot Water Shed charger off", col, 10.5).replace("<text ", "<text class='charger-wire-label' ");
         } else {
-          labels += lab(300, L.ly - 10, "Hot Water Shed charger", col, 10.5).replace("<text ", "<text class='charger-wire-label' ");
-          labels += lab(300, L.ly + 7, chargerValues, col, 10.5).replace("<text ", "<text class='charger-wire-label' ");
+          labels += lab(PILL_SPACE ? 290 : 300, L.ly - 10, "Hot Water Shed charger", col, 10.5).replace("<text ", "<text class='charger-wire-label' ");
+          labels += lab(PILL_SPACE ? 290 : 300, L.ly + 7, chargerValues, col, 10.5).replace("<text ", "<text class='charger-wire-label' ");
         }
       } else labels += lab(L.lx, L.ly, txt, col, 10.5);
     }
@@ -4667,7 +4679,7 @@ function buildFlowHtml(data, now) {
       g += "<g id='fcstPct'>" + txt(190, 19, pct + "% of forecast", col, 11, 700, "start") + "</g>";
     }
   }
-  g += txt(379, 19, "Total " + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#c0c8d1" : GOLD, 14, 700, "end");
+  g += txt(379, 20, "Total " + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#ffffff" : GOLD, 17, 800, "end");
 
   const solarArray = (key, n, name) => {
     const kw = num(s[key + "_kw"]);
@@ -4726,7 +4738,6 @@ function buildFlowHtml(data, now) {
   g += solarArray("printroom", nodes.ps, "POWER STATION");
   g += solarArray("yurt", nodes.ys, "HOT WATER SHED");
   g += "<path d='M130,31 V130 M260,31 V130' stroke='#30363d' stroke-width='1'/>";
-  const balanceSolarEnd = g.length;
 
   const bankNode = (key, n, title, sub) => {
     const b = m.banks[key] || {};
@@ -4789,7 +4800,7 @@ function buildFlowHtml(data, now) {
     const capacity = ({ wildcat: 60, printroom: 90, yurt: 32 })[key];
     const voltage = ({ wildcat: 48, printroom: 48, yurt: 36 })[key];
     const energyText = (soc == null ? "n/a" : (capacity * level / 100).toFixed(1)) + " / " + capacity + " kWh";
-    out += "<text class='battery-energy' x='" + c + "' y='" + (y + 75) + "' text-anchor='middle' font-size='11.5' font-weight='700' fill='#e6edf3' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(energyText) + "</text>";
+    out += "<text class='battery-energy' x='" + c + "' y='" + (y + 75) + "' text-anchor='middle' font-size='12.5' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(energyText) + "</text>";
     const timeSuffix = dir === "charging" ? "charging" : (dir === "discharging" && num(b.hours_to_empty) != null ? "to empty" : "");
     const suffix = voltage + "V" + (timeSuffix ? " · " + timeSuffix : "");
     out += "<rect x='" + (x + 6) + "' y='" + (y + 85) + "' width='" + (w - 12) + "' height='26' rx='4' fill='#0d1117' fill-opacity='.76'/>";
@@ -4837,7 +4848,7 @@ function buildFlowHtml(data, now) {
   // Gaming and heat pump reserve budgets, fed from the Power Station.
   let budget = "";
   {
-    const ROW = 446 + LOWER_SHIFT + 6;
+    const ROW = 446 + LOWER_SHIFT + 6 + PILL_SPACE;
     const gHours = num(data.gaming_hours_tonight);
     const basis = data.gaming_budget_basis && data.gaming_budget_basis.inputs ? data.gaming_budget_basis.inputs : null;
     const gKw = basis ? num(basis.gaming_kw) : null;
@@ -4908,7 +4919,7 @@ function buildFlowHtml(data, now) {
   let unlock = "";
   let UNLOCK_H = 0;
   {
-    const TOP = 446 + LOWER_SHIFT + 134;
+    const TOP = 446 + LOWER_SHIFT + 134 + PILL_SPACE;
     const sf = data.gaming_shortfall_kwh && typeof data.gaming_shortfall_kwh === "object" ? data.gaming_shortfall_kwh : null;
     const plan = data.gaming_unlock_plan && typeof data.gaming_unlock_plan === "object" ? data.gaming_unlock_plan : null;
     const opts = Array.isArray(data.gaming_unlock_options) ? data.gaming_unlock_options : [];
@@ -4994,14 +5005,11 @@ function buildFlowHtml(data, now) {
     }
   }
   let targetPanel = { svg: "", height: 0 };
-  try { targetPanel = gamingTargetPanel(data, 446 + LOWER_SHIFT + 134 + UNLOCK_H, false); } catch (e) {}
+  try { targetPanel = gamingTargetPanel(data, 446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H, false); } catch (e) {}
   let shedPanel = { svg: "", height: 0 };
-  try { shedPanel = shedCountdownPanel(data, 446 + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height); } catch (e) {}
-  const svg = "<svg viewBox='0 0 390 " + (446 + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height + shedPanel.height + BALANCE_SHIFT) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
-    (BALANCE_SHIFT ?
-      paths + g.slice(0, balanceSolarEnd) + balanceSvg + "<g class='balance-shifted' data-shift='" + BALANCE_SHIFT + "' transform='translate(0 " + BALANCE_SHIFT + ")'>" +
-      "<g transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g.slice(balanceSolarEnd) + budget + unlock + targetPanel.svg + shedPanel.svg + "</g>" :
-      paths + "<g transform='translate(0 " + LOWER_SHIFT + ")'>" + lowerPaths + lower + labels + "</g>" + g + budget + unlock + targetPanel.svg + shedPanel.svg) + "</svg>";
+  try { shedPanel = shedCountdownPanel(data, 446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height); } catch (e) {}
+  const svg = "<svg viewBox='0 0 390 " + (446 + PILL_SPACE + LOWER_SHIFT + 134 + UNLOCK_H + targetPanel.height + shedPanel.height) + "' width='100%' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='-apple-system,system-ui,sans-serif'>" + flowArrowDefs() +
+    paths + "<g transform='translate(0 " + (LOWER_SHIFT + PILL_SPACE) + ")'>" + lowerPaths + lower + labels + "</g>" + g + balanceSvg + budget + unlock + targetPanel.svg + shedPanel.svg + "</svg>";
 
   const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
     ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
