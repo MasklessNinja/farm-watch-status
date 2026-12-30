@@ -3384,6 +3384,16 @@ function grokUsageText(data) {
     // A reading taken after the reset belongs to the new week; otherwise it is stale.
     if (!Number.isFinite(obsMs) || obsMs < resetMs) return null;
   }
+  if (pct >= 100) {
+    const credits = data.grok_usage_credits_left_usd;
+    const linked = data.grok_usage_credits_observed_iso;
+    // The dollar amount must belong to this same usage reading. Older publishers
+    // that replace only the percentage and its timestamps cannot revive old credits.
+    if (typeof credits === "number" && Number.isFinite(credits) && credits >= 0 &&
+        linked && data.grok_usage_observed_iso === linked) {
+      return "$" + credits.toFixed(2);
+    }
+  }
   return Math.round(pct) + "%";
 }
 
@@ -14183,7 +14193,21 @@ if (!data) {
   const grokUsageShown = grokUsageText(data);
   if (grokUsageShown) {
     alertBar.addSpacer(6);
-    const gu = alertBar.addText(grokUsageShown);
+    let gu;
+    if (grokUsageShown.charAt(0) === '$') {
+      // Reserve enough width for the dollar amount when the alert text is long.
+      let creditWidth = 2;
+      for (const ch of grokUsageShown) creditWidth += ch === '.' ? 3.5 : 7.3;
+      const creditSlot = alertBar.addStack();
+      creditSlot.layoutHorizontally();
+      creditSlot.centerAlignContent();
+      creditSlot.size = new Size(Math.ceil(creditWidth), 15);
+      creditSlot.addSpacer();
+      gu = creditSlot.addText(grokUsageShown);
+      creditSlot.addSpacer();
+    } else {
+      gu = alertBar.addText(grokUsageShown);
+    }
     gu.font = Font.semiboldSystemFont(11);
     gu.textColor = new Color("#C9D1D9");
     gu.lineLimit = 1;
