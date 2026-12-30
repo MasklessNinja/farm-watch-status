@@ -663,7 +663,7 @@ function buildFlowHtml(data, now) {
     budget += "<path d='M56," + (ROW + 34) + " H70 V" + (ROW + 58) + " H56 M70," + (ROW + 46) + " H104' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6' fill='none'/>";
     budget += "<path d='M56," + (ROW + 58) + " H70' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6'/>";
     budget += smallBatt(104, ROW + 34, gPct, gDim);
-    budget += txt(129, ROW + 50, "\u{1F3AE} " + (gHours == null ? "n/a" : (num(data.gaming_max_hours) != null && gHours >= num(data.gaming_max_hours) ? String(gHours) + "h+" : (Math.round(gHours * 10) / 10) + " h")), gCol, 11, 700);
+    budget += txt(129, ROW + 50, "\u{1F3AE} " + (gHours == null ? "n/a" : (num(data.gaming_max_hours) != null && gHours >= num(data.gaming_max_hours) ? String(gHours) + "h+" : (Math.round(gHours * 10) / 10) + " h")), (gHours != null && Math.round(gHours * 10) / 10 <= 0 ? "#ff6b6b" : gCol), 11, 700);
     budget += txt(12, ROW + 88, "gaming reserve" + (gPct == null ? "" : " " + gPct.toFixed(1) + "%"), gDim ? "#6e7681" : "#8fd19e", 10, 600, "start");
     budget += txt(12, ROW + 106, outlinedPcs > 0 ? "dashed: if Yurt rig stops" : (currentPcHours ? litPcs + " of 4 PCs available now" : "tonight, 4 PCs"), "#8b949e", 9.5, 500, "start");
     // Heat pump node (right half)
@@ -699,8 +699,13 @@ function buildFlowHtml(data, now) {
         return hrs(h) + "h" + (cap != null && h >= cap ? "+" : "");
       };
       const lines = [];
+      const NO_GAME_RED = "#ff6b6b";
       if (sf) lines.push({ t: "2 h session needs " + kwh(sf["2h"]) + " kWh more  \u00b7  1 h needs " + kwh(sf["1h"]) + " kWh", c: "#e6edf3", s: 11, w: 700 });
-      if (byPcs) lines.push({ t: [1, 2, 3, 4].map((n) => n + (n === 1 ? " PC " : " PCs ") + pcHrs(byPcs[String(n)])).join("  \u00b7  "), c: "#8fd19e", s: 10.5, w: 600 });
+      if (byPcs) lines.push({ t: [1, 2, 3, 4].map((n) => n + (n === 1 ? " PC " : " PCs ") + pcHrs(byPcs[String(n)])).join("  \u00b7  "), c: "#8fd19e", s: 10.5, w: 600, parts: [1, 2, 3, 4].flatMap((n) => {
+        const v = byPcs[String(n)], h = num(v);
+        const item = { t: n + (n === 1 ? " PC " : " PCs ") + pcHrs(v), c: h != null && Math.round(h * 10) / 10 <= 0 ? NO_GAME_RED : "#8fd19e" };
+        return n === 1 ? [item] : [{ t: "  \u00b7  ", c: "#8b949e" }, item];
+      }) });
       const wrap = (text, max) => {
         const words = String(text).split(/\s+/);
         const out = [];
@@ -713,7 +718,34 @@ function buildFlowHtml(data, now) {
         return out;
       };
       const planLines = !plan || !plan.text ? [] : String(plan.text).split(" → ").flatMap((part, i, arr) => wrap(part + (i < arr.length - 1 ? " →" : ""), 58));
-      if (plan && plan.text) (planLines.length <= 3 ? planLines : wrap(plan.text, 58)).slice(0, 3).forEach((t) => lines.push({ t: t, c: "#ffd8a8", s: 10.5, w: 600 }));
+      if (plan && plan.text) {
+        let baseline = false;
+        (planLines.length <= 3 ? planLines : wrap(plan.text, 58)).slice(0, 3).forEach((t, i) => {
+          const ln = { t: t, c: "#ffd8a8", s: 10.5, w: 600 };
+          if (i === 0) baseline = t.startsWith("No change");
+          if (plan.text.startsWith("No change") && baseline) {
+            const semi = t.indexOf(";");
+            const current = semi >= 0 ? t.slice(0, semi) : t;
+            const rest = semi >= 0 ? t.slice(semi) : "";
+            const re = /(?:[1-4] PCs? )?0(?:\.0+)?\s*h(?![\w.+])/g;
+            const parts = [];
+            let last = 0, m;
+            while ((m = re.exec(current)) !== null) {
+              if (m.index > 0 && /[\d.]/.test(current.charAt(m.index - 1))) continue;
+              if (m.index > last) parts.push({ t: current.slice(last, m.index), c: ln.c });
+              parts.push({ t: m[0], c: NO_GAME_RED });
+              last = m.index + m[0].length;
+            }
+            if (parts.length) {
+              const tail = current.slice(last) + rest;
+              if (tail) parts.push({ t: tail, c: ln.c });
+              ln.parts = parts;
+            }
+            if (semi >= 0) baseline = false;
+          }
+          lines.push(ln);
+        });
+      }
       const top = opts.slice(0, 3);
       top.forEach((o) => {
         const saved = o.conditional ? "if printing" : (num(o.kwh_saved_horizon) == null ? "n/a" : kwh(o.kwh_saved_horizon) + " kWh");
@@ -728,7 +760,11 @@ function buildFlowHtml(data, now) {
       unlock += txt(12, TOP + 20, "To game tonight", "#e6edf3", 11.5, 700, "start");
       unlock += txt(378, TOP + 20, "kWh saved over cloudy stretch", "#8b949e", 9, 500, "end");
       lines.forEach((ln, i) => {
-        unlock += txt(ln.opt ? 16 : 12, TOP + headH + 12 + i * lineH, ln.t, ln.c, ln.s, ln.w, "start");
+        const y = TOP + headH + 12 + i * lineH;
+        if (ln.parts) {
+          unlock += "<text x='12' y='" + y + "' text-anchor='start' font-size='" + ln.s + "' font-weight='" + ln.w + "' fill='" + ln.c + "'>" +
+            ln.parts.map((part) => "<tspan fill='" + part.c + "'>" + fvEsc(part.t) + "</tspan>").join("") + "</text>";
+        } else unlock += txt(ln.opt ? 16 : 12, y, ln.t, ln.c, ln.s, ln.w, "start");
       });
       unlock += "</g>";
     }
