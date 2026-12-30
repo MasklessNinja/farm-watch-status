@@ -1302,7 +1302,13 @@ function addPowerTransferIcon(row, size, hex) {
 // Power Transfer active: a glowing emerald bolt with a bright cyan arrow.
 // dir "out" = Wildcat sending (bolt then arrow pointing right),
 // dir "in"  = Print Room / Power Station receiving (arrow pointing right into the bolt).
-function powerTransferActiveIcon(dir) {
+const XFER_ICON_PALETTES = {
+  wc_ps: { glow: "#00E5FF", glowA: 0.32, bolt: "#35FFC0", arrow: "#62F4FF" },
+  ps_yurt: { glow: "#F472B6", glowA: 0.34, bolt: "#FF6EC7", arrow: "#FFB3E6" },
+};
+
+function powerTransferActiveIcon(dir, palette) {
+  const pal = XFER_ICON_PALETTES[palette] || XFER_ICON_PALETTES.wc_ps;
   const dc = new DrawContext();
   const S = 72;
   dc.size = new Size(S, S);
@@ -1325,23 +1331,23 @@ function powerTransferActiveIcon(dir) {
   const out = dir !== "in";
   const bolt = out ? xf(BOLT, 0.98, 0.96, -0.07, 0.02) : xf(BOLT, 0.98, 0.96, 0.27, 0.02);
   const arr = out ? arrow(0.66, 1.0, 0.52, 0.18, 0.19) : arrow(0.0, 0.34, 0.52, 0.18, 0.19);
-  // Soft cyan glow behind the bolt.
-  dc.setFillColor(new Color("#00E5FF", 0.32));
+  dc.setFillColor(new Color(pal.glow, pal.glowA));
   dc.addPath(poly(xf(bolt, 1.12, 1.06, out ? -0.03 : -0.07, -0.03)));
   dc.fillPath();
-  dc.setFillColor(new Color("#35FFC0"));
+  dc.setFillColor(new Color(pal.bolt));
   dc.addPath(poly(bolt));
   dc.fillPath();
-  dc.setFillColor(new Color("#62F4FF"));
+  dc.setFillColor(new Color(pal.arrow));
   dc.addPath(poly(arr));
   dc.fillPath();
   return dc.getImage();
 }
 
-function addPowerTransferActiveIcon(row, size, dir) {
+function addPowerTransferActiveIcon(row, size, dir, palette) {
+  const pal = XFER_ICON_PALETTES[palette] || XFER_ICON_PALETTES.wc_ps;
   if (typeof DrawContext === "function") {
     try {
-      const img = row.addImage(powerTransferActiveIcon(dir));
+      const img = row.addImage(powerTransferActiveIcon(dir, palette));
       img.imageSize = new Size(size, size);
       img.imageOpacity = 1;
       return img;
@@ -1349,7 +1355,7 @@ function addPowerTransferActiveIcon(row, size, dir) {
   }
   const t = row.addText("\u21c4");
   t.font = Font.boldSystemFont(size);
-  t.textColor = new Color("#35FFC0");
+  t.textColor = new Color(pal.bolt);
   t.lineLimit = 1;
   return t;
 }
@@ -4130,7 +4136,7 @@ function flowSocColor(soc) {
 }
 
 function flowArrowDefs() {
-  return "<defs>" + ["#f2cc60", "#39d0d8", "#ff9f43", "#a78bfa", "#58a6ff", "#56d4c8"].map(c => "<marker id='ah-" + c.slice(1) + "' viewBox='0 0 10 10' refX='7' refY='5' markerUnits='userSpaceOnUse' markerWidth='11' markerHeight='11' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='" + c + "'/></marker>").join("") + "</defs>";
+  return "<defs>" + ["#f2cc60", "#39d0d8", "#ff9f43", "#a78bfa", "#58a6ff", "#f472b6", "#56d4c8"].map(c => "<marker id='ah-" + c.slice(1) + "' viewBox='0 0 10 10' refX='7' refY='5' markerUnits='userSpaceOnUse' markerWidth='11' markerHeight='11' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='" + c + "'/></marker>").join("") + "</defs>";
 }
 
 // Display only: keep existing Hot Water Shed names and all internal feed keys.
@@ -4560,7 +4566,7 @@ function buildFlowHtml(data, now) {
   if (night) {
     try { const sr = nextSunriseInfo(now || new Date()); if (sr && sr.text) sunriseTxt = String(sr.text).replace(/^\u2600\s*/, "sunrise "); } catch (e) {}
   }
-  const GOLD = "#f2cc60", CYAN = "#39d0d8", HEAT = "#ff9f43", MINE = "#a78bfa", HOUSE = "#58a6ff", DIM = "#3a414b", CHG = "#56d4c8";
+  const GOLD = "#f2cc60", CYAN = "#39d0d8", HEAT = "#ff9f43", MINE = "#a78bfa", HOUSE = "#58a6ff", DIM = "#3a414b", CHG = "#f472b6";
 
   // Node boxes
   const nodes = {
@@ -14611,12 +14617,23 @@ function acceptedHandshakeIcon(text, pct) {
     lbl.textColor = opts.labelColor || C.muted;
     lbl.lineLimit = 1;
     lbl.minimumScaleFactor = 0.7;
-    // Live switch symbol right after the bank label, only while that switch is ON.
-    if (opts.switchSymbol === "xfer-out" || opts.switchSymbol === "xfer-in") {
-      addPowerTransferActiveIcon(top, XFER_ACTIVE_PT, opts.switchSymbol === "xfer-in" ? "in" : "out");
-    } else if (opts.switchSymbol === "h2o") {
-      top.addSpacer(2);
-      addH2oHeaterOnIcon(top, H2O_ON_PT);
+    // Live color-coded transfer & switch symbols right after the bank label.
+    const syms = Array.isArray(opts.switchSymbols) ? opts.switchSymbols.filter(Boolean) : [];
+    if (!syms.length && opts.switchSymbol) {
+      if (opts.switchSymbol === "xfer-out" || opts.switchSymbol === "xfer-in") {
+        syms.push({ type: "xfer", dir: opts.switchSymbol === "xfer-in" ? "in" : "out", palette: "wc_ps" });
+      } else if (opts.switchSymbol === "h2o") {
+        syms.push({ type: "h2o" });
+      }
+    }
+    for (let si = 0; si < syms.length; si++) {
+      const sym = syms[si];
+      if (si > 0 || sym.type === "h2o") top.addSpacer(2);
+      if (sym.type === "xfer") {
+        addPowerTransferActiveIcon(top, XFER_ACTIVE_PT, sym.dir, sym.palette || "wc_ps");
+      } else if (sym.type === "h2o") {
+        addH2oHeaterOnIcon(top, H2O_ON_PT);
+      }
     }
     top.addSpacer();
     if (opts.intake != null) {
@@ -14699,9 +14716,11 @@ function acceptedHandshakeIcon(text, pct) {
   const swPt = (data.power_transfer && typeof data.power_transfer === "object") ? data.power_transfer : {};
   const xferLiveOn = swPt.is_on === true;
   const h2oLiveOn = swPt.h2o_heater_on === true;
+  const pfSc = (data.power_flow && data.power_flow.shed_charger && typeof data.power_flow.shed_charger === "object") ? data.power_flow.shed_charger : {};
+  const shedChgOn = (num(pfSc.ac_kw) != null && num(pfSc.ac_kw) > 0.02) || (num(pfSc.dc_kw) != null && num(pfSc.dc_kw) > 0.02);
   addBankCard({
     label: "WILDCAT",
-    switchSymbol: xferLiveOn ? "xfer-out" : null,
+    switchSymbols: xferLiveOn ? [{ type: "xfer", dir: "out", palette: "wc_ps" }] : [],
     labelColor: bankModeLabelColor(data, "wildcat"),
     intake: wIn,
     run: wRun,
@@ -14724,7 +14743,10 @@ function acceptedHandshakeIcon(text, pct) {
   const prIn = num(prRig.intake_c);
   addBankCard({
     label: "PRINT",
-    switchSymbol: xferLiveOn ? "xfer-in" : null,
+    switchSymbols: [
+      xferLiveOn ? { type: "xfer", dir: "in", palette: "wc_ps" } : null,
+      shedChgOn ? { type: "xfer", dir: "out", palette: "ps_yurt" } : null,
+    ].filter(Boolean),
     labelColor: bankModeLabelColor(data, "printroom"),
     intake: prIn,
     run: prRun,
@@ -14761,7 +14783,10 @@ function acceptedHandshakeIcon(text, pct) {
   const yRun = bankRateDisplay(data, "yurt");
   addBankCard({
     label: "YURT",
-    switchSymbol: h2oLiveOn ? "h2o" : null,
+    switchSymbols: [
+      shedChgOn ? { type: "xfer", dir: "in", palette: "ps_yurt" } : null,
+      h2oLiveOn ? { type: "h2o" } : null,
+    ].filter(Boolean),
     labelColor: bankModeLabelColor(data, "yurt"),
     intake: yIn,
     run: yRun,
