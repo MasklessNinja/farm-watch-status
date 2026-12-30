@@ -15288,9 +15288,25 @@ function daytimeFullnessColor(data, bankKey, now) {
 
   if (bankKey === "printroom") {
     const pv = num(data.printroom_v_num) ?? num(data.printroom_v);
-    if (pv == null) return C.muted;
-    // Print Room PSU voltage reflects ~2.5V cable drop under load
-    const curSoc = interpCurve(pv, [[51.8, 99], [51.0, 86], [50.2, 65], [49.5, 45], [48.5, 20]]);
+    const measuredAt = Date.parse(data.printroom_v_iso || "");
+    const viewAt = now instanceof Date ? now.getTime() : Date.now();
+    const voltageAge = viewAt - measuredAt;
+    const stale = data.printroom_v_stale === true ||
+      (Object.prototype.hasOwnProperty.call(data, "printroom_v_iso") &&
+       (!isFinite(measuredAt) || voltageAge < -300000 || voltageAge > 3600000));
+    // The original voltage curve describes the PSU input under load.
+    // Battery shunt readings and stale readings use the current estimated SOC.
+    const useSoc = stale || data.printroom_v_source === "shunt" ||
+      (Object.prototype.hasOwnProperty.call(data, "printroom_v_iso") && num(data.printroom_v_num) == null);
+    let curSoc;
+    if (useSoc) {
+      curSoc = num(data.printroom_soc_est_pct) ?? num(data.watch_soc_printroom);
+      if (curSoc == null) return C.muted;
+    } else {
+      if (pv == null) return C.muted;
+      // Print Room PSU voltage reflects ~2.5V cable drop under load
+      curSoc = interpCurve(pv, [[51.8, 99], [51.0, 86], [50.2, 65], [49.5, 45], [48.5, 20]]);
+    }
     if (curSoc >= 95) return C.greenBright;
     const prKw = (rigs.printroom || {}).online ? (num((rigs.printroom || {}).power_kw) ?? 1.1) : 0;
     const drawKw = prKw + 1.7; // Print Room + 36V charger + house/well/animals baseline
@@ -16129,7 +16145,8 @@ function acceptedHandshakeIcon(text, pct) {
     const voltRow = card.addStack();
     voltRow.layoutHorizontally();
     voltRow.centerAlignContent();
-    const vTxt = (opts.volts != null ? opts.volts.toFixed(1) + "V" : "n/a") + (opts.trend ? " " + opts.trend : "");
+    const vTxt = (opts.volts != null ? opts.volts.toFixed(1) + "V" : "n/a") +
+      (opts.volts != null && opts.voltsStale ? " old" : "") + (opts.trend ? " " + opts.trend : "");
     const voltT = voltRow.addText(vTxt);
     voltT.font = Font.boldSystemFont(16);
     voltT.textColor = opts.voltColor;
@@ -16203,7 +16220,14 @@ function acceptedHandshakeIcon(text, pct) {
 
   const prRunOld = batterySlotDisplay(data, "printroom", runtimeDisplay(data.printroom_hours_to_cutoff, data.printroom_cutoff_eta_pt, "47.5V"));
   const prRun = bankRateDisplay(data, "printroom");
-  const pv = num(data.printroom_v_num) ?? num(data.printroom_v);
+  const prHasVoltageMetadata = Object.prototype.hasOwnProperty.call(data, "printroom_v_iso");
+  const pv = prHasVoltageMetadata ? num(data.printroom_v_num) :
+    (num(data.printroom_v_num) ?? num(data.printroom_v));
+  const prMeasuredAt = Date.parse(data.printroom_v_iso || "");
+  const prVoltageAge = Date.now() - prMeasuredAt;
+  const prVoltageStale = prHasVoltageMetadata &&
+    (data.printroom_v_stale === true || !isFinite(prMeasuredAt) ||
+     prVoltageAge < -300000 || prVoltageAge > 3600000);
   const prRig = rigs.printroom || {};
   const prKwh = num(prRig.daily_kwh);
   const prIn = num(prRig.intake_c);
@@ -16219,11 +16243,12 @@ function acceptedHandshakeIcon(text, pct) {
     oldRunText: prRunOld.text,
     chargeBank: "printroom",
     volts: pv,
+    voltsStale: prVoltageStale,
     // Print Room voltage is a PSU input reading that stops updating while the rig is
     // powered off. A "+" from an old 0.1V bounce is not charging, so hide the trend
     // while Print Room is off or the Power Station bank is discharging.
-    trend: printTrendDisplay(data, trends.p),
-    voltColor: voltColor(pv, 49.5, 48.5),
+    trend: prVoltageStale ? "" : printTrendDisplay(data, trends.p),
+    voltColor: prVoltageStale ? C.muted : voltColor(pv, 49.5, 48.5),
     soc: data.printroom_soc_est_pct,
     socColor: bankMorningColor(data, "printroom"),
     pvToday: num(data.printroom_pv_today_kwh),
@@ -17271,7 +17296,7 @@ Script.complete();
 // Read-only screen opened by tapping the PRL NET bar. Renders data.prl_net from the public feed.
 
 function pnEsc(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&" + "quot;");
+  return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, "&" + "quot;");
 }
 function pnNum(v, d, prefix, sign, suffix) {
   const n = num(v);
@@ -17321,7 +17346,7 @@ function buildPrlNetHtml(data) {
   const d = data || {};
   const c = d.prl_net || null;
   const o = ["<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><style>" + PN_CSS + "</style></head><body><div class='wrap'>"];
-  o.push("<h1>PRL &amp; BTC trading summary</h1>");
+  o.push("<h1>PRL & BTC trading summary</h1>");
   if (!c) {
     const sf = d.safetrade || {};
     o.push("<div class='sub'>Trading details are not in the feed yet</div>");
