@@ -63,16 +63,45 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 #power-details .lg{font-size:12px;gap:4px 12px}
 #power-details .ft{font-size:12px}
 #power-details .sleep{font-size:12px}
+
+#power-details{margin-top:2px;padding-top:0}
+#power-details>summary{padding:2px 5px;line-height:16px}
+#power-ticker{flex:none;position:relative;margin-top:5px;overflow:hidden;background:#10243b;border:1px solid #3d5d80;border-radius:9px;color:#fff;font-size:clamp(22px,2.5vw,28px);font-weight:650;line-height:1.2;padding:5px 0;white-space:nowrap;contain:layout paint;cursor:pointer}
+#power-ticker[hidden]{display:none}
+#power-ticker .ticker-track{display:flex;width:max-content;-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);-webkit-animation:power-ticker-scroll 120s linear infinite;animation:power-ticker-scroll 120s linear infinite;will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+#power-ticker .ticker-group{display:flex;flex:0 0 auto;align-items:center;white-space:nowrap}
+#power-ticker .ticker-item{display:inline-flex;align-items:center;flex:none;padding-left:12px}
+#power-ticker .ticker-label{color:#ffdb70;font-weight:750;margin-right:7px}
+#power-ticker .ticker-dot{color:#8ec5ff;margin-left:20px;margin-right:8px}
+#power-ticker .ticker-alert .ticker-label{color:#ffb4a8}
+#power-ticker.paused .ticker-track,#power-ticker.sleeping .ticker-track{-webkit-animation-play-state:paused;animation-play-state:paused}
+@-webkit-keyframes power-ticker-scroll{from{-webkit-transform:translate3d(0,0,0)}to{-webkit-transform:translate3d(-50%,0,0)}}
+@keyframes power-ticker-scroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@media(max-width:649px){#power-ticker{font-size:18px}}
+
+#power-bottom{display:flex;flex-direction:column;flex:none;min-width:0;position:relative}
+.details-short{display:none}
+@media(min-width:650px){
+#power-bottom{flex-direction:row;align-items:stretch;gap:6px;margin-top:5px}
+#power-bottom #power-ticker{order:0;flex:1;min-width:0;margin-top:0}
+#power-bottom #power-details{order:1;position:static;flex:none;display:flex;align-items:center;margin:0;padding:0 9px;border:1px solid #30363d;border-radius:9px;background:#161b22;color:#d0d7de;font-size:13px}
+#power-bottom #power-details>summary{padding:3px 0;white-space:nowrap;list-style-position:inside}
+#power-bottom #details-body{left:0;right:0;bottom:calc(100% + 4px)}
+.details-full{display:none}.details-short{display:inline}
+}
+
 </style>
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
-<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
+<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display & Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
 <main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main>
-<details id="power-details"><summary>Gaming details, legend and notes</summary><div id="details-body"><div id="details-gaming"></div><div class="lg" id="legend"></div>
+<div id="power-bottom"><details id="power-details"><summary title="Gaming details, legend and notes" aria-label="Gaming details, legend and notes"><span class="details-full">Gaming details, legend and notes</span><span class="details-short">Details</span></summary><div id="details-body"><div id="details-gaming"></div><div class="lg" id="legend"></div>
 <footer class="ft" id="foot"></footer>
-<div class="sleep">To keep the screen on: iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</div>
+<div class="sleep">To keep the screen on: iPad Settings > Display & Brightness > Auto-Lock > Never.</div>
 </div></details>
+<div id="power-ticker" hidden role="region" aria-label="Farm information ticker" title="Tap to pause or resume"><div class="ticker-track"><div class="ticker-group" id="ticker-content"></div><div class="ticker-group" id="ticker-copy" aria-hidden="true"></div></div></div>
+</div>
 <noscript>This page needs JavaScript to show the power flow.</noscript>
 <script>
 (function(){
@@ -239,6 +268,10 @@ function shedCountdownTick(root, nowMs) {
       value.setAttribute("font-size", value.getAttribute("data-size"));
       var game = row.querySelector(".shed-game");
       var main = label.querySelector(".shed-name");
+      if(row.__approval){
+        label.appendChild(row.__approval);
+        row.__approval=null;
+      }
       if (main && main.textContent !== main.getAttribute("data-full")) main.textContent = main.getAttribute("data-full");
       if (row.getAttribute("data-custom") === "1") {
         var customLabelRoom = parseFloat(row.getAttribute("data-label-room"));
@@ -247,6 +280,45 @@ function shedCountdownTick(root, nowMs) {
         if (main && customLw > customLabelRoom) {
           main.textContent = main.getAttribute("data-full").replace(/Hot Water Shed/g, "HW Shed");
           customLw = label.getComputedTextLength();
+        }
+        if(row.getAttribute("data-wrap-label")==="1" && main && customLw>customLabelRoom){
+          var wrapY=parseFloat(row.getAttribute("data-wrap-y")),wrapH=parseFloat(row.getAttribute("data-wrap-h"));
+          var words=main.textContent.split(" ");
+          var best=1,bestDiff=Infinity;
+          for(var wi=1;wi<words.length;wi++){
+            var diff=Math.abs(words.slice(0,wi).join(" ").length-(words.slice(wi).join(" ").length+10));
+            if(diff<bestDiff){bestDiff=diff;best=wi;}
+          }
+          var ns="http://www.w3.org/2000/svg";
+          var lx=label.getAttribute("x");
+          main.textContent="";
+          var wrapSpans=[];
+          [words.slice(0,best).join(" "),words.slice(best).join(" ")].forEach(function(part,index){
+            var span=document.createElementNS(ns,"tspan");
+            span.setAttribute("x",lx);
+            span.setAttribute("y",String(wrapY+wrapH*(index===0?.28:.57)));
+            span.textContent=part;
+            main.appendChild(span);
+            wrapSpans.push(span);
+          });
+          var wrapOk=label.querySelector(".shed-ok");
+          if(wrapOk){
+            row.__approval=wrapOk;
+            wrapSpans[1].appendChild(wrapOk);
+          }
+          var wrappedWidth=Math.max(wrapSpans[0].getComputedTextLength(),wrapSpans[1].getComputedTextLength());
+          var wrapWidth=parseFloat(row.getAttribute("data-wrap-room"));
+          if(wrappedWidth>wrapWidth)label.setAttribute("font-size",String(parseFloat(label.getAttribute("data-size"))*wrapWidth/wrappedWidth*.98));
+          value.setAttribute("y",String(wrapY+wrapH*.88));
+          if(game){
+            game.setAttribute("y",String(wrapY+wrapH*.88));
+            row.setAttribute("data-value-room",String(wrapWidth-game.getComputedTextLength()-12));
+            customValueRoom=parseFloat(row.getAttribute("data-value-room"));
+          }else{
+            row.setAttribute("data-value-room",String(wrapWidth));
+            customValueRoom=wrapWidth;
+          }
+          customLw=0;
         }
         if (customLw > customLabelRoom) label.setAttribute("font-size", String(parseFloat(label.getAttribute("data-size")) * customLabelRoom / customLw * .98));
         if (game) game.setAttribute("font-size", game.getAttribute("data-size"));
@@ -1618,8 +1690,18 @@ function layoutLargeDiagram(svg, area) {
 
   // Landscape puts the main flow on the left and the generator decision on the right.
   var mainW=wide?900:W;
-  var solarH=wide?Math.min(230,H*.255):Math.min(315,H*.245);
-  var bankH=wide?Math.min(235,H*.255):Math.min(300,H*.235);
+  // Preserve the size of the main readings when the information ticker takes a band.
+  var upperH=H;
+  var tickerBand=document.getElementById("power-ticker");
+  if(tickerBand && !tickerBand.hidden){
+    var bottomBar=document.getElementById("power-bottom");
+    var bottomStyle=getComputedStyle(bottomBar);
+    // The previous details footer occupied about 33 CSS pixels.
+    var previousFooter=area.width>=650?33:0;
+    upperH+= Math.max(0,bottomBar.getBoundingClientRect().height+(parseFloat(bottomStyle.marginTop)||0)-previousFooter) * W/area.width;
+  }
+  var solarH=wide?Math.min(230,upperH*.255):Math.min(315,upperH*.245);
+  var bankH=wide?Math.min(235,upperH*.255):Math.min(300,upperH*.235);
   var bankTop=solarH+(wide?25:30);
   var bankBody=bankTop+12;
   var bankBottom=bankBody+bankH;
@@ -1640,7 +1722,51 @@ function layoutLargeDiagram(svg, area) {
     pillY+=spare;
     loadY+=spare;
   }
-  var bottomY=loadY+loadH+18;
+  var bottomGap=18;
+  var bottomY=loadY+loadH+bottomGap;
+
+  var portraitRows=L.shed?Array.prototype.slice.call(L.shed.querySelectorAll(".shed-row")):[];
+  var portraitOthers=portraitRows.filter(function(r){return r!==L.shed.querySelector(".shed-row[data-primary='1']");}).length;
+  var portraitColumns=portraitOthers<=3?Math.max(1,portraitOthers):(portraitOthers===4?2:3);
+  var portraitLines=portraitOthers?Math.ceil(portraitOthers/portraitColumns):0;
+  var portraitHasPrimary=!!(L.shed&&L.shed.querySelector(".shed-row[data-primary='1']"));
+  var portraitTop=39+(portraitHasPrimary?91+10:0);
+  var portraitStacked=portraitOthers>0&&portraitOthers<=3;
+  if(portraitStacked){
+    var stackedNeed=portraitTop+portraitOthers*33+(portraitOthers-1)*5+8+12+72;
+    // Keep the upper readings intact while reclaiming space from the lower wiring.
+    var recoverable=(164-120)+(94-76)+8;
+    var proportionalLoss=(upperH-H)*.48;
+    if(stackedNeed>H-bottomY+recoverable+Math.max(0,proportionalLoss))portraitStacked=false;
+    // On shorter portrait screens, two-line grid cards leave more room for the main view.
+    if(H<1080)portraitStacked=false;
+  }
+  if(portraitStacked){portraitColumns=1;portraitLines=portraitOthers;}
+  var desiredCard=portraitStacked?33:(portraitLines>1?60:68);
+  var portraitRowGap=portraitStacked?5:6;
+  var desiredReserve=portraitStacked?76:(portraitLines>1?68:86);
+  var desiredGen=L.shed?portraitTop+portraitLines*desiredCard+Math.max(0,portraitLines-1)*portraitRowGap+8:0;
+
+  if(!wide){
+    // Take only the space needed from wiring, secondary loads and gaps.
+    var needed=desiredGen+(L.shed?10:0)+desiredReserve+2;
+    var deficit=Math.max(0,needed-(H-bottomY));
+    var cut=Math.min(deficit,wireGap-120);
+    wireGap-=cut;deficit-=cut;
+    cut=Math.min(deficit,loadH-76);
+    loadH-=cut;deficit-=cut;
+    cut=Math.min(deficit,8);
+    bottomGap-=cut;deficit-=cut;
+    if(deficit>0){
+      // Extremely short windows: keep enough room for every option before scaling the main view.
+      var solarCut=Math.min(deficit*.48,Math.max(0,solarH-200));
+      var bankCut=Math.min(deficit-solarCut,Math.max(0,bankH-190));
+      solarH-=solarCut;bankH-=bankCut;
+      bankTop=solarH+30;bankBody=bankTop+12;bankBottom=bankBody+bankH;pillY=bankBottom+9;
+    }
+    loadY=bankBottom+wireGap;
+    bottomY=loadY+loadH+bottomGap;
+  }
 
   // Solar farm
   laSet(L.solarRect,{x:1,y:1,width:mainW-2,height:solarH,rx:14});
@@ -1832,8 +1958,20 @@ function layoutLargeDiagram(svg, area) {
   var genX=wide?mainW+18:0;
   var genY=wide?1:bottomY;
   var genW=wide?W-genX-1:W;
-  var secondaryH=wide?0:Math.min(154,Math.max(112,H-bottomY-246));
-  var genH=wide?Math.min(H*.62,570):Math.max(170,H-bottomY-secondaryH-20);
+  var landscapeCount=L.shed?L.shed.querySelectorAll(".shed-row").length:0;
+  var landscapeWanted=41+134+12+Math.max(0,landscapeCount-1)*66+8;
+  var genH=wide?Math.min(H-154,Math.max(Math.min(H*.62,570),landscapeWanted)):
+    Math.max(desiredGen,H-bottomY-10-2-Math.max(desiredReserve,Math.min(124,(H-bottomY-12)*.43)));
+  if(!wide && L.shed){
+    // Use spare height for the generator, up to a comfortable card size.
+    var maxGen=desiredGen+portraitLines*(portraitStacked?7:(portraitLines>1?12:16));
+    var availableGen=H-bottomY-12-desiredReserve;
+    genH=Math.min(availableGen,maxGen);
+    if(availableGen>maxGen){
+      // Share additional height between the option cards and the reserve tiles.
+      genH=Math.min(availableGen,maxGen+(availableGen-maxGen)*.35);
+    }
+  }
 
   if(L.shed){
     var rows=Array.prototype.slice.call(L.shed.querySelectorAll(".shed-row"));
@@ -1849,18 +1987,21 @@ function layoutLargeDiagram(svg, area) {
       var label=r.querySelector(".shed-label"),value=r.querySelector(".shed-value");
       var game=r.querySelector(".shed-game"),icon=r.querySelector(".shed-icon");
       var bg=r.querySelector(":scope > rect");
-      if(bg)laSet(bg,{x:x,y:y,width:w,height:h,rx:10});
-      var ls=big?(wide?25:29):(wide?18:18);
+      if(!bg && !big){
+        bg=document.createElementNS(NS,"rect");
+        laSet(bg,{fill:"#171d27",stroke:"#30394b","stroke-width":1});
+        r.insertBefore(bg,r.firstChild);
+      }
+      if(bg)laSet(bg,{x:x,y:y,width:w,height:h,rx:big?10:8});
+      var ls=big?(wide?25:29):18;
       var vs=big?(wide?34:42):(wide?18:20);
-      var gs=big?19:14;
+      var gs=big?19:15;
       r.setAttribute("data-custom","1");
+      r.removeAttribute("data-wrap-label");
       if(big){
-        if(game)game.setAttribute("font-size",String(wide?19:19));
+        if(game)game.setAttribute("font-size","19");
         r.setAttribute("data-label-room",String(w-55-(game&&!wide?game.getComputedTextLength()+24:0)));
-        r.setAttribute("data-value-room",String(wide?w-35:w-190));
-      }else{
-        r.setAttribute("data-label-room",String(w-27));
-        r.setAttribute("data-value-room",String(w-100));
+        r.setAttribute("data-value-room",String(wide?w-35:w-32));
       }
       label.setAttribute("data-size",String(ls));
       value.setAttribute("data-size",String(vs));
@@ -1880,40 +2021,218 @@ function layoutLargeDiagram(svg, area) {
           r.removeAttribute("data-split-deadline");
         }
         if(game)laText(game,x+w-14,wide?genY+28:y+29,gs,"end");
+      }else if(!wide&&portraitStacked){
+        // Full-width table-like rows keep actions, deadlines and gaming hours easy to compare.
+        var baseline=y+h*.5+6;
+        if(icon)icon.setAttribute("transform","translate("+(x+11)+","+(y+h/2-9)+") scale(.75)");
+        var valueX=x+w*.445;
+        var gameWidth=game?112:0;
+        laText(label,x+39,baseline,ls+1,"start","#e6edf3");
+        laText(value,valueX,baseline,vs,"start");
+        label.setAttribute("data-size",String(ls+1));
+        if(game){laText(game,x+w-12,baseline,17,"end");game.setAttribute("data-size","17");}
+        r.setAttribute("data-label-room",String(valueX-(x+39)-18));
+        r.setAttribute("data-value-room",String(x+w-12-gameWidth-14-valueX));
       }else{
-        if(icon)icon.setAttribute("transform","translate("+x+","+(y+3)+") scale(.65)");
-        laText(label,x+22,y+15,ls,"start","#e6edf3");
-        laText(value,x+22,y+36,vs,"start");
+        // Two aligned lines: the action, then its deadline and four-PC gaming hours.
+        var fontScale=Math.min(1,h/50);
+        ls*=fontScale;vs*=fontScale;gs*=fontScale;
+        label.setAttribute("data-size",String(ls));
+        value.setAttribute("data-size",String(vs));
+        if(game)game.setAttribute("data-size",String(gs));
+        var firstY=y+h*.39,secondY=y+h*.81;
+        if(icon)icon.setAttribute("transform","translate("+(x+9)+","+(firstY-12)+") scale(.65)");
+        laText(label,x+31,firstY,ls,"start","#e6edf3");
+        laText(value,x+31,secondY,vs,"start");
+        var labelRoom=w-41,valueRoom=w-41;
         if(game){
-          laText(game,x+22,y+55,gs,"start");
+          laText(game,x+w-10,secondY,gs,"end");
+          valueRoom-=game.getComputedTextLength()+12;
         }
-        r.setAttribute("data-value-room",String(w-25));
+        // If the deadline needs the whole second line and the action is shorter,
+        // move gaming hours to the first line. Keep other cards consistent.
+        if(!wide&&game){
+          value.setAttribute("font-size",String(vs));
+          label.setAttribute("font-size",String(ls));
+          var vw0=value.getComputedTextLength();
+          var lw0=label.getComputedTextLength();
+          var gw0=game.getComputedTextLength();
+          var firstFit=Math.min(1,(labelRoom-gw0-12)/Math.max(1,lw0),(valueRoom+gw0+12)/Math.max(1,vw0));
+          var secondFit=Math.min(1,labelRoom/Math.max(1,lw0),valueRoom/Math.max(1,vw0));
+          if(firstFit>secondFit+.02){
+            game.setAttribute("y",String(firstY));
+            labelRoom-=gw0+12;
+            valueRoom+=gw0+12;
+          }
+        }
+        r.setAttribute("data-label-room",String(Math.max(20,labelRoom)));
+        r.setAttribute("data-value-room",String(Math.max(20,valueRoom)));
+        if(wide&&label.getComputedTextLength()>labelRoom*1.2){
+          r.setAttribute("data-wrap-label","1");
+          r.setAttribute("data-wrap-y",String(y));
+          r.setAttribute("data-wrap-h",String(h));
+          r.setAttribute("data-wrap-room",String(w-41));
+        }
       }
     }
 
     var primaryH=wide?134:91;
-    if(primary)rowLayout(primary,genX+12,genY+41,genW-24,primaryH,true);
-    var start=genY+41+(primary?primaryH+12:0);
+    if(primary)rowLayout(primary,genX+12,genY+39,genW-24,primaryH,true);
+    var start=genY+39+(primary?primaryH+10:0);
     if(wide){
+      var gap=6;
+      var available=(genY+genH-start-8)-gap*Math.max(0,others.length-1);
+      var weights=others.map(function(r){
+        var m=r.querySelector(".shed-name");
+        return m&&m.getAttribute("data-full").length>43?1.25:1;
+      });
+      var totalWeight=weights.reduce(function(a,b){return a+b;},0);
+      var yyRow=start;
       others.forEach(function(r,i){
-        var rh=Math.min(76,(genY+genH-start-8)/Math.max(1,others.length));
-        rowLayout(r,genX+18,start+i*rh,genW-36,rh,false);
+        var rh=Math.min(84,available*weights[i]/Math.max(1,totalWeight));
+        rowLayout(r,genX+12,yyRow,genW-24,rh,false);
+        yyRow+=rh+gap;
       });
     }else if(others.length){
-      var columns=Math.min(others.length,others.length>4?3:others.length);
+      var columns=portraitColumns;
       var lines=Math.ceil(others.length/columns);
-      var cw=(genW-36-(columns-1)*20)/columns;
-      var rh=(genY+genH-start-4)/lines;
-      others.forEach(function(r,i){
-        rowLayout(r,genX+18+(i%columns)*(cw+20),start+Math.floor(i/columns)*rh,cw,rh,false);
-      });
+      var rowGap=portraitRowGap;
+      var rh=(genY+genH-start-8-rowGap*(lines-1))/lines;
+      for(var line=0;line<lines;line++){
+        var lineRows=others.slice(line*columns,(line+1)*columns);
+        var avail=genW-24-(lineRows.length-1)*10;
+        var widths=lineRows.map(function(){return avail/lineRows.length;});
+        if(lineRows.length>1){
+          // Give wider cards to longer actions while keeping a balanced grid.
+          var needs=lineRows.map(function(r){
+            var lab=r.querySelector(".shed-label"),val=r.querySelector(".shed-value"),gm=r.querySelector(".shed-game");
+            var m=lab.querySelector(".shed-name");
+            lab.setAttribute("font-size","19");val.setAttribute("font-size","20");
+            if(gm)gm.setAttribute("font-size","15");
+            if(m)m.textContent=m.getAttribute("data-full");
+            var l=lab.getComputedTextLength(),v=val.getComputedTextLength(),gg=gm?gm.getComputedTextLength()+12:0;
+            if(m&&l>avail/lineRows.length-41){
+              m.textContent=m.getAttribute("data-full").replace(/Hot Water Shed/g,"HW Shed");
+              l=lab.getComputedTextLength();
+            }
+            return Math.max(l+41,v+gg+41,Math.min(l+gg+41,v+41));
+          });
+          // Binary search for a common scale of the required widths.
+          var lo=0,hi=3;
+          for(var iter=0;iter<24;iter++){
+            var mid=(lo+hi)/2;
+            var sum=needs.reduce(function(a,v){return a+Math.max(150,(v-41)*mid+41);},0);
+            if(sum>avail)hi=mid;else lo=mid;
+          }
+          widths=needs.map(function(v){return Math.max(150,(v-41)*lo+41);});
+          var remaining=avail-widths.reduce(function(a,v){return a+v;},0);
+          widths=widths.map(function(v){return v+remaining/lineRows.length;});
+        }
+        var xx=genX+12;
+        for(var j=0;j<lineRows.length;j++){
+          rowLayout(lineRows[j],xx,start+line*(rh+rowGap),widths[j],rh,false);
+          xx+=widths[j]+10;
+        }
+      }
     }
+  }
+
+  // Compact portrait reserve tiles use the full width and leave room for every generator option.
+  if(L.compactReserves)L.compactReserves.textContent="";
+  [L.gaming,L.heating].forEach(function(r){if(r)r.removeAttribute("display");});
+  if(!wide){
+    if(!L.compactReserves){
+      L.compactReserves=makeGroup("compact-reserves");
+      svg.appendChild(L.compactReserves);
+    }
+    [L.gaming,L.heating].forEach(function(r,i){
+      if(!r)return;
+      var b=r.querySelector(".budget-node");
+      var bx=parseFloat(b.getAttribute("x")),by=parseFloat(b.getAttribute("y"));
+      var tw=(W-14)/2,tx=i*(tw+14);
+      var ty=genY+(L.shed?genH+10:0);
+      var th=H-ty-2;
+      if(th>124){ty=H-2-124;th=124;}
+      var g=makeGroup("compact-reserve");
+      L.compactReserves.appendChild(g);
+      var background=L.extra.querySelector("[data-reserve='"+i+"']");
+      if(!background){
+        background=document.createElementNS(NS,"rect");
+        background.setAttribute("data-reserve",String(i));
+        L.extra.appendChild(background);
+      }
+      laSet(background,{x:tx,y:ty,width:tw,height:th,rx:12,fill:"#10151d",stroke:"#30394b","stroke-width":1.2});
+
+      var art=makeGroup("compact-reserve-art");
+      g.appendChild(art);
+      var texts=[];
+      Array.prototype.forEach.call(r.children,function(el){
+        if(el===b)return;
+        var o=el.__reserveOriginal;
+        var oldY=o&&o.y!=null?parseFloat(o.y):parseFloat(el.getAttribute("y"));
+        if(el.tagName.toLowerCase()==="text"){
+          var rel=Math.round(oldY-by);
+          if(rel===16||rel===88||rel===106){texts.push({el:el,rel:rel});return;}
+        }
+        var c=el.cloneNode(true);
+        c.removeAttribute("id");
+        Array.prototype.forEach.call(c.querySelectorAll("[id]"),function(n){n.removeAttribute("id");});
+        // Use the original artwork coordinates after rotating between orientations.
+        if(o&&o.x!=null)c.setAttribute("x",o.x);
+        if(o&&o.y!=null)c.setAttribute("y",o.y);
+        art.appendChild(c);
+      });
+      var source=svg.querySelector(i===0?"#internal-gaming":"#internal-heating");
+      if(source){
+        var wireCopy=source.cloneNode(true);
+        wireCopy.removeAttribute("id");
+        wireCopy.removeAttribute("display");
+        wireCopy.setAttribute("d","M251,"+(by+38)+" H272");
+        if(i===0)wireCopy.setAttribute("d","M56,"+(by+34)+" H70 V"+(by+58)+" H56 M70,"+(by+46)+" H104");
+        art.insertBefore(wireCopy,art.firstChild);
+      }
+      var artLeft=bx+8,artWidth=i===0?176:158;
+      var artScale=Math.min((th-12)/58,(tw*.43)/artWidth);
+      var artTop=by+20;
+      art.setAttribute("transform","translate("+(tx+10)+","+(ty+(th-58*artScale)/2)+") scale("+artScale+") translate("+(-artLeft)+","+(-artTop)+")");
+      var textX=tx+10+artWidth*artScale+20;
+      var textRight=tx+tw-12;
+      var hoursNode=null;
+      Array.prototype.forEach.call(art.children,function(c){
+        if(c.tagName.toLowerCase()==="text"&&Math.abs(parseFloat(c.getAttribute("y"))-(by+50))<.1)hoursNode=c;
+      });
+      var hoursWidth=0;
+      if(hoursNode){
+        g.appendChild(hoursNode);
+        var hs=Math.min(20,th*.27);
+        var hf=hoursNode.getAttribute("fill");
+        laText(hoursNode,textRight,ty+th*.27+Math.min(19+Math.max(0,(th-76)*.05),th*.25)*.30,hs,"end",hf==="#6e7681"?"#b1bac5":hf);
+        hoursWidth=hoursNode.getComputedTextLength()+12;
+      }
+      var sizes=[19,16,15];
+      texts.sort(function(a,b){return a.rel-b.rel;});
+      texts.forEach(function(t,j){
+        var c=t.el.cloneNode(true);
+        c.removeAttribute("id");
+        var size=Math.min(sizes[j]+Math.max(0,(th-76)*.05),th*.25);
+        var baseline=ty+th*(.27+j*.30)+size*.30;
+        var fill=c.getAttribute("fill");
+        if(fill==="#6e7681"||fill==="#8b949e")fill="#b1bac5";
+        if(j===0)fill=i===0?"#ffffff":"#ffe0b8";
+        laText(c,textX,baseline,size,"start",fill);
+        g.appendChild(c);
+        laFit(c,textRight-textX-(j===0?hoursWidth:0));
+      });
+      r.setAttribute("display","none");
+      b.setAttribute("stroke","none");
+      b.setAttribute("fill","none");
+    });
   }
 
   // Secondary reserve panels.
   var reserves=[L.gaming,L.heating];
   reserves.forEach(function(r,i){
-    if(!r)return;
+    if(!r||!wide)return;
     var b=r.querySelector(".budget-node");
     var bx=parseFloat(b.getAttribute("x")),by=parseFloat(b.getAttribute("y"));
     var bw0=parseFloat(b.getAttribute("width")),bh0=parseFloat(b.getAttribute("height"));
@@ -1979,6 +2298,12 @@ function layoutLargeDiagram(svg, area) {
   ["reserve-main","reserve-gaming","reserve-heating"].forEach(function(id){
     var p=svg.querySelector("#"+id);if(p)p.setAttribute("display","none");
   });
+  ["internal-gaming","internal-heating"].forEach(function(id){
+    var wires=svg.querySelectorAll(".reserve-wires #"+id);
+    Array.prototype.forEach.call(wires,function(w){
+      if(wide)w.removeAttribute("display");else w.setAttribute("display","none");
+    });
+  });
   // Restore internal reserve connections using measured geometry.
   largeDiagram=L;
   drawLargeInternal(svg,L);
@@ -1988,7 +2313,7 @@ function layoutLargeDiagram(svg, area) {
 function drawLargeInternal(svg,L){
   function wire(id,d){var p=svg.querySelector("#"+id);if(p)p.setAttribute("d",d);}
   var gaming=L.gaming,heating=L.heating;
-  if(gaming){
+  if(gaming && gaming.getAttribute("display")!=="none"){
     var pcs=Array.prototype.slice.call(gaming.querySelectorAll(".gaming-pc")).map(function(el){return measure(el,gaming);});
     var battery=gaming.querySelector(".gaming-battery");
     if(pcs.length===4 && battery){
@@ -1996,7 +2321,7 @@ function drawLargeInternal(svg,L){
       wire("internal-gaming","M"+pt(a.right,a.cy)+" H"+n(mid)+" V"+n(b.cy)+" H"+n(b.right)+" M"+pt(mid,gb.cy)+" H"+n(gb.x));
     }
   }
-  if(heating){
+  if(heating && heating.getAttribute("display")!=="none"){
     var u=heating.querySelector(".heating-unit"),hb0=heating.querySelector(".heating-battery");
     if(u&&hb0){
       var unit=measure(u,heating),hb=measure(hb0,heating),hm=(unit.right+hb.x)/2;
@@ -2119,7 +2444,198 @@ function layoutDiagram() {
   drawConnections();
 }
 
+
+// Public information ticker. Only explicitly selected fields from the displayed public feed are used.
+var tickerFeed=null,tickerMinute=-1,tickerSignature="",tickerDuration=120,tickerStarted=0;
+function powerTickerItems(d){
+  var items=[];
+  if(!d||typeof d!=="object")return items;
+  function obj(v){return v&&typeof v==="object"&&!Array.isArray(v)?v:{};}
+  function n(v){
+    if(typeof v!=="number"&&(typeof v!=="string"||v.trim()===""))return null;
+    var x=Number(v);return isFinite(x)?x:null;
+  }
+  function str(v){return typeof v==="string"?v.replace(/\s+/g," ").trim():"";}
+  function first(){
+    for(var i=0;i<arguments.length;i++){var v=n(arguments[i]);if(v!==null)return v;}
+    return null;
+  }
+  function f(v,digits){
+    return Number(v).toLocaleString("en-US",{maximumFractionDigits:digits,minimumFractionDigits:0});
+  }
+  function add(label,value,alert){
+    if(value!==null&&value!==undefined&&String(value).trim()!=="")items.push({label:label,value:flowShedName(String(value)),alert:!!alert});
+  }
+  var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var weekdays=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  function day(date,withWeekday){
+    var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(str(date));
+    if(!m)return "";
+    var month=months[Number(m[2])-1];
+    if(!month)return "";
+    var wd=weekdays[new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]))).getUTCDay()];
+    return (withWeekday?wd+" ":"")+month+" "+Number(m[3]);
+  }
+  function shortDay(date){
+    var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(str(date));
+    return m?weekdays[new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]))).getUTCDay()]:"";
+  }
+
+  var alert=str(d.alert_text);
+  var urgent=!!alert&&str(d.alert_level)!==""&&str(d.alert_level)!=="none";
+  if(alert&&urgent)add("⚠ Alert",alert,true);
+
+  var weather=[];
+  if(n(d.weather_now_f)!==null)weather.push(f(d.weather_now_f,0)+"°F");
+  if(str(d.weather_short))weather.push(str(d.weather_short));
+  if(n(d.weather_hi_f)!==null&&n(d.weather_lo_f)!==null)weather.push("high "+f(d.weather_hi_f,0)+"° / low "+f(d.weather_lo_f,0)+"°F");
+  else if(n(d.weather_hi_f)!==null)weather.push("high "+f(d.weather_hi_f,0)+"°F");
+  else if(n(d.weather_lo_f)!==null)weather.push("low "+f(d.weather_lo_f,0)+"°F");
+  if(weather.length)add("Weather",weather.join(" · "));
+
+  var forecast=Array.isArray(d.weather_plan_schedule)?d.weather_plan_schedule.filter(function(x){return x&&typeof x==="object"&&str(x.date);}):[];
+  function sky(x){
+    var c=str(x["class"]).toLowerCase();
+    if(c==="clear"||c==="sunny")return "sunny";
+    if(c==="cloudy"||c==="overcast")return "cloudy";
+    if(c)return c.replace(/_/g," ");
+    if(n(x.sky)!==null)return f(x.sky,0)+"% cloud cover";
+    return "";
+  }
+  var ahead=[];
+  forecast.slice(0,4).forEach(function(x){
+    var c=sky(x);
+    if(c)ahead.push((shortDay(x.date)||str(x.dow))+" "+c);
+  });
+  if(ahead.length)add("Forecast",ahead.join(", "));
+  else if(str(d.next_cloud_detail))add("Forecast",str(d.next_cloud_detail));
+  if(forecast.length){
+    var sunny=null;
+    for(var i=0;i<forecast.length;i++){if(sky(forecast[i])==="sunny"){sunny=forecast[i];break;}}
+    if(sunny)add("☀ Next sunny day",day(sunny.date,true));
+    else add("Next sunny day","none in the forecast through "+day(forecast[forecast.length-1].date,true));
+  }
+
+  var summary=obj(d.summary_24h),mining=obj(summary.mining);
+  var hash=[],nowHash=n(d.farm_ph),avgHash=n(mining.avg_ph);
+  if(nowHash!==null)hash.push(f(nowHash,2)+" PH/s now");
+  if(avgHash!==null)hash.push(f(avgHash,2)+" PH/s 24h avg");
+  if(hash.length)add("⛏ Hashrate",hash.join(" · "));
+  var shares=first(d.shares_24h,mining.shares_24h,mining.shares,d.accepted_shares_24h,mining.accepted_shares_24h);
+  if(shares!==null)add("Shares 24h",f(shares,0));
+  else{
+    var sharePct=first(d.shares_accepted_24h_pct,mining.accepted_pct,d.accepted_pct);
+    if(sharePct!==null)add("Accepted shares 24h",f(sharePct,2)+"%");
+  }
+
+  var price=first(d.prl_price_num,d.prl_price);
+  if(price!==null)add("PRL price","$"+price.toFixed(2));
+  var pearl=n(obj(d.safetrade).pearl);
+  if(pearl!==null)add("SafeTrade PRL",f(pearl,2)+" PRL");
+  var mined=first(d.prl_24h,mining.prl);
+  if(mined!==null)add("PRL mined 24h",f(mined,1)+" PRL");
+  var netPrl=first(d.prl_net_24h,mining.net_prl);
+  if(netPrl!==null)add("PRL net 24h",f(netPrl,1)+" PRL");
+  var btc=n(obj(d.tangem).btc);
+  if(btc!==null)add("Tangem BTC",btc.toFixed(5)+" BTC");
+
+  var pf=obj(d.power_flow),solar=obj(pf.solar),records=obj(d.solar_peak_records);
+  var daily=[],peaks=[];
+  [["wildcat","Wildcat"],["printroom","Power Station"],["yurt","Hot Water Shed"]].forEach(function(b){
+    var k=b[0],v=n(d[k+"_pv_today_kwh"]),rec=obj(records[k]),peak=n(rec.kw);
+    var approx=k==="wildcat"?solar.wildcat_approx===true:solar[k+"_approx"]!==false;
+    if(v!==null)daily.push(b[1]+" "+(approx?"≈":"")+v.toFixed(1)+" kWh");
+    if(peak!==null)peaks.push(b[1]+" "+(rec.approx===true?"≈":"")+f(peak,1)+" kW"+(day(rec.date,false)?" ("+day(rec.date,false)+")":""));
+  });
+  if(daily.length)add("☀ Solar today",daily.join(" · "));
+  if(peaks.length)add("Solar peaks",peaks.join(" · "));
+
+  var transfer=obj(pf.transfer),pt=obj(d.power_transfer);
+  var on=typeof transfer.on==="boolean"?transfer.on:(typeof pt.is_on==="boolean"?pt.is_on:null);
+  if(on!==null){
+    var power=n(transfer.received_kw);
+    add("⚡ Power Transfer",on?"ON"+(power!==null?" · "+f(power,2)+" kW received":""):"OFF");
+  }
+
+  var countdowns=Array.isArray(d.shed_countdowns)?d.shed_countdowns.filter(function(x){return x&&typeof x==="object";}):[];
+  var generator=null;
+  countdowns.forEach(function(x){if(!generator&&x.primary)generator=x;});
+  if(!generator)countdowns.forEach(function(x){if(!generator&&x.status==="countdown")generator=x;});
+  if(generator){
+    var desc=shedCountdownTick(null).describe(generator);
+    if(desc&&desc.text&&desc.text!=="n/a")add("Keep off the generator",str(generator.label||generator.key)+" — "+desc.text+(generator.needs_ok&&generator.status==="countdown"?" · needs OK":""));
+  }else if(str(d.shed_status_summary))add("Keep off the generator",str(d.shed_status_summary));
+
+  var gal=first(d.propane_combined_lifetime_gal,summary.propane_combined_lifetime_gal,d.propane_equiv_lifetime_gal,summary.propane_equiv_lifetime_gal);
+  var dollars,hours=first(d.power_transfer_lifetime_generator_h,summary.power_transfer_lifetime_generator_h);
+  if(first(d.propane_combined_lifetime_gal,summary.propane_combined_lifetime_gal)!==null)
+    dollars=first(d.propane_combined_lifetime_usd,summary.propane_combined_lifetime_usd);
+  else dollars=first(d.propane_equiv_lifetime_usd,summary.propane_equiv_lifetime_usd);
+  var propane=[];
+  if(gal!==null)propane.push(f(gal,1)+" gal");
+  if(dollars!==null)propane.push("$"+dollars.toFixed(2));
+  if(hours!==null)propane.push(f(hours,1)+" generator hours");
+  if(propane.length)add("Lifetime propane saved",propane.join(" · "));
+
+  if(alert&&!urgent)add(str(d.alert_level)==="none"||alert==="All clear"?"✓ Status":"Alert",alert);
+  return items;
+}
+
+function setTickerTiming(){
+  var band=document.getElementById("power-ticker");
+  if(!band||band.hidden)return;
+  var a=document.getElementById("ticker-content"),b=document.getElementById("ticker-copy");
+  var width=Math.ceil(band.clientWidth);
+  a.style.minWidth=width+"px";b.style.minWidth=width+"px";
+  var distance=a.getBoundingClientRect().width;
+  var speed=band.clientWidth<650?45:78;
+  var duration=Math.max(10,distance/speed);
+  var track=band.querySelector(".ticker-track");
+  if(Math.abs(duration-tickerDuration)>.5||!track.style.animationDuration){
+    var now=Date.now();
+    var progress=tickerStarted?((now-tickerStarted)/1000/tickerDuration)%1:0;
+    tickerDuration=duration;
+    track.style.webkitAnimationDuration=duration.toFixed(2)+"s";
+    track.style.animationDuration=duration.toFixed(2)+"s";
+    track.style.webkitAnimationDelay=(-progress*duration).toFixed(2)+"s";
+    track.style.animationDelay=(-progress*duration).toFixed(2)+"s";
+    tickerStarted=now-progress*duration*1000;
+  }
+}
+
+function renderPowerTicker(d){
+  var band=document.getElementById("power-ticker");
+  if(!band)return;
+  if(d!==undefined)tickerFeed=d;
+  tickerMinute=Math.floor(Date.now()/60000);
+  var items=powerTickerItems(tickerFeed);
+  var signature=JSON.stringify(items);
+  band.hidden=items.length===0;
+  if(signature===tickerSignature)return;
+  tickerSignature=signature;
+  var a=document.getElementById("ticker-content"),b=document.getElementById("ticker-copy");
+  var frag=document.createDocumentFragment();
+  items.forEach(function(it){
+    var item=document.createElement("span");
+    item.className="ticker-item"+(it.alert?" ticker-alert":"");
+    var label=document.createElement("span");label.className="ticker-label";label.textContent=it.label;
+    var value=document.createElement("span");value.textContent=it.value;
+    var dot=document.createElement("span");dot.className="ticker-dot";dot.textContent="◆";dot.setAttribute("aria-hidden","true");
+    item.appendChild(label);item.appendChild(value);item.appendChild(dot);frag.appendChild(item);
+  });
+  a.textContent="";a.appendChild(frag);
+  b.textContent="";
+  Array.prototype.forEach.call(a.childNodes,function(node){b.appendChild(node.cloneNode(true));});
+  setTickerTiming();
+}
+document.getElementById("power-ticker").addEventListener("click",function(){this.classList.toggle("paused");});
+document.addEventListener("visibilitychange",function(){
+  document.getElementById("power-ticker").classList.toggle("sleeping",!!document.hidden);
+});
+window.addEventListener("resize",setTickerTiming);
+
 function render(d) {
+  renderPowerTicker(d);
   var html = buildFlowHtml(d, new Date());
   var doc = new DOMParser().parseFromString(html, "text/html");
   var svg = doc.querySelector(".dg svg");
@@ -2145,6 +2661,9 @@ function render(d) {
 
 function tickShedCountdowns() {
   try { shedCountdownTick(diagram); } catch (e) {}
+  if(tickerFeed&&Math.floor(Date.now()/60000)!==tickerMinute){
+    try{renderPowerTicker();}catch(e){}
+  }
 }
 
 var layoutFrame = 0;
