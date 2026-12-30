@@ -122,11 +122,11 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="errpill nodata" id="pred-err-pill" type="button" title="Prediction error vs measured shunts (tap for details)">Err <span class="err-val">…</span></button><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
-<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
+<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings &amp;gt; Display &amp;amp; Brightness &amp;gt; Auto-Lock &amp;gt; Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
 <main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main>
-<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy &amp; legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
+<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy &amp;amp; legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
 <footer class="ft" id="foot"></footer>
-<div class="sleep">To keep the screen on: iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</div>
+<div class="sleep">To keep the screen on: iPad Settings &amp;gt; Display &amp;amp; Brightness &amp;gt; Auto-Lock &amp;gt; Never.</div>
 </div></details>
 <div id="power-ticker" hidden role="region" aria-label="Farm information ticker" title="Tap to pause or resume"><div class="ticker-track"><div class="ticker-group" id="ticker-content"></div><div class="ticker-group" id="ticker-copy" aria-hidden="true"></div></div></div>
 </div>
@@ -492,7 +492,7 @@ function shedCountdownPanel(data, top) {
   var out = "<g class='shed-panel'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
     "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
     "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Keep off the generator</text>" +
-    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "4 PCs: gaming hours if off now" : "no gaming &middot; Pacific time") + "</text>";
+    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "4 PCs: gaming hours if off now" : "no gaming &amp;middot; Pacific time") + "</text>";
 
   var draw = function(it, y, big) {
     var v = api.describe(it);
@@ -1031,7 +1031,7 @@ function buildFlowHtml(data, now) {
 
     out += "<text x='" + c + "' y='" + (y + 16) + "' text-anchor='middle' font-size='" + (key === "wildcat" ? 11.5 : 10.5) + "' font-weight='700' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(title) + "</text>";
     out += "<text x='" + c + "' y='" + (y + 44) + "' text-anchor='middle' font-size='27' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='4' paint-order='stroke'>" + fvEsc(soc == null ? "n/a" : Math.round(soc) + "%") + "</text>";
-    const capacity = ({ wildcat: 60, printroom: 90, yurt: 32 })[key];
+    const capacity = ({ wildcat: 60, printroom: 90, yurt: 27.3 })[key];
     const energyText = (soc == null ? "n/a" : (capacity * level / 100).toFixed(1)) + " / " + capacity + " kWh";
     out += "<text class='battery-energy' x='" + c + "' y='" + (y + 62) + "' text-anchor='middle' font-size='12' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(energyText) + "</text>";
     const timeSuffix = dir === "charging" ? "charging" : (dir === "discharging" && num(b.hours_to_empty) != null ? "to empty" : "");
@@ -1088,7 +1088,7 @@ function buildFlowHtml(data, now) {
   let lower = "";
   g += bankNode("wildcat", nodes.wc, "WILDCAT", "60 kWh \u00b7 48V");
   g += bankNode("printroom", nodes.ps, "POWER STATION", "90 kWh \u00b7 48V");
-  g += bankNode("yurt", nodes.ys, "HOT WATER SHED", "32 kWh \u00b7 36V");
+  g += bankNode("yurt", nodes.ys, "HOT WATER SHED", "27.3 kWh \u00b7 36V");
 
   const loadNode = (n, title, value, col, sub) => {
     let out = rect(n, col);
