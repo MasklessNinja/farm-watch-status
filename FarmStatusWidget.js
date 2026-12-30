@@ -3897,7 +3897,9 @@ function buildSummary24Html(data, acceptedPct) {
   h += "<div class='row'><span>Wildcat today (EG4 exact)</span><b>" + fvNum(so.wc_today_kwh, 1, " kWh") + "</b></div>";
   h += "<div class='row'><span>Print Room / Power Station today</span><b>\u2248" + fvNum(so.pr_today_kwh, 1, " kWh") + "</b></div>";
   h += "<div class='row'><span>Yurt / Hot Water Shed today</span><b>\u2248" + fvNum(so.yurt_today_kwh, 1, " kWh") + "</b></div>";
-  h += "<div class='row'><span>Wildcat peak solar</span><b>" + fvNum(so.wc_peak_kw, 2, " kW") + " <span class='m'>" + fvEsc(so.wc_peak_pt || "") + "</span></b></div>";
+  h += "<div class='row'><span>Wildcat peak solar today</span><b>" + fvNum(so.wc_peak_kw, 2, " kW") + " <span class='m'>" + fvEsc(so.wc_peak_pt || "") + "</span></b></div>";
+  if (so.pr_peak_kw != null) h += "<div class='row'><span>Power Station peak solar today</span><b>" + fvNum(so.pr_peak_kw, 2, " kW") + " <span class='m'>" + fvEsc(so.pr_peak_pt || "") + "</span></b></div>";
+  if (so.yurt_peak_kw != null) h += "<div class='row'><span>Hot Water Shed peak solar today</span><b>" + fvNum(so.yurt_peak_kw, 2, " kW") + " <span class='m'>" + fvEsc(so.yurt_peak_pt || "") + "</span></b></div>";
   h += "</div>";
   h += "<table><tr><th>Battery</th><th>Now</th><th>24h ago</th><th>Low</th><th>High</th></tr>";
   for (const b of (Array.isArray(so.banks) ? so.banks : [])) {
@@ -4663,7 +4665,7 @@ function buildFlowHtml(data, now) {
   let g = "";
   // Solar farm with one array group for each battery bank.
   const sunKw = num(s.total_kw);
-  g += "<rect x='2' y='1' width='386' height='137' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
+  g += "<rect x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
   if (night) {
     g += "<path d='M24,5 A9,9 0 1 0 31,20 A8,8 0 0 1 24,5 Z' fill='#c9d5ef'/><circle cx='39' cy='9' r='1' fill='#c9d5ef'/><circle cx='44' cy='18' r='.8' fill='#c9d5ef'/>";
   } else {
@@ -4716,7 +4718,7 @@ function buildFlowHtml(data, now) {
     const daily = num(data[key + "_pv_today_kwh"]);
     const today = daily == null ? "n/a" : (approx ? "\u2248" : "") + daily.toFixed(1) + " kWh";
     out += txt(c, 100, live, producing ? GOLD : "#b1bac5", 13, 700);
-    out += txt(c, 115, "today " + today, "#b1bac5", 10.5, 500);
+    out += txt(c, 114, "today " + today, "#b1bac5", 10.5, 500);
     const records = data.solar_peak_records && typeof data.solar_peak_records === "object" ? data.solar_peak_records : {};
     const record = records[key] || {};
     const peak = num(record.kw);
@@ -4727,17 +4729,30 @@ function buildFlowHtml(data, now) {
       const month = months[Number(dateParts[2]) - 1];
       if (month) peakDate = month + " " + Number(dateParts[3]);
     }
-    const peakText = peak == null ? "Peak n/a" : "Peak " + "" + peak.toFixed(1) + " kW";
-    const peakFull = peakText + (peak != null && peakDate ? " · " + peakDate : "");
-    // Keep both the record and its date readable within each array column.
-    const peakSize = peakFull.length > 23 ? 9 : 9.5;
-    out += "<g class='solar-peak'>" + txt(c, 131, peakFull, "#f2cc60", peakSize, 600) + "</g>";
+    const todayPeaks = data.solar_peaks_today && typeof data.solar_peaks_today === "object" ? data.solar_peaks_today : null;
+    let todayPeak = null;
+    if (todayPeaks && todayPeaks.arrays && todayPeaks.arrays[key]) {
+      todayPeak = num(todayPeaks.arrays[key].kw);
+      try {
+        const nowMs = Date.now();
+        const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+        const parts = fmt.formatToParts(new Date(nowMs));
+        const part = t => (parts.find(p => p.type === t) || {}).value;
+        const currentDay = part("year") + "-" + part("month") + "-" + part("day");
+        if (part("year") && todayPeaks.date !== currentDay && todayPeaks.date < currentDay) todayPeak = 0;
+      } catch (e) {}
+    }
+    const todayPeakText = "Today peak " + (todayPeak == null ? "n/a" : todayPeak.toFixed(1) + " kW");
+    const peakText = peak == null ? "Record n/a" : "Record " + peak.toFixed(1) + " kW";
+    const peakFull = peakText + (peak != null && peakDate ? " (" + peakDate + ")" : "");
+    out += "<g class='solar-today-peak'>" + txt(c, 128, todayPeakText, "#8fd8ff", 9.5, 700) + "</g>";
+    out += "<g class='solar-peak'>" + txt(c, 142, peakFull, "#f2cc60", 9.5, 700) + "</g>";
     return out + "</g>";
   };
   g += solarArray("wildcat", nodes.wc, "WILDCAT ARRAYS");
   g += solarArray("printroom", nodes.ps, "POWER STATION");
   g += solarArray("yurt", nodes.ys, "HOT WATER SHED");
-  g += "<path d='M130,31 V130 M260,31 V130' stroke='#30363d' stroke-width='1'/>";
+  g += "<path d='M130,31 V143 M260,31 V143' stroke='#30363d' stroke-width='1'/>";
 
   const bankNode = (key, n, title, sub) => {
     const b = m.banks[key] || {};
@@ -4798,14 +4813,38 @@ function buildFlowHtml(data, now) {
     out += "<text x='" + c + "' y='" + (y + 19) + "' text-anchor='middle' font-size='" + (key === "wildcat" ? 12 : 11) + "' font-weight='700' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(title) + "</text>";
     out += "<text x='" + c + "' y='" + (y + 52) + "' text-anchor='middle' font-size='29' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='4' paint-order='stroke'>" + fvEsc(soc == null ? "n/a" : Math.round(soc) + "%") + "</text>";
     const capacity = ({ wildcat: 60, printroom: 90, yurt: 32 })[key];
-    const voltage = ({ wildcat: 48, printroom: 48, yurt: 36 })[key];
     const energyText = (soc == null ? "n/a" : (capacity * level / 100).toFixed(1)) + " / " + capacity + " kWh";
     out += "<text class='battery-energy' x='" + c + "' y='" + (y + 75) + "' text-anchor='middle' font-size='12.5' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(energyText) + "</text>";
     const timeSuffix = dir === "charging" ? "charging" : (dir === "discharging" && num(b.hours_to_empty) != null ? "to empty" : "");
-    const suffix = voltage + "V" + (timeSuffix ? " · " + timeSuffix : "");
+    const measuredV = num(b.voltage_v);
+    const measuredMs = Date.parse(String(b.voltage_iso || ""));
+    let suffix = measuredV != null && measuredV > 0 ? measuredV.toFixed(1) + " V" : "Voltage n/a";
+    let voltageSize = 10;
+    if (measuredV != null && measuredV > 0) {
+      if (!isFinite(measuredMs)) {
+        suffix += " · time n/a";
+      } else if (Date.now() - measuredMs > 30 * 60 * 1000) {
+        let stamp = String(b.voltage_time_pt || "");
+        try {
+          const dayFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric" });
+          const timeFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", hour12: true });
+          stamp = timeFmt.format(new Date(measuredMs));
+          if (dayFmt.format(new Date(measuredMs)) !== dayFmt.format(new Date())) {
+            const md = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric" });
+            stamp = md.format(new Date(measuredMs)) + " " + stamp;
+          }
+        } catch (e) {}
+        suffix += " · " + (stamp || "time n/a");
+      }
+      if (timeSuffix && isFinite(measuredMs) && Date.now() - measuredMs <= 30 * 60 * 1000) {
+        suffix += " · " + timeSuffix;
+      }
+      // Keep the voltage readable inside the phone battery card.
+      voltageSize = Math.min(10.5, (w - 16) / (suffix.length * 0.54));
+    }
     out += "<rect x='" + (x + 6) + "' y='" + (y + 85) + "' width='" + (w - 12) + "' height='26' rx='4' fill='#0d1117' fill-opacity='.76'/>";
     out += txt(c, y + 96, rt, rc === "#6e7681" ? "#b1bac5" : rc, 11.5, 700);
-    out += txt(c, y + 107, suffix, "#c9d1d9", 9, 500);
+    out += "<text class='battery-voltage' x='" + c + "' y='" + (y + 107) + "' text-anchor='middle' font-size='" + voltageSize.toFixed(2) + "' font-weight='700' fill='#ffffff'>" + fvEsc(suffix) + "</text>";
     return out + "</g>";
   };
   let lower = "";
