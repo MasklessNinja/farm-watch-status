@@ -1972,20 +1972,19 @@ function rvFridgeIndicator(data, y) {
         " C990 490 984 620 987 740"+
         " C989 800 984 880 986 956";
       if(full&&prop.mirrored){
-        // The stream follows the left edge and passes beside the yurt.
-        streamCenter="M988 110 C989 250 987 400 988 "+(yy0-55)+
-          " C988 "+(yy0-15)+" 984 "+(yy0+5)+" 988 "+(yy0+38)+
-          " C989 650 987 830 988 956";
-        S("M988 "+(yy0-4)+" C950 "+(yy0+3)+" "+(yx0+105)+" "+(yy0+2)+" "+(yx0+64)+" "+(yy0+1),p.water,7,.95);
+        // No road or stream runs up the far left edge of the property.
+        streamCenter="";
       }
       if(!full){
         streamCenter="M815 325C859 350 850 389 811 420C760 461 803 513 760 552C710 603 762 668 710 724C670 777 730 868 690 1000";
       }
+      if(streamCenter){
       S(streamCenter,night?"#25352f":"#796d50",full?15:11,.9);
       S(streamCenter,p.water,full?10:7,.98," class='scn-stream'");
       S(streamCenter,p.water2,full?3:2,.8);
       S(streamCenter,p.glint,1.3,.65," stroke-dasharray='5 23' class='scn-shimmer'");
 
+      }
       raw(D("M0 0L1000 0L1000 1000L0 1000Z"),url("dryScrim"));
 
       // Footpath from the generator station, up over the small rise and down to the yurt deck.
@@ -5794,10 +5793,6 @@ function propertyLayoutRestore(svg, L) {
     a.panels.innerHTML=a.html;
     a.panels.removeAttribute("data-property-panels");
   });
-  old.shifted.forEach(function(s){
-    if(s.transform===null)s.el.removeAttribute("transform");
-    else s.el.setAttribute("transform",s.transform);
-  });
   (old.moved||[]).slice().reverse().forEach(function(m){
     if(m.next&&m.next.parentNode===m.parent)m.parent.insertBefore(m.el,m.next);
     else m.parent.appendChild(m.el);
@@ -5805,6 +5800,14 @@ function propertyLayoutRestore(svg, L) {
   (old.changed||[]).slice().reverse().forEach(function(c){
     if(c.old===null)c.el.removeAttribute(c.attr);
     else c.el.setAttribute(c.attr,c.old);
+  });
+  (old.texts||[]).slice().reverse().forEach(function(t){
+    while(t.el.firstChild)t.el.removeChild(t.el.firstChild);
+    t.children.forEach(function(c){t.el.appendChild(c);});
+  });
+  old.shifted.forEach(function(s){
+    if(s.transform===null)s.el.removeAttribute("transform");
+    else s.el.setAttribute("transform",s.transform);
   });
   if(old.generator){
     while(old.generator.el.firstChild)old.generator.el.removeChild(old.generator.el.firstChild);
@@ -5996,7 +5999,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
 
       html+="<g class='property-climbing-wall'><title>Power Station solar array: hillside rows and 30 south-facing panels behind a lavender climbing wall</title>";
       // The wall rises from its base toward the overhanging top, about 25 degrees from vertical.
-      var bl=[180,101],br=[244,101],tl=[225,5],tr=[289,5];
+      var bl=[181,94],br=[243,94],tl=[224,2],tr=[286,2];
       function wallPoint(u,v){
         var topX=tl[0]+(tr[0]-tl[0])*u,topY=tl[1]+(tr[1]-tl[1])*u;
         var botX=bl[0]+(br[0]-bl[0])*u,botY=bl[1]+(br[1]-bl[1])*u;
@@ -6007,15 +6010,16 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         return "<path d='"+d+"' fill='none' stroke='"+woodDark+"' stroke-width='"+(width+1.8)+"' stroke-linecap='round' stroke-linejoin='round'/>"+
                "<path d='"+d+"' fill='none' stroke='"+wood+"' stroke-width='"+width+"' stroke-linecap='round' stroke-linejoin='round'/>";
       }
-      // Exposed timber frame behind and to the right of the wall.
-      html+=beam("M231 5 L232 110 M294 5 L294 110 M285 29 L326 109 M292 8 L337 60 M232 54 L294 54 M232 88 L323 88 M233 12 L293 87",3.4);
-      html+="<path d='M289 5 L295 3 L250 99 L244 101 Z' fill='#8d78ad' stroke='"+woodDark+"' stroke-width='1'/>";
+      // Connector behind the wall attaches it to the raised solar rack.
+      html+=beam("M237 80 L237 106 M225 85 L225 107",3.2);
+      // Internal framing only: a clean lavender edge.
+      html+="<path d='M286 2 L289 3 L246 94 L243 94 Z' fill='#a78ed0' stroke='#9b80c7' stroke-width='.7'/>";
       var sheetColors=night?["#c5adea","#cfb8f0","#c2aae7"]:["#cbb5ef","#d3bef3","#c8b1ed"];
       for(var sheet=0;sheet<3;sheet++){
         var u0=sheet/3,u1=(sheet+1)/3;
         html+="<polygon class='property-climbing-sheet' points='"+wp(u0,0)+" "+wp(u1,0)+" "+wp(u1,1)+" "+wp(u0,1)+"' fill='"+sheetColors[sheet]+"' stroke='#70598f' stroke-width='1.15' stroke-linejoin='round'/>";
       }
-      html+="<polygon points='"+wp(0,0)+" "+wp(1,0)+" "+wp(1,1)+" "+wp(0,1)+"' fill='none' stroke='"+woodDark+"' stroke-width='1.6' stroke-linejoin='round'/>";
+      html+="<polygon points='"+wp(0,0)+" "+wp(1,0)+" "+wp(1,1)+" "+wp(0,1)+"' fill='none' stroke='#8066a8' stroke-width='1.3' stroke-linejoin='round'/>";
       var holdColors=["#ed3f3f","#287de0","#ffd83d","#35a853","#202024","#ffffff","#ff8c26"];
       html+="<g class='property-climbing-holds'>";
       for(var hi=0;hi<240;hi++){
@@ -6027,19 +6031,9 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       }
       html+="</g>";
 
-      // Slanted plank ramp descending on the right-hand side.
-      html+=beam("M327 82 L327 109 M309 62 L309 108",2.3);
-      html+="<path d='M274 43 L284 40 L346 102 L346 109 L337 111 Z' fill='"+wood+"' stroke='"+woodDark+"' stroke-width='1.3' stroke-linejoin='round'/>";
-      var planks="";
-      for(var pk=1;pk<10;pk++){
-        var f=pk/10;
-        planks+="M"+pt(274+(337-274)*f,43+(111-43)*f)+" "+pt(284+(346-284)*f,40+(102-40)*f)+" ";
-      }
-      html+="<path d='"+planks.replace(/ /g,function(){return " ";}).trim().split("M").filter(Boolean).map(function(seg){var a=seg.trim().split(/\s+/);return "M"+a[0]+" L"+a[1];}).join(" ")+"' fill='none' stroke='"+woodDark+"' stroke-width='.9'/>";
-
       // Light-gray crash pad at the north base.
-      html+="<path d='M170 101 L238 99 L251 108 L181 112 Z' fill='#d0d1ce' stroke='#777b7b' stroke-width='1.1' stroke-linejoin='round' class='property-crash-pad'/>";
-      html+="<path d='M181 112 L251 108 L251 113 L181 117 L170 106 L170 101 L181 112 M209 100 L215 110' fill='#aaaead' stroke='#777b7b' stroke-width='.9' stroke-linejoin='round'/>";
+      html+="<path d='M165 93 L235 92 L248 100 L174 102 Z' fill='#d0d1ce' stroke='#777b7b' stroke-width='1.1' stroke-linejoin='round' class='property-crash-pad'/>";
+      html+="<path d='M174 102 L248 100 L248 104 L174 106 L165 97 L165 93 L174 102 M204 93 L211 101' fill='#aaaead' stroke='#777b7b' stroke-width='.9' stroke-linejoin='round'/>";
 
       function scrub(x,y,sz){
         var g1=night?"#426b35":"#557f38",g2=night?"#5c8740":"#76a047",g3=night?"#33572d":"#3e682c";
@@ -6048,16 +6042,21 @@ function propertyLayout(svg, L, area, bottomY, wide) {
           "<path d='M-8 2 Q-7 -6 -3 -5 Q-2 -12 2 -8 Q6 -10 7 -4 Q11 -3 9 3 Z' fill='"+g1+"'/>"+
           "<path d='M-5 0 L-3 -4 M1 1 L2 -6 M5 2 L7 -3' fill='none' stroke='"+g2+"' stroke-width='1.7' stroke-linecap='round'/></g>";
       }
-      html+=scrub(164,105,1.05)+scrub(176,113,.72)+scrub(256,108,.9)+scrub(269,99,.7)+scrub(348,111,.72)+scrub(174,30,.65)+scrub(8,137,.7)+scrub(166,143,.65);
+      html+=scrub(162,101,1.0)+scrub(176,108,.62)+scrub(254,103,.82)+scrub(348,111,.72)+scrub(174,30,.65)+scrub(8,137,.7)+scrub(166,143,.65);
 
-      // Separate south-facing plane below the climbing face, tilted upward.
-      html+=beam("M190 121 L186 153 M323 113 L326 145 M190 153 L326 145 M190 122 L323 153 M323 114 L190 153",2.6);
+      // Raised south-facing rack below the wall.
+      // Open clearance beneath the rack is 37 units; the wall is 92 units tall (20 ft to 8 ft).
+      html+="<g class='property-solar-rack'>";
+      html+="<ellipse cx='250' cy='157' rx='83' ry='2.5' fill='#3e3225' opacity='.35'/>";
+      html+=beam("M184 108 L184 151 M320 103 L320 147 M250 105 L250 149",2.2);
+      html+=beam("M174 120 L174 157 M252 113 L252 154 M325 111 L325 150 M174 153 L325 146",3.2);
+      html+="</g>";
       html+="<g class='property-climbing-panels'>";
-      html+="<path d='M177 121 L333 111 L325 143 L166 152 Z' fill='#d7c19e' stroke='"+woodDark+"' stroke-width='2' stroke-linejoin='round'/>";
-      html+="<path d='M166 152 L325 143 L325 147 L166 156 Z' fill='"+wood+"' stroke='"+woodDark+"' stroke-width='1'/>";
+      html+="<path d='M177 106 L333 101 L325 113 L166 118 Z' fill='#d7c19e' stroke='"+woodDark+"' stroke-width='2' stroke-linejoin='round'/>";
+      html+="<path d='M166 118 L325 113 L325 117 L166 122 Z' fill='"+wood+"' stroke='"+woodDark+"' stroke-width='1'/>";
       function cp(u,v){
-        var tx=179+(331-179)*u,ty=122+(112-122)*u;
-        var bx=169+(323-169)*u,by=150+(141-150)*u;
+        var tx=179+(331-179)*u,ty=107+(102-107)*u;
+        var bx=169+(323-169)*u,by=117+(112-117)*u;
         return pt(tx+(bx-tx)*v,ty+(by-ty)*v);
       }
       rowSets.printroom[1].rows.forEach(function(c,ri){
@@ -7922,6 +7921,939 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         var top=Math.min(a1.y,a2.y)-Y(3),bottom=Math.max(a1.bottom,a2.bottom)+Y(3);
         laSet(outline,{x:n(left),y:n(top),width:n(right-left),height:n(bottom-top)});
       }
+    })();
+
+    // ---- Combined property corrections (Dec 31, 1:00 AM onward) ----
+    (function(){
+      function one(s){return svg.querySelector(s);}
+      function E(e){return typeof e==="string"?one(e):e;}
+      function B(e){
+        var b=measure(E(e),svg);
+        return {x:b.x/kx,y:b.y/ky,r:b.right/kx,b:b.bottom/ky,w:b.w/kx,h:b.h/ky,cx:b.cx/kx,cy:b.cy/ky};
+      }
+      function transform(e,sx,sy,tx,ty){
+        e=E(e);if(!e)return;
+        var pm=svg.getCTM().inverse().multiply(e.parentNode.getCTM());
+        var tr=svg.createSVGMatrix();
+        tr.a=sx;tr.d=sy;tr.e=tx;tr.f=ty;
+        var lm=pm.inverse().multiply(tr).multiply(pm);
+        change(e,"transform","matrix("+[lm.a,lm.b,lm.c,lm.d,lm.e,lm.f].join(" ")+") "+(e.getAttribute("transform")||""));
+      }
+      // Position by center and bottom. A supplied height allows a separate vertical scale.
+      function fit(e,cx,bottom,width,height){
+        e=E(e);if(!e)return null;
+        var b=B(e);
+        var sx=width?width/b.w:1;
+        var sy=height?height/b.h:sx;
+        transform(e,sx,sy,X(cx)-sx*X(b.cx),Y(bottom)-sy*Y(b.b));
+        return B(e);
+      }
+      function lab(t,x,y,align,size,max){
+        if(typeof t==="string")t=labels(t)[0];
+        if(!t)return null;
+        if(size){
+          var effective=size;
+          if(t.classList.contains("whi-label")||t.classList.contains("whi-state")){
+            var parentMatrix=svg.getCTM().inverse().multiply(t.parentNode.getCTM());
+            var parentScale=Math.sqrt(parentMatrix.a*parentMatrix.a+parentMatrix.b*parentMatrix.b);
+            if(parentScale>0)effective=size/parentScale;
+          }
+          change(t,"font-size",String(effective));
+        }
+        if(max){
+          var b0=B(t);
+          if(b0.w>max)change(t,"font-size",String(parseFloat(t.getAttribute("font-size"))*max/b0.w));
+        }
+        var b=B(t);
+        var anchor=align==="left"?b.x:align==="right"?b.r:b.cx;
+        mv(t,x-anchor,y-b.y);
+        return B(t);
+      }
+      function textAll(s){return all("text").filter(function(t){return t.textContent.trim()===s;})[0];}
+      function hide(e){if(e)change(e,"display","none");}
+      function make(parent,tag,attrs,cls){
+        var e=document.createElementNS(NS,tag);
+        if(cls)e.setAttribute("class",cls);
+        laSet(e,attrs||{});
+        parent.appendChild(e);
+        return e;
+      }
+      var back=makeGroup("property-extra property-combined-ground");
+      svg.insertBefore(back,buildings);
+      var added=makeGroup("property-extra property-combined-art");
+      buildings.appendChild(added);
+      function caption(s,x,y,max,size,align){
+        var t=waterText(foregroundLabels,s,X(x),Y(y),size||(phone?22:15),"#f0f3f6",0,align==="left"?"start":align==="right"?"end":"middle");
+        t.setAttribute("class","property-extra property-combined-caption");
+        halo(t);
+        return lab(t,x,y,align||"center",null,max);
+      }
+      function pathD(pts,e){
+        var inv=null;
+        if(e&&e.parentNode&&e.parentNode.getCTM){
+          var pm=e.parentNode.getCTM();
+          if(pm)inv=pm.inverse().multiply(svg.getCTM());
+        }
+        return pts.map(function(q,i){
+          var p=svg.createSVGPoint();p.x=X(q[0]);p.y=Y(q[1]);
+          if(inv)p=p.matrixTransform(inv);
+          return (i?"L":"M")+A(p.x,p.y);
+        }).join(" ");
+      }
+      function line(id,pts,from,to){
+        var e=typeof id==="string"?(id.charAt(0)==="."?one(id):svg.querySelector("#"+id)):id;
+        if(!e)return null;
+        change(e,"d",pathD(pts,e));
+        if(from){change(e,"data-flow-from",from);change(e,"data-flow-to",to);}
+        return e;
+      }
+      function newLine(cls,pts,color,width,parent){
+        var p=make(parent||added,"path",{fill:"none",stroke:color,"stroke-width":(width||1.7)*kx,"stroke-linecap":"round","stroke-linejoin":"round"},cls);
+        p.setAttribute("d",pathD(pts,p));
+        return p;
+      }
+      function rename(t,s){
+        // Keep the original text restorable.
+        if(!t)return;
+        state.texts=state.texts||[];
+        state.texts.push({el:t,children:Array.prototype.slice.call(t.childNodes)});
+        while(t.firstChild)t.removeChild(t.firstChild);
+        t.textContent=s;
+      }
+
+      // Add a lower strip so the road, RV and larger barn fit without covering data.
+      var extraBottom=phone?175:220;
+      var roadY=952+extraBottom;
+      var ext=Y(extraBottom);
+      var vbNow=svg.getAttribute("viewBox").trim().split(/[\s,]+/).map(Number);
+      vbNow[3]+=ext;
+      change(svg,"viewBox",vbNow.join(" "));
+      change(svg,"style",svg.getAttribute("style"));
+      svg.style.height=((parseFloat(svg.style.height)||area.height)+ext*area.width/(wide?1340:1000))+"px";
+      svg.insertBefore(back,buildings);
+      var groundFill=night?"#26352a":"#596b43";
+      var gradDefs=make(back,"defs",{});
+      var grad=make(gradDefs,"linearGradient",{id:"combined-ground-gradient",x1:"0",y1:"0",x2:"0",y2:"1"});
+      make(grad,"stop",{offset:"0","stop-color":groundFill,"stop-opacity":"0"});
+      make(grad,"stop",{offset:".16","stop-color":groundFill,"stop-opacity":"1"});
+      make(grad,"stop",{offset:"1","stop-color":groundFill,"stop-opacity":"1"});
+      make(back,"rect",{x:1,y:Y(900),width:mainW-2,height:Y(1000+extraBottom-900)-1,rx:12,fill:"url(#combined-ground-gradient)"},"property-extra-ground");
+      change(L.solarRect,"fill",groundFill);
+      change(L.solarRect,"height",String(mapH-1+ext));
+      [L.shed,L.extra,L.gaming,L.heating,svg.querySelector(".compact-reserves"),svg.querySelector(".storm-propane")].forEach(function(e){
+        if(!e)return;
+        var t=e.getAttribute("transform");
+        change(e,"transform","translate(0,"+n(ext)+")"+(t?" "+t:""));
+      });
+      if(harvest)mv(harvest,0,extraBottom);
+
+      // Reusable live oak. All trees are behind buildings and data.
+      function liveOak(cx,base,width,height,name){
+        var g=make(back,"g",{transform:"translate("+n(X(cx))+" "+n(Y(base))+") scale("+n(X(width)/200*100)/100+" "+n(Y(height)/150*100)/100+")"},"property-live-oak property-oak-"+name);
+        var dark=night?"#183d28":"#214f2d",mid=night?"#215033":"#2d6435",light=night?"#2c603a":"#3d7540";
+        var trunk=night?"#6d6252":"#786b59";
+        var blobs=[[-57,-105,39,25],[-25,-126,43,27],[15,-132,46,28],[51,-119,43,27],[76,-98,27,23],[-80,-91,25,22],[-43,-91,43,25],[0,-105,48,30],[39,-91,43,25],[5,-82,36,18]];
+        var out="<ellipse cx='0' cy='0' rx='74' ry='7' fill='#101713' opacity='.25'/>";
+        out+="<path d='M-15 1 C-6 -10 -8 -27 -4 -40 C0 -53 -12 -62 -15 -73 C-28 -81 -44 -89 -67 -99 M-9 -65 C4 -79 8 -91 7 -119 M-5 -77 C22 -80 40 -91 72 -105 M-17 -92 C-27 -105 -34 -116 -43 -125 M19 -85 C35 -103 39 -113 44 -126 M-4 -40 C-5 -20 -1 -11 17 1 Z' fill='none' stroke='"+trunk+"' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/>";
+        out+="<path d='M-20 2 C-9 -8 -12 -25 -7 -39 C-1 -53 -10 -62 -12 -73 L-2 -74 C4 -60 7 -52 3 -38 C0 -22 4 -10 20 2 Z' fill='"+trunk+"' stroke='#51493d' stroke-width='1'/>";
+        out+="<path d='M-11 -2 C-5 -15 -7 -28 -2 -39 M-3 -51 C5 -61 2 -69 -1 -77' fill='none' stroke='#a0937b' stroke-width='2' opacity='.8'/>";
+        blobs.forEach(function(q,i){
+          out+="<ellipse cx='"+q[0]+"' cy='"+q[1]+"' rx='"+q[2]+"' ry='"+q[3]+"' fill='"+(i<6?dark:mid)+"'/>";
+        });
+        blobs.forEach(function(q,i){
+          out+="<ellipse cx='"+(q[0]-5)+"' cy='"+(q[1]-7)+"' rx='"+(q[2]*.69)+"' ry='"+(q[3]*.55)+"' fill='"+(i%2?mid:light)+"' opacity='.85'/>";
+          out+="<path d='M"+(q[0]-17)+" "+(q[1]+1)+" q5 -5 10 -1 m10 -9 q6 -4 11 0 m-3 13 q5 -4 10 0' fill='none' stroke='"+(night?"#3b7045":"#588b49")+"' stroke-width='2' stroke-linecap='round' opacity='.7'/>";
+        });
+        g.innerHTML=out;
+        if(phone)g.setAttribute("opacity",".78");
+        return g;
+      }
+
+      // Shed footprints: Print Room and rabbit barn are 10x12; the other two sheds are 8x10.
+      var print0=B(printShedArt),power0=B(powerShedArt),inv0=B(inverter);
+      var bigW=print0.w,smallW=bigW*.82;
+      var PR=fit(printShedArt,phone?294:290,roadY-(phone?64:88),bigW);
+      var PS=fit(powerShedArt,348,805,smallW);
+      var psScale=PS.w/power0.w;
+      var INV=fit(inverter,PS.x+(inv0.cx-power0.x)*psScale,PS.b-(power0.b-inv0.b)*psScale,inv0.w*psScale);
+      var WS=fit(waterShedArt,36+smallW/2,218,smallW);
+      var barn0=B(rabbitShedArt);
+      var barnW=bigW*1.02;
+      var barnH=Math.max(print0.h,barn0.h*barnW/barn0.w)*1.10;
+      var RB=fit(rabbitShedArt,phone?605:595,roadY-(phone?32:43),barnW,barnH);
+
+      // Generator directly upslope of the Power Station, with its propane tanks beside it.
+      var genEl=one(".farm-gas-building"),tanksEl=one(".farm-gas-tanks");
+      var gen0=B(genEl);
+      var genAvailable=PS.y-686;
+      var genH=Math.min(gen0.h*.86,genAvailable);
+      var genW=gen0.w*genH/gen0.h;
+      var GEN=fit(genEl,PS.cx,PS.y-7,genW);
+      var cylinders=all(".farm-gas-cylinder");
+      var cylX=PS.x-13;
+      for(var ci=0;ci<cylinders.length;ci++){
+        var cyl=cylinders[ci],cb=B(cyl);
+        var ch=Math.min(cb.h,GEN.h*.88);
+        var cw0=cb.w*ch/cb.h;
+        if(phone){
+          ch=GEN.h*.82;
+          cw0=Math.min(43,cb.w*ch/cb.h*1.35);
+          fit(cyl,cylX-cw0/2,GEN.b-11,cw0,ch);
+        }else{
+          fit(cyl,cylX-cw0/2,GEN.b,cw0);
+        }
+        cylX-=cw0+7;
+      }
+      // Remove old long propane connector artwork outside the individual cylinders.
+      Array.prototype.forEach.call(tanksEl.children,function(c){
+        if(!c.classList.contains("farm-gas-cylinder")&&c.tagName.toLowerCase()!=="defs")hide(c);
+      });
+      if(cylinders.length){
+        var firstC=B(cylinders[cylinders.length-1]);
+        newLine("property-propane-link",[[firstC.cx,phone?GEN.b-13:GEN.b-2],[GEN.x,phone?GEN.b-13:GEN.b-2]],"#c5aa73",1.3,back);
+      }
+      var gasTitle=null,gasFuelType=null;
+      Array.prototype.forEach.call(gas.querySelectorAll(".farm-gas-label"),function(t){
+        if(t.textContent.trim()==="GENERATOR")gasTitle=t;
+        else if(!t.classList.contains("farm-gas-output"))gasFuelType=t;
+      });
+      var gasOut=gas.querySelector(".farm-gas-output"),gasFuel=gas.querySelector(".farm-gas-fuel");
+      // Compact generator readings immediately to the right of the generator.
+      var gxL=PS.r+34;
+      var gt=lab(gasTitle,gxL,682,"left",phone?24:19,phone?108:137);
+      lab(gasOut,phone?630:618,682,"right",phone?25:18,70);
+      lab(gasFuelType,gxL,phone?700:706,"left",phone?23:16,105);
+      lab(gasFuel,phone?630:618,phone?700:706,"right",phone?23:16,110);
+
+      var WELL=fit(one(".property-well"),112,803,phone?65:65);
+      var WG0=B(wagon);
+      var WG=fit(wagon,211,803,WG0.w);
+      var DRY=fit(one(".property-small-dryer"),281,803,B(one(".property-small-dryer")).w);
+
+      lab("Power Station",PS.r+34,phone?779:770,"left",phone?23:16,phone?132:108);
+      if(phone){
+        var wl=lab("Power Wagon",40,745,"left",22,128);
+        lab("~14 kWh",wl?wl.r+12:180,745,"left",21,75);
+      }else{
+        var wl=lab("Power Wagon",WG.cx-15,734,"center",15,98);
+        lab("~14 kWh",WG.r+28,734,"center",14,65);
+      }
+
+      // Stack transfer and charger readings in the clear area below the Yurt rig.
+      var statusReadings=all(".xfer-wire-label,.xfer-split-label,.charger-wire-label").filter(function(t){
+        return getComputedStyle(t).display!=="none"&&t.getBoundingClientRect().width>0;
+      });
+      var statusY=515;
+      var statusFont=phone?22:15;
+      var statusStep=phone?15:20;
+      var statusLimit=300;
+      var stationSolarArray=L.solar.querySelector(".solar-array[data-bank='printroom']");
+      if(stationSolarArray){
+        Array.prototype.forEach.call(stationSolarArray.querySelectorAll("text"),function(t){
+          if(t.getBoundingClientRect().width>0&&getComputedStyle(t).display!=="none"){
+            var bb=B(t);
+            if(bb.y>480&&bb.y<670)statusLimit=Math.min(statusLimit,bb.x-20);
+          }
+        });
+      }
+      var yurtRigState=all("text").filter(function(t){return t.textContent.trim().indexOf("YURT RIG")===0;})[0];
+      if(yurtRigState)statusY=Math.max(statusY,B(yurtRigState).b+(phone?22:34));
+      var statusWidth=Math.max(150,statusLimit-35);
+
+      statusReadings.forEach(function(t){
+        var original=t.textContent.trim();
+        var words=original.split(/\s+/);
+        lab(t,35,statusY,"left",statusFont);
+        var natural=B(t).w;
+        var useFont=statusFont;
+        if(natural>statusWidth&&natural<=statusWidth*1.16){
+          useFont=statusFont*statusWidth/natural;
+          lab(t,35,statusY,"left",useFont,statusWidth);
+          statusY+=statusStep;
+          return;
+        }
+        if(B(t).w<=statusWidth||words.length<2){
+          lab(t,35,statusY,"left",statusFont,statusWidth);
+          statusY+=statusStep;
+          return;
+        }
+        var lines=[],current="";
+        words.forEach(function(w){
+          var trial=current?current+" "+w:w;
+          t.textContent=trial;
+          if(current&&B(t).w>statusWidth){
+            lines.push(current);current=w;
+          }else current=trial;
+        });
+        if(current)lines.push(current);
+        t.textContent=original;
+        rename(t,lines[0]);
+        lab(t,35,statusY,"left",statusFont,statusWidth);
+        statusY+=statusStep;
+        lines.slice(1).forEach(function(part){
+          caption(part,35,statusY,statusWidth,statusFont,"left");
+          statusY+=statusStep;
+        });
+      });
+
+      // Bottom road enters from the left; a short driveway branches toward the sheds.
+      hide(one(".property-dirt-road"));
+      hide(one(".property-animal-enclosure"));
+      hide(one(".property-enclosure-back"));
+      hide(one(".property-enclosure-front"));
+      hide(svg.querySelector(".scn-footpath"));
+      var dirt=night?"#806849":"#ad9168",dirtEdge=night?"#5d4b36":"#8d7350";
+      var driveX=(PR.r+RB.x)/2+8;
+      var driveTop=Math.min(PR.y+10,RB.y+8);
+      var roadPath=make(back,"path",{
+        d:"M"+A(X(2),Y(roadY))+" C"+A(X(250),Y(roadY-2))+" "+A(X(650),Y(roadY+2))+" "+A(X(998),Y(roadY)),
+        fill:"none",stroke:dirtEdge,"stroke-width":n(Y(phone?19:23)),"stroke-linecap":"butt"
+      },"property-bottom-road-edge");
+      make(back,"path",{d:roadPath.getAttribute("d"),fill:"none",stroke:dirt,"stroke-width":n(Y(phone?15:18))},"property-bottom-road");
+      var driveD="M"+A(X(driveX+13),Y(roadY))+
+          " C"+A(X(driveX-8),Y(roadY-30))+" "+A(X(driveX+12),Y(RB.y+30))+" "+A(X(driveX-3),Y(driveTop))+
+          " C"+A(X(driveX-12),Y(driveTop-35))+" "+A(X(475),Y(900))+" "+A(X(470),Y(875));
+      make(back,"path",{d:driveD,fill:"none",stroke:dirtEdge,"stroke-width":n(X(34)),"stroke-linecap":"round"},"property-driveway-edge");
+      make(back,"path",{d:driveD,fill:"none",stroke:dirt,"stroke-width":n(X(27)),"stroke-linecap":"round"},"property-driveway");
+      for(var ri2=0;ri2<2;ri2++){
+        var ry=roadY+(ri2?4:-4);
+        make(back,"path",{d:"M"+A(X(4),Y(ry))+" L"+A(X(996),Y(ry)),fill:"none",stroke:dirtEdge,"stroke-width":1,"stroke-dasharray":"18 15",opacity:".45"});
+      }
+
+      // RV on the left, a little farther from the road than the rabbit barn.
+      var rvEl=fridge&&(fridge.querySelector(".rvi-root")||fridge);
+      var rv0=B(rvEl);
+      var rvBottom=roadY-(phone?43:59);
+      var rvScale=Math.min(1,170/rv0.w);
+      var RV=fit(rvEl,35+rv0.w*rvScale/2,rvBottom,rv0.w*rvScale);
+      var padY=RV.b-1;
+      make(back,"path",{
+        d:"M"+A(X(22),Y(padY))+" L"+A(X(RV.r+12),Y(padY))+
+          " L"+A(X(RV.r+39),Y(roadY-10))+
+          " Q"+A(X(110),Y(roadY-7))+" "+A(X(8),Y(roadY-10))+" Z",
+        fill:night?"#5b4933":"#8c704c",stroke:dirtEdge,"stroke-width":1.2
+      },"property-rv-embankment");
+      make(back,"path",{
+        d:"M"+A(X(22),Y(padY-3))+" L"+A(X(RV.r+12),Y(padY-3))+" L"+A(X(RV.r+16),Y(padY+3))+" L"+A(X(18),Y(padY+3))+" Z",
+        fill:night?"#9b8868":"#c2aa80",stroke:dirtEdge,"stroke-width":1
+      },"property-rv-pad");
+      for(var ei=0;ei<9;ei++){
+        var ex=30+ei*(RV.w+3)/9;
+        make(back,"path",{d:"M"+A(X(ex),Y(padY+7))+" l"+n(X(-4))+","+n(Y((roadY-padY)*.35)),stroke:night?"#796347":"#a88b61","stroke-width":1.3});
+      }
+
+      function chickenBottomForOak(){return 849;}
+      // Five matching live oaks, all behind the property and its readings.
+      liveOak(RV.cx+8,RV.b-2,220,phone?100:150,"rv");
+      liveOak(RB.cx+5,RB.b-3,225,phone?105:160,"barn");
+      liveOak((PR.r+driveX)/2-4,PR.b-2,Math.max(55,driveX-PR.r-22),phone?65:100,"print");
+      // Chicken-area trees are placed after the enclosure is defined below.
+
+      var rvTexts=fridge?Array.prototype.slice.call(fridge.querySelectorAll("text")).filter(function(t){
+        return getComputedStyle(t).display!=="none"&&t.getBoundingClientRect().width>0;
+      }):[];
+      rvTexts.forEach(function(t,i){
+        lab(t,RV.cx,RV.y-(phone?35:44)+i*(phone?14:21),"center",phone?23:16,175);
+      });
+
+      // Separate animal areas to the right of the rabbit barn.
+      var animalL=RB.r+15,animalR=977;
+      var fenceColor=night?"#a6ada8":"#d0d0c3";
+      function pen(cls,x1,y1,x2,y2,parent){
+        var g=make(parent||back,"g",{},cls);
+        var l=X(x1),t=Y(y1),r=X(x2),b=Y(y2),w=r-l,hh=b-t;
+        make(g,"rect",{x:n(l),y:n(t),width:n(w),height:n(hh),rx:2,fill:night?"#263126":"#65734b","fill-opacity":".30",stroke:fenceColor,"stroke-width":1.6});
+        var fh=Math.min(hh*.23,Y(17)),mesh="",step=Math.max(6,X(10));
+        for(var s=-fh;s<w;s+=step){
+          var a=Math.max(0,s),c=Math.min(w,s+fh);
+          mesh+="M"+A(l+a,t+a-s)+"L"+A(l+c,t+c-s)+" ";
+          mesh+="M"+A(l+a,t+fh-(a-s))+"L"+A(l+c,t+fh-(c-s))+" ";
+        }
+        make(g,"path",{d:mesh,fill:"none",stroke:fenceColor,"stroke-width":.7,opacity:.5});
+        var posts="M"+A(l,t+fh)+"H"+n(r);
+        var count=Math.max(1,Math.round(w/X(65)));
+        for(var j=0;j<=count;j++)posts+=" M"+A(l+w*j/count,t-2)+"V"+n(t+fh+2);
+        make(g,"path",{d:posts,fill:"none",stroke:fenceColor,"stroke-width":1.4,opacity:.85});
+        return g;
+      }
+
+      // Four chain-link chicken kennels in one row, ending at the white roost trailer.
+      var coopEl=one(".property-chicken-coops");
+      var coopMarkup="";
+      ["#a96345","#b58b52","#9b7048","#a96345"].forEach(function(c,i){
+        coopMarkup+="<g class='property-chicken-coop' data-coop='"+(i+1)+"'>"+kennel(i*102,0,1,c)+"</g>";
+      });
+      coopMarkup+=
+        "<g class='property-chicken-trailer'><title>Enclosed cargo trailer converted into a chicken roost</title>"+
+        "<path d='M401 27H416' stroke='#d8d4c5' stroke-width='8'/>"+
+        "<path d='M413 5Q413 0 421 0H482Q490 0 490 8V35H413Z' fill='"+(night?"#e0ded4":"#faf9f1")+"' stroke='#77796f' stroke-width='1.6'/>"+
+        "<path d='M418 3H483' stroke='#fff' stroke-width='2'/>"+
+        "<path d='M426 4V34M435 4V34M444 4V34' stroke='#c6c5ba' stroke-width='.8'/>"+
+        "<rect x='453' y='7' width='17' height='27' rx='1' fill='#eeece1' stroke='#77796f' stroke-width='1.2'/>"+
+        "<circle cx='466' cy='22' r='1.1' fill='#444'/>"+
+        "<path d='M414 29V34H433V26Q425 19 418 26Z' fill='#44382b'/>"+
+        "<path d='M412 36H490' stroke='#555850' stroke-width='3'/>"+
+        "<circle cx='460' cy='36' r='5.5' fill='#242725' stroke='#b6b5aa' stroke-width='1.5'/>"+
+        "<path d='M490 31H500L503 28' fill='none' stroke='#aaa89c' stroke-width='2'/>"+
+        "</g>";
+      coopEl.setAttribute("class",(coopEl.getAttribute("class")||""));
+      // Existing coop artwork belongs to a group created for this layout.
+      coopEl.innerHTML=coopMarkup;
+      coopEl.setAttribute("transform","");
+      change(coopEl,"transform","");
+      var chickenTop=844;
+      var chickenBottom=phone?955:964;
+      // Oak canopies shade the coops; the second shades the lower animal enclosure.
+      liveOak(850,chickenBottom-2,285,phone?132:185,"coops");
+      liveOak(865,RB.b-2,230,phone?105:150,"pens");
+      pen("property-chicken-rabbit-pen",animalL,RB.y-8,animalR,RB.b+5);
+      pen("property-chicken-pen",animalL,chickenTop,animalR,chickenBottom);
+
+      var cbox=coopEl.getBBox();
+      var availW=animalR-animalL-10;
+      var cs=Math.min(X(availW)/cbox.width,Y(chickenBottom-chickenTop-23)/cbox.height);
+      var csY=Math.min(cs*(phone?1.8:1.65),Y(chickenBottom-chickenTop-23)/cbox.height);
+      coopEl.setAttribute("transform","translate("+n(X(animalL+5)-cbox.x*cs)+","+n(Y(chickenBottom-7)-cbox.y*csY-cbox.height*csY)+") scale("+cs.toFixed(4)+" "+csY.toFixed(4)+")");
+
+      var splitX=animalL+(animalR-animalL)*.59;
+      var upperPenTop=684,upperPenBottom=phone?786:792;
+      pen("property-turkey-pen",animalL,upperPenTop,splitX-5,upperPenBottom);
+      pen("property-dog-pen",splitX+5,upperPenTop,animalR,upperPenBottom);
+
+      function within(e,cx,bottom,maxW,maxH){
+        e=E(e);if(!e)return null;
+        var b=B(e);
+        var s=Math.min(maxW/b.w,maxH/b.h);
+        return fit(e,cx,bottom,b.w*s);
+      }
+      within(".property-turkeys",(animalL+splitX-5)/2,upperPenBottom-8,splitX-animalL-25,upperPenBottom-upperPenTop-32);
+      within(".property-great-pyrenees",(splitX+5+animalR)/2,upperPenBottom-9,animalR-splitX-25,upperPenBottom-upperPenTop-32);
+      caption("Turkeys",(animalL+splitX-5)/2,upperPenTop+(phone?3:4),splitX-animalL-15,phone?20:13);
+      caption("Dog",(splitX+5+animalR)/2,upperPenTop+(phone?3:4),animalR-splitX-15,phone?20:13);
+      caption("Chickens",animalL+8,chickenTop+2,110,phone?20:13,"left");
+
+      within(".property-rabbits",animalL+38,RB.b-5,65,Math.max(18,(RB.b-RB.y)*.45));
+      var GE=fit(one(".property-geesen"),animalR-20,RB.y+Math.max(24,(RB.b-RB.y)*.42),22);
+      var bowls=all(".property-heated-bowl");
+      var bowlPos=[
+        [animalL+80,RB.b-4],
+        [animalR-48,RB.b-4],
+        [animalL+16,chickenBottom-5],
+        [animalL+30,upperPenBottom-5],
+        [animalR-18,upperPenBottom-5]
+      ];
+      bowls.forEach(function(b,i){if(bowlPos[i])fit(b,bowlPos[i][0],bowlPos[i][1],13);});
+
+      lab("Print Room",PR.cx,PR.y-(phone?15:19),"center",phone?24:16,phone?140:112);
+      lab("Rabbit barn",RB.cx,RB.y-(phone?15:19),"center",phone?23:16,phone?140:120);
+
+      // Print Room rig beside its building, clear of the driveway.
+      var printLabel2=all(".octi-label").filter(function(t){return t.textContent.indexOf("PRINT")>=0;})[0];
+      var printState2=typeof printState!=="undefined"?printState:null;
+      if(!printState2){
+        var allStates=all(".octi-state");
+        printState2=allStates.filter(function(t){var b=B(t);return b.y>800&&b.x<650;})[0]||null;
+      }
+      // Place the rig below the Print Room, toward the road only as a small equipment pad.
+      var rig0=B(loadByKey.pr.querySelector(".custom-load-icon")||loadByKey.pr);
+      var rigTargetY=PR.b+7;
+      mv(loadByKey.pr,(PR.x+20)-rig0.cx,rigTargetY-rig0.y);
+      var RG=B(loadByKey.pr.querySelector(".custom-load-icon")||loadByKey.pr);
+      if(printLabel2){
+        // Use a single line so the rig status remains readable.
+        rename(printLabel2,printLabel2.textContent.replace(/\s*·\s*/," · "));
+        lab(printLabel2,RG.r+7,RG.y,"left",phone?21:14,Math.max(65,driveX-22-(RG.r+7)));
+      }
+      if(printState2)lab(printState2,RG.r+7,RG.y+(phone?13:17),"left",phone?20:13,90);
+
+      // ---- Water heaters compact beside the Hot Water Shed ----
+      var hwGroup=loadByKey.hw;
+      var hwIconEl=hwGroup.querySelector(".custom-load-icon")||hwGroup;
+      var inst0=B(instantGroup);
+      var heaterBottom=phone?207:208;
+      var INS=fit(instantGroup,WS.r+3+inst0.w*.62/2,heaterBottom,inst0.w*.62);
+      var hw0=B(hwIconEl);
+      var hwTargetW=Math.min(hw0.w*.72,phone?27:29);
+      var hwS=hwTargetW/hw0.w;
+      // Scale the whole load around its icon so any internal wiring remains aligned.
+      var hwTargetCx=INS.r+5+hwTargetW/2;
+      transform(hwGroup,hwS,hwS,X(hwTargetCx)-hwS*X(hw0.cx),Y(heaterBottom)-hwS*Y(hw0.b));
+      var HW=B(hwIconEl);
+      var HWT=B(hwGroup.querySelector(".whi-tank")||hwIconEl);
+
+      var heaterWire=one("#p-ys-hw");
+      var heaterOn=waterState?!!(svg.querySelector(".whi-root.whi-on")):false;
+      heaterOn=!!(heaterWire&&(heaterWire.getAttribute("marker-end")||heaterWire.hasAttribute("marker-end")));
+      var inverterX=HW.r+(phone?30:29);
+      var powerGroup=makeGroup("property-extra property-water-power");
+      svg.insertBefore(powerGroup,foregroundLabels);
+      var inverterTop=phone?184:181;
+      var inverterBottom=heaterBottom;
+      var inverterW=phone?25:26;
+      var invColor=heaterOn?"#ff9f43":"#a0a7b0";
+      var inverterArt=make(powerGroup,"g",{},"property-water-inverter");
+      inverterArt.innerHTML="<title>36V inverter for the 240V water heater</title>"+
+        "<rect x='"+n(X(inverterX-inverterW/2))+"' y='"+n(Y(inverterTop))+"' width='"+n(X(inverterW))+"' height='"+n(Y(inverterBottom-inverterTop))+"' rx='2' fill='#30383d' stroke='"+invColor+"' stroke-width='1.6'/>"+
+        "<path d='M"+A(X(inverterX-8),Y((inverterTop+inverterBottom)/2))+
+        " q"+n(X(4))+","+n(-Y(7))+" "+n(X(8))+",0 t"+n(X(8))+",0' fill='none' stroke='#f0f3f6' stroke-width='1.5'/>"+
+        "<circle cx='"+n(X(inverterX))+"' cy='"+n(Y(inverterBottom-5))+"' r='1.6' fill='"+invColor+"'/>";
+
+      // Battery -> 36V inverter -> 240V heater. Use one continuous animated wire.
+      var batteryOutX=Math.min(inverterX, fSH.right/kx-20);
+      line("p-ys-hw",[
+        [batteryOutX,fSH.y/ky],
+        [batteryOutX,inverterBottom]
+      ],"hot-water-battery","36v-inverter");
+      // Continue from the inverter to the heater, with matching animation and arrow.
+      var heaterOut=heaterWire.cloneNode(true);
+      heaterOut.setAttribute("id","p-ys-hw-output");
+      heaterOut.removeAttribute("class");
+      heaterWire.parentNode.appendChild(heaterOut);
+      heaterOut.setAttribute("class","property-extra property-water-power-output");
+      line(heaterOut,[
+        [inverterX-inverterW/2,(inverterTop+inverterBottom)/2],
+        [HW.r,(inverterTop+inverterBottom)/2]
+      ],"36v-inverter","240v-water-heater");
+      // The first segment ends at the inverter; show the directional arrow at the heater.
+      if(heaterOn){
+        var originalMarker=heaterWire.getAttribute("marker-end");
+        change(heaterWire,"marker-end",originalMarker);
+        var wireParent=heaterWire.parentNode;
+        Array.prototype.slice.call(wireParent.querySelectorAll("mpath")).forEach(function(mp){
+          if((mp.getAttribute("href")||mp.getAttribute("xlink:href"))==="#p-ys-hw"){
+            var motion=mp.closest("circle");
+            if(motion){
+              var copy=motion.cloneNode(true);
+              copy.setAttribute("class","property-extra property-water-power-output");
+              var cm=copy.querySelector("mpath");
+              cm.setAttribute("href","#p-ys-hw-output");
+              if(cm.hasAttribute("xlink:href"))cm.setAttribute("xlink:href","#p-ys-hw-output");
+              wireParent.appendChild(copy);
+            }
+          }
+        });
+      }
+      // Bring the inverter in front of the wire passing through it.
+      powerGroup.appendChild(inverterArt);
+
+      var hwLabel=one(".whi-label"),hwState=one(".whi-state");
+      // Label the electric heater directly beneath it and label the inverter beside it.
+      var row1=224,row2=240;
+      var shedLabel=lab("Hot Water Shed",32,row1,"left",phone?25:15,phone?145:120);
+      var instantLabel=lab(instantCaption,32,row2,"left",phone?25:15,phone?145:120);
+      var leftLabelsEnd=Math.max(shedLabel?shedLabel.r:145,instantLabel?instantLabel.r:145);
+      var waterPipeX=leftLabelsEnd+(phone?18:15);
+      var waterPipeStep=phone?8:7;
+      var waterLabelX=waterPipeX+waterPipeStep+(phone?16:15);
+      rename(hwLabel,"240V water heater");
+      if(hwLabel&&!heaterOn)change(hwLabel,"fill","#e6ebef");
+      var hwl=lab(hwLabel,waterLabelX,row1,"left",phone?23:15,phone?240:175);
+      var heaterLabelEnd=hwl?hwl.r:waterLabelX;
+      if(hwState&&hwl){
+        var stateBox=lab(hwState,hwl.r+(phone?12:10),row1,"left",phone?22:14,60);
+        if(stateBox)heaterLabelEnd=stateBox.r;
+        if(!heaterOn)change(hwState,"fill","#d5dce2");
+      }
+
+      // Battery power approaches the inverter from its right, clear of all labels.
+      var heaterPowerX=Math.min(520,Math.max(inverterX+inverterW/2+(phone?150:115),heaterLabelEnd+(phone?22:14)));
+      var heaterPowerY=inverterTop+(phone?3:4);
+      line("p-ys-hw",[
+        [heaterPowerX,fSH.y/ky],
+        [heaterPowerX,heaterPowerY],
+        [inverterX+inverterW/2,heaterPowerY]
+      ],"hot-water-battery","36v-inverter");
+      caption("36V inverter",inverterX+inverterW/2+(phone?13:12),inverterTop+(phone?9:9),150,phone?24:14,"left");
+
+      // Thin direct DC feeds from the Hot Water Shed solar panels to the tank.
+      var hsArray=L.solar.querySelector(".solar-array[data-bank='yurt']");
+      var hsPanels=hsArray&&hsArray.querySelector(".solar-panels");
+      var HSP=hsPanels?B(hsPanels):B(hsArray);
+      var dcColor=night?"#c9b77e":"#e1cc8e";
+      var peakText=hsArray&&hsArray.querySelector(".solar-today-peak");
+      var recordText=hsArray&&hsArray.querySelector(".solar-peak");
+      [-3,3].forEach(function(dx,i){
+        var offset=i?3:-3;
+        var pts;
+        if(!phone&&peakText&&recordText){
+          var gapX=(B(peakText).r+B(recordText).x)/2+offset;
+          pts=[[HSP.r,HSP.b-12+offset],[gapX,HSP.b-12+offset],
+               [gapX,153+offset*.4],[HWT.cx+dx,153+offset*.4],[HWT.cx+dx,HWT.y]];
+        }else if(phone&&peakText&&recordText){
+          var solarTexts=hsArray?[].slice.call(hsArray.children).filter(function(e){return e.tagName.toLowerCase()==="text";}):[];
+          var dailyText=solarTexts[2];
+          var rightText=solarTexts[1];
+          var heading=solarTexts[0];
+          var upperCorridor=299+offset;
+          if(heading&&rightText){
+            upperCorridor=(B(heading).r+B(rightText).x)/2+offset;
+          }
+          var lowerCorridor=(B(peakText).r+B(recordText).x)/2+offset;
+          var betweenY=(B(peakText).y+B(recordText).y)/2-5+offset*.4;
+          pts=[[upperCorridor,HSP.b],[upperCorridor,betweenY],
+               [lowerCorridor,betweenY],[lowerCorridor,170+offset*.5],
+               [HWT.cx+dx,170+offset*.5],[HWT.cx+dx,HWT.y]];
+        }else{
+          pts=[[HWT.cx+dx,150],[HWT.cx+dx,HWT.y]];
+        }
+        newLine("property-dc-solar-direct",pts,dcColor,1,powerGroup);
+      });
+      caption("DC elements (solar direct)",inverterX-12,phone?153:156,phone?220:175,phone?20:13,"left");
+
+      // Hot plumbing takes a short route behind the Hot Water Shed battery,
+      // emerging below it to reach the yurt. The open hillside remains clear.
+      var YT=B(one(".scn-yurt"));
+      var SH={x:fSH.x/kx,r:fSH.right/kx,y:fSH.y/ky,b:fSH.bottom/ky,cx:fSH.cx/kx};
+      var PC={x:fPS.x/kx,r:fPS.right/kx,y:fPS.y/ky,b:fPS.bottom/ky,cx:fPS.cx/kx};
+      var WC={x:fWC.x/kx,r:fWC.right/kx,y:fWC.y/ky,b:fWC.bottom/ky};
+
+      function replacePipe(source,pts){
+        var mainPipe=plumbing.querySelector("[data-source='"+source+"']");
+        if(!mainPipe)return;
+        var oldD=mainPipe.getAttribute("d");
+        var newD=pts.map(function(q,i){return (i?"L":"M")+A(X(q[0]),Y(q[1]));}).join(" ");
+        Array.prototype.forEach.call(plumbing.querySelectorAll("path"),function(p){
+          if(p.getAttribute("d")===oldD)change(p,"d",newD);
+        });
+      }
+      // Hot-water pipes descend in the gap beneath the heaters, behind the battery.
+      var yurtHot1=YT.x+YT.w*.36;
+      var yurtHot2=YT.x+YT.w*.57;
+      replacePipe("instant",[
+        [INS.cx,INS.b-1],
+        [INS.cx,213],
+        [waterPipeX,213],
+        [waterPipeX,SH.y+2],
+        [yurtHot1,SH.y+2],
+        [yurtHot1,YT.y+YT.h*.28]
+      ]);
+      replacePipe("tank",[
+        [HW.cx,HW.b-1],
+        [HW.cx,217],
+        [waterPipeX+waterPipeStep,217],
+        [waterPipeX+waterPipeStep,SH.y+2],
+        [yurtHot2,SH.y+2],
+        [yurtHot2,YT.y+YT.h*.16]
+      ]);
+
+      // Cold supply leaves the Hot Water Shed above the heaters and branches down.
+      var coldY=Math.min(INS.y,HW.y)-(phone?3:4);
+      replacePipe("cold-tank",[
+        [WS.r-1,coldY],
+        [HW.cx,coldY],
+        [HW.cx,HW.y+1]
+      ]);
+      replacePipe("cold-instant",[
+        [INS.cx,coldY],
+        [INS.cx,INS.y+1]
+      ]);
+      // Keep the short plumbing connections visible in front of the background.
+      // The battery cards remain in front of the pipes that pass behind them.
+
+      // Make the original main wire clearly readable when active.
+      if(heaterWire){
+        change(heaterWire,"stroke-width",phone?"3.4":"2.8");
+        if(!heaterOn){
+          change(heaterWire,"stroke","#a0a7b0");
+          heaterOut.setAttribute("stroke","#a0a7b0");
+        }
+      }
+
+      // ---- Wildcat ----
+      var fifthEl=one(".property-wildcat-fifthwheel");
+      var fifth0=B(fifthEl);
+      var fifthScale=1.9;
+      // Battery card and balance pills bound the available vertical space.
+      var pills=one(".battery-balance");
+      var pillTop=420;
+      if(pills){
+        var pillBoxes=Array.prototype.slice.call(pills.querySelectorAll(".battery-balance-box")).map(B).filter(function(b){return b.h>0;});
+        if(pillBoxes.length)pillTop=Math.min.apply(null,pillBoxes.map(function(b){return b.y;}));
+      }
+      var fifthTop=WC.b+5;
+      if(fifthTop+fifth0.h*fifthScale>pillTop-5){
+        fifthScale=(pillTop-5-fifthTop)/fifth0.h;
+      }
+      var fifthW=fifth0.w*fifthScale;
+      var FIFTH=fit(fifthEl,978-fifthW/2,fifthTop+fifth0.h*fifthScale,fifthW);
+      change(fifthEl,"opacity","1");
+
+      var futureEl=textAll("future"),futureWater=textAll("water tank");
+      var futureRect=one(".property-future-water-tank rect");
+      var futureGroup=one(".property-future-water-tank");
+
+      var rigEntries={};
+      ["w1","w2"].forEach(function(k,i){
+        var labs=all(".octi-label").filter(function(t){return t.textContent.trim().indexOf(k.toUpperCase())===0;});
+        var l=labs[0];
+        var states=all(".octi-state");
+        var st=null;
+        if(l){
+          var lb=B(l),best=1e9;
+          states.forEach(function(q){
+            var qb=B(q),dist=Math.abs(qb.cx-lb.cx)+Math.abs(qb.y-lb.b);
+            if(dist<best){best=dist;st=q;}
+          });
+        }
+        rigEntries[k]={label:l,state:st};
+      });
+
+      var tankCenter=phone?FIFTH.cx:FIFTH.x-49;
+      var tankTop=phone?FIFTH.b+10:WC.b+5;
+      lab(futureEl,tankCenter,tankTop+2,"center");
+      lab(futureWater,tankCenter,tankTop+(phone?16:16),"center");
+      if(futureEl&&futureWater&&futureRect){
+        var fa=B(futureEl),fb=B(futureWater);
+        laSet(futureRect,{x:n(X(Math.min(fa.x,fb.x)-6)),y:n(Y(Math.min(fa.y,fb.y)-3)),
+          width:n(X(Math.max(fa.r,fb.r)-Math.min(fa.x,fb.x)+12)),
+          height:n(Y(Math.max(fa.b,fb.b)-Math.min(fa.y,fb.y)+6))});
+      }
+
+      ["w1","w2"].forEach(function(k,i){
+        var icon=loadByKey[k].querySelector(".custom-load-icon")||loadByKey[k];
+        var ib=B(icon);
+        var target=phone?(i===0?570:700):(i===0?552:663);
+        var top=WC.b+12;
+        mv(loadByKey[k],target-ib.cx,top-ib.y);
+        ib=B(icon);
+        var en=rigEntries[k];
+        if(en.label){
+          var ll=lab(en.label,target,ib.b+2,"center");
+          if(en.state)lab(en.state,target,ll.b+1,"center");
+        }
+        line("p-wc-"+k,[[ib.cx,WC.b],[ib.cx,ib.y]],"wildcat-battery",k);
+      });
+      var newPanels=one(".property-wildcat-new");
+      if(newPanels){
+        var np=B(newPanels);
+        if(phone)fit(newPanels,765,FIFTH.b,np.w);
+        else fit(newPanels,FIFTH.x-45,pillTop-8,np.w);
+      }
+
+
+      // ---- Utility trench and directional power flows ----
+      var trenchX=WELL.cx-19;
+      var trenchPts=[
+        [trenchX,WELL.cy],
+        [trenchX,674],
+        [987,674],
+        [987,FIFTH.cy],
+        [FIFTH.r-2,FIFTH.cy]
+      ];
+      function parallelPath(points,offset){
+        function normal(u,v){
+          var dx=X(v[0]-u[0]),dy=Y(v[1]-u[1]),len=Math.sqrt(dx*dx+dy*dy)||1;
+          return [-dy/len,dx/len];
+        }
+        return points.map(function(p,i){
+          var n1=i>0?normal(points[i-1],p):normal(p,points[i+1]);
+          var n2=i<points.length-1?normal(p,points[i+1]):n1;
+          var den=1+n1[0]*n2[0]+n1[1]*n2[1];
+          var nx=(n1[0]+n2[0])/den,ny=(n1[1]+n2[1])/den;
+          return [p[0]+nx*offset/kx,p[1]+ny*offset/ky];
+        });
+      }
+      var trenchSpacing=phone?4.5:3;
+      if(polishTrench){
+        line(one(".property-trench-bed"),trenchPts);
+        line(one(".property-trench-water"),parallelPath(trenchPts,-trenchSpacing),"well","wildcat");
+        line(one("#property-transfer-conduit"),trenchPts);
+        line(one(".property-trench-ethernet"),parallelPath(trenchPts,trenchSpacing));
+
+        var xp0=one("#p-xfer");
+        var transferActive=!!(xp0&&xp0.getAttribute("marker-end"));
+        all("text").forEach(function(t){
+          if(/transfer\s+off/i.test(t.textContent||""))transferActive=false;
+        });
+        // Transfer leaves the shared utility run and goes directly to the Power Station.
+        var transferBranchX=645;
+        var transferPts=[
+          [FIFTH.r-2,FIFTH.cy],
+          [987,FIFTH.cy],
+          [987,674],
+          [transferBranchX,674],
+          [transferBranchX,PC.y-4],
+          [PC.r-12,PC.y-4],
+          [PC.r-12,PC.y]
+        ];
+        line("p-xfer",transferPts,"wildcat","power-station");
+        var tf=one(".property-trench-flow");
+        if(tf&&!transferActive)hide(tf);
+        if(transferActive){
+          if(!tf)tf=newLine("property-extra property-trench-flow",transferPts,"#ffe08a",3,polishTrench.trench);
+          else line(tf,transferPts);
+          tf.setAttribute("stroke-dasharray","5 12");
+          var flowStyle=make(back,"style",{});
+          flowStyle.textContent="@keyframes combined-transfer{to{stroke-dashoffset:-17}} .property-trench-flow{animation:combined-transfer 1s linear infinite}";
+        }
+      }
+
+      // Short generator connection straight down into the Power Station.
+      line("farm-gas-path",[[PS.cx,GEN.b],[PS.cx,PS.y+2]],"generator","power-station");
+
+      // Wagon power for the well and nearby dryer.
+      line(".property-wagon-well",[[WG.x,WG.cy],[WELL.r,WG.cy],[WELL.r,WELL.cy]],"power-wagon","well");
+      line(".property-wagon-dryer",[[WG.r,DRY.cy],[DRY.x,DRY.cy]],"power-wagon","dryer");
+
+      // Run upward feeds in the gap beside the Power Station, clear of generator readings.
+      var feedX1=PS.r+8,feedX2=PS.r+16,feedX3=PS.r+24;
+      line("p-ps-ho",[
+        [feedX1,PC.y],
+        [feedX1,660],
+        [494,660],
+        [494,YT.y+YT.h*.62],
+        [YT.r-YT.w*.12,YT.y+YT.h*.62]
+      ],"power-station","yurt");
+
+      // Power Station battery -> Hot Water Shed charger.
+      line("p-chg",[
+        [feedX2,PC.y],
+        [feedX2,664],
+        [503,664],
+        [503,SH.b-25],
+        [SH.r,SH.b-25]
+      ],"power-station","hot-water-charger");
+
+      // Power Station battery -> RV, entering its rear.
+      var rvWireX=(RV.r+PR.x)/2;
+      line("p-ps-rv",[
+        [rvWireX,PC.b],
+        [rvWireX,RV.y+RV.h*.48],
+        [RV.r-2,RV.y+RV.h*.48]
+      ],"power-station","rv");
+
+      // Power Station -> Print Room rig, entering the left side of the rig.
+      var rigWireX=(rvWireX+RG.x)/2;
+      line("p-ps-pr",[
+        [PS.r-12,PS.b],
+        [PS.r-12,PC.b-5],
+        [rigWireX,PC.b-5],
+        [rigWireX,RG.cy],
+        [RG.x,RG.cy]
+      ],"power-station","print-room");
+
+      // Solar arrays -> their battery banks.
+      var stationGround=B(psArray.querySelector("[data-field='station-ground']"));
+      var stationSolarX=Math.min(535,stationGround.x-8);
+      line("p-s-ps",[
+        [stationGround.x,stationGround.cy],
+        [stationSolarX,stationGround.cy],
+        [stationSolarX,668],
+        [feedX3,668],
+        [feedX3,PC.y]
+      ],"power-station-solar","power-station");
+
+      var solarStartX=WS.x+WS.w*.5;
+      line("p-s-ys",[
+        [solarStartX,HSP.b],
+        [solarStartX,SH.y]
+      ],"hot-water-solar","hot-water-battery");
+
+      var yrIcon=loadByKey.yr.querySelector(".custom-load-icon")||loadByKey.yr;
+      var YR=B(yrIcon);
+      line("p-ys-yr",[
+        [YR.cx,SH.b],
+        [YR.cx,YR.y]
+      ],"hot-water-battery","yurt-rig");
+
+      // Distribution: Power Station -> Print Room -> rabbit barn, around the buildings.
+      var bp=all(".property-breaker-panel");
+      var mainPanel=[PS.r-3,PS.y+18];
+      var printPanel=[PR.r-3,PR.y+PR.h*.48];
+      var barnPanel=[RB.x+3,RB.b-12];
+      putPanel(bp[0],X(mainPanel[0]),Y(mainPanel[1]));
+      putPanel(bp[1],X(printPanel[0]),Y(printPanel[1]));
+      putPanel(bp[2],X(barnPanel[0]),Y(barnPanel[1]));
+
+      var lowerWireY=Math.min(roadY-17,Math.max(RG.b+18,RB.b-12));
+      line(".property-distribution-0",[
+        mainPanel,
+        [PR.x-10,mainPanel[1]],
+      ],"power-station","print-room");
+      line(".property-distribution-0",[
+        [PS.x+3,PS.b-8],
+        [PS.x-5,PS.b-8],
+        [PS.x-5,PS.b],
+        [PS.x-5,PS.b]
+      ]);
+      putPanel(bp[0],X(PS.x+3),Y(PS.b-8));
+
+      // Left side of Power Station -> down behind the battery card -> Print Room.
+      line(".property-distribution-0",[
+        [PS.x+3,PS.b-8],
+        [PS.x-6,PS.b-8],
+        [PS.x-6,PC.y+2],
+        [PS.x-6,PC.b],
+        [PS.x-6,PR.y+PR.h*.48],
+        [PR.r-3,PR.y+PR.h*.48]
+      ],"power-station","print-room");
+
+      line(".property-distribution-1",[
+        printPanel,
+        [PR.r+5,printPanel[1]],
+        [PR.r+5,PR.b-3],
+        [driveX-20,PR.b-3],
+        [driveX-20,lowerWireY],
+        [RB.x-7,lowerWireY],
+        [RB.x-7,barnPanel[1]],
+        barnPanel
+      ],"print-room","rabbit-barn");
+      line(".property-distribution-branch",[
+        [RB.r-2,RB.y+RB.h*.65],
+        [GE.cx,RB.y+RB.h*.65],
+        [GE.cx,GE.b]
+      ],"rabbit-barn","rabbit-water-heater");
+
+      // Remove the long stream that ran up the far left edge.
+      all(".scn-stream").forEach(function(st){
+        var d0=st.getAttribute("d");
+        Array.prototype.slice.call(st.parentNode.children).forEach(function(c){
+          if(c.getAttribute("d")===d0)hide(c);
+        });
+        hide(st);
+      });
+
+      // Put distribution wiring and plumbing behind the battery cards.
+      var firstBattery=svg.querySelector(":scope > .battery-bank");
+      if(firstBattery){
+        svg.insertBefore(distribution,firstBattery);
+        svg.insertBefore(plumbing,firstBattery);
+      }
+
+      // Separate the iPhone solar heading from the current power reading.
+      if(phone){
+        var solarHeading=hsArray&&Array.prototype.slice.call(hsArray.querySelectorAll("text")).filter(function(t){
+          return t.textContent.trim()==="HOT WATER SHED";
+        })[0];
+        if(solarHeading){
+          var headingBox=B(solarHeading);
+          lab(solarHeading,headingBox.x,headingBox.y,"left",parseFloat(solarHeading.getAttribute("font-size"))||27,240);
+        }
+      }
+
+      // Keep the header total clear of the Wildcat solar modules.
+      var totalHeaderText=(L.solarHeader||[]).filter(function(e){
+        return e.tagName.toLowerCase()==="text"&&/^Total /.test(e.textContent||"");
+      })[0];
+      var wildcatArray=L.solar.querySelector(".solar-array[data-bank='wildcat']");
+      var wildcatPanels=wildcatArray&&wildcatArray.querySelector(".solar-panels");
+      if(!wildcatPanels){
+        wildcatPanels=all(".solar-array .solar-panels").filter(function(e){return B(e).x>500;})[0]||null;
+      }
+      if(totalHeaderText&&wildcatPanels){
+        var totalBox=B(totalHeaderText),wpBox=B(wildcatPanels);
+        if(totalBox.b+3>wpBox.y&&totalBox.r>wpBox.x&&totalBox.x<wpBox.r){
+          var totalShift=Math.max(0,Math.min(totalBox.b+3-wpBox.y,totalBox.y-2));
+          if(totalShift>0)mv(totalHeaderText,0,-totalShift);
+          totalBox=B(totalHeaderText);
+          if(totalBox.b+2>wpBox.y){
+            mv(wildcatPanels,0,totalBox.b+3-wpBox.y);
+          }
+        }
+      }
+
+      // Keep all visible readings above scenery.
+      if(foregroundLabels.parentNode===svg)svg.appendChild(foregroundLabels);
     })();
   })();
 }
