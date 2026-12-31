@@ -1,10 +1,7 @@
 // Farm Status — Large iPhone Home Screen Widget (Scriptable)
-// Reads the same farm_status.json feed as the Apple Watch.
 const FEED_URL = "https://raw.githubusercontent.com/__FARM_P_GH_USER__/farm-watch-status/main/farm_status.json";
-// Same public file via the GitHub contents API, requested as raw JSON. Cache-Control max-age=60.
 const FEED_BACKUP_URL = "https://api.github.com/repos/__FARM_P_GH_USER__/farm-watch-status/contents/farm_status.json?ref=main";
 const FEED_BACKUP_ACCEPT = "application/vnd.github.raw+json";
-// First attempt gets 8s so a slow cellular connection can still finish; retry and backup are 6s.
 const FEED_TIMEOUTS_S = [8, 6, 6];
 
 const fm = FileManager.local();
@@ -30,7 +27,6 @@ throw err;
 if (!isFarmFeed(data)) throw new Error("bad feed");
 return data;
 }
-// Live download only: primary, one retry, then the backup address. Never reads the cache.
 async function fetchLiveFeed() {
 const attempts = [
 { url: FEED_URL, accept: "application/json" },
@@ -66,9 +62,6 @@ const cachedMs = feedUpdatedMs(cachedData);
 const liveMs = feedUpdatedMs(liveData);
 return cachedMs != null && liveMs != null && cachedMs > liveMs;
 }
-// Manual refresh (footer ↻ button). Scriptable 1.8 widget buttons/stack actions run the
-// script inside the widget and expose the action id as args.widgetAction.id; the older
-// fallback link scriptable:///run/<script>?v=1&kind=refresh_feed opens the app instead.
 const REFRESH_ACTION_ID = "refresh_feed";
 function widgetActionId() {
 try {
@@ -88,11 +81,6 @@ return false;
 }
 }
 const MANUAL_REFRESH = widgetActionId() === REFRESH_ACTION_ID;
-// Automatic refreshes use the same newer-of-API-and-raw choice as the blue button,
-// but the unauthenticated GitHub API allows only 60 requests per hour per IP.
-// Keep automatic API reads to at most 30 per rolling hour, and pause them for
-// 15 minutes after GitHub answers 403 or 429. The raw feed and the saved copy
-// remain the fallback.
 const FEED_API_BUDGET_PATH = fm.joinPath(fm.documentsDirectory(), "farm_feed_api_budget.json");
 const FEED_API_AUTO_PER_HOUR = 30;
 const FEED_API_BACKOFF_MS = 15 * 60 * 1000;
@@ -132,9 +120,6 @@ if (!result || result.status !== "rejected") return false;
 const code = result.reason && Number(result.reason.status);
 return code === 403 || code === 429;
 }
-// Automatic refresh: ask the contents API and the raw address together and keep
-// the newer copy, so a CDN-cached raw file cannot hide a newer publish.
-// If the API is skipped or fails, use the raw copy, then the normal live chain.
 async function fetchAutomaticFeed() {
 const useApi = automaticApiAllowed();
 const jobs = [fetchFeedOnce(FEED_URL, 8, "application/json")];
@@ -151,9 +136,6 @@ const best = newerFeed(api, raw);
 if (best) return best;
 return await fetchLiveFeed();
 }
-// Manual refresh asks both the GitHub contents API (Cache-Control max-age=60) and the
-// raw address (cache-busted) and keeps whichever copy is newer, so a CDN-cached raw
-// file cannot hide a newer publish. Falls back to the normal live chain if both fail.
 async function fetchManualRefreshFeed() {
 const settled = await Promise.allSettled([
 fetchFeedOnce(FEED_BACKUP_URL, 8, FEED_BACKUP_ACCEPT),
@@ -193,9 +175,6 @@ return null;
 function writeRefreshStatus(st) {
 try { fm.writeString(refreshStatusPath, JSON.stringify(st)); } catch (e) {}
 }
-// Short footer note about the last manual refresh, shown for 30 minutes.
-// Header mark for the last manual refresh. The feed time stays; the check time is
-// dropped so the mark fits: "✓", "✓new", "✕", "AI✓", "AI✕".
 function compactRefreshMark(text) {
 const s = String(text || "");
 if (s.indexOf("AI✕") === 0 || s.indexOf("AI×") === 0) return "AI✕";
@@ -220,10 +199,6 @@ Widget.reloadAll();
 }
 } catch (e) {}
 }
-// Public prices that need no login and no AI: Coinbase BTC spot and CoinGecko Pearl.
-// SafeTrade's public ticker blocks scripted requests (Cloudflare), so CoinGecko is the
-// Pearl price source here. HiveOS stays the source for per-rig hashrates; nothing here
-// touches hashrates, temperatures, voltages or rig state.
 async function fetchPublicPrices() {
 const out = { fetched: Date.now(), btc: null, prl: null };
 try {
@@ -242,7 +217,6 @@ if (Number.isFinite(v) && v > 0) out.prl = v;
 } catch (e) {}
 return out;
 }
-// Overlay public prices only while they are newer than the published feed.
 function applyPublicPrices(data) {
 if (!data) return data;
 const o = readJsonFile(publicPricePath);
@@ -265,7 +239,6 @@ return false;
 function returnToHomeScreen() {
 try { Safari.open("shortcuts://run-shortcut?name=Go%20Home"); } catch (e) {}
 }
-// Basic refresh (footer ↻): newest published feed + public prices. No AI credits.
 async function basicRefreshMain() {
 const before = readCachedFeed();
 const beforeMs = feedUpdatedMs(before);
@@ -319,8 +292,6 @@ await alertSay("Refresh failed", lines.join("\n"));
 returnToHomeScreen();
 }
 }
-// Full refresh (footer AI button): asks Oakley, through the saved alert webhook, to
-// check every source and publish a new feed. Read-only: no miner changes.
 async function fullRefreshMain() {
 const c = new Alert();
 c.title = "Full refresh (uses AI credits)";
@@ -368,8 +339,6 @@ returnToHomeScreen();
 await alertSay("Full refresh not sent", "The webhook returned " + (code || "no response") + ". Nothing was requested.");
 }
 }
-// Power Transfer footer button: confirm the live switch state, then optionally
-// ask Oakley to turn the Smart Life Power Transfer switch on or off.
 async function powerTransferActionMain() {
 let data = null;
 try { data = await fetchLiveFeed(); } catch (e) { data = null; }
@@ -429,8 +398,6 @@ returnToHomeScreen();
 await alertSay("Not sent", "The webhook returned " + (code || "no response") + ". Power Transfer was not changed.");
 }
 }
-// Shunt camera check (footer camera button): asks Oakley, through the saved alert webhook,
-// to read the Nest shunt cameras and publish the battery readings. Read-only: no miner changes.
 async function shuntCameraCheckMain() {
 const c = new Alert();
 c.title = "Check shunt cameras (uses AI credits)";
@@ -477,8 +444,6 @@ try {
 const data = MANUAL_REFRESH ? await fetchManualRefreshFeed() : await fetchAutomaticFeed();
 const cachedData = readCachedFeed();
 if (cachedIsNewer(cachedData, data)) {
-// The saved copy is newer than what the download returned, so it is the newest
-// data available. Do not label it "Cached".
 return { data: cachedData, cached: false, refreshSoon: false };
 }
 try { fm.writeString(cachePath, JSON.stringify(data)); } catch (e) {}
@@ -610,7 +575,6 @@ const k = workerKeys[String(wk.name || "")];
 workerHashrates[k] = (workerHashrates[k] || 0) + (num(wk.hashrate_1h) ?? num(wk.hashrate) ?? 0);
 }
 }
-// HeroMiners chart buckets: [time, hashrate, workers, valid, stale, invalid, ...].
 let accepted = 0, submitted = 0;
 if (Array.isArray(farm)) {
 for (const p of farm) {
@@ -711,8 +675,6 @@ const n = num(v);
 if (n == null) return "n/a";
 return (n > 0 ? "+" : "") + n.toFixed(d) + suffix;
 }
-// A vertical card. The inner horizontal spacer makes every card in a
-// horizontal row stretch to the same width, so the row fills edge to edge.
 function makeCard(parent, pad = 7, bg = C.card) {
 const card = parent.addStack();
 card.layoutVertically();
@@ -724,8 +686,6 @@ fill.layoutHorizontally();
 fill.addSpacer();
 return card;
 }
-// Battery charge % from the latest shunt calibration, carried forward by the feed.
-// Power Station is the capacity-weighted average of its shunted sub-banks.
 function bankSocText(v) {
 const p = num(v);
 if (p == null) return null;
@@ -738,16 +698,6 @@ dc.opaque = false;
 dc.respectScreenScale = false;
 return dc.getImage();
 }
-// Battery % color on the three larger battery cards (__FARM_P_OWNER__, Dec 27 2026 11:02 PM PT):
-// whether that bank lasts until morning (the next sunrise) at its 30-minute average rate.
-// Green: lasts until sunrise at the current rate (or is charging/steady).
-// Yellow: would run out before sunrise, but lowering that bank's mining power limits
-//         down to the 160W floor would make it last.
-// Red: even at 160W it would run out first; a rig stop or other load conservation is needed.
-// Runway is *_hours_to_empty (SOC x capacity / 30-min average discharge), less the feed age.
-// Power-limit savings: each online rig's draw scales with its per-card limit down to 160W
-// (Yurt draw is on the AC side, so its battery-side saving uses the 1.125 inverter factor).
-// Rigs already at or below 160W, or off, save nothing. Unknown data keeps the plain color.
 const BANK_MORNING_RIGS = { wildcat: ["wildcat1", "wildcat2"], printroom: ["printroom"], yurt: ["yurt"] };
 const BANK_MORNING_FLOOR_W = 160;
 const YURT_INVERTER_MULT = 1.125;
@@ -800,13 +750,6 @@ if (lvl === "yellow") return C.amber;
 if (lvl === "red") return C.red;
 return null;
 }
-// Battery card labels WILDCAT / PRINT / YURT colored by operating mode (__FARM_P_OWNER__, Dec 27 2026).
-// Same mode symbols and colors as the rig tile labels (rigStatusSymbols + rigModeLabelColor):
-// standard/full power gold, eco green, sleeping purple, powered down light blue-gray,
-// unexpected off red, Yurt heat mode orange.
-// Wildcat powers two rigs: use the running rigs' mode (eco if either running rig is in eco),
-// and show off only when both Wildcat rigs are off (unexpected red if either stopped unexpectedly,
-// else sleeping if either is still powered, else powered down).
 function bankModeLabelColor(data, bankKey) {
 const syms = rigStatusSymbols(data);
 const byKey = { yurt: syms[0], printroom: syms[1], wildcat1: syms[2], wildcat2: syms[3] };
@@ -818,10 +761,6 @@ if (pair.indexOf("⚠️") >= 0) return rigModeLabelColor("⚠️");
 if (pair.indexOf("💤") >= 0) return rigModeLabelColor("💤");
 return rigModeLabelColor("☁️");
 }
-// Grok logo (the current Grok app icon mark: white slashed ring on a black rounded
-// square), traced from the Grok icon on Wikimedia Commons, File:Grok-icon.svg.
-// Replaces the chat bubble next to the usage percentage (__FARM_P_OWNER__, Dec 27 2026).
-// Curves are pre-flattened to line segments; coordinates are fractions of the icon box.
 const GROK_LOGO_PATHS = [[[0.4165,0.5977],[0.766,0.2461],[0.766,0.2465],[0.867,0.1454],[0.8665,0.1461],[0.8659,0.1469],[0.8654,0.1477],[0.8648,0.1484],[0.8643,0.1492],[0.8637,0.1499],[0.8632,0.1507],[0.8627,0.1514],[0.8621,0.1522],[0.8616,0.153],[0.8398,0.1832],[0.8205,0.211],[0.8039,0.2371],[0.7902,0.2624],[0.7795,0.2876],[0.772,0.3135],[0.7679,0.3408],[0.7673,0.3705],[0.7704,0.4033],[0.7774,0.4399],[0.7773,0.4397],[0.7822,0.4664],[0.7845,0.4934],[0.7842,0.5206],[0.7811,0.5478],[0.7754,0.5746],[0.7668,0.601],[0.7555,0.6266],[0.7413,0.6514],[0.7242,0.675],[0.7042,0.6972],[0.6756,0.7222],[0.6442,0.7428],[0.6105,0.7588],[0.575,0.77],[0.5382,0.7762],[0.5005,0.7773],[0.4624,0.7731],[0.4244,0.7633],[0.387,0.7478],[0.3506,0.7264],[0.4335,0.6879],[0.4565,0.6956],[0.4797,0.7007],[0.5029,0.7031],[0.5261,0.7029],[0.5489,0.7],[0.5713,0.6945],[0.593,0.6862],[0.6138,0.6752],[0.6336,0.6614],[0.6522,0.6449],[0.6687,0.6262],[0.6825,0.6061],[0.6935,0.5849],[0.7018,0.5628],[0.7074,0.54],[0.7103,0.5169],[0.7105,0.4937],[0.708,0.4705],[0.703,0.4478],[0.6953,0.4257],[0.6932,0.4219],[0.6906,0.4187],[0.6875,0.4161],[0.684,0.4143],[0.6802,0.413],[0.6763,0.4125],[0.6722,0.4126],[0.6682,0.4135],[0.6642,0.4151],[0.6605,0.4173],[0.4165,0.5977],[0.4165,0.5977]],[[0.3661,0.6415],[0.366,0.6416],[0.133,0.85],[0.1375,0.844],[0.1423,0.8379],[0.1472,0.832],[0.1522,0.826],[0.1574,0.8202],[0.1627,0.8143],[0.168,0.8085],[0.1735,0.8027],[0.1789,0.7969],[0.1844,0.7911],[0.1998,0.7748],[0.2147,0.7584],[0.2285,0.7418],[0.2409,0.7248],[0.2513,0.7072],[0.2592,0.689],[0.2641,0.67],[0.2655,0.6501],[0.263,0.6291],[0.256,0.607],[0.2454,0.576],[0.2387,0.5443],[0.2359,0.5122],[0.2367,0.4802],[0.2413,0.4486],[0.2494,0.4177],[0.261,0.3878],[0.276,0.3594],[0.2944,0.3328],[0.316,0.3083],[0.3413,0.286],[0.3685,0.2672],[0.3972,0.2521],[0.4273,0.2406],[0.4582,0.2328],[0.4897,0.2286],[0.5214,0.228],[0.5529,0.2311],[0.584,0.2378],[0.6143,0.2483],[0.6208,0.2508],[0.6271,0.2535],[0.6332,0.2564],[0.6391,0.2594],[0.6449,0.2625],[0.6504,0.2657],[0.6557,0.269],[0.6608,0.2723],[0.6656,0.2755],[0.6702,0.2788],[0.5875,0.3171],[0.5641,0.309],[0.5403,0.304],[0.5163,0.302],[0.4926,0.3029],[0.4692,0.3065],[0.4465,0.3127],[0.4248,0.3213],[0.4044,0.3323],[0.3855,0.3454],[0.3683,0.3606],[0.3482,0.384],[0.3319,0.41],[0.3196,0.438],[0.3115,0.4675],[0.3079,0.4978],[0.309,0.5284],[0.3152,0.5586],[0.3266,0.5879],[0.3435,0.6158],[0.3661,0.6415],[0.3661,0.6415]]];
 function grokLogoIcon() {
 const dc = new DrawContext();
@@ -878,9 +817,6 @@ t.font = Font.systemFont(12);
 t.lineLimit = 1;
 return t;
 }
-// Battery percentage drawn as a number inside a horizontal battery symbol (like the
-// iOS battery percentage icon). Outline, nub and a translucent level bar use the
-// make-it-to-morning color; the bare number sits on top in bold white.
 function batteryPctIcon(pct, color) {
 const dc = new DrawContext();
 const W = 120, H = 56;
@@ -914,7 +850,6 @@ path.addLine(new Point(x + r, y));
 }
 path.closeSubpath();
 };
-// Body outline as a filled ring (outer clockwise, inner counter-clockwise).
 const bx = 2, by = 3, bw = 104, bh = 50, br = 13, t = 5;
 dc.setFillColor(c);
 const ring = new Path();
@@ -922,12 +857,10 @@ rr(ring, bx, by, bw, bh, br, false);
 rr(ring, bx + t, by + t, bw - 2 * t, bh - 2 * t, br - t, true);
 dc.addPath(ring);
 dc.fillPath();
-// Terminal nub.
 const nub = new Path();
 rr(nub, bx + bw + 3, 19, 9, 18, 4, false);
 dc.addPath(nub);
 dc.fillPath();
-// Translucent level bar inside the body.
 const p = Math.max(0, Math.min(100, pct));
 const ix = bx + t + 3, iy = by + t + 3, iw = bw - 2 * t - 6, ih = bh - 2 * t - 6;
 const fw = iw * p / 100;
@@ -938,7 +871,6 @@ rr(bar, ix, iy, fw, ih, Math.min(6, fw / 2), false);
 dc.addPath(bar);
 dc.fillPath();
 }
-// Bare number, bold white, centered in the body.
 const txt = String(Math.round(p));
 const fs = txt.length >= 3 ? 31 : 36;
 dc.setFont(Font.boldSystemFont(fs));
@@ -965,8 +897,6 @@ t.textColor = color || C.bright;
 t.lineLimit = 1;
 t.minimumScaleFactor = 0.7;
 }
-// Bright pickaxe icon drawn as an image. The ⛏️ emoji renders on the iPhone as a tiny,
-// faint gray glyph, so the Wildcat and Print Room mining-kWh lines use this instead.
 function pickaxeIcon(size, color) {
 const dc = new DrawContext();
 const S = 64;
@@ -977,7 +907,6 @@ const c = color || new Color("#FFD60A");
 dc.setFillColor(c);
 dc.setStrokeColor(c);
 const P = (x, y) => new Point(x * S, y * S);
-// Straight handle from the lower left up to the upper right, into the middle of the head.
 const handle = new Path();
 handle.move(P(0.09, 0.87));
 handle.addLine(P(0.15, 0.93));
@@ -986,8 +915,6 @@ handle.addLine(P(0.67, 0.29));
 handle.closeSubpath();
 dc.addPath(handle);
 dc.fillPath();
-// Long, gently curved head perpendicular to the handle, thickest in the middle,
-// tapering to sharp points toward the upper left and the lower right.
 const headPts = [[0.339,0.115],[0.386,0.108],[0.427,0.108],[0.464,0.111],[0.5,0.116],[0.534,0.123],[0.566,0.131],[0.596,0.141],[0.625,0.152],[0.653,0.165],[0.68,0.179],[0.704,0.194],[0.728,0.211],[0.75,0.229],[0.771,0.249],[0.791,0.27],[0.809,0.292],[0.826,0.316],[0.841,0.34],[0.855,0.367],[0.868,0.395],[0.879,0.424],[0.889,0.454],[0.897,0.486],[0.904,0.52],[0.909,0.556],[0.912,0.593],[0.912,0.634],[0.905,0.681],[0.889,0.656],[0.875,0.63],[0.862,0.603],[0.848,0.576],[0.834,0.55],[0.819,0.524],[0.804,0.499],[0.788,0.474],[0.772,0.45],[0.755,0.427],[0.737,0.404],[0.718,0.383],[0.699,0.361],[0.679,0.341],[0.659,0.321],[0.637,0.302],[0.616,0.283],[0.593,0.265],[0.57,0.248],[0.546,0.232],[0.521,0.216],[0.496,0.201],[0.47,0.186],[0.444,0.172],[0.417,0.158],[0.39,0.145],[0.364,0.131]];
 const head = new Path();
 head.move(P(headPts[0][0], headPts[0][1]));
@@ -997,8 +924,6 @@ dc.addPath(head);
 dc.fillPath();
 return dc.getImage();
 }
-// Eco mode symbol: one green leaf, drawn as an image. Replaces the 🍃 emoji, which
-// renders as two falling leaves. Internal marker only; it is never shown as text.
 const SINGLE_LEAF = "singleleaf";
 function singleLeafIcon() {
 const dc = new DrawContext();
@@ -1009,8 +934,6 @@ dc.respectScreenScale = true;
 const c = new Color("#52D681");
 dc.setFillColor(c);
 const P = (x, y) => new Point(x / 64 * S, y / 64 * S);
-// One leaf, tip toward the upper right, base toward the lower left.
-// Filled only, same drawing calls as the pickaxe icons.
 const leaf = new Path();
 leaf.move(P(14, 52));
 leaf.addCurve(P(46, 10), P(10, 34), P(18, 16));
@@ -1019,7 +942,6 @@ leaf.addCurve(P(14, 52), P(18, 55), P(15, 54));
 leaf.closeSubpath();
 dc.addPath(leaf);
 dc.fillPath();
-// Short stem as a filled sliver, so the icon does not depend on strokePath.
 const stem = new Path();
 stem.move(P(11, 59));
 stem.addLine(P(15, 55));
@@ -1029,7 +951,6 @@ stem.addLine(P(12, 53));
 stem.closeSubpath();
 dc.addPath(stem);
 dc.fillPath();
-// Center vein as a thin filled strip in the dark background color.
 dc.setFillColor(new Color("#0D1117"));
 const vein = new Path();
 const pts = [];
@@ -1061,9 +982,6 @@ t.font = Font.systemFont(size);
 t.lineLimit = 1;
 return t;
 }
-// Yurt heat mode symbol: three orange wavy vertical lines (rising heat), drawn as an
-// image. Replaces the fire emoji, which looked like a problem. Internal marker only;
-// it is never shown as text.
 const HEAT_WAVES = "heatwaves";
 function heatWavesIcon() {
 const dc = new DrawContext();
@@ -1072,8 +990,6 @@ dc.size = new Size(S, S);
 dc.opaque = false;
 dc.respectScreenScale = true;
 dc.setFillColor(new Color("#FF9F43"));
-// Three vertical sine waves, drawn as filled ribbons so the icon uses fillPath,
-// the same call the pickaxe icons already use on the phone.
 for (const x of [0.24, 0.50, 0.76]) {
 const steps = 28;
 const left = [];
@@ -1119,8 +1035,6 @@ t.textColor = new Color("#FF9F43");
 t.lineLimit = 1;
 return t;
 }
-// Shunt camera button symbol: a small camera (body, top hump, round lens), drawn as an
-// image with filled paths, the same calls the pickaxe, leaf and heat-wave icons use.
 function cameraIcon(color, lensColor) {
 const dc = new DrawContext();
 const S = 64;
@@ -1131,7 +1045,6 @@ const c = color || new Color("#7FE3D4");
 const lens = lensColor || new Color("#143A3A");
 const P = (x, y) => new Point(x * S, y * S);
 dc.setFillColor(c);
-// Top hump (viewfinder housing), slightly narrower at the top.
 const hump = new Path();
 hump.move(P(0.33, 0.31));
 hump.addLine(P(0.38, 0.19));
@@ -1140,7 +1053,6 @@ hump.addLine(P(0.67, 0.31));
 hump.closeSubpath();
 dc.addPath(hump);
 dc.fillPath();
-// Body: rounded rectangle.
 const x0 = 0.06, x1 = 0.94, y0 = 0.28, y1 = 0.86, r = 0.09;
 const body = new Path();
 const arc = (cx, cy, a0, a1) => {
@@ -1157,7 +1069,6 @@ arc(x0 + r, y1 - r, 0.5 * Math.PI, Math.PI);
 body.closeSubpath();
 dc.addPath(body);
 dc.fillPath();
-// Lens: outer ring in the button color, inner disc in the camera color.
 const circle = (cx, cy, rad) => {
 const p = new Path();
 for (let k = 0; k <= 32; k++) {
@@ -1174,15 +1085,11 @@ dc.fillPath();
 dc.setFillColor(c);
 dc.addPath(circle(0.50, 0.575, 0.115));
 dc.fillPath();
-// Small flash dot near the upper right of the body.
 dc.setFillColor(lens);
 dc.addPath(circle(0.82, 0.39, 0.04));
 dc.fillPath();
 return dc.getImage();
 }
-// Power Transfer button symbol (__FARM_P_OWNER__, Dec 28 2026): a lightning bolt with a small
-// right-pointing transfer arrow, drawn as an image in the button's state color.
-// Green = good time to turn Power Transfer on, red = turn it off, slate = standby.
 function powerTransferIcon(hex) {
 const dc = new DrawContext();
 const S = 64;
@@ -1197,13 +1104,11 @@ p.closeSubpath();
 return p;
 };
 dc.setFillColor(new Color(hex));
-// Lightning bolt, leaning right, occupying the left/center of the icon.
 dc.addPath(poly([
 [0.50, 0.04], [0.16, 0.56], [0.38, 0.56], [0.30, 0.96],
 [0.66, 0.40], [0.44, 0.40], [0.56, 0.04],
 ]));
 dc.fillPath();
-// Transfer arrow to the right, lower right corner.
 dc.addPath(poly([
 [0.62, 0.70], [0.80, 0.70], [0.80, 0.60], [0.98, 0.78],
 [0.80, 0.96], [0.80, 0.86], [0.62, 0.86],
@@ -1226,10 +1131,6 @@ t.textColor = new Color(hex);
 t.lineLimit = 1;
 return t;
 }
-// Live Smart Life switch symbols (__FARM_P_OWNER__, Dec 28 2026). Shown only while the switch is ON.
-// Power Transfer active: a glowing emerald bolt with a bright cyan arrow.
-// dir "out" = Wildcat sending (bolt then arrow pointing right),
-// dir "in"  = Print Room / Power Station receiving (arrow pointing right into the bolt).
 const XFER_ICON_PALETTES = {
 wc_ps: { glow: "#00E5FF", glowA: 0.32, bolt: "#35FFC0", arrow: "#62F4FF" },
 ps_yurt: { glow: "#F472B6", glowA: 0.34, bolt: "#FF6EC7", arrow: "#FFB3E6" },
@@ -1285,9 +1186,6 @@ t.textColor = new Color(pal.bolt);
 t.lineLimit = 1;
 return t;
 }
-// H2O Heater active: a bright sky-blue water droplet with a warm orange heat glow
-// behind it and two small orange steam wisps beside it. Distinct from the Yurt's
-// orange heat-waves symbol.
 function h2oHeaterOnIcon() {
 const dc = new DrawContext();
 const S = 72;
@@ -1361,10 +1259,6 @@ t.font = Font.systemFont(size);
 t.lineLimit = 1;
 return t;
 }
-// Solar kWh harvested today, drawn inside a sun symbol (__FARM_P_OWNER__, Dec 28 2026).
-// Warm golden-amber sun: 8 short rays around a bright gold disc, with the harvested
-// kWh as a bold dark number centered in the disc so it stays readable at widget scale.
-// Retina-scale DrawContext image, same approach as the "Lost" leaf badge.
 function solarHarvestSunIcon(kwh) {
 const dc = new DrawContext();
 const S = 96;
@@ -1383,7 +1277,6 @@ p.addCurve(new Point(x + r, y), new Point(x + k, y - r), new Point(x + r, y - k)
 p.closeSubpath();
 return p;
 };
-// Short radiating rays: rounded-tip spikes from the disc edge out to the rim.
 const rays = new Path();
 const n = 8, rIn = 30, rOut = 47, halfW = 4.6;
 for (let i = 0; i < n; i++) {
@@ -1401,7 +1294,6 @@ rays.closeSubpath();
 dc.setFillColor(new Color("#FFB020"));
 dc.addPath(rays);
 dc.fillPath();
-// Bright warm gold disc with a slightly deeper amber rim.
 const disc = circle(cx, cy, 34);
 dc.setFillColor(new Color("#FFD23F"));
 dc.addPath(disc);
@@ -1418,8 +1310,6 @@ dc.setTextAlignedCenter();
 dc.drawTextInRect(txt, new Rect(cx - 34, cy - fs * 0.62, 68, fs * 1.3));
 return dc.getImage();
 }
-// Open-frame portable propane generator: tubular frame, orange fuel tank,
-// engine and alternator, outlet panel, and two wheels.
 function propaneGeneratorIcon() {
 const dc = new DrawContext();
 const K = 3;
@@ -1446,23 +1336,18 @@ pts.push([x + r * Math.cos(a), y + r * Math.sin(a)]);
 }
 return poly(pts);
 };
-// Fuel filler cap and top propane/fuel tank.
 fill(rect(10, 1.2, 6, 3), "#FFE2A8");
 fill(poly([[5,4],[32,4],[36,7.5],[36,11],[33,13.5],[5,13.5],[3,11],[3,6.5]]), "#FF9F2E");
 stroke(poly([[8,8.5],[30,8.5]], false), "#FFD28A", 1.2);
-// Engine cooling fins on the left and round alternator in the middle.
 fill(rect(7, 14.5, 10, 8), "#E6EDF3");
 for (const y of [16.5, 19, 21.5]) stroke(poly([[8,y],[16,y]], false), "#161B22", 0.9);
 fill(circle(21.5, 18.5, 5), "#FF9F2E");
 fill(circle(21.5, 18.5, 2), "#161B22");
-// Control panel with an outlet.
 fill(rect(28, 14.5, 8, 8.5), "#58A6FF");
 fill(rect(30, 16.8, 1.2, 2.5), "#0D1117");
 fill(rect(32.8, 16.8, 1.2, 2.5), "#0D1117");
-// Protective tubular cage.
 stroke(poly([[2,26],[2,5],[5,2.8],[35,2.8],[38,6],[38,26]], false), "#FFC46B", 1.9);
 stroke(poly([[2,24.5],[38,24.5]], false), "#FFC46B", 1.9);
-// Wheel and support foot.
 fill(circle(9, 25, 4.2), "#0D1117");
 stroke(circle(9, 25, 3.2), "#E6EDF3", 1.5);
 fill(circle(9, 25, 1.1), "#E6EDF3");
@@ -1474,7 +1359,6 @@ if (v >= 1000000) return (v / 1000000).toFixed(1) + "M";
 if (v >= thousands) return (v / 1000).toFixed(v >= 10000 ? 0 : 1) + "k";
 return v.toFixed(decimals);
 }
-// Mechanical odometer-style lifetime dollars.
 function propaneOdometerIcon(label, fontSize) {
 const chars = label.split("");
 const K = 3;
@@ -1641,9 +1525,6 @@ if (level === "warn") return 2;
 if (level === "info") return 1;
 return 0;
 }
-// ---------- Alert-bar action + webhook setup (same script, runs in the app) ----------
-// Tapping the alert bar opens THIS script through scriptable:///run/<this script>?kind=sunrise_trim...
-// Secrets (webhook URL + key) live only in the iOS Keychain.
 const ALERT_KC_URL = "farm_alert_webhook_url";
 const ALERT_KC_KEY = "farm_alert_webhook_key";
 const ALERT_PL_FLOOR_W = 160;      // __FARM_P_OWNER__'s lowest normal per-card limit (Cloudy profile)
@@ -1669,7 +1550,6 @@ function alertWebhookConfigured() {
 const u = alertKcGet(ALERT_KC_URL), k = alertKcGet(ALERT_KC_KEY);
 return !!(u && k && /^https:\/\//.test(u));
 }
-// Same computation the widget uses for the red sunrise note, from the LIVE feed.
 function alertLiveSunriseTrim(data, nowMs) {
 const pvNowKw = num(data.wildcat_pv_kw) ?? 0;
 if (!(data.weather_is_day === false && pvNowKw <= 0.05)) return { active: false, reason: "it is daytime now" };
@@ -1684,7 +1564,6 @@ const rigs = data.rigs || {};
 let wcCur = null, prCur = null;
 const w1 = rigs.wildcat1 || {}, w2 = rigs.wildcat2 || {};
 const prRig = rigs.printroom || {};
-// Only running rigs can be trimmed. A stopped rig is left stopped.
 if (wc && w1.online === false && w2.online === false) wc = null;
 if (pr && prRig.online === false) pr = null;
 if (!wc && !pr) return { active: false, reason: "the rigs named in the trim are stopped" };
@@ -1703,16 +1582,12 @@ active: true, srHours: srInfo.hours, note: noteParts.join(" · ") + " to make su
 wc: wc ? Number(wc) : null, pr: pr ? Number(pr) : null, wcCur, prCur,
 };
 }
-// What the routine would actually set: never below the 160W floor; if a rig is
-// already at or below the floor it is left unchanged.
 function alertAppliedW(target, cur) {
 if (target == null) return null;
 if (target >= ALERT_PL_FLOOR_W) return target;
 if (cur != null && cur <= ALERT_PL_FLOOR_W) return cur;
 return ALERT_PL_FLOOR_W;
 }
-// Decide what to do with a tap, using only the live feed (the widget snapshot may be
-// old because iOS refreshes widgets late). Returns { ok, reason, plan }.
 function alertEvaluateTap(params, data, nowMs) {
 if (!params || params.v !== "1" || params.kind !== "sunrise_trim") {
 return { ok: false, reason: "This tap did not carry a recognized suggestion." };
@@ -1794,7 +1669,6 @@ post.body = JSON.stringify(payload);
 await post.loadString();
 return post.response ? post.response.statusCode : 0;
 }
-// Webhook setup / management. Secrets go straight into the Keychain.
 async function alertWebhookSetup(manage) {
 const have = alertWebhookConfigured();
 let pick = 0;
@@ -1840,10 +1714,8 @@ msg = "HTTP " + code + (code >= 200 && code < 300 ? " — webhook reached." : " 
 await alertSay("Test ping", msg);
 }
 }
-// Manual run in the app, after the normal preview.
 async function alertManualSetupPrompt() {
 if (!alertWebhookConfigured()) {
-// Ask once; after "Later" stay quiet on manual runs (tapping the alert bar still offers setup).
 const flag = fm.joinPath(fm.documentsDirectory(), "farm_alert_setup_later.txt");
 try { if (fm.fileExists(flag)) return; } catch (e) {}
 const a = new Alert();
@@ -1855,8 +1727,6 @@ if ((await a.presentAlert()) === 0) await alertWebhookSetup(false);
 else { try { fm.writeString(flag, "later"); } catch (e) {} }
 return;
 }
-// Already configured: offer replace / remove / test only when this script's widget
-// Parameter is set to "setup". Otherwise the preview stays exactly as before.
 let p = "";
 try { p = String(args.widgetParameter || "").trim().toLowerCase(); } catch (e) {}
 if (p === "setup") await alertWebhookSetup(true);
@@ -1897,8 +1767,6 @@ tapped_iso: new Date(nowMs).toISOString(),
 nonce: nonce,
 };
 }
-// Opened from the bottom-right power-save countdown, including "Save NOW".
-// Independent of the sunrise trim recommendation and of the alert bar.
 function reduceLimitText(limits) {
 if (!limits || !limits.length) return "?";
 const lo = Math.min.apply(null, limits), hi = Math.max.apply(null, limits);
@@ -2031,17 +1899,6 @@ await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was 
 await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
 }
 }
-// ---------- Bottom-right forecast button: OK label and forecast menu ----------
-// __FARM_P_OWNER__, Dec 28 2026: show "OK" when the current power settings already match the
-// upcoming weather forecast and no forecast stop is due right now. Tapping opens a
-// menu with the forecast status, applying the forecast power settings, and stopping
-// rigs completely when the forecast calls for it or __FARM_P_OWNER__ chooses to. Every stop has
-// its own confirmation naming the rigs and the method.
-// __FARM_P_OWNER__, Dec 28 2026 later: Reduced Idle Power Consumption is enabled, and both Wildcat
-// rigs should use HiveOS Stop miner so they stay powered on and can be restarted remotely
-// each morning. Wildcat 1 defaults to Stop miner. A separate optional entry can still
-// fully shut down Wildcat 1 (0 W, manual power-on) if __FARM_P_OWNER__ wants that for several days.
-// Never power off Wildcat 2 or Print Room. The Yurt is never offered.
 const FORECAST_STOP_CHOICES = [
 { key: "wildcat1", short: "W1", name: "170HX-01 WILDCAT", id: __FARM_P_RIG_W1__, method: "Stop miner" },
 { key: "wildcat2", short: "W2", name: "170HX-02 WILDCAT", id: __FARM_P_RIG_W2__, method: "Stop miner" },
@@ -2049,7 +1906,6 @@ const FORECAST_STOP_CHOICES = [
 ];
 const FORECAST_ALLOW_SHUTDOWN_RIG_IDS = [__FARM_P_RIG_W1__];
 function forecastStopMethod(rig) {
-// Shutdown only when this choice explicitly asks for the optional Wildcat 1 full shutdown.
 if (rig && rig.method === "Shutdown" && Number(rig.id) === __FARM_P_RIG_W1__) return "Shutdown";
 return "Stop miner";
 }
@@ -2099,7 +1955,6 @@ const iso = data && (data.weather_plan_stop_from_iso || data.weather_plan_future
 const ms = iso ? Date.parse(iso) : NaN;
 return Number.isFinite(ms) && ms <= Date.now() && forecastStopRigs(data).length > 0;
 }
-// Label without the bolt, or null to leave the existing label alone.
 function forecastButtonLabel(data) {
 if (!isWeather14d(data)) return null;
 if (String(data.power_save_phase || "") === "shutdown") return null;
@@ -2352,11 +2207,6 @@ await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was 
 await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
 }
 }
-// ---------- Alert-bar restart of offline/stopped miners ----------
-// When the alert bar shows one or more rigs offline, tapping ONLY that bar opens
-// this script, reloads the live feed, names the offline rigs, and after __FARM_P_OWNER__
-// confirms sends kind "restart_miners" to the same webhook. Nothing is sent on
-// cancel, a stale/cached feed, no offline rig, or a missing webhook.
 const RESTART_RIGS = [
 { key: "yurt", short: "YURT", name: "170HX YURT", id: __FARM_P_RIG_YURT__ },
 { key: "printroom", short: "PRINT", name: "170-HX PRINT ROOM", id: __FARM_P_RIG_PRINT__ },
@@ -2499,10 +2349,6 @@ await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was 
 await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
 }
 }
-// Daytime preview of both alert-bar actions. Opens with
-// scriptable:///run/<script>?kind=alert_test
-// or by running this script in the app with its Parameter set to "test".
-// Shows simulated confirmations only. Never posts to the webhook.
 async function alertPreviewMain() {
 let data = null;
 try { data = await fetchLiveFeed(); } catch (e) { data = null; }
@@ -2538,7 +2384,6 @@ c.addAction("Close preview");
 await c.presentAlert();
 }
 }
-// ---------- Alert bar follows the alert it is showing ----------
 const HOT_CARD_RIGS = {
 YURT: { key: "yurt", name: "170HX YURT", id: __FARM_P_RIG_YURT__ },
 PRINT: { key: "printroom", name: "170-HX PRINT ROOM", id: __FARM_P_RIG_PRINT__ },
@@ -2607,8 +2452,6 @@ const q = [
 return "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&");
 }
 function dynamicAlertTap(data, alert, srStatus, feedAgeMin, cached) {
-// Dec 28, 2026: All clear opens the 24h summary; any other bar text opens the alert
-// detail screen. Old per-alert actions are buttons on that screen (with confirmation).
 if (data) return { url: farmViewUrl(farmBarIsAllClear(alert) ? FARM_VIEW_SUMMARY : FARM_VIEW_ALERT) };
 const existing = alertTapAction(data, alert, srStatus, feedAgeMin, cached) || restartTapAction(data, alert, feedAgeMin, cached);
 if (existing) return existing;
@@ -2619,7 +2462,6 @@ if (!bare || /^all clear$/i.test(bare)) return null;
 if (feedAgeMin == null || feedAgeMin > ALERT_MAX_FEED_AGE_MIN) {
 return { url: alertExplainUrl("stale", bare) };
 }
-// HiveOS reporting alert: leave the bar on the widget-wide HiveOS tap. Never a restart.
 if (/hiveos issue/i.test(bare)) return null;
 const hot = parseHotCardAlert(bare);
 if (hot) return { url: hotCardTapUrl(hot, data) };
@@ -2741,14 +2583,6 @@ await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was 
 await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
 }
 }
-// ---------- "Not full today" tap: lower power so a bank can reach full today ----------
-// Tapping a daytime "Not full today" label on the Wildcat or Print battery card
-// opens this script with kind=charge_to_full&bank=wildcat|printroom. The script
-// reloads the live feed, reruns the daytime charge model published in
-// charge_model, and finds the smallest per-card power-limit reduction that lets
-// that bank reach full before sunset. After __FARM_P_OWNER__ confirms, it posts kind
-// "charge_to_full" to the same webhook. It never stops, starts, or reboots a
-// miner, never raises a limit, and never touches 170HX YURT.
 const CHARGE_BANKS = {
 wildcat: {
 label: "Wildcat",
@@ -2779,9 +2613,6 @@ const rig = ((data && data.rigs) || {})[key] || {};
 const arr = Array.isArray(rig.power_limits_w) ? rig.power_limits_w : [];
 return arr.map(v => num(v)).filter(v => v != null && v > 0).map(v => Math.round(v));
 }
-// Lower cards above the ceiling down to it. Cards already at or below the
-// ceiling (thermal trims) keep their lower limit. Nothing goes below 160W,
-// and a card already at or below 160W is left as it is.
 function chargeApplyCeiling(limits, ceiling) {
 return limits.map(w => {
 if (w <= ALERT_PL_FLOOR_W) return w;
@@ -2790,7 +2621,6 @@ return Math.max(ALERT_PL_FLOOR_W, ceiling);
 });
 }
 function chargeSum(a) { return a.reduce((s, v) => s + v, 0); }
-// Peak projected charge (%) before the sun goes down, for a bank load.
 function chargePeakSoc(bank, loadKw) {
 const soc = num(bank.soc_pct);
 const cap = num(bank.cap_kwh);
@@ -2813,7 +2643,6 @@ if (!limits || !limits.length) return "?";
 const lo = Math.min.apply(null, limits), hi = Math.max.apply(null, limits);
 return lo === hi ? lo + "W" : limits.join("/") + "W";
 }
-// Plan from the live feed. Returns { ok, reason } or a plan.
 function chargePlan(data, bankKey, nowMs) {
 const spec = CHARGE_BANKS[bankKey];
 if (!spec) return { ok: false, reason: "This tap did not name a battery bank. Nothing was sent." };
@@ -3024,8 +2853,6 @@ await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was 
 await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
 }
 }
-// Miner update symbol (feed fields from build_watch_status.py / miner_update_check.py).
-// Shown only when miner_update_available is true and a newer version is named.
 function minerUpdateInfo(d) {
 if (!d || d.miner_update_available !== true) return null;
 const v = typeof d.miner_update_version === "string" ? d.miner_update_version.trim() : "";
@@ -3067,7 +2894,6 @@ const pick = await a.presentAlert();
 if (pick === 0) Safari.openInApp(releaseUrl, false);
 else if (pick === 1) Safari.openInApp("https://the.hiveos.farm/farms/__FARM_P_HIVE_FARM__/", false);
 }
-// Opened from the alert bar.
 async function alertActionMain(params) {
 if (params.kind === "setup") { await alertWebhookSetup(true); return; }
 if (params.kind === "power_save") { await powerSaveActionMain(params); return; }
@@ -3081,8 +2907,6 @@ let data = null;
 try {
 data = await fetchLiveFeed();
 } catch (e) { data = null; }
-// A live download older than the local cache is not safe to act on.
-// The local cache itself is never used to authorize the action.
 if (data && cachedIsNewer(readCachedFeed(), data)) {
 await alertSay("Nothing to apply", "The live farm feed is older than the copy already saved on this phone, so nothing was sent.");
 return;
@@ -3129,8 +2953,6 @@ await alertSay("Not sent", "The webhook answered HTTP " + code + ". Nothing was 
 await alertSay("Not sent", "Could not reach the webhook: " + (e && e.message ? e.message : e));
 }
 }
-// An offline/stopped-rig alert must not hide the overnight power-adjustment recommendation.
-// Other alerts (temps, voltages, stale feed text) still take priority over the trim.
 function alertIsOfflineAlert(data) {
 const t = String(data && data.alert_text || "");
 if (/\boffline\b/i.test(t) || /\bstopped\b/i.test(t) || /rigs online/i.test(t)) return true;
@@ -3140,8 +2962,6 @@ function alertLevelAllowsSunriseTrim(data) {
 if (String(data && data.alert_level || "none") === "none") return true;
 return alertIsOfflineAlert(data);
 }
-// Overnight trim that can be shown beside an offline alert. Stopped rigs are removed
-// from the recommendation so the adjustment only lowers running rigs.
 function overnightTrimForDisplay(data, srStatus) {
 if (!srStatus || !srStatus.isRed || !srStatus.fullNote) return null;
 if (!alertLevelAllowsSunriseTrim(data)) return null;
@@ -3180,13 +3000,6 @@ q.push("feed=" + encodeURIComponent(String(data.updated_iso || "")));
 q.push("shown=" + encodeURIComponent(String(trim.fullNote || "")));
 return "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&");
 }
-// ---------- Alert-bar tap action ----------
-// When the alert bar shows the nighttime red sunrise trim recommendation, tapping
-// ONLY that bar runs THIS script in the Scriptable app (alert-bar action flow below),
-// which re-checks the live feed, asks __FARM_P_OWNER__ to confirm, and sends the request to
-// Oakley. Every other alert (All clear, stale feed, offline rigs, temps, voltages,
-// sell zone, ...) keeps the widget-wide tap target (HiveOS), except an offline/stopped
-// rig alert, which uses restartTapAction below. No secrets in this file.
 function alertTapAction(data, alert, srStatus, feedAgeMin, cached) {
 if (!data || cached) return null;                       // cached copy: never actionable
 if (feedAgeMin == null || feedAgeMin > 45) return null;  // stale or unknown age
@@ -3207,10 +3020,6 @@ wc: wc ? Number(wc) : null,
 pr: pr ? Number(pr) : null,
 };
 }
-// Always-visible alert bar. Feed staleness (>90m crit, >45m warn) overrides the
-// feed alert when it is at least as severe.
-// Weekly Grok usage percent for the alert bar, e.g. "26%". Returns null (hide) when
-// there is no usable value, or when the reset time has passed since the reading.
 function grokUsageText(data) {
 if (!data || typeof data !== "object") return null;
 const pct = num(data.grok_usage_pct);
@@ -3218,14 +3027,11 @@ if (pct == null || !Number.isFinite(pct) || pct < 0) return null;
 const resetMs = Date.parse(String(data.grok_usage_reset_iso || ""));
 if (Number.isFinite(resetMs) && Date.now() >= resetMs) {
 const obsMs = Date.parse(String(data.grok_usage_observed_iso || ""));
-// A reading taken after the reset belongs to the new week; otherwise it is stale.
 if (!Number.isFinite(obsMs) || obsMs < resetMs) return null;
 }
 if (pct >= 100) {
 const credits = data.grok_usage_credits_left_usd;
 const linked = data.grok_usage_credits_observed_iso;
-// The dollar amount must belong to this same usage reading. Older publishers
-// that replace only the percentage and its timestamps cannot revive old credits.
 if (typeof credits === "number" && Number.isFinite(credits) && credits >= 0 &&
 linked && data.grok_usage_observed_iso === linked) {
 return "$" + credits.toFixed(2);
@@ -3233,8 +3039,6 @@ return "$" + credits.toFixed(2);
 }
 return Math.round(pct) + "%";
 }
-// Estimated remaining AI usage. Credit-derived estimates require the same
-// matching credit amount that permits the dollar amount to be displayed.
 function grokUsageRunoutText(data) {
 const shown = grokUsageText(data);
 if (!shown) return null;
@@ -3287,13 +3091,6 @@ if (level === "warn") return { text: "\u26a0 " + text, color: C.amber, bg: "#4A3
 if (level === "info") return { text: text, color: C.greenBright, bg: "#1B4332" };
 return { text: "\u2713 All clear", color: new Color("#3FB950"), bg: "#12261A" };
 }
-// ---------- Farm hashrate color by rig status ----------
-// Red: any rig offline unexpectedly, the farm is not responding, or the feed is stale (>45 min).
-// Yellow: one or more rigs stopped on purpose (power save, manual hold, protective
-//         low-voltage stop) and none offline unexpectedly.
-// Green: every rig online and responding.
-// Rig state comes from the per-rig online flags (HiveOS), so a rig that is back
-// online clears red/yellow on the next refresh even if rigs_online lags.
 const FARM_RIG_KEYS = ["yurt", "printroom", "wildcat1", "wildcat2"];
 const FARM_STALE_MIN = 45;
 function farmRigOfflineState(data) {
@@ -3314,7 +3111,6 @@ offline++;
 let kind = d.stop_kind;
 if (kind == null && intentional && intentional.indexOf(key) >= 0) kind = "intentional";
 if (kind == null && unexpectedList && unexpectedList.indexOf(key) >= 0) kind = "unexpected";
-// Unknown reason for an offline rig is treated as unexpected.
 if (kind === "intentional") intentionalCount++;
 else unexpected++;
 }
@@ -3343,9 +3139,6 @@ if (st === "green") return C.greenBright;
 if (st === "yellow") return C.amber;
 return C.red;
 }
-// ---------- Solar kW color vs expected production ----------
-// Feed fields solar_color: green (>=80% of expected), yellow (50-80%), red (<50%),
-// neutral (night / dawn / dusk). Falls back to neutral gold if the field is absent.
 function solarKwColor(data, feedAgeMin) {
 const neutral = new Color("#F2CC60");
 if (!data) return neutral;
@@ -3355,7 +3148,6 @@ if (c === "yellow") return C.amber;
 if (c === "red") return C.red;
 return neutral;
 }
-// ---------- Daytime time-to-full vs nighttime cutoff countdown ----------
 function batterySlotDisplay(data, bankKey, nightRun) {
 const isDay = data && data.weather_is_day === true;
 if (isDay) {
@@ -3370,12 +3162,9 @@ return { text: String(text), color: color, estimated: true };
 }
 return { text: "", color: C.dim, estimated: false };
 }
-// Night: keep the runtime-to-cutoff countdown, but never the "49V cut"/"48V cut" placeholder.
 if (!nightRun || !nightRun.estimated) return { text: "", color: C.dim, estimated: false };
 return nightRun;
 }
-// Drop an offline/stopped alert that the per-rig flags no longer support
-// (rig came back online but the alert text was computed from a lagging count).
 function clearRecoveredOfflineAlert(data) {
 if (!data || typeof data !== "object") return data;
 const text = String(data.alert_text || "");
@@ -3390,13 +3179,6 @@ data.alert_text = "All clear";
 data.alert_level = "none";
 return data;
 }
-// ---------- Smarter alert bar (Dec 28, 2026) ----------
-// __FARM_P_OWNER__: rigs still submitting shares on HeroMiners must not be shown as offline even if
-// HiveOS reports them offline; rigs off on purpose (Print Room manual hold) stay out of the
-// alert bar; a HiveOS reporting problem shows as a HiveOS alert instead.
-// The feed builder applies the HeroMiners check. This is the widget-side guard so an older
-// or lagging feed can never put an intentionally stopped rig, or a rig confirmed mining via
-// HeroMiners, into the alert bar as "offline".
 const ALERT_RIG_SHORT_W = { yurt: "YURT", printroom: "PRINT", wildcat1: "W1", wildcat2: "W2" };
 function rigIntentionalOff(data, key) {
 const rigs = (data && data.rigs) || {};
@@ -3434,7 +3216,6 @@ for (const part of parts) {
 const m = part.match(/^(YURT|PRINT ROOM|PRINT|W1|W2)\b.*\b(offline|stopped)\b/i);
 if (!m) {
 if (/rigs online/i.test(part)) {
-// Count-based offline alert: keep only if some rig is unexpectedly offline.
 const anyUnexpected = FARM_RIG_KEYS.some(k => (rigs[k] || {}).online === false && !rigIntentionalOff(data, k));
 if (!anyUnexpected) { dropped = true; continue; }
 }
@@ -3453,7 +3234,6 @@ if (!dropped) return data;
 if (kept.length) {
 data.alert_text = kept.join(" \u00b7 ");
 if (!namedUnexpected && !kept.some(p => /\boffline\b|\bstopped\b/i.test(p))) {
-// Only non-offline pieces remain.
 }
 return data;
 }
@@ -3466,15 +3246,10 @@ data.alert_text = "All clear";
 data.alert_level = "none";
 return data;
 }
-// Battery bank 30-min averaged rate for the three battery cards (Dec 27, 2026).
-// Feed sign convention: *_batt_rate_kw positive = charging, negative = discharging.
-// Display: "↓" discharging, "↑" charging, then watts, then time to empty or full.
-// Missing data shows "rate n/a" instead of a guess.
 function bankRateDisplay(data, bankKey) {
 const rate = num(data ? data[bankKey + "_batt_rate_kw"] : null);
 const dir = String((data && data[bankKey + "_batt_direction"]) || "");
 if (rate == null || !dir) return { text: "rate n/a", color: C.dim, estimated: false, dir: "" };
-// __FARM_P_OWNER__ asked for the rate in wattage (W), Dec 27 2026 9:52 PM PT.
 const mag = Math.round(Math.abs(rate) * 1000) + "W";
 const fmtH = (h) => (h < 10 ? h.toFixed(1) : String(Math.round(h))) + "h";
 let arrow = "";
@@ -3549,7 +3324,6 @@ const charging = (dir === "charging" || (rate != null && rate > 0) || (shuntCurr
 if (trend === "+" && !charging) return "";
 return trend;
 }
-// Top-right cutoff slot: "~5.2h to 49V" while discharging, else "49V cut".
 function runtimeDisplay(hours, etaText, cutLabel) {
 const h = num(hours);
 if (h == null) return { text: cutLabel + " cut", color: C.dim, estimated: false };
@@ -3559,7 +3333,6 @@ if (h <= 1.5) color = C.red;
 else if (h <= 3) color = C.amber;
 return { text: text, color: color, estimated: true };
 }
-// Power-save countdown for the footer. Returns { text, color }.
 function powerSaveDisplay(data) {
 const goalText = String(data.power_save_text || "");
 const phase = String(data.power_save_phase || "");
@@ -3580,7 +3353,6 @@ else label = "Reduce " + totalMin + "m";
 return { text: "\u26a1 " + label, color: msLeft <= 24 * 3600 * 1000 ? C.amber : C.blue };
 }
 if (phase !== "reduce" && (data.power_save_feasible === false || /can.t full mon/i.test(goalText))) {
-// Shutdown phase only: even stopping the three rigs cannot get both banks full by Monday sunset.
 return { text: "⚡ Save NOW", color: C.red };
 }
 if (goalText === "Full Mon OK") {
@@ -3594,7 +3366,6 @@ if (!startIso) {
 if (reason.indexOf("Clear") === 0 || String(data.power_save_text || "").indexOf("Clear") === 0) {
 return { text: "\u2600\ufe0f Clear 7d+", color: C.green };
 }
-// Feed has no power-save data yet (older feed or forecast unavailable).
 return { text: "\u26a1 Save \u2014", color: C.muted };
 }
 const start = new Date(startIso).getTime();
@@ -3617,12 +3388,6 @@ return { text: "\u26a1 " + label, color: soon ? C.amber : C.blue };
 const prlVolumePromise = loadPrlVolume();
 const quantusSellPromise = loadQuantusSellSignal();
 const prlSliceTrendPromise = loadPrlSliceTrend();
-// ---------- 24h summary + alert detail screens (Dec 28, 2026) ----------
-// Tapping the green "All clear" bar opens view=summary24 (last 24 hours of mining and
-// solar). Tapping the bar when it shows anything else opens view=alert (what is wrong,
-// readings, why it matters, suggested fixes). Both are read-only screens rendered from
-// the published feed. Nothing is sent anywhere unless __FARM_P_OWNER__ taps an action button on
-// the alert screen, and every such action keeps its existing confirmation prompt.
 const FARM_VIEW_SUMMARY = "summary24";
 const FARM_VIEW_ALERT = "alert";
 const FARM_VIEW_PRLNET = "prlnet";
@@ -3791,7 +3556,6 @@ const m = s.mining || {};
 const so = s.solar || {};
 let h = "<h1>Last 24 hours</h1><div class='sub'>" + fvEsc(s.from_pt || "") + " \u2192 " + fvEsc(s.built_pt || "") +
 " PT \u00b7 feed " + fvEsc(data.updated_pt || "?") + "</div>";
-// Mining
 h += "<div class='card'><h2>\u26cf\ufe0f Mining</h2><div class='grid'>";
 h += fvKpi("Farm avg hashrate 24h", fvNum(m.avg_ph, 2, " PH/s"), "b");
 h += fvKpi("Uptime 24h (rig-hours)", fvNum(m.uptime_pct, 1, "%"));
@@ -3820,7 +3584,6 @@ h += fvKpi("Efficiency 24h", fvNum(m.eff_th_w, 2, " TH/W"));
 h += fvKpi("Earned per kWh", m.earn_per_kwh == null ? "\u2014" : "$" + Number(m.earn_per_kwh).toFixed(3));
 h += fvKpi("SDG&E rate / cost", (m.sdge_rate == null ? "\u2014" : "$" + Number(m.sdge_rate).toFixed(3)) + " <span class='m' style='font-size:12px'>" + fvMoney(m.sdge_cost) + "</span>");
 h += "</div><div class='note'>kWh is HiveOS energy used since midnight. Lost $ compares each rig with its normal full-power hashrate. Per-rig mined $ is the pool's 24h payout split by each rig's actual 24h hashrate contribution (average hashrate and uptime).</div></div>";
-// Solar
 h += "<div class='card'><h2>\u2600\ufe0f Solar harvested</h2><div class='grid'>";
 h += fvKpi("Homestead today", fvNum(so.today_kwh, 1, " kWh"), "y");
 h += fvKpi("Wildcat last 24h (EG4)", fvNum(so.wc_24h_kwh, 1, " kWh"), "y");
@@ -3896,14 +3659,12 @@ h += "<div class='row'><span>\ud83d\udca7 H2O Heater on-time</span><b>" + fvDur(
 const boosts = Array.isArray(so.boosts) ? so.boosts : [];
 h += "<div class='row'><span>Wildcat boost (160\u2192250W)</span><b>" + (boosts.length ? boosts.map(b => fvEsc(b.start) + "\u2013" + fvEsc(b.end || "now") + " <span class='m'>" + fvDur(b.min) + "</span>").join("<br>") : "none") + "</b></div>";
 h += "</div><div class='note'>\u2248 marks estimates: Print Room and Yurt solar from shunt readings, transfer kWh from Wildcat 1 EPS load" + (so.xfer_energy_basis === "received_at_power_station" ? " less transfer losses (energy received by the Power Station)" : "") + ", heater at 2.25 kW.</div></div>";
-// Net
 const net = num(s.net_kwh);
 h += "<div class='card'><h2>\u2696\ufe0f Net energy today</h2><div class='grid3'>";
 h += fvKpi("Solar in", fvNum(so.today_kwh, 1, " kWh"), "y");
 h += fvKpi("Mining used", fvNum(m.kwh, 1, " kWh"));
 h += fvKpi("Net", net == null ? "\u2014" : (net >= 0 ? "+" : "\u2212") + Math.abs(net).toFixed(1) + " kWh", net == null ? "" : net >= 0 ? "g" : "r");
 h += "</div><div class='note'>Since midnight. Other loads (transfer, heater, shed loads) are not subtracted.</div></div>";
-// Events
 h += "<div class='card'><h2>\ud83d\udd52 Notable events</h2>";
 const evs = Array.isArray(s.events) ? s.events : [];
 if (!evs.length) h += "<div class='m'>No logged events in the last 24 hours.</div>";
@@ -3919,7 +3680,6 @@ return { level: String((data && data.alert_level) || "warn"), title: t, wrong: t
 function buildAlertHtml(data, shownText, extra, actions) {
 let list = data && Array.isArray(data.alerts_detail) ? data.alerts_detail.slice() : [];
 const shown = String(shownText || "").replace(/^[\u26a0\u2713\s]+/, "").trim();
-// Drop feed details for rigs the widget no longer treats as offline.
 list = list.filter(a => {
 const mm = String(a && a.title || "").match(/^(Yurt|Print Room|Wildcat 1|Wildcat 2) offline$/);
 if (!mm) return true;
@@ -3962,11 +3722,6 @@ h += "<a class='btn sum' href='farmview://summary'>See the last 24 hours of mini
 h += "<a class='btn back' href='farmview://close'>Done</a>";
 return fvPage("Farm alerts", h);
 }
-// ---------- Animated power flow screen (Dec 28, 2026) ----------
-// Tapping the Solar tile opens view=flow: a read-only animated diagram of where power
-// is flowing from and to (sun -> three banks -> rigs, Power Transfer, shed charger,
-// yurt loads, H2O heater). Values come from the feed's power_flow block (built by
-// build_watch_status.py); older feeds fall back to the same published fields.
 const FARM_VIEW_FLOW = "flow";
 function flowModel(data) {
 const pf = data && data.power_flow && typeof data.power_flow === "object" ? data.power_flow : null;
@@ -3995,7 +3750,6 @@ solar: pf.solar || {}, banks: pf.banks || {}, rigs: pf.rigs || {}, transfer: pf.
 charger: pf.shed_charger || {}, ps: pf.power_station || {}, heater: pf.heater || {}, source: "power_flow"
 };
 }
-// Fallback for feeds built before power_flow existed.
 const wcPv = num(data.wildcat_total_pv_w) != null ? num(data.wildcat_total_pv_w) / 1000 : num(data.wildcat_pv_kw);
 const prPv = num(data.printroom_pv_kw) ?? (num(data.printroom_pv_w) != null ? num(data.printroom_pv_w) / 1000 : null);
 const yPv = num(data.yurt_pv_kw) ?? (num(data.yurt_pv_w) != null ? num(data.yurt_pv_w) / 1000 : null);
@@ -4043,7 +3797,6 @@ return "#ff6b6b";
 function flowArrowDefs() {
 return "<defs>" + ["#f2cc60", "#39d0d8", "#ff9f43", "#a78bfa", "#58a6ff", "#f472b6", "#56d4c8"].map(c => "<marker id='ah-" + c.slice(1) + "' viewBox='0 0 10 10' refX='7' refY='5' markerUnits='userSpaceOnUse' markerWidth='11' markerHeight='11' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='" + c + "'/></marker>").join("") + "</defs>";
 }
-// Display only: keep existing Hot Water Shed names and all internal feed keys.
 function flowShedName(text, replacement) {
 return String(text == null ? "" : text).replace(/\b(?:hot[ -]water|hw)[ -]shed\b|\bshed\b/gi, function(match) {
 return /^shed$/i.test(match) ? (replacement || "Hot Water Shed") : match;
@@ -4057,7 +3810,6 @@ return String(v == null ? "" : v).replace(/&/g, "\u0026amp;").replace(/</g, "\u0
 };
 var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 var when = function(ts) {
-// Convert to Pacific time without relying on recent Intl APIs.
 var year = new Date(ts).getUTCFullYear();
 var nthSunday = function(month, n) {
 var first = new Date(Date.UTC(year, month, 1)).getUTCDay();
@@ -4109,6 +3861,14 @@ var value = row.querySelector(".shed-value");
 var icon = row.querySelector(".shed-icon");
 if (!label || !value) return;
 try {
+      var saving = row.querySelector(".shed-saving");
+      if (saving && row.getAttribute("data-custom") !== "1") {
+        var availSaving = 348;
+        saving.setAttribute("font-size","8.5");
+        var swSaving=saving.getComputedTextLength();
+        if(swSaving>availSaving)saving.setAttribute("font-size",String(8.5*availSaving/swSaving));
+      }
+
 label.setAttribute("font-size", label.getAttribute("data-size"));
 value.setAttribute("font-size", value.getAttribute("data-size"));
 var game = row.querySelector(".shed-game");
@@ -4161,10 +3921,8 @@ value.setAttribute("fill", view.color);
 if (icon) icon.setAttribute("stroke", view.color);
 fit(row);
 });
-// Build mode is used by the same self-contained function to render SVG.
 return {esc:esc, describe:describe};
 }
-// oak350: propane generator plant in the Solar farm.
 const OAK350_H = 60;
 function oak350Gas(data, harvestText) {
 var v = data && data.generator;
@@ -4238,7 +3996,6 @@ p += "</g>";
 var end = 217 + OAK350_H;
 var width = on ? Math.min(7, 1.6 + Math.max(0, kw || 0) * .75).toFixed(1) : "1.4";
 var attr = " fill='none' stroke='" + (on ? orange : "#8b949e") + "' stroke-opacity='" + (on ? ".55" : ".9") + "' stroke-width='" + width + "' stroke-linecap='round'";
-// Mask only where a long harvest value would cross the continuous wire.
 var line = "<defs><mask id='gas-harvest-mask' maskUnits='userSpaceOnUse' x='0' y='0' width='390' height='300'>" +
 "<rect x='0' y='0' width='390' height='300' fill='#ffffff'/>" +
 "<g fill='#000000' stroke='#000000' stroke-width='6' stroke-linejoin='round'>" +
@@ -4254,7 +4011,6 @@ for (var j = 0; j < count; j++) line += "<circle class='gas-dot' r='3.2' fill='#
 line += "</g>";
 return {art:p, line:line};
 }
-// oak346: generator panel for the widget's embedded Power flow screen (ported from power.html).
 function oak346Num(v) {
 if (typeof v === "number") return isFinite(v) ? v : null;
 if (typeof v === "string" && v.trim() !== "") { var x = Number(v); return isFinite(x) ? x : null; }
@@ -4406,7 +4162,6 @@ var rem = N(g.hours_left);
 if (rem == null) rem = N(g.empty_runtime_h);
 if (rem == null && left != null && burn != null && burn > 0) rem = left / burn;
 var used = N(g.fuel_used_gal);
-// shut-off advice
 var status = str(g.stop_status), at = str(g.stop_at_pt), stopIso = tm(g.stop_at_iso), mins = N(g.stop_in_min);
 if (stopIso != null) mins = Math.ceil((stopIso - now) / 60000);
 else if (mins != null && upd != null && now > upd) mins -= Math.floor((now - upd) / 60000);
@@ -4460,7 +4215,6 @@ var OAK346_GPW_CSS = ".gpw{margin:2px 6px 8px;padding:8px 9px 7px;border:1px sol
 ".gpw-costs,.gpw-maint{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:11px;color:#b1bac5;margin-top:3px}.gpw-maint b{color:#e6edf3}" +
 ".gpw-saved{font-size:11px;color:#8fd19e;margin-top:3px}.gpw-oil.gpw-warn{color:#ffd779}.gpw-oil.gpw-due{color:#ff7b72}.gpw-stale{font-size:11px;color:#ffb020;margin-top:3px}" +
 "@media(max-width:350px){.gpw-model{display:none}.gpw-kw{font-size:19px}}@media (prefers-reduced-motion:reduce){.gpw-dot{animation:none}}";
-// oak293: storm propane readout on the Power flow screen.
 function stormPropanePanel(data, top) {
 try {
 const sp = data && data.storm_propane && typeof data.storm_propane === "object" ? data.storm_propane : null;
@@ -4538,18 +4292,18 @@ if (label.length > (big ? 43 : 65)) label = "Combined " + it.actions.length + " 
 }
 return flowShedName(label, "Hot Water Shed");
 };
-var height = 25 + (primary ? 57 : 0) + items.length * (expanded ? 32 : 21) + 5;
+var height = 25 + (primary ? 57 : 0) + items.length * (expanded ? 40 : 21) + 5;
 var out = "<g class='shed-panel'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
 "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
 "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Keep off the generator</text>" +
-"<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "Current gaming time for all 4 PCs" : "no gaming \u0026middot; Pacific time") + "</text>";
+"<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "Savings and extra time for 4 PCs" : "no gaming \u0026middot; Pacific time") + "</text>";
 var draw = function(it, y, big) {
 var v = api.describe(it);
 var label = labelFor(it, big);
 var compact = {key:it.key, status:it.status, deadline_iso:it.deadline_iso || null, past_point:!!it.past_point};
 var ok = it.needs_ok && it.status !== "on_already_off" && it.status !== "not_needed";
 var r = "<g class='shed-row' data-primary='" + (big ? "1" : "0") + "' data-shed='" + api.esc(JSON.stringify(compact)) + "'>";
-r += "<title>" + api.esc(flowShedName(it.text || label, "Hot Water Shed")) + "</title>";
+r += "<title>" + api.esc(flowShedName((it.text || label) + (it.savings ? " " + it.savings.text + "; " + (it.savings.gaming_text || "") + ". " + (it.savings.basis || "") : ""), "Hot Water Shed")) + "</title>";
 var ly = big ? y + 19 : y;
 var iconSize = big ? 17 : 12;
 var ls = big ? 15 : 10.5;
@@ -4574,6 +4328,52 @@ var known = gh !== null && isFinite(gh);
 var gameCap = typeof data.gaming_max_hours === "number" ? data.gaming_max_hours : 48;
 var gameText = known ? "4 PCs " + String(Math.round(gh * 10) / 10) + "h" + (gh >= gameCap ? "+" : "") : "4 PCs n/a";
 var gameColor = known && Math.round(gh * 10) / 10 <= 0 ? "#ff6b6b" : (known ? "#8fd19e" : "#8b949e");
+var keepSavings = data.keep_off_savings && data.keep_off_savings[it.key];
+it = Object.assign({}, it);
+it.savings = null;
+if (keepSavings && typeof keepSavings === "object") {
+var ksNum = function(v) { return v !== null && v !== undefined && v !== "" && isFinite(Number(v)) ? Number(v) : null; };
+var ksPct = ksNum(keepSavings.pct_per_day), ksKwh = ksNum(keepSavings.kwh_per_day), ksExtra = ksNum(keepSavings.extra_4pc_hours);
+var ksBanks = {power_station:"Power Station", printroom:"Power Station", wildcat:"Wildcat", hot_water_shed:"Hot Water Shed", whs:"Hot Water Shed"};
+var ksBank = ksBanks[keepSavings.bank] || String(keepSavings.bank || "");
+if (ksPct !== null && ksKwh !== null) {
+var ksText = (keepSavings.hypothetical ? "If running: " : "") + "saves ~" + ksPct.toFixed(1) + "% of " + ksBank + " per day (~" + ksKwh.toFixed(1) + " kWh)";
+var ksLines = [(keepSavings.hypothetical ? "If running: " : "") + "saves ~" + ksPct.toFixed(1) + "% of " + ksBank, keepSavings.hypothetical ? "would save ~" + ksKwh.toFixed(1) + " kWh/day" : "~" + ksKwh.toFixed(1) + " kWh per day"];
+if (keepSavings.banks && typeof keepSavings.banks === "object") {
+ var ksEntries = Object.keys(keepSavings.banks).map(function(k){return keepSavings.banks[k];}).filter(function(e){return e && ksNum(e.kw) !== null && Number(e.kw)>0;});
+ if (ksEntries.length > 1) {
+  ksLines = ksEntries.map(function(e,i){
+   var ep=ksNum(e.pct_per_day), ek=ksNum(e.kwh_per_day), eb=ksBanks[e.bank] || String(e.bank || "");
+   var prefix=i===0 && keepSavings.hypothetical ? "If running: " : "";
+   if(ep!==null && ep>100)return prefix+eb+": ~"+(ek===null?"?":ek.toFixed(1))+" kWh (24 h equivalent)";
+   return prefix+eb+": ~"+(ep===null?"?":ep.toFixed(1))+"%/day (~"+(ek===null?"?":ek.toFixed(1))+" kWh)";
+  });
+  ksText=ksLines.join("; ");
+ }
+}
+var ksHideGame = keepSavings.show_gaming_hours === false || it.key === "heat_pump_off";
+var ksExtraText = ksExtra === null ? "" : (keepSavings.capped ? "≥ +" : "+") + (Math.round(ksExtra * 10) / 10) + "h";
+var ksGame = ksHideGame ? "" : keepSavings.hypothetical ? "current saving 0" + (ksExtra ? "; " + ksExtraText + " if running" : "") : ksExtra === null ? "" : ksExtraText + " for 4 PCs";
+var ksBasis = keepSavings.basis || "";
+if (ksHideGame) {
+ var ksCut = ksBasis.indexOf("Extra four-PC gaming hours:");
+ if (ksCut < 0) ksCut = ksBasis.indexOf("Fallback estimate:");
+ if (ksCut >= 0) ksBasis = ksBasis.slice(0, ksCut);
+}
+it.savings = {lines:ksLines, text:ksText, gaming_text:ksGame, basis:ksBasis + (keepSavings.text ? " " + keepSavings.text : "")};
+var ksTitle = r.indexOf("<title>"), ksTitleEnd = r.indexOf("</title>");
+if (ksTitle >= 0 && ksTitleEnd > ksTitle) {
+ r = r.slice(0, ksTitle) + "<title>" + api.esc(flowShedName((it.text || label) + " " + it.savings.text + "; " + it.savings.gaming_text + ". " + it.savings.basis, "Hot Water Shed")) + "</title>" + r.slice(ksTitleEnd + 8);
+}
+}
+}
+if (it.savings && typeof it.savings.text === "string") {
+r += "<text class='shed-game' data-size='" + (big ? 13 : 8.5) + "' x='" + (big ? 373 : 378) + "' y='" + detailY +
+ "' text-anchor='end' font-size='" + (big ? 13 : 8.5) + "' font-weight='700' fill='#8fd19e'>" +
+ api.esc(it.savings.gaming_text || "") + "</text>";
+r += "<text class='shed-saving' x='" + (big ? 35 : 30) + "' y='" + (detailY + 11) +
+ "' text-anchor='start' font-size='8.5' font-weight='500' fill='#c9d1d9'>" + api.esc(it.savings.text) + "</text></g>";
+} else {
 if (it.key === "heat_pump_off") {
 r += "</g>";
 } else {
@@ -4582,6 +4382,7 @@ r += "<text class='shed-game' data-size='" + (big ? 13 : 10.5) + "' x='" + (big 
 api.esc(gameText) + "</text></g>";
 }
 
+}
 } else {
 r += "<text class='shed-value' data-size='" + vs + "' x='" + (big ? 35 : 378) + "' y='" + (big ? y + 42 : y) +
 "' text-anchor='" + (big ? "start" : "end") + "' font-size='" + vs + "' font-weight='700' fill='" + v.color + "'>" +
@@ -4595,7 +4396,7 @@ out += draw(primary, y, true);
 y += 57;
 }
 items.forEach(function(it, index) {
-out += draw(it, y + (expanded ? 11 + index * 32 : 13 + index * 21), false);
+out += draw(it, y + (expanded ? 11 + index * 40 : 13 + index * 21), false);
 });
 out += "</g>";
 return {svg:out, height:height + 10};
@@ -4801,12 +4602,101 @@ return "<g class='rabbit-heater-indicator' role='img' aria-label='Rabbit heater 
 "<path d='M14 3 C14 3 7 12 7 16 A7 7 0 0 0 21 16 C21 12 14 3 14 3 Z' fill='none' stroke='#211500' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/>" +
 "<text x='28' y='17.5' font-size='12' font-weight='800' fill='#211500'>Rabbit heater ON</text></g>";
 }
+function renderRV(x, y, on, scale) {
+var px = (typeof x === "number" && isFinite(x)) ? x : (parseFloat(x) || 0);
+var py = (typeof y === "number" && isFinite(y)) ? y : (parseFloat(y) || 0);
+var s = (scale === undefined || scale === null) ? 1 : Number(scale);
+if (!isFinite(s) || s <= 0) { s = 1; }
+var active = !!on;
+var label = active ? "RV fridge on" : "RV fridge off";
+var out = [];
+function add(v) { out.push(v); }
+add('<g class="rvi-root ' + (active ? 'rvi-on' : 'rvi-off') + '" transform="translate(' + px + ' ' + py + ') scale(' + s + ')" role="img" aria-label="' + label + '">');
+add('<title>' + label + '</title>');
+if (active) {
+add('<style type="text/css">' +
+'@-webkit-keyframes rvi-pulse{0%,100%{opacity:1}50%{opacity:.68}}' +
+'@keyframes rvi-pulse{0%,100%{opacity:1}50%{opacity:.68}}' +
+'.rvi-on .rvi-fridge{-webkit-animation:rvi-pulse 2s ease-in-out infinite;animation:rvi-pulse 2s ease-in-out infinite}' +
+'.rvi-off .rvi-fridge{-webkit-animation:none;animation:none}' +
+'@media (prefers-reduced-motion:reduce){.rvi-on .rvi-fridge{-webkit-animation:none;animation:none}}' +
+'</style>');
+}
+add('<ellipse cx="55" cy="47.8" rx="51" ry="1.4" fill="#010409" opacity=".65"/>');
+add('<path d="M32 5.5 L34 2.2 Q34.5 1.5 36 1.5 H46 Q48 1.5 49 2.5 L51 5.5 Z" fill="#c9c5b8" stroke="#8c887c" stroke-width=".6"/>');
+add('<path d="M37 3.5 H47" stroke="#77756c" stroke-width=".7"/>');
+add('<path d="M75 5.5 V3.5 H81 V5.5 Z" fill="#b8b4a7"/>');
+add('<rect x="6" y="38" width="97" height="3.5" fill="#3b352e"/>');
+add('<path d="M6 5 H87 L109.2 37 L109.2 40.3 H5 Q2.5 40.3 2.5 37.8 V8.5 Q2.5 5 6 5 Z" fill="#f3ebd8" stroke="#cfc4ab" stroke-width=".8" stroke-linejoin="miter"/>');
+add('<path d="M2.9 34.3 H106.88 L108.8 37.1 V39.9 H5 Q2.9 39.9 2.9 37.8 Z" fill="#793f36"/>');
+add('<path d="M2.9 24.5 H57 L60.5 23.3 H99.25 L100.91 25.7 H61 L57.5 26.8 H2.9 Z" fill="#c8a06c"/>');
+add('<path d="M2.9 27.4 H102.09 L104.31 30.6 H2.9 Z" fill="#8b4438"/>');
+add('<path d="M2.9 31.4 H104.87 L105.77 32.7 H2.9 Z" fill="#df8b45"/>');
+add('<path d="M4.5 6.5 H86.5" stroke="#fff9e9" stroke-width="1.2" stroke-linecap="round"/>');
+add('<rect x="4.5" y="7.7" width="69" height="2" rx="1" fill="#a69c87" stroke="#62594c" stroke-width=".5"/>');
+add('<path d="M5.5 8.7 V23.5" stroke="#9e927b" stroke-width=".85"/>');
+add('<rect x="8" y="12" width="15" height="10" rx="1.4" fill="#233747" stroke="#4e463d" stroke-width="1"/>');
+add('<path d="M9 13 H11.8 L11 21 H9 Z M22 13 H19.2 L20 21 H22 Z" fill="#c0a277"/>');
+add('<path d="M13.1 20.5 L17.3 13.7" stroke="#5b788c" stroke-width="1.1"/>');
+add('<rect x="2.6" y="29" width="1.8" height="5.5" rx=".4" fill="#df5344"/>');
+add('<rect x="28.5" y="10.7" width="27.5" height="28.6" rx="2.3" fill="#0d1117" stroke="#8a6847" stroke-width="1.2"/>');
+add('<path d="M30 37.7 H54.5 V38.6 H30 Z" fill="#5b4431"/>');
+if (active) {
+add('<g class="rvi-fridge">');
+add('<rect x="33.5" y="12.5" width="17.5" height="25" rx="1.8" fill="none" stroke="#58a6ff" stroke-width="5" opacity=".13"/>');
+add('<rect x="33.5" y="12.5" width="17.5" height="25" rx="1.8" fill="none" stroke="#58a6ff" stroke-width="2.6" opacity=".28"/>');
+} else {
+add('<g class="rvi-fridge">');
+}
+add('<path d="M35.2 36.5 V38.3 H49.3 V36.5" fill="none" stroke="' + (active ? '#58a6ff' : '#8b949e') + '" stroke-width="1.2"/>');
+add('<rect class="rvi-fridge-body" x="33.5" y="12.5" width="17.5" height="25" rx="1.8" fill="' + (active ? '#58a6ff' : '#000000') + '" stroke="' + (active ? '#a5d0ff' : '#9aa3ad') + '" stroke-width=".95"/>');
+var detail = active ? '#0d3158' : '#9aa3ad';
+add('<path d="M33.8 21.5 H50.7" fill="none" stroke="' + (active ? '#0b2948' : '#9aa3ad') + '" stroke-width="1.5"/>');
+add('<path d="M36.6 15.6 V19 M36.6 24 V29.8" fill="none" stroke="' + detail + '" stroke-width="1.9" stroke-linecap="round"/>');
+add('<path d="M43.7 15.1 H48.2" stroke="' + detail + '" stroke-width="1.2" stroke-linecap="round"/>');
+add('<path d="M36 34.5 H48.5 M36 35.9 H48.5" stroke="' + (active ? '#25649f' : '#6e7681') + '" stroke-width=".65"/>');
+add('</g>');
+add('<rect x="59.5" y="11" width="12" height="29.5" rx="1.2" fill="#f3ebd8" stroke="#594c3e" stroke-width=".9"/>');
+add('<rect x="61.3" y="12.8" width="8.4" height="9.7" rx=".8" fill="#233747" stroke="#514b43" stroke-width=".6"/>');
+add('<path d="M62.3 21.2 L66.7 13.9" stroke="#5b788c" stroke-width="1.2"/>');
+add('<path d="M60 24.2 H71 V26 H60 Z" fill="#c8a06c"/>');
+add('<path d="M60 27.4 H71 V30.6 H60 Z M60 34.3 H71 V40 H60 Z" fill="#8b4438"/>');
+add('<path d="M60 31.4 H71 V32.7 H60 Z" fill="#df8b45"/>');
+add('<rect x="60.7" y="26.1" width="2.8" height="1.2" rx=".4" fill="#211d19"/>');
+add('<path d="M59 40.5 H72 V42.5 H59 Z" fill="#aaa395"/>');
+add('<path d="M74.5 12 H82.6 L90.2 23 H74.5 Z" fill="#233747" stroke="#453e35" stroke-width=".9" stroke-linejoin="miter"/>');
+add('<path d="M76.8 21.8 L80.5 13.3 H82.5 L79 21.8 Z" fill="#55748a"/>');
+add('<path d="M82.4 7.5 H88 L99.7 23 H93.1 Z" fill="#31536c" stroke="#302e2a" stroke-width=".9" stroke-linejoin="miter"/>');
+add('<path d="M85 9 H87.2 L97 22 H94.4 Z" fill="#769bb2"/>');
+add('<path d="M93.7 22 L95.5 20" stroke="#1b2229" stroke-width=".8" stroke-linecap="round"/>');
+add('<path d="M97.5 20.5 L101.5 20.5 L101.5 17" fill="none" stroke="#b9b3a5" stroke-width="1" stroke-linejoin="miter"/>');
+add('<path d="M100.3 13.5 H102.6 L103.2 19.5 H100.9 Z" fill="#d8d0bd" stroke="#514b43" stroke-width=".6" stroke-linejoin="miter"/>');
+add('<path d="M102.5 34.1 H106.8 L108.3 36.5 H101.5 Z" fill="#342f2b"/>');
+add('<path d="M104.3 34.3 H106.7 L107.9 36.2 H104 Z" fill="#fff1bd"/>');
+add('<path d="M98.8 34.6 H101.2 L100.9 36 H98.5 Z" fill="#f0a14b"/>');
+add('<path d="M101 37 H109.2 V40.8 H100 Z" fill="#c1c0b6" stroke="#77766e" stroke-width=".5" stroke-linejoin="miter"/>');
+add('<rect x="1" y="38.8" width="5" height="2.6" rx=".7" fill="#c1c0b6" stroke="#77766e" stroke-width=".5"/>');
+add('<path d="M8.5 40.5 A8.5 8.5 0 0 1 25.5 40.5 Z" fill="#0d1117" stroke="#e2d8c1" stroke-width=".65"/>');
+add('<path d="M75 40.5 A8.5 8.5 0 0 1 92 40.5 Z" fill="#0d1117" stroke="#e2d8c1" stroke-width=".65"/>');
+add('<circle cx="17" cy="41.1" r="6.4" fill="#15191e" stroke="#6e7681" stroke-width=".9"/>');
+add('<circle cx="83.5" cy="41.1" r="6.4" fill="#15191e" stroke="#6e7681" stroke-width=".9"/>');
+add('<circle cx="17" cy="41.1" r="3.8" fill="#c0c4c8" stroke="#777d83" stroke-width=".5"/><circle cx="17" cy="41.1" r="1.3" fill="#5e656d"/>');
+add('<circle cx="83.5" cy="41.1" r="3.8" fill="#c0c4c8" stroke="#777d83" stroke-width=".5"/><circle cx="83.5" cy="41.1" r="1.3" fill="#5e656d"/>');
+add('</g>');
+return out.join('');
+}
+
 function rvFridgeIndicator(data, y) {
-if (!data || data.rv_fridge_on !== true) return "";
-return "<g class='rv-fridge-indicator' role='img' aria-label='RV fridge ON' transform='translate(" + (data.rabbit_heater_on === true ? 48 : 220) + " " + y + ")'>" +
-"<rect width='136' height='26' rx='6' fill='#ffb020' stroke='#ffcf66' stroke-width='1'/>" +
-"<path d='M8 4 H20 V22 H8 Z M8 11 H20 M11 7 V8 M11 14 V17' fill='none' stroke='#211500' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/>" +
-"<text x='28' y='17.5' font-size='12' font-weight='800' fill='#211500'>RV fridge ON</text></g>";
+if (!data || typeof data.rv_fridge_on !== "boolean") return "";
+var on = data.rv_fridge_on;
+var label = on ? "RV fridge on" : "RV fridge off";
+var x = data.rabbit_heater_on === true ? 196 : 92;
+if (typeof renderRV !== "function") return "";
+return "<g class='rv-fridge-indicator' role='img' aria-label='" + label + "' transform='translate(" +
+(data.rabbit_heater_on === true ? 196 : 120) + " " + y + ") scale(.52)'>" +
+renderRV(0, 0, on, 1) +
+"<text x='117' y='32' font-size='19' font-weight='600' fill='" + (on ? "#a5d0ff" : "#b1bac5") + "'>" +
+label + "</text></g>";
 }
 function buildFlowHtml(data, now) {
 pfNormalize(data);
@@ -4818,7 +4708,6 @@ if (night) {
 try { const sr = nextSunriseInfo(now || new Date()); if (sr && sr.text) sunriseTxt = String(sr.text).replace(/^\u2600\s*/, "sunrise "); } catch (e) {}
 }
 const GOLD = "#f2cc60", CYAN = "#39d0d8", HEAT = "#ff9f43", MINE = "#a78bfa", HOUSE = "#58a6ff", DIM = "#3a414b", CHG = "#f472b6";
-// Node boxes
 const nodes = {
 sun:  { x: 125, y: 6,   w: 140, h: 58 },
 wc:   { x: 6,   y: 150, w: 118, h: 94 },
@@ -4834,21 +4723,18 @@ hw:   { x: 327, y: 372, w: 57,  h: 62 }
 const cx = (n) => n.x + n.w / 2;
 const links = [];
 const addLink = (o) => links.push(o);
-// Three dedicated wires connect each solar array to its own battery.
 const LOWER_SHIFT = 68;
 const balanceSvg = batteryBalancePanel(data);
 const PILL_SPACE = balanceSvg ? 36 : 0;
 addLink({ id: "s-wc", d: "M65," + (164 + OAK350_H) + " L65," + (208 + OAK350_H) + "", kw: num(s.wildcat_kw), approx: s.wildcat_approx === true, color: GOLD, lx: 65, ly: 166 });
 addLink({ id: "s-ps", d: "M195," + (164 + OAK350_H) + " L195," + (208 + OAK350_H) + "", kw: num(s.printroom_kw), approx: s.printroom_approx !== false, color: GOLD, lx: 195, ly: 166 });
 addLink({ id: "s-ys", d: "M325," + (164 + OAK350_H) + " L325," + (208 + OAK350_H) + "", kw: num(s.yurt_kw), approx: s.yurt_approx !== false, color: GOLD, lx: 325, ly: 166 });
-// Bank-to-bank links (drawn in the gap between the bank row and the load row)
 const tOn = m.transfer.on === true;
 addLink({ id: "xfer", d: "M112,244 C96,312 164,312 148,244", kw: tOn ? num(m.transfer.sent_kw) : 0, approx: true, color: CYAN,
 lx: PILL_SPACE ? 100 : 78, ly: PILL_SPACE ? 274 : 326, label: tOn ? null : "off", name: "\u26a1 transfer", recv: tOn ? num(m.transfer.received_kw) : null });
 const chgAc = num(m.charger.ac_kw);
 addLink({ id: "chg", d: "M242,244 C226,312 294,312 278,244", kw: chgAc, approx: true, color: CHG,
 lx: 312, ly: PILL_SPACE ? 272 : 326, label: (chgAc != null && chgAc > 0.02) ? null : "off", name: "charger" });
-// Banks -> loads
 const rigLink = (id, from, to, rig, color, name) => {
 const r = rig || {};
 const kw = num(r.kw);
@@ -4867,8 +4753,6 @@ addLink({ id: "ps-ho", d: "M" + cx(nodes.ps) + ",244 C" + cx(nodes.ps) + ",320 "
 rigLink("ys-yr", "ys", "yr", m.rigs.yurt, MINE, "Yurt");
 const hOn = m.heater.on === true;
 addLink({ id: "ys-hw", d: "M" + cx(nodes.ys) + ",244 C" + cx(nodes.ys) + ",320 " + cx(nodes.hw) + ",300 " + cx(nodes.hw) + ",372", kw: hOn ? num(m.heater.kw) ?? num(m.heater.rated_kw) : 0, approx: true, color: HEAT, below: true, label: hOn ? null : "off", name: "H2O" });
-// Put both compact balance pills directly below the batteries.
-// Outer battery feeds pass around the outside; bank-to-bank links run above.
 if (PILL_SPACE) {
 links.forEach(L => {
 const top = 194 - (LOWER_SHIFT + PILL_SPACE);
@@ -4936,11 +4820,9 @@ labels += lab(PILL_SPACE ? 290 : 300, L.ly + 7, chargerValues, col, 10.5).replac
 } else labels += lab(L.lx, L.ly, txt, col, 10.5);
 }
 }
-// Nodes
 const rect = (n, stroke, fill, dash) => "<rect x='" + n.x + "' y='" + n.y + "' width='" + n.w + "' height='" + n.h + "' rx='12' fill='" + (fill || "#161b22") + "' stroke='" + stroke + "' stroke-width='1.6'" + (dash ? " stroke-dasharray='4 3'" : "") + "/>";
 const txt = (x, y, t, col, size, weight, anchor) => "<text x='" + x + "' y='" + y + "' text-anchor='" + (anchor || "middle") + "' font-size='" + size + "' font-weight='" + (weight || 500) + "' fill='" + col + "'>" + fvEsc(t) + "</text>";
 let g = "";
-// Solar farm with one array group for each battery bank.
 const sunKw = num(s.total_kw);
 g += "<rect x='2' y='1' width='386' height='" + (173 + OAK350_H) + "' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
 if (night) {
@@ -4959,8 +4841,6 @@ g += "<g id='fcstPct'>" + txt(184, 19, pct + "% of forecast", col, 10, 700, "sta
 }
 }
 g += txt(379, 20, "Total " + (sunKw == null ? "n/a" : sunKw.toFixed(1) + " kW"), night ? "#ffffff" : GOLD, 17, 800, "end");
-// Farm-wide harvest uses only the three arrays' displayed solar totals.
-// Those figures already exclude Power Transfers and charger energy.
 let harvestStale = false;
 try {
 const feedMs = Date.parse(String(data.updated_iso || ""));
@@ -4993,9 +4873,6 @@ const kw = num(s[key + "_kw"]);
 const c = cx(n);
 const producing = !night && kw != null && kw > 0.02;
 let out = "<g class='solar-array' data-bank='" + key + "'>";
-// Rated nameplate sizes are not all documented. Use clear-sky estimates:
-// Wildcat EG4 ~13.6 kW plus 26.7% from its external MPPT solar controllers;
-// Power Station x1.2 and Hot Water Shed x0.50 of the Wildcat EG4 clear-sky value.
 const solarCapacities = { wildcat: 17.2, printroom: 16.3, yurt: 6.8 };
 const solarCapacity = solarCapacities[key] || 0;
 const panelCount = Math.max(0, Math.round(solarCapacity)); // One drawn panel per kW.
@@ -5165,7 +5042,6 @@ suffix += " · " + (stamp || "time n/a");
 if (timeSuffix && isFinite(measuredMs) && Date.now() - measuredMs <= 30 * 60 * 1000) {
 suffix += " · " + timeSuffix;
 }
-// Keep the voltage readable inside the phone battery card.
 voltageSize = Math.min(10.5, (w - 16) / (suffix.length * 0.54));
 }
 out += "<rect x='" + (x + 6) + "' y='" + (y + 85) + "' width='" + (w - 12) + "' height='26' rx='4' fill='#0d1117' fill-opacity='.76'/>";
@@ -5199,7 +5075,6 @@ const inactive = r.state === "hold" || r.state === "off" || (kw != null && kw <=
 const col = inactive ? "#6e7681" : MINE;
 const val = inactive ? (r.state === "hold" ? "hold" : (r.state === "off" ? "off" : "stopped")) : (kw == null ? "n/a" : flowKw(kw, r.approx === true));
 const sub = (!inactive && r.state === "stopped") ? "stopped" : (r.approx === true && !inactive ? "standby est." : "");
-// link label sits just above the node
 return loadNode(n, title, val, col, sub);
 };
 lower += rigNode(nodes.w1, "W1", m.rigs.wildcat1);
@@ -5208,76 +5083,43 @@ lower += rigNode(nodes.pr, "PRINT", m.rigs.printroom);
 lower += loadNode(nodes.ho, "YURT LOADS", house == null ? "n/a" : flowKw(house, true), house != null && house > 0.02 ? HOUSE : "#6e7681", "heat\u00b7PC\u00b7well");
 lower += rigNode(nodes.yr, "YURT RIG", m.rigs.yurt);
 lower += loadNode(nodes.hw, "H2O HEATER", hOn ? flowKw(num(m.heater.kw) ?? 2.25, true) : "off", hOn ? HEAT : "#6e7681", hOn ? "on" : "switch off");
-// Gaming and heat pump reserve budgets, fed from the Power Station.
 let budget = "";
 {
 const ROW = 446 + LOWER_SHIFT + 6 + PILL_SPACE;
 const gHours = num(data.gaming_hours_tonight);
-const basis = data.gaming_budget_basis && data.gaming_budget_basis.inputs ? data.gaming_budget_basis.inputs : null;
-const gKw = basis ? num(basis.gaming_kw) : null;
-const gPct = (gHours != null && gKw != null) ? gHours * gKw / 150 * 100 : null;
-const gDim = !(gHours != null && gHours > 0);
-const hpHours = num(data.heat_pump_hours_now);
-const hpKw = num(data.heat_pump_kw_est);
-const hpPct = (hpHours != null && hpKw != null) ? hpHours * hpKw / 150 * 100 : null;
-const hpOk = data.heat_pump_ok === true;
-const hpCop = num(data.heat_pump_cop_est), hpF = num(data.heat_pump_outdoor_f);
-const smallBatt = (x, y, pct, dim) => {
-const p = pct == null ? 0 : Math.max(0, Math.min(100, pct));
-const fill = dim ? "#3a414b" : (p >= 3 ? "#3fb950" : "#d29922");
-return "<rect x='" + x + "' y='" + y + "' width='46' height='24' rx='4' fill='#0d1117' stroke='" + (dim ? "#484f58" : "#8b949e") + "' stroke-width='1.5'/>" +
-"<rect x='" + (x + 46) + "' y='" + (y + 7) + "' width='4' height='10' rx='1.5' fill='" + (dim ? "#484f58" : "#8b949e") + "'/>" +
-"<rect x='" + (x + 3) + "' y='" + (y + 3) + "' width='" + (40 * p / 100).toFixed(1) + "' height='18' rx='2' fill='" + fill + "' opacity='0.85'/>";
-};
-const currentPcHours = data.gaming_hours_by_pcs && typeof data.gaming_hours_by_pcs === "object" ? data.gaming_hours_by_pcs : null;
-const yurtStopOption = (Array.isArray(data.gaming_unlock_options) ? data.gaming_unlock_options : []).find(o => o && o.key === "yurt_stop");
-const conditionalPcHours = yurtStopOption && yurtStopOption.hours_by_pcs ? yurtStopOption.hours_by_pcs : {};
-const pcStates = [1, 2, 3, 4].map(n => {
-const available = currentPcHours ? (num(currentPcHours[String(n)]) ?? 0) > 0 : !gDim;
-if (available) return "on";
-return (num(conditionalPcHours[String(n)]) ?? 0) > 0 ? "conditional" : "off";
-});
-const litPcs = pcStates.filter(v => v === "on").length;
-const outlinedPcs = pcStates.filter(v => v === "conditional").length;
-const pc = (x, y, state) => {
-const c = state === "off" ? "#484f58" : "#58a6ff";
-return "<rect x='" + x + "' y='" + y + "' width='18' height='13' rx='2' fill='#161b22' stroke='" + c + "' stroke-width='" + (state === "conditional" ? "1.6" : "1.3") + "'" + (state === "conditional" ? " stroke-dasharray='3 1.5'" : "") + " data-gaming-state='" + state + "'/>" +
-"<rect x='" + (x + 2.5) + "' y='" + (y + 2.5) + "' width='13' height='8' fill='" + c + "' opacity='" + (state === "on" ? "0.95" : state === "conditional" ? "0" : "0.12") + "'/>" +
-"<path d='M" + (x + 6) + "," + (y + 16) + " H" + (x + 12) + " M" + (x + 9) + "," + (y + 13) + " V" + (y + 16) + "' stroke='" + c + "' stroke-width='1.3'/>";
-};
+const byTime = data.gaming_hours_by_pcs || {};
+const timeCap = num(data.gaming_max_hours) || 48;
 budget += "<rect class='budget-node' x='2' y='" + ROW + "' width='190' height='124' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
 budget += "<rect class='budget-node' x='198' y='" + ROW + "' width='190' height='124' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
-// Power Station feed wires down into both reserve batteries.
 const feedCol = "#3fb950";
 budget += "<path d='M195," + (244 + LOWER_SHIFT) + "' fill='none'/>";
-budget += "<path d='M150," + (ROW - 2) + " V" + (ROW + 30) + " M240," + (ROW - 2) + " V" + (ROW + 30) + "' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
+budget += "<path d='M150," + (ROW - 2) + " V" + (ROW) + " M240," + (ROW - 2) + " V" + (ROW) + "' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
 budget += "<path d='M150," + (ROW - 2) + " H240' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
 budget += "<path d='M195," + (ROW - 14) + " V" + (ROW - 2) + "' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
-// Gaming node (left half)
-const gCol = gDim ? "#6e7681" : "#e6edf3";
-budget += txt(12, ROW + 16, "Gaming PCs", gCol, 11.5, 700, "start");
-for (let i = 0; i < 4; i++) budget += "<g class='gaming-monitor' data-pc='" + (i + 1) + "' data-state='" + pcStates[i] + "'>" + pc(12 + (i % 2) * 26, ROW + 26 + Math.floor(i / 2) * 24, pcStates[i]) + "</g>";
-budget += "<path d='M56," + (ROW + 34) + " H70 V" + (ROW + 58) + " H56 M70," + (ROW + 46) + " H104' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6' fill='none'/>";
-budget += "<path d='M56," + (ROW + 58) + " H70' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6'/>";
-budget += smallBatt(104, ROW + 34, gPct, gDim);
-budget += txt(129, ROW + 50, "4 PCs: " + (gHours == null ? "n/a" : (num(data.gaming_max_hours) != null && gHours >= num(data.gaming_max_hours) ? String(gHours) + "h+" : (Math.round(gHours * 10) / 10) + " h")), (gHours != null && Math.round(gHours * 10) / 10 <= 0 ? "#ff6b6b" : gCol), 11, 700);
-budget += txt(12, ROW + 88, "gaming reserve" + (gPct == null ? "" : " " + gPct.toFixed(1) + "%"), gDim ? "#6e7681" : "#8fd19e", 10, 600, "start");
-budget += txt(12, ROW + 106, outlinedPcs > 0 ? "dashed: if Yurt rig stops" : (currentPcHours ? litPcs + " of 4 PCs available now" : "tonight, 4 PCs"), "#8b949e", 9.5, 500, "start");
-// Heat pump node (right half)
-const hCol = hpOk ? "#ffb86b" : "#6e7681";
-budget += txt(300, ROW + 16, "Heat pump", hpOk ? "#ffe0b8" : "#6e7681", 11.5, 700, "start");
-if (hpOk) budget += "<rect x='204' y='" + (ROW + 24) + "' width='50' height='30' rx='6' fill='#ff9f43' opacity='0.22'/>";
-budget += "<rect x='207' y='" + (ROW + 27) + "' width='44' height='22' rx='4' fill='#1b2129' stroke='" + hCol + "' stroke-width='1.5'/>";
-budget += "<path d='M212," + (ROW + 34) + " H246 M212," + (ROW + 38) + " H246 M212," + (ROW + 42) + " H246' stroke='" + hCol + "' stroke-width='1.2'/>";
-budget += "<circle cx='244' cy='" + (ROW + 45) + "' r='1.8' fill='" + (hpOk ? "#3fb950" : "#484f58") + "'/>";
-budget += "<path d='M251," + (ROW + 38) + " H262 V" + (ROW + 46) + " H272' stroke='" + (hpOk ? "#ff9f43" : "#3a414b") + "' stroke-width='1.6' fill='none'/>";
-budget += smallBatt(272, ROW + 34, hpPct, !(hpHours != null && hpHours > 0));
-budget += txt(297, ROW + 50, (hpHours == null ? "n/a" : (Math.round(hpHours * 10) / 10) + " h"), hpHours != null && hpHours > 0 ? "#e6edf3" : "#6e7681", 11, 700);
-budget += txt(206, ROW + 88, "heat pump reserve" + (hpPct == null ? "" : " " + hpPct.toFixed(1) + "%"), hpHours != null && hpHours > 0 ? "#8fd19e" : "#6e7681", 10, 600, "start");
-const copTxt = "COP " + (hpCop == null ? "n/a" : hpCop.toFixed(1)) + (hpF == null ? "" : " @ " + Math.round(hpF) + "\u00b0F") + " \u00b7 " + (hpKw == null ? "n/a" : hpKw.toFixed(2) + " kW");
-budget += txt(206, ROW + 106, copTxt, hpOk ? "#ffd8a8" : "#8b949e", 10, 600, "start");
+budget += txt(12, ROW + 16, "Gaming PCs", "#ffffff", 11.5, 700, "start");
+const gpCompact = "";
+if (gpCompact) budget += txt(182, ROW + 16, gpCompact, "#b1bac5", 8.5, 500, "end");
+[1, 2, 3, 4].forEach(function(n, i) {
+const h = n === 4 ? gHours : num(byTime[String(n)]);
+const y = ROW + 38 + i * 24;
+const color = h == null ? "#b1bac5" : h <= 0 ? "#ff6b6b" : "#8fd19e";
+budget += txt(12, y, n + (n === 1 ? " PC" : " PCs"), "#e6edf3", 13, 600, "start");
+budget += txt(182, y, h == null ? "n/a" : (Math.round(h * 10) / 10) + "h" + (h >= timeCap ? "+" : ""), color, 14, 800, "end");
+});
+const heat = data.heat_pump_forecast || {};
+const heatH = num(heat.hours);
+const heatOn = data.powerflow_heat_pump && data.powerflow_heat_pump.on;
+budget += txt(208, ROW + 16, "Heat pump", "#ffe0b8", 11.5, 700, "start");
+if (heatOn === true || heatOn === false) budget += txt(378, ROW + 16, heatOn ? "ON" : "OFF", heatOn ? "#ffb86b" : "#b1bac5", 10, 700, "end");
+const heatText = heatH == null ? "n/a" : heat.reaches_floor === false && heatH >= 48 ? Math.floor(heatH / 24) + " days+" : (Math.round(heatH * 10) / 10) + "h" + (heat.reaches_floor === false ? "+" : "");
+budget += txt(293, ROW + 56, heatText, heatH === 0 ? "#ff6b6b" : "#ffe0b8", 30, 800);
+budget += txt(293, ROW + 77, heatH == null ? "Forecast unavailable" : heat.reaches_floor === false ? "No auto-stop in forecast" : "until auto-stop at 25%", "#e6edf3", 10.5, 600);
+budget += txt(293, ROW + 93, heatOn === false ? "Cloudy forecast, current loads" : "Cloudy forecast, no extra gaming", "#b1bac5", 9, 500);
+const hpKw = num(data.heat_pump_kw_est);
+const hpCop = num(data.heat_pump_cop_est), hpF = num(data.heat_pump_outdoor_f);
+budget += txt(293, ROW + 112, "COP " + (hpCop == null ? "n/a" : hpCop.toFixed(1)) + (hpF == null ? "" : " @ " + Math.round(hpF) + "°F") + " · " + (hpKw == null ? "n/a" : hpKw.toFixed(2) + " kW"), "#ffd8a8", 9, 500);
 }
-// "To game tonight": shortfall, hours by PC count, unlock plan and top options.
+
 let unlock = "";
 let UNLOCK_H = 0;
 {
@@ -5413,12 +5255,6 @@ return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' c
 oak346GenPanel(data) +
 "<div class='dg'>" + svg + "</div>" + legend + foot + (shedPanel.height ? "<script>(function(){var tick=" + shedCountdownTick.toString() + ";function run(){tick(document);}run();setInterval(run,1000);document.addEventListener('visibilitychange',run);})();</scr" + "ipt>" : "") + "</body></html>";
 }
-// ---------- Animated Pearl mine screen (Dec 28, 2026) ----------
-// Tapping the FARM hashrate tile opens view=mine: a read-only animated picture of the
-// four rigs as mining machines digging Pearl gems. Dig speed and gem output follow each
-// rig's live hashrate; each rig's gem pile is sized by its 24h PRL (rigs.<rig>.prl_24h
-// and daily_usd, the same split the 24h summary uses); a mine train carries gems through the HeroMiners pool stations to the
-// SafeTrade vault (safetrade.pearl and pearl_usd_live). Missing values show "n/a".
 const FARM_VIEW_MINE = "mine";
 const MINE_RIGS = [
 { key: "yurt", name: "170HX YURT", short: "Yurt", body: "#f0883e", body2: "#bd5f1d" },
@@ -5426,7 +5262,6 @@ const MINE_RIGS = [
 { key: "wildcat1", name: "170HX-01 WILDCAT", short: "W1", body: "#f2cc60", body2: "#b8912a" },
 { key: "wildcat2", name: "170HX-02 WILDCAT", short: "W2", body: "#a78bfa", body2: "#6d4fd1" }
 ];
-/* OAK-268 PEARL MINE OVERHAUL v1 */
 function mineRigState(key, d, data) {
 d = d || {};
 const intentional = Array.isArray(data && data.intentional_stopped_rigs) ? data.intentional_stopped_rigs : [];
@@ -5534,13 +5369,11 @@ var placed=[];
 for(var i=0;i<n;i++){
 var sc=0.76+rnd(i,3)*0.46;
 var rot=(rnd(i,5)-0.5)*1.9;
-// drop point: triangular-ish distribution around the crest, wider as the pile grows
 var grow=Math.min(1,Math.sqrt((i+1)/14));
 var d=(rnd(i,6)+rnd(i,7)-1);
 var dx=peak+d*(d<0?spreadL:spreadR)*(0.45+0.55*grow)*1.6;
 var ci=Math.round(dx/0.5)+MID;
 ci=Math.max(2,Math.min(NC-3,ci));
-// roll downhill into a lower neighbouring column (angle of repose ~ 0.55 per column)
 for(var step=0;step<6;step++){
 var hl=Math.max(colH[ci-1],colH[ci-2]-0.25), hr=Math.max(colH[ci+1],colH[ci+2]-0.25);
 var here=colH[ci];
@@ -5548,7 +5381,6 @@ if(hl<here-0.42*sc && hl<=hr){ci--;continue;}
 if(hr<here-0.42*sc){ci++;continue;}
 break;
 }
-// rest on the column and its neighbours
 var base=Math.max(colH[ci],Math.max(colH[ci-1],colH[ci+1])-0.45*sc);
 var y=base+0.46*sc;
 var x=colX[ci]+(rnd(i,8)-0.5)*0.22;
@@ -5575,7 +5407,6 @@ pts.push([cx+(pb[0]-midX)*s,bottom-pb[1]*s,pb[2],pb[3]]);
 return {s:s,pts:pts};
 }
 function prlPileGemSvg(pt,s){
-/* OAK303_PILE_SVG: draw one pile gem with its own rotation and size. */
 var k=(pt[3]!=null&&isFinite(pt[3]))?pt[3]:1;
 var rot=(pt[2]!=null&&isFinite(pt[2]))?pt[2]:0;
 var g=minePearlShape(pt[0],pt[1],s*k,"");
@@ -5604,7 +5435,6 @@ return "<defs>" + "<linearGradient id='bankStone' x1='0' y1='0' x2='0' y2='1'><s
 "<linearGradient id='beltG' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#21262d'/><stop offset='0.5' stop-color='#30363d'/><stop offset='1' stop-color='#21262d'/></linearGradient>" +
 "</defs>";
 }
-// Cartoon excavator facing right toward its ore car on the rail track.
 function mineExcavator(r, idx) {
 return "<svg class='ex" + (r.mining ? "" : " parked") + "' viewBox='0 0 176 150' preserveAspectRatio='none' aria-hidden='true'><g class='sceneFlip'><g class='quarryBack'></g><g class='concentrator'></g><g class='solarRays'></g><g class='batteryFeed'></g><g class='storedBattery'><g class='batteryGlow'></g></g><g class='solarBeams'><path class='solarGlow'/><path class='solarCore' stroke='" + (r.body || "#f2cc60") + "'/><g class='solarBlast'/></g><g class='digWork'><g class='rock'><g class='rockCrack'/><g class='rockGlow'/><g class='rockExposed'/></g><g class='blastFlash'/><g class='blastDebris'/><line class='boom1'/><line class='boom2'/><line class='stick1'/><line class='stick2'/><circle class='elbow'/><g class='bucket'><g class='scoop'/><g class='jaw'/></g></g></g></svg>";
 }
@@ -5670,7 +5500,6 @@ const width=on?Math.min(3.6,1.3+Math.sqrt(p)*.65):1.2;
 return "<path d='"+path+"' fill='none' stroke='"+(on?color:"#46505c")+"' stroke-width='"+width.toFixed(1)+"'/>"+
 (on?"<path class='energyFlow "+kind+"' d='"+path+"' fill='none' stroke='#fff6cf' stroke-width='1.2' stroke-dasharray='3 7' style='animation-duration:"+dur.toFixed(2)+"s'/>":"");
 };
-// Coordinates are percentages stretched over the energy strip.
 let wires="<svg class='energyWires' data-solar-on='"+(solarOn?"1":"0")+"' data-solar-kw='"+(kw||0)+"' viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true'>";
 wires += wire("solarWire",solarOn,kw,"#f2cc60","M10,24 V69");
 wires += "</svg>";
@@ -5698,7 +5527,6 @@ if (prl == null) {
 s += "<text x='42' y='44' text-anchor='middle' font-size='12' fill='#8b949e' font-family='-apple-system,sans-serif'>n/a</text>";
 } else if (prl <= 0) {
 s += "<ellipse cx='42' cy='60' rx='22' ry='4' fill='none' stroke='#3a414b' stroke-dasharray='3 3'/>";
-/* empty pile: no hidden SVG text */
 } else {
 s += prlPileSvg(prl,42,61,78,56,8);
 }
@@ -5882,7 +5710,6 @@ sites += "<div class='site" + (r.mining ? "" : " parked") + "' style='--rig:"+r.
 mineEnergyPanel(r, data, i) + "<div class='mach'>" + mineExcavator(r, i) + "</div>" +
 "</div>";
 });
-// HeroMiners payout pipeline stations.
 const pool = (data.herominers_pipeline && typeof data.herominers_pipeline === "object") ? data.herominers_pipeline : {};
 const refNow = now || new Date();
 const unconf = num(pool.unconfirmed_prl), confirmed = num(pool.confirmed_prl), threshold = num(pool.min_payout_prl);
@@ -5919,7 +5746,6 @@ let b = "<div class='bin"+(confirmedBin?" confirmedChest":"")+"' id='" + id + "'
 const lay=prlPileLayout(count,50,94,92,82,confirmedBin?13:14);
 for(let i=0;i<count;i++){
 const pt=lay.pts[i];
-// The bin's coordinate system is 100 x 30-ish; use a single non-distorted SVG container below.
 }
 b += "<svg class='exactBinSvg' data-count='"+count+"' viewBox='0 0 100 32' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>";
 const exact=prlPileLayout(count,50,30,94,28,5.5);
@@ -5966,7 +5792,6 @@ payoutPile + "<div class='railslot payrail' id='railPay'></div>" + "<div class='
 "<span class='rightmeta'>Next " + fvEsc(pool.payments_halted!==true && pool.next_payout_estimate_iso ? "≈ "+minePoolTime(pool.next_payout_estimate_iso,refNow) : nextPay) + "</span></div></div>" +
 "</div>" +
 "</div>";
-// SafeTrade vault building and BTC conversion station.
 const vx = (data.vault_exchange && typeof data.vault_exchange === "object") ? data.vault_exchange : {};
 const cap = num(vx.cap_prl);
 const fill = m.pearl != null && cap != null && cap > 0 ? Math.max(0, m.pearl / cap * 100) : null;
@@ -5976,7 +5801,6 @@ const pearlUsdTxt = m.pearlUsd == null ? "n/a" : "$" + m.pearlUsd.toFixed(2);
 const qtcTxt = m.qtc == null ? "" : "QTC " + m.qtc.toFixed(2) + (m.qtcUsd != null ? " \u00b7 $" + m.qtcUsd.toFixed(2) : "");
 const farm24 = (m.prl24 == null ? "n/a" : m.prl24.toFixed(1) + " PRL") + " \u00b7 " + (m.usd24 == null ? "n/a" : "$" + m.usd24.toFixed(2));
 const vaultBase = prlGemCount(m.pearl);
-// Four vertical columns receive gems dropped directly from the car.
 const vaultCols = [-15, -5, 5, 15];
 let bank = "<svg id='vaultSvg' class='bank' viewBox='104 40 166 118' preserveAspectRatio='xMidYMid meet' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>";
 bank += "<path d='M4,24 L187,1 L370,24 Z' fill='url(#bankStone)' stroke='#e1d2ae' stroke-width='1.2'/>" +
@@ -5984,7 +5808,6 @@ bank += "<path d='M4,24 L187,1 L370,24 Z' fill='url(#bankStone)' stroke='#e1d2ae
 "<rect x='4' y='23' width='366' height='5' fill='#d1bd94'/>" +
 "<rect x='8' y='27' width='358' height='126' fill='url(#vaultInside)' stroke='#a89570' stroke-width='1.5'/>" +
 "<rect x='3' y='152' width='368' height='5' fill='#c4b08a'/>";
-// A large circular steel vault door stands open behind the storage floor.
 bank += "<g id='vaultDoor'>" +
 "<circle cx='187' cy='116' r='35' fill='#0b0c10' stroke='#bda77c' stroke-width='4'/>" +
 "<circle cx='187' cy='116' r='29' fill='url(#vaultSteel)' stroke='#e0cda4' stroke-width='1.2'/>" +
@@ -5997,17 +5820,14 @@ const an=bi*Math.PI/6;
 bank += "<circle cx='"+(187+Math.cos(an)*25).toFixed(1)+"' cy='"+(116+Math.sin(an)*25).toFixed(1)+"' r='1.5' fill='#f0dfb9'/>";
 }
 bank += "</g>";
-// Open entrance and exit doors, positioned below the balance information.
 bank += "<path d='M29,104 V71 Q29,67 36,67 H40 V104 Z' fill='#090b0e' stroke='#d1bd94' stroke-width='2'/>" +
 "<path d='M40,67 L46,70 V106 L40,104 Z' fill='url(#vaultSteel)' stroke='#e0cda4'/>" +
 "<path d='M345,104 V71 Q345,67 338,67 H334 V104 Z' fill='#090b0e' stroke='#d1bd94' stroke-width='2'/>" +
 "<path d='M334,67 L326,70 V106 L334,104 Z' fill='url(#vaultSteel)' stroke='#e0cda4'/>";
-// Base pile represents the actual SafeTrade balance, one gem per PRL.
 const vaultLayout=prlPileLayout(vaultBase,187,146,114,52,6.5);
 const vaultSpots=vaultLayout.pts.map(pt=>[Number(pt[0].toFixed(2)),Number(pt[1].toFixed(2))]);
 const selectedBase=vaultSpots.slice();
 let vaultBaseSvg="<g id='vaultBasePile' data-gems='"+vaultBase+"'>";
-// Draw upper rows first only after setting their stable indices.
 selectedBase.forEach((sp,i)=>{
 vaultBaseSvg += "<g class='vaultbase' data-gem='"+i+"' data-x='"+sp[0]+"' data-y='"+sp[1]+"'>" +
 prlPileGemSvg(vaultLayout.pts[i],vaultLayout.s)+"</g>";
@@ -6018,7 +5838,6 @@ bank += "<path d='M108,75 L187,42 L266,75 Z' fill='url(#bankStone)' stroke='#e1d
 "<path d='M108,77 H266' stroke='#e1d2ae' stroke-width='5'/>" +
 "<rect x='110' y='80' width='12' height='72' fill='url(#bankColumn)'/><rect x='252' y='80' width='12' height='72' fill='url(#bankColumn)'/>" +
 "<circle class='idleLamp' cx='187' cy='63' r='5' fill='#ffe08a'/>";
-// Cutaway window into the vault interior so the gem pile is clearly visible.
 bank += "<rect x='124' y='86' width='126' height='66' rx='5' fill='#0c0d13' stroke='#e6d3a6' stroke-width='2'/>" +
 "<rect x='127' y='89' width='120' height='60' rx='4' fill='url(#vaultInside)'/>" +
 "<path d='M128,146 H246' stroke='#6b5a3e' stroke-width='2'/>";
@@ -6127,7 +5946,6 @@ const btcTitle = "";
 btcText += "<div class='btcsub btc-split'><span>SafeTrade: " + fvEsc(btcFmt(exchangeBtc)) + "</span><span>" +
 (exchangeBtc == null || !coldThreshold ? "n/a" : (coldFill > 0 && coldFill < 1 ? "<1" : Math.round(coldFill))) + "% to Tangem transfer</span></div>" +
 "<div class='btcsub'>" + fvEsc(thresholdText) + "</div>";
-// The trough beneath the railway also shows BTC accumulated toward cold storage.
 const btcStation = "<div class='station st-btc" + (hasConversion ? "" : " vacant") + "' id='stBtc'>" +
 "<div class='btcRail' id='btcRail'></div>" +
 "<div id='btcTrough' class='btcTrough'><i style='width:" + coldFill.toFixed(2) + "%'></i></div>" +
@@ -6152,7 +5970,6 @@ tangemAsOf = ad.toLocaleString("en-US", {timeZone:"America/Los_Angeles",month:"s
 tangemAsOf = mineDay(tangem.as_of);
 }
 }
-// Illustrative pile: a full safe represents about 0.15 BTC.
 const tangemSpots = [];
 [7,6,5,4,3,2,1].forEach((n, row) => {
 for (let i=0;i<n;i++) tangemSpots.push([47+(i-(n-1)/2)*10, 55-row*6]);
@@ -6189,10 +6006,7 @@ const tangemStation = "<div class='station st-tangem' id='stTangem'>" +
 function mineCoinTemplate() { return "<g id='coinTemplate' style='display:none'>" + mineBtcCoin(0,0,7) + "</g>"; }
 const sumHr = m.rigs.reduce((a, r) => a + (r.mining && r.hr > 0 ? r.hr : 0), 0);
 const liveTotal = sumHr <= 0 ? 0 : (m.farmPh != null && m.farmPh > 0 ? m.farmPh : sumHr);
-// One full trip cycle every 28 / PH seconds: trip frequency is proportional to live farm hashrate.
-// Higher hashrate makes trips more frequent, while leaving enough time to see each scoop and dump.
 const cycleSec = liveTotal > 0 ? Math.max(18, Math.min(40, 30 / Math.sqrt(liveTotal))) : 0;
-// Train vehicles are drawn facing right; the browser script turns them along the track.
 let cars = "";
 m.rigs.forEach((r, i) => {
 const active = r.mining && r.hr > 0;
@@ -6574,7 +6388,6 @@ css += "\nbody{--unused:0}\nbody:not(.refineryOpen):not(.truckOpen) #mineArea.mi
 css += "\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-info{right:50px!important}\nbody:not(.refineryOpen):not(.truckOpen) #stVault .vinfo{right:46px!important}\n";
 css += "\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-un .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-conf .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-pay .shead{top:10px!important;bottom:0!important;display:block!important;overflow:visible!important}\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .stitle,body:not(.refineryOpen):not(.truckOpen) #minePipeline .stline{display:flex!important;width:100%!important;height:11px!important;max-height:11px!important;line-height:11px!important}\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-info{right:36px!important}\n";
 css += "\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-un .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-conf .shead,body:not(.refineryOpen):not(.truckOpen) #minePipeline .st-pay .shead{top:10px!important;bottom:0!important;align-content:center!important}\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .stitle,body:not(.refineryOpen):not(.truckOpen) #minePipeline .stline{flex:0 0 11px!important;height:11px!important;max-height:11px!important;line-height:11px!important}\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .stline b{line-height:11px!important}\nbody:not(.refineryOpen):not(.truckOpen) #minePipeline .rightmeta{margin-left:auto!important;flex:none!important}\nbody:not(.refineryOpen):not(.truckOpen) #stVault .vinfo{right:34px!important}\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-info{top:10px!important;bottom:1px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;gap:0!important}\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-title{display:block!important;height:11px!important;line-height:11px!important;font-size:10px!important;flex:none!important;margin:0!important;padding:0!important;position:static!important}\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-balance{display:flex!important;justify-content:space-between!important;align-items:center!important;height:11px!important;line-height:11px!important;flex:none!important;margin:0!important;padding:0!important}\nbody:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-balance b,body:not(.refineryOpen):not(.truckOpen) #stTangem .tangem-balance span{height:11px!important;line-height:11px!important}\nbody:not(.refineryOpen):not(.truckOpen) #stBtc .btc-main .btc-info{top:10px!important}\nbody:not(.refineryOpen):not(.truckOpen) #stVault .vinfo{top:12px!important}\n";
-/* === OAK-268 ROUND 2 ZERO-OVERLAP RESPONSIVE LAYOUT & DEDICATED RAIL CORRIDORS === */
 css += "" +
 "html,body{overflow:hidden!important;box-sizing:border-box!important}" +
 "#trainLayer{display:none!important}" +
@@ -6697,13 +6510,11 @@ var placed=[];
 for(var i=0;i<n;i++){
 var sc=0.76+rnd(i,3)*0.46;
 var rot=(rnd(i,5)-0.5)*1.9;
-// drop point: triangular-ish distribution around the crest, wider as the pile grows
 var grow=Math.min(1,Math.sqrt((i+1)/14));
 var d=(rnd(i,6)+rnd(i,7)-1);
 var dx=peak+d*(d<0?spreadL:spreadR)*(0.45+0.55*grow)*1.6;
 var ci=Math.round(dx/0.5)+MID;
 ci=Math.max(2,Math.min(NC-3,ci));
-// roll downhill into a lower neighbouring column (angle of repose ~ 0.55 per column)
 for(var step=0;step<6;step++){
 var hl=Math.max(colH[ci-1],colH[ci-2]-0.25), hr=Math.max(colH[ci+1],colH[ci+2]-0.25);
 var here=colH[ci];
@@ -6711,7 +6522,6 @@ if(hl<here-0.42*sc && hl<=hr){ci--;continue;}
 if(hr<here-0.42*sc){ci++;continue;}
 break;
 }
-// rest on the column and its neighbours
 var base=Math.max(colH[ci],Math.max(colH[ci-1],colH[ci+1])-0.45*sc);
 var y=base+0.46*sc;
 var x=colX[ci]+(rnd(i,8)-0.5)*0.22;
@@ -6778,8 +6588,6 @@ var active = cfg.total > 0 && cfg.cycle > 0;
 var MAX_PARTICLES = 24;
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function ease(t){t=clamp(t,0,1);return t*t*(3-2*t);}
-// Trapezoidal speed profile: accelerate over the first 22%, cruise, brake over the last 22%.
-// Distance fraction is a function of time fraction, so speed is continuous and never jumps.
 function trapProfile(u){
 u=clamp(u,0,1);
 var a=0.22, vc=1/(1-a);
@@ -6839,7 +6647,6 @@ return "<path d='" + d + "' fill='none' stroke='#1b2028' stroke-width='8' stroke
 "<path d='" + shifted(2.5) + "' fill='none' stroke='#8b949e' stroke-width='1.6' stroke-linejoin='round'/>";
 }
 var C=cfg.cycle||1;
-// A single timeline for the same train along the entire route.
 var T={
 load:0, toUn:.24, un:.28, toConf:.360, conf:.395,
 toPay:.450, pay:.495, toVault:.570, vault:.610,
@@ -6876,8 +6683,6 @@ ground.setAttribute("cx","132");ground.setAttribute("cy","94");
 ground.setAttribute("rx","29");ground.setAttribute("ry","3.5");
 ground.setAttribute("fill","#55412e");
 e.scene=e.svg.querySelector(".digWork");
-// The excavator turns between the freshly blasted rock on its left
-// and its own stockpile on its right.
 e.excBody=document.createElementNS(NS,"g");
 e.excBody.setAttribute("class","excBody");
 var rock=e.scene.querySelector(".rock");
@@ -6920,7 +6725,6 @@ show(p.el,true);show(p.gem,!coin);show(p.coin,!!coin);
 p.el.setAttribute("transform","translate("+x.toFixed(2)+","+y.toFixed(2)+") rotate("+(rot||0).toFixed(1)+") scale("+(scale||1).toFixed(3)+")");
 peak=Math.max(peak,used);
 }
-// Gravity only: vertical fall, two diminishing bounces, then rest.
 function dropPoint(x,y0,y1,u,seed,bounceHeight){
 u=clamp(u,0,1);
 var bh=bounceHeight==null?4:bounceHeight;
@@ -6935,7 +6739,6 @@ return [x,y1-h,(seed%2?1:-1)*150*(1-ease(g))];
 function drop(x,y0,y1,u,seed,coin,scale,soundId,soundKind){
 if(u<0||u>=1)return;
 if(soundId)soundFrame[soundId]={u:u,kind:soundKind||"gem"};
-// Visual gem transfers are driven strictly by fixed station machines; never spawn free-flying fallingGems.
 }
 var G=null;
 var vaultSvg=document.getElementById("vaultSvg");
@@ -6977,7 +6780,6 @@ back.innerHTML="<rect x='0' y='0' width='"+bw+"' height='"+bh+"' fill='"+(night?
 "<path d='M0,"+groundY+" H"+bw+" V"+bh+" H0 Z' fill='#70543a'/>"+
 "<path d='M0,"+groundY+" H"+bw+"' stroke='#a48561' stroke-width='1.5'/>"+
 "<path d='M"+(bw*.08)+","+(groundY+1)+" h8 M"+(bw*.4)+","+(groundY+2)+" h12 M"+(bw*.75)+","+(groundY+1)+" h9' stroke='#3e3025' stroke-width='1.5'/>";
-// Wire from the battery strip above the scene to this rig's concentrator.
 var site=e.svg.closest(".site"),energy=site.querySelector(".energyOut");
 var wireOn=energy&&energy.getAttribute("data-on")==="1";
 var power=energy?Number(energy.getAttribute("data-power"))/1000:0;
@@ -6996,7 +6798,6 @@ var sd=Math.max(.45,Math.min(2.8,1.8/Math.sqrt(Math.max(.15,solarPower))));
 var bd=Math.max(.45,Math.min(2.8,1.8/Math.sqrt(Math.max(.15,power))));
 var solarPath="M"+solarIcon.x.toFixed(1)+","+solarIcon.cy.toFixed(1)+" H2 V"+battIcon.cy.toFixed(1)+" H"+battIcon.x.toFixed(1);
 var outPath="M"+battIcon.cx.toFixed(1)+","+battIcon.b.toFixed(1)+" V"+ep.height.toFixed(1);
-// A branch connects the battery to the displayed beam demand.
 var beamPath="M"+battIcon.cx.toFixed(1)+","+(ep.height-1).toFixed(1)+" H"+beamInfo.cx.toFixed(1)+" V"+beamInfo.b.toFixed(1);
 ew.setAttribute("viewBox","0 0 "+ep.width.toFixed(1)+" "+ep.height.toFixed(1));
 ew.innerHTML=
@@ -7007,12 +6808,10 @@ ew.innerHTML=
 var oldWire=flip.querySelector(".batterySceneWire");
 if(oldWire)oldWire.remove();
 var wireX=e.mirror?17:20;
-// The panel's battery is always on the visual left; map that edge into local coordinates.
 var startX=e.mirror?bw-17:17;
 var endX=tx-49*c,endY=1+68*c;
 var d="M"+startX+",0 V5 H"+(bw-5)+" V"+(endY+5).toFixed(1)+" H"+endX.toFixed(1)+" V"+endY.toFixed(1);
 if(e.mirror){
-// Keep the physical route along the top edge, then down beside the concentrator.
 d="M"+startX+",0 V4 H"+(bw-4)+" V"+(endY+5).toFixed(1)+" H"+endX.toFixed(1)+" V"+endY.toFixed(1);
 }
 var wg=document.createElementNS(NS,"g");
@@ -7069,7 +6868,6 @@ var x=dir<0?L:R;
 pts.push([x-dir*rad,y]);
 curve(x,y,x,y+rad);
 }
-// Leave the central loading siding through the narrow corridor below the dig sites.
 var exitY=sites[3].b+4;
 pts.push([middle,exitY-4]);
 curve(middle,exitY,middle+4,exitY);
@@ -7099,9 +6897,7 @@ var rightward=name==="conf"||name==="vault"||name==="tangem";
 return marks[name]+(rightward?x-marks[name+"StartX"]:marks[name+"StartX"]-x);
 }
 function stopAt(name,centerX){return atStation(name,centerX)+spacing;}
-// Two cars serve each row, one for the left rig and one for the right rig.
 var locoHome=sites[3].b-top-3;
-// One rigid consist: every car is a fixed arc-length behind the locomotive.
 var home=sites.map(function(site,i){ return locoHome-offsets[i]; });
 var unBin=rect("binUn"),confBin=rect("binConf"),counter=rect("btcCounter");
 var counterSvg=document.querySelector("#btcCounter svg");
@@ -7219,7 +7015,6 @@ var keys=Object.keys(T);
 for(var i=0;i<keys.length-1;i++)if(f<T[keys[i+1]])return {name:keys[i],u:(f-T[keys[i]])/(T[keys[i+1]]-T[keys[i]])};
 return {name:"back",u:1};
 }
-// Delivery plan is identical each cycle; only the accumulated vault slots persist.
 var deliveries=[];
 activeCars.forEach(function(i){
 var n=activeCars.length===1?3:(activeCars.length===2?2:1);
@@ -7240,7 +7035,6 @@ accumulatedLayer.appendChild(el);
 stationAccum.push({el:el,car:i,station:st,offset:0});
 });
 });
-// Downstream loading machines remain at their stations throughout each trip.
 var loaderBack=document.createElementNS(NS,"g"),loaderFront=document.createElementNS(NS,"g");
 loaderBack.setAttribute("id","loaderBack");loaderFront.setAttribute("id","loaderFront");
 layer.insertBefore(loaderBack,couplings);
@@ -7321,11 +7115,8 @@ return {root:root,held:held,gl:gl,gr:gr};
 });
 function stationCar(st,i){return G.path.at(G.stops[st]-offsets[i]);}
 function loaderSide(x){
-// Put the loader on the side with more room; prefer the rear of the train.
 return x>=195?1:-1;
 }
-// A loader drives to the car, scoops from the lower bin, raises its bucket,
-// tips the bucket, and returns to its parking position.
 function loaderPose(car,binY,v,side,repeatIndex){
 side=side||loaderSide(car.x);
 var bodyX=car.x+side*43;
@@ -7368,7 +7159,6 @@ tilt=lerp(-105,0,d);
 void pickup;
 return {x:x,floor:floor,bx:bx,by:by,side:side,tilt:tilt,held:held};
 }
-/* OAK301B_LOADER_COMPLETE */
 function oak301bUnconfParkPose(fallbackY){
 try{
 var stU=document.getElementById("stUnconfirmed");
@@ -7436,7 +7226,6 @@ var px=leftMax+52;
 var fl=Math.min(vb-5,vgTop-2);
 return {x:px,floor:fl,bx:px-20,by:fl-10,side:1,tilt:0,held:false,ls:0.44};
 }
-// Narrow viewport (e.g. iPhone): park in the clear bay between the vault building and vinfo text
 var bayW=vinfoL-doorR;
 if(bayW>=26){
 var px2=doorR+bayW*0.56;
@@ -7449,7 +7238,6 @@ var flF=vaultGround+8;
 return {x:142,floor:flF,bx:131,by:flF-9,side:1,tilt:0,held:false,ls:0.34};
 }
 function drawLoader(l,p,enabled){
-/* OAK295_NEVER_VANISH */
 show(l.root,true);
 var dir=-p.side;
 var ls=(p&&p.ls)?p.ls:(l.id==="unconfirmedLoader"?.48:.50);
@@ -7535,12 +7323,10 @@ head=lerp(endS,G.locoHome,trapProfile(u));
 }else if(name==="parked"){
 head=G.locoHome;
 }
-// If there is no recorded payout, wait at Payout and return without inventing a delivery.
 if(active&&!cfg.payout&&f>=T.toVault){
 var backU=clamp((f-T.toVault)/(1-T.toVault),0,1);
 head=lerp(S.pay,G.locoHome,trapProfile(backU));
 }
-// Strictly rigid consist: every car is always at fixed arc-length behind head.
 vehicleS=carDuring(head);
 function orient(el,p){
 var right=p.fx>.35;
@@ -7584,7 +7370,6 @@ var before=excavatorPose(e,(loadDur%period)/period),z=ease(u*2.5);
 pose={x:lerp(before.x,rest.x,z),y:lerp(before.y,rest.y,z),tilt:lerp(before.tilt,0,z),jaw:lerp(before.jaw,35,z),gem:false};
 }
 drawEx(e,pose);
-// Unconfirmed station: PPS+ leaves only the small fee portion here.
 var lead=activeCars[0]===i;
 var fee=cfg.hasUnconfirmed&&lead;
 if(f>=T.un){
@@ -7603,11 +7388,8 @@ gate=opening(unU,.08,.88);
 }
 }
 }
-// Non-PPS and PPS+ both retain the gems until the station where they are deposited.
-// For non-PPS pools, unload at Unconfirmed; otherwise unload most rewards at Confirmed.
 var depositPhase=(cfg.pps||(!cfg.hasUnconfirmed&&cfg.hasConfirmed))?"conf":"un";
 if(!cfg.pps&&cfg.hasUnconfirmed&&lead){
-// Handled below by the same bottom-dump sequence.
 }
 var depStart=T[depositPhase];
 var depEnd=depositPhase==="conf"?T.toPay:T.toConf;
@@ -7615,7 +7397,6 @@ if(f>=depStart&&f<T.pay){
 var du=clamp((f-depStart)/(depEnd-depStart),0,1);
 if(depositPhase==="un")du=clamp(du/unDumpEnd,0,1);
 var count=Math.min(5,landed);
-// After a PPS+ fee drop, show one fewer gem during travel too.
 var carry=count;
 if(cfg.pps&&fee)carry=Math.max(0,count-1);
 if(cfg.pps&&reloadUn&&lead)carry=Math.min(5,carry+unReloadCount);
@@ -7638,7 +7419,6 @@ var carried=Math.min(5,landed)-(cfg.pps&&fee?1:0);
 slots=[false,false,false,false,false];
 for(var c0=0;c0<carried;c0++)slots[c0]=true;
 }
-// Unconfirmed: a front loader picks up matured gems and loads them for Confirmed.
 if(reloadUn&&lead&&f>=T.un&&f<T.pay){
 var lu=f>=T.toConf?1:Math.max(0,unLoaderTime(f));
 for(var rk=0;rk<unReloadCount;rk++){
@@ -7654,7 +7434,6 @@ if(free>=0)slots[free]=true;
 }
 }
 }
-// These matured gems are dumped into the confirmed bin.
 if(depositPhase==="un"&&f>=T.conf){
 var cu=clamp((f-T.conf)/(T.toPay-T.conf),0,1);
 gate=opening(cu,.05,.92);
@@ -7666,7 +7445,6 @@ else if(cf<1)drop(cp.x+(ck?10:-10),cp.y+7,G.confBin.y+G.confBin.h*.55,cf,ck,fals
 }
 }
 }
-// Payout: each car is filled by an overhead hopper with an opening gate.
 if(f>=T.pay){
 slots=[false,false,false,false,false];
 if(cfg.payout){
@@ -7698,9 +7476,7 @@ if(mf>=0)slots[m]=false;
 var deliveryIndex=deliveries.indexOf(mine[m]);
 var extraIndex=(cycle*deliveries.length+deliveryIndex)-(vaultReload?cycle:0);
 var stored=extraIndex<extras.length?extras[extraIndex]:null;
-// When the visible pile reaches capacity, gems still land on its surface.
 var target=stored?stored._screen:surfacePoint(deliveryIndex);
-// Release straight down from the bottom of this car.
 var releaseX=cp.x+[-8,8,0,-4,4][m%5];
 if(mf>=0&&mf<1)drop(releaseX,cp.y+7,Math.max(cp.y+7,target[1]),mf,m+i,false,1,'vault-'+i+'-'+m,'vault');
 if(mf>=1)deliveredNow++;
@@ -7721,7 +7497,6 @@ drop(cp.x,cp.y+7,G.trough.cy,(bu-.15)/.36,1,false,.95,'btc-'+i,'coin');
 }
 }
 }
-// Compact remaining held conversion gem visually stays in its original slot.
 }
 }
 }else{
@@ -7750,7 +7525,6 @@ drop(cp.x+(cc-1)*9,cp.y+7,G.tangemSafe.y+9,cu,cc,true,.9,'tangem-'+i+'-'+cc,'coi
 if(carCoins)show(carCoins,carryingCoins);
 var loadCount=slots.filter(Boolean).length;
 sink=loadCount/5*3.2;
-// A small suspension settle follows each completed loading event.
 car.querySelector(".body").setAttribute("transform","translate(0,"+sink.toFixed(2)+")");
 car.querySelector(".tip").setAttribute("transform","rotate("+tip.toFixed(2)+" 0 9)");
 car.querySelector(".gateL").setAttribute("transform","rotate("+(-68*gate).toFixed(1)+" -14 9)");
@@ -7774,7 +7548,6 @@ var payU=clamp((f-T.pay)/(T.toVault-T.pay),0,1);
 cars.forEach(function(car,i){
 var n=payoutCount(i);
 for(var k=0;k<n;k++)if(payU>=payoutStart(k,n)+payoutSpan(n)*.02)payPicked++;
-// The final fraction includes every gem once payout loading is complete.
 });
 }
 var unAccumCount=0,confAccumCount=0;
@@ -7809,8 +7582,6 @@ var bin=stop==="un"?G.unBin:G.confBin;
 item.el.setAttribute("transform","translate("+(pos.x+item.offset).toFixed(2)+","+(bin.y+bin.h*.5).toFixed(2)+") scale(.8)");
 }
 });
-// Reduce the illustrated contents of each bin as its loader removes gems.
-// Numeric balances remain the actual recorded values.
 var resetBins=!active||f>=.985;
 var unBaseRemove=resetBins?0:Math.max(0,unPicked-unAccumCount);
 var confBaseRemove=resetBins?0:payPicked;
@@ -7914,7 +7685,6 @@ updateSound(time);
 return state;
 }
 function compact(slots){
-// Preserve the number of gems after the first fee gem leaves.
 var n=0;for(var i=1;i<slots.length;i++)if(slots[i])n++;
 var out=[false,false,false,false,false];
 for(var j=0;j<n;j++)out[j]=true;
@@ -7935,7 +7705,6 @@ if(el&&el._screen)return el._screen;
 return [G.center[0],G.vy+45];
 }
 var started=null,manual=false;
-// Synthesized sound effects. Audio starts muted and is unlocked by a user tap.
 var soundEnabled=false,audioClosed=false,actx=null,master=null,engineGain=null,engineOsc=null,engineOsc2=null;
 var noiseBuffer=null,voices=[],soundCounts={},maxVoices=10,peakVoices=0;
 var soundKey="farmMineSoundEnabled",storageWorks=false;
@@ -7956,8 +7725,6 @@ var actions=document.createElement("div");actions.className="mine-head-actions";
 closeLink.parentNode.insertBefore(actions,closeLink);
 actions.appendChild(soundBadge);actions.appendChild(soundButton);actions.appendChild(closeLink);
 }else{document.body.appendChild(soundBadge);document.body.appendChild(soundButton);}
-// Looping silent WAV <audio> element forces iOS AVAudioSession into playback mode
-// so Web Audio is audible even when the hardware Ring/Silent switch is on.
 var silentAudioEl=null;
 function makeSilentWavUri(){
 var n=8000,hdr=[82,73,70,70,(36+n)&255,((36+n)>>8)&255,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0,64,31,0,0,64,31,0,0,1,0,8,0,100,97,116,97,n&255,(n>>8)&255,0,0];
@@ -8143,7 +7910,6 @@ soundLastPick[kind]=idx;
 return idx;
 }
 function rnd(a,b){return a+Math.random()*(b-a);}
-// Quiet ambient bed (night crickets or soft daytime wind), starts when sound is active.
 var ambientNode=null,ambientGain=null,ambientTimer=null;
 function stopAmbient(){
 if(ambientTimer){clearInterval(ambientTimer);ambientTimer=null;}
@@ -8175,7 +7941,6 @@ ambientGain.gain.setTargetAtTime(rnd(0.008,0.018),now,0.9);
 }catch(e){}
 },1800);
 }else{
-// Soft night crickets: occasional gentle high chirps with randomized spacing.
 ambientTimer=setInterval(function(){
 if(!canSound()||!ambientGain)return;
 if(Math.random()<0.42)return;
@@ -8211,35 +7976,29 @@ var v=0;
 if(kind==="beamZap"){
 v=pickVariant(kind,3);
 if(v===0){
-// Resonant plasma focus hum sweep
 tone(175*pitch,0.42,0.032*vol,"sine",540*pitch,jit);
 tone(350*pitch,0.36,0.018*vol,"triangle",780*pitch,jit+0.04);
 }else if(v===1){
-// Crisp electric crackle-zap
 noise(0.09,0.048*vol,2600*pitch,"bandpass",jit);
 tone(880*pitch,0.16,0.026*vol,"sawtooth",240*pitch,jit+0.01);
 tone(150*pitch,0.28,0.035*vol,"sine",320*pitch,jit+0.03);
 }else{
-// Warm harmonic focus swell
 tone(130*pitch,0.48,0.030*vol,"triangle",290*pitch,jit);
 noise(0.22,0.024*vol,1450*pitch,"bandpass",jit+0.06);
 }
 }else if(kind==="rockCrack"){
 v=pickVariant(kind,3);
 if(v===0){
-// Sharp fracture snap + gravel cascade
 noise(0.07,0.095*vol,2900*pitch,"highpass",jit,true);
 tone(120*pitch,0.32,0.095*vol,"sine",42*pitch,jit+0.01,true);
 noise(0.16,0.045*vol,820*pitch,"bandpass",jit+0.08);
 noise(0.14,0.030*vol,1280*pitch,"bandpass",jit+0.19);
 }else if(v===1){
-// Deep basalt split + tumbling stones
 tone(96*pitch,0.38,0.105*vol,"triangle",34*pitch,jit,true);
 noise(0.11,0.072*vol,580*pitch,"lowpass",jit+0.02);
 noise(0.12,0.038*vol,1050*pitch,"bandpass",jit+0.14);
 noise(0.10,0.026*vol,1500*pitch,"bandpass",jit+0.25);
 }else{
-// Multi-crack fissure + fine grit
 noise(0.05,0.075*vol,3400*pitch,"highpass",jit);
 noise(0.06,0.065*vol,2200*pitch,"bandpass",jit+0.055);
 tone(145*pitch,0.26,0.075*vol,"sine",50*pitch,jit+0.03);
@@ -8270,7 +8029,6 @@ tone(48*pitch,0.34,0.038*vol,"sawtooth",72*pitch,jit);
 noise(0.22,0.028*vol,320*pitch,"lowpass",jit+0.03);
 }
 }else if(kind==="railClack"){
-/* OAK295_RAIL_CLACK */
 var p2=pitch*(0.94+Math.random()*0.12);
 noise(0.022,0.042*vol,2100*p2,"bandpass",jit);
 tone(320*p2,0.028,0.022*vol,"triangle",170*p2,jit);
@@ -8343,15 +8101,12 @@ tone(2210*pitch,0.13,0.024*vol,"triangle",0,jit+0.085);
 }else if(kind==="whistle"||kind==="trainHorn"){
 v=pickVariant("trainHorn",3);
 if(v===0){
-// Warm dual-chime diesel horn
 tone(311*pitch,0.46,0.052*vol,"sawtooth",298*pitch,jit,true);
 tone(392*pitch,0.46,0.038*vol,"triangle",378*pitch,jit,true);
 }else if(v===1){
-// Low-fifth freight horn
 tone(247*pitch,0.52,0.048*vol,"sawtooth",236*pitch,jit,true);
 tone(370*pitch,0.52,0.034*vol,"sine",356*pitch,jit+0.02,true);
 }else{
-// Short departure double-toot
 tone(330*pitch,0.18,0.045*vol,"triangle",318*pitch,jit,true);
 tone(415*pitch,0.18,0.030*vol,"sine",402*pitch,jit,true);
 tone(330*pitch,0.28,0.046*vol,"triangle",312*pitch,jit+0.24,true);
@@ -8457,7 +8212,6 @@ tone(180*pitch,0.12,0.07*vol,"square",70*pitch,jit,true);
 noise(0.22,0.035*vol,3200*pitch,"highpass",jit+0.04);
 tone(2200*pitch,0.18,0.02*vol,"sine",900*pitch,jit+0.05,true);
 }else if(kind==="loaderDump"){
-// steel bucket tipping: hydraulic hiss, then rubble + gem rattle into the steel car
 noise(0.18,0.030*vol,2100*pitch,"bandpass",jit);
 noise(0.30,0.055*vol,900*pitch,"bandpass",jit+0.10);
 for(var ld=0;ld<4;ld++) tone((700+ld*160)*pitch*rnd(0.94,1.06),0.06,0.030*vol,"triangle",0,jit+0.14+ld*rnd(0.04,0.08));
@@ -8569,7 +8323,6 @@ var now=Date.now();
 if(now-lastSoundTapAt<350)return;
 lastSoundTapAt=now;
 if(ev){try{ev.preventDefault();ev.stopPropagation();}catch(e){}}
-// Run synchronously inside the gesture: if saved-on but not yet running, unlock; otherwise toggle.
 if(soundEnabled&&(!actx||actx.state!=="running")){
 restoreAudio();
 }else{
@@ -8586,7 +8339,6 @@ if(soundEnabled&&(!actx||actx.state!=="running"))restoreAudio();
 document.addEventListener("touchend",onSoundGesture,true);
 soundButton.addEventListener("touchend",handleSoundToggle,false);
 soundButton.addEventListener("click",handleSoundToggle,false);
-// A saved preference may require the next tap before iOS allows audio.
 document.addEventListener("click",function(ev){
 if(ev.target instanceof Element && ev.target.closest && ev.target.closest("#mineSound"))return;
 if(soundEnabled&&(!actx||actx.state!=="running"))restoreAudio();
@@ -8633,8 +8385,6 @@ if(before.u<.68&&((!after)||after.u>=.68||after.u<before.u)){
 if(before.kind!=="none")playSound(before.kind);
 }
 });
-// New falling gems are first seen on release. Handle a frame that first
-// observes a gem only after it has already reached its first bounce.
 Object.keys(frame).forEach(function(id){
 if(!previousDrops[id]&&frame[id].u>=.68&&frame[id].kind!=="none")playSound(frame[id].kind);
 });
@@ -8728,8 +8478,6 @@ window.addEventListener("resize",function(){
 clearTimeout(resizeTimer);
 resizeTimer=setTimeout(function(){fitMineViewport();measure();ensureAllSidings();if(clockNow!=null)applyScene(clockNow);},80);
 });
-// The looping trip is replaced by the real-state director.
-// Real-state director: replay the latest completed event once, then wait.
 var play = {
 mode: "waiting",
 kind: null,
@@ -8872,7 +8620,6 @@ function realPark() {
 var latest = latestEvent(cfg.events);
 return latest ? parkFor(latest.kind) : "vault";
 }
-// Dig-site wheel loaders: stockpile -> train car parked at the siding.
 var digLoaderLayer=document.createElementNS(NS,"g");
 digLoaderLayer.setAttribute("id","digLoaders");
 layer.insertBefore(digLoaderLayer,falling);
@@ -8946,7 +8693,6 @@ if(j<3){
 m.setAttribute("stroke",bright?"#e8f8ff":"#46515e");
 var tilt=0;
 if(on){
-// Each cycle the active mirrors sweep toward the focusing point.
 var spread=0;
 if(p>.78&&p<.86)spread=ease((p-.78)/.08);
 else if(p>=.86)spread=1-ease((p-.86)/.14);
@@ -9024,7 +8770,6 @@ for(var k=0;k<n;k++){
 h+="<g transform='translate("+(126+(k%2)*12)+","+(k<2?57:49)+") scale(.72)'>"+digAddedTemplate+"</g>";
 }
 e.added.innerHTML=h;
-// Use the actual top of the stockpile after measuring.
 e.added.removeAttribute("transform");
 positionStockGrowth(e);
 }
@@ -9060,7 +8805,6 @@ drawSolar(i,p,time);
 var origin=svgPoint(e.scene,132,e.drop[1]+7);
 var landing=Math.max(origin[1]+3,pileTop(e)+2);
 if(landing-origin[1]>22)landing=origin[1]+22;
-// Gems never fly free in SVG sharePool; dig sites render gems inside bucket & stockpile.
 positionStockGrowth(e);
 setStockGrowth(e,p>=.81?2:1,false);
 });
@@ -9069,9 +8813,7 @@ void strength;
 }
 function hideShares(){sharePool.forEach(function(g){show(g,false);});}
 function digParticle(x,y,coinScale){
-// Disabled: no free-falling SVG gems.
 }
-// v=-1: idle beside the stockpile. Two loading cycles fill each active car.
 function drawDigLoaders(v){
 digLoaders.forEach(function(l,i){
 var e=ex[i],r=cfg.rigs[i];
@@ -9084,7 +8826,6 @@ var car=G.path.at(G.home[i]);
 var rightPile=[flipX(svgPoint(e.scene,157,78)[0]),svgPoint(e.scene,157,78)[1]];
 var actualCar=car;
 car={x:axis,y:car.y};
-// Dig-site siding: when this rig's car is parked beside its pile, the loader works between the pile and that car.
 var lst=window.__mineLoadState, spo=window.__mineSidingPose;
 var sidingHere=!!(lst&&lst.active&&lst.parkedRig===i&&spo&&spo.cars&&spo.cars[i]);
 if(sidingHere){
@@ -9122,7 +8863,6 @@ x=lerp(approachX,car.x-34,b);
 y=lerp(ground,car.y+12,b*.35);
 if(dir<0){bx=x-18;by=lerp(rightPile[1]-10,carTop,b);}
 else{bx=lerp(x+18,car.x,b);by=lerp(rightPile[1]-10,carTop,b);}
-// Keep the carried bucket continuous while the loader turns around.
 if(cv<.38){
 var turn=(cv-.30)/.08;
 bx=lerp(scoopX,x+0,turn);
@@ -9240,7 +8980,6 @@ tone(2093, .28, .045, "sine", 0, .16, true);
 }
 }
 function mapReplay(kind, u) {
-// Fractions of the existing train timeline used for each real step.
 if (kind === "payout") return lerp(.46, .735, u);
 if (kind === "deposit") return lerp(.60, .735, u);
 if (kind === "conversion") return lerp(.610, .828, u);
@@ -9301,7 +9040,6 @@ state.phase="un";
 if(u>.15)accent("share",play.start+":share");
 return;
 }
-// Waiting: train stays where the last real event left it, with empty cars and idle machines.
 if(window.__mineLoadState){
 window.__mineLoadState.active=false;
 window.__mineLoadState.carFill=[0,0,0,0];
@@ -9338,8 +9076,6 @@ return d;
 function travelDuration(a,b){
 var d=trainDistance(a,b);
 if(d<1)return 0;
-// Long trips run fast-forward, always following the same continuous track.
-// About half the previous cruise, with room for eased accel and decel.
 return Math.max(2.6, d/95 + 1.6);
 }
 function blendTrain(a,b,u){
@@ -9376,9 +9112,6 @@ soundFrame={};
 if(!probing)updateSound(time);
 drawShares(time);
 }
-// Dig-site sidings: the train pulls off the center track onto a short spur
-// inside the dig site of the rig being loaded, so that rig's car stops beside
-// its stockpile and the wheel loader only carries gems a short distance.
 var sidingCache={key:"",routes:[]};
 window.__mineSidingPose=null;
 function sidingScenes(){return Array.prototype.slice.call(document.querySelectorAll("canvas.fxScene"));}
@@ -9466,7 +9199,6 @@ y=(y-body.top)/sc;
 var left=(yb.left-body.left)/sc+8;
 var right=Math.min(R-12,(yb.right-body.left)/sc-4);
 var rad=8;
-// Branch from mainline right-edge vertical track (R, y-rad) curving left into depot yard along y
 var pts=[[R,y-rad]];
 for(var k=1;k<=8;k++){
 var t=k/8,u=1-t;
@@ -9477,7 +9209,6 @@ var path=pathOf(pts);
 var usableW=Math.max(120, right-left-22);
 var step=usableW/4;
 var berths=[];
-// oak304-depot: four equal slots across the yard; each train (car tail .. loco nose) centred in its own slot
 var slotL=left+2, slotW=(right-2-slotL)/4;
 for(var b=0;b<4;b++){
 var carX=slotL+(b+0.5)*slotW-6.2;
@@ -9534,15 +9265,12 @@ if(Math.hypot(prev[0]-x,prev[1]-y)<0.5)return;
 }
 pts.push([x,y]);
 }
-// Start at spur car position, follow spur curve onto center track
 for(var q=sp.qCar;q<=sr.qJ;q+=4){var p=sr.path.at(q);add(p.x,p.y);}
 var jPt=sr.path.at(sr.qJ);add(jPt.x,jPt.y);
-// Down center track to exitY
 add(middle,exitY-4);
 for(var k=1;k<=6;k++){var t=k/6,u=1-t;add(u*u*middle+2*u*t*middle+t*t*(middle+4),u*u*(exitY-4)+2*u*t*exitY+t*t*exitY);}
 add(R-4,exitY);
 for(var k2=1;k2<=6;k2++){var t2=k2/6,u2=1-t2;add(u2*u2*(R-4)+2*u2*t2*R+t2*t2*R,u2*u2*exitY+2*u2*t2*exitY+t2*t2*(exitY+4));}
-// Down right edge to depot switch, curve left into depot berth
 add(R,dr.y-dr.rad);
 for(var k3=1;k3<=8;k3++){var t3=k3/8,u3=1-t3;add(u3*u3*R+2*u3*t3*R+t3*t3*(R-dr.rad),u3*u3*(dr.y-dr.rad)+2*u3*t3*dr.y+t3*t3*dr.y);}
 add(b.locoX,dr.y);
@@ -9572,7 +9300,6 @@ var ep=G.path.at(sEnd);add(ep.x,ep.y);
 var pth=pathOf(pts);
 return {path:pth, startLocoS:21, endLocoS:pth.len};
 }
-// OAK307_TRAIN_COUPLING
 var oak307Cache = new WeakMap();
 var OAK307_SCALE = 0.58;
 var OAK307_DISTANCE = 21.6;
@@ -9594,7 +9321,6 @@ if(n===1)return {x:p[0][0],y:p[0][1],fx:1,fy:0};
 var lo=1,hi=n-1;
 while(lo<hi){var mid=(lo+hi)>>1;if(l[mid]<s)lo=mid+1;else hi=mid;}
 var i=lo;
-// Ignore duplicate points when extrapolating an endpoint.
 if(l[i]-l[i-1]<0.00001){
 for(var j=i-1;j>=1;j--){if(l[j]-l[j-1]>=0.00001){i=j;break;}}
 if(l[i]-l[i-1]<0.00001)for(var k=lo+1;k<n;k++){if(l[k]-l[k-1]>=0.00001){i=k;break;}}
@@ -9671,20 +9397,14 @@ var main=oak307At(G.path,currentPose.head);
 meta={path:G.path,s:currentPose.head,pipeline:true};
 dx=L.x-main.x;dy=L.y-main.y;
 }
-// The original live build also enters the main line directly from a station.
-// Always follow the main-line locomotive on that step, even if cached data exist.
 }
 if(meta){
 var path=meta.path;
 var base=oak307At(path,meta.s);
 if(!meta.pipeline){dx=L.x-base.x;dy=L.y-base.y;}
-// Pipeline car 0 retains the legacy four-car offset. The stations are
-// designed for the first car behind the locomotive: 22 px behind it.
 var direction=-1;
 if(meta.pipeline&&path===G.path&&currentPose&&currentPose.cars&&
 typeof currentPose.cars[0]==="number"&&currentPose.cars[0]>currentPose.head+.01)direction=1;
-// Preserve an existing loading/unloading car. On pipeline trips, instead
-// preserve the locomotive and bring the misplaced legacy car up behind it.
 var anchorCar=!meta.pipeline;
 var anchor=anchorCar?C:L;
 var anchorS=meta.pipeline?meta.s:(typeof meta.carS==="number"?meta.carS:meta.s-21);
@@ -9700,8 +9420,6 @@ q.x+=dx;q.y+=dy;
 return q;
 }
 var lo=0,hi=2,found=false;
-// Find the first point at which the two rail positions reach the
-// required chord length. This keeps both vehicles on curved rails.
 for(var step=1;step<=30;step++){
 hi=step*2;
 var qq=candidate(hi);
@@ -9718,7 +9436,6 @@ else C=Object.assign({},C,{x:np.x,y:np.y});
 }else meta=null;
 }
 if(!meta){
-// Parked spurs and depot berths: keep the car at its loading position.
 var vx=L.x-C.x,vy=L.y-C.y,vd=Math.hypot(vx,vy);
 if(vd<.001){
 var sp=tr.car;
@@ -9731,10 +9448,6 @@ L.y=C.y+vy/vd*OAK307_DISTANCE;
 }
 var ux=L.x-C.x,uy=L.y-C.y,len=Math.hypot(ux,uy)||1;
 ux/=len;uy/=len;
-// Both vehicles remain physically coupled when reversing. Aligning them
-// to their connecting chord prevents their ends separating on tight bends.
-// A lower spur or depot route can reverse onto itself. Rotate through
-// such a switchback over several frames while retaining a constant gap.
 var now307=typeof simTime==="number"?simTime:0;
 var desired307=Math.atan2(uy,ux);
 var hist307=oak307History[tr.rig];
@@ -9849,7 +9562,6 @@ var p=r.path.at(q);
 var nx=-p.fy,ny=p.fx;
 ties+="<line x1='"+(p.x-nx*4.8).toFixed(1)+"' y1='"+(p.y-ny*4.8).toFixed(1)+"' x2='"+(p.x+nx*4.8).toFixed(1)+"' y2='"+(p.y+ny*4.8).toFixed(1)+"' stroke='#6b513c' stroke-width='1.9'/>";
 }
-// Track spur + switch frog marker at mainline junction + red steel buffer stop at spur end
 var jPt=r.pts[r.curveEnd];
 var endX=r.deepX, endY=r.sy;
 html+="<g class='rigSpur' data-rig='"+i+"'>"+
@@ -9860,7 +9572,6 @@ html+="<g class='rigSpur' data-rig='"+i+"'>"+
 "<rect x='"+(endX-2).toFixed(1)+"' y='"+(endY-5).toFixed(1)+"' width='4' height='10' rx='1' fill='#b84a39' stroke='#e6edf3' stroke-width='0.7'/>"+
 "</g>";
 }
-// Draw connected Train Depot yard track + 4 color-coded berths
 var dr=depotRoute();
 if(dr){
 var dd=dr.pts.map(function(p,k){return (k?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1);}).join(" ");
@@ -9871,7 +9582,6 @@ var dnx=-dp.fy,dny=dp.fx;
 dties+="<line x1='"+(dp.x-dnx*4.4).toFixed(1)+"' y1='"+(dp.y-dny*4.4).toFixed(1)+"' x2='"+(dp.x+dnx*4.4).toFixed(1)+"' y2='"+(dp.y+dny*4.4).toFixed(1)+"' stroke='#6b513c' stroke-width='1.7'/>";
 }
 var berthMarks="";
-// oak304-depot: stall dividers between the four berths
 if(dr.slotL!=null){for(var dv=1;dv<4;dv++){var dxv=dr.slotL+dv*dr.slotW;berthMarks+="<line class='depotDivider' x1='"+dxv.toFixed(1)+"' y1='"+(dr.y-9).toFixed(1)+"' x2='"+dxv.toFixed(1)+"' y2='"+(dr.y+9).toFixed(1)+"' stroke='#d7b15a' stroke-width='1.1' stroke-dasharray='2,1.6' opacity='0.8'/>";}}
 for(var bi=0;bi<dr.berths.length;bi++){
 var bh=dr.berths[bi];
@@ -9897,7 +9607,6 @@ var pileX=r.left+pileLogical/176*r.w;
 var pileHalf=17, gap=12, carHalf=11;
 var targetX=r.right?pileX-(pileHalf+gap+carHalf):pileX+(pileHalf+gap+carHalf);
 var behind=r.lower?22+(4-i)*22:0;
-// lower: loco leads, car i is 22*(4-i) behind the loco. upper: car 0 leads.
 var leadX=r.right?targetX+behind:targetX-behind;
 var q=r.qAtX(leadX);
 if(q<14)q=14;
@@ -9999,7 +9708,6 @@ var amtScale=(evPrl!=null&&isFinite(evPrl)&&evPrl>0)?clamp(evPrl/Math.max(1,cfg.
 return clamp(amtScale*(0.55+0.45*shareRatio),0.22,1);
 }
 if(!ph){
-// Finished every siding visit: back at the center home siding, ready to depart.
 st.departing=true;st.v=1;st.loaderPass=1;st.loaderU=1;
 for(var j=0;j<4;j++){st.carFill[j]=rigTargetFill(j);}
 if(!probing&&!accented[play.start+":depHorn"]){accented[play.start+":depHorn"]=true;playSound("trainHorn");}
@@ -10044,17 +9752,14 @@ return st;
 function renderMain(u,time){
 window.__mineLoadState.active=false;
 var ss=play.start,sd=play.duration;
-// Core animations use a separate normalized interval after any dig-site loading.
 play.start=time-u*(sd-play.prelude);
 play.duration=sd-play.prelude;
 try{applyCore(time);}
 finally{play.start=ss;play.duration=sd;}
 }
-// === Multi-train (4 rig trains) turn-taking & Depot<->Spur transition state ===
 var depotTransitions=[];
 var depotTransitNow=null;
 var trainLocations=[0,1,2,3].map(function(i){return (cfg.rigs[i]&&cfg.rigs[i].active)?"spur":"depot";});
-// Detect live rig online/offline changes across feed refreshes
 try{
 var prevRaw=window.localStorage&&window.localStorage.getItem("farmMineRigActive");
 var curArr=[0,1,2,3].map(function(i){return !!(cfg.rigs[i]&&cfg.rigs[i].active);});
@@ -10087,7 +9792,6 @@ var siteEl=document.querySelectorAll(".site")[rigIdx];
 if(siteEl)siteEl.classList.toggle("parked",!active);
 var targetLoc=active?"spur":"depot";
 if(wasActive!==!!active || trainLocations[rigIdx]!==targetLoc){
-// Remove any stale queued transition for this rig
 depotTransitions=depotTransitions.filter(function(tr){return tr.rig!==rigIdx;});
 if(trainLocations[rigIdx]!==targetLoc){
 depotTransitions.push({rig:rigIdx,to:targetLoc});
@@ -10273,7 +9977,6 @@ var on=play.mode==="replay"&&play.demo;
 document.body.classList.toggle("demoRunning",on);
 demoBadge.style.display=on?"block":"none";
 }
-// Solar concentrator audio: one hum per mining rig, with cycle-synced effects.
 var solarHums={},solarAudioLast=[],solarLastBlast=-10;
 function solarHumCount(){
 return Object.keys(solarHums).length;
@@ -10322,7 +10025,6 @@ h.osc.frequency.setTargetAtTime(freq,now,.12);
 h.osc2.frequency.setTargetAtTime(freq*1.5,now,.12);
 h.gain.gain.setTargetAtTime(vol,now,.12);
 }
-// Build a compound effect as a single voice so four rigs stay within the cap.
 function solarVoice(kind,parts,priority){
 if(!canSound()||probing||manual)return;
 var duration=0;
@@ -10388,10 +10090,8 @@ function crossedPhase(at){
 if(p>=prev)return prev<at&&p>=at;
 return at>prev||at<=p;
 }
-// Dig-site cycle effects are now triggered by the 10.5s canvas excavation cycle with randomized variants.
 });
 }
-// Continuous pipeline travel between a rig's actual parking place and the main track.
 function isPipelineKind(k){return k==="payout"||k==="deposit"||k==="conversion";}
 function pipelineOwner(){
 if(play&&play.mode==="replay"&&isPipelineKind(play.kind)&&play.pipelineRig!=null)return play.pipelineRig;
@@ -10420,7 +10120,6 @@ if(depot){
 var dr=depotRoute(),b=dr.berths[ri];
 add(home.car.x,home.car.y);
 add(home.loco.x,home.loco.y);
-// Leave the depot directly through its branch onto the right-hand main track.
 var qBranch=0,best=Infinity;
 for(var dq=0;dq<=dr.path.len;dq+=2){
 var dp=dr.path.at(dq);
@@ -10447,7 +10146,6 @@ add(jp.x,jp.y);
 join=mainSNear(jp.x,jp.y);
 }
 var mj=G.path.at(join);add(mj.x,mj.y);
-// Join the main line; include every corner even when reversing direction.
 var main=[];
 var ms=0;
 for(var mi=0;mi<G.path.pts.length;mi++){
@@ -10483,14 +10181,12 @@ if(!r)return null;
 var elapsed=Math.max(0,time-play.start);
 var out=play.outDur||0;
 var progress=reverse?1-clamp((elapsed-out-play.duration)/Math.max(.001,play.backDur),0,1):clamp(elapsed/Math.max(.001,out),0,1);
-// Use the same normalized progress for the locomotive and its car.
 var e=reverse?1-trapProfile(1-progress):trapProfile(progress);
 if(e<=0)return {loco:Object.assign({},r.home.loco),car:Object.assign({},r.home.car)};
 var mainCar=target.cars&&target.cars[0]!=null?target.cars[0]:target.head-offsets[0];
 var mainGap=target.head-mainCar;
 var lp=null,cp=null;
 function point(p){return {x:p.x,y:p.y,flip:reverse?(p.fx>.35):!(p.fx>.35),fx:p.fx,fy:p.fy};}
-// Give the car its own continuous rail route to its exact station position.
 var carRoute=pipelineRoute(ri,{head:mainCar,cars:[mainCar]});
 var s=lerp(r.start,r.path.len,e);
 lp=point(r.path.at(s));
@@ -10558,12 +10254,6 @@ var elPipeStations=Array.prototype.slice.call(document.querySelectorAll(".pipeli
 var elVault=document.getElementById("stVault");
 var elBtc=document.getElementById("stBtc");
 var elTangem=document.getElementById("stTangem");
-// Refinery layout endpoints:
-//  - closed: the plain CSS layout (identical to the 12907a5 build), no inline sizes.
-//  - fully open: the original body.refineryOpen CSS rules, no inline sizes.
-// Inline px sizes are used ONLY while animating between the two, measured from the
-// CURRENT viewport each time, so Scriptable's loadHTML-at-small-size followed by
-// present() can never leave stale pixel heights behind.
 var refineryClosedPx=null, refineryOpenPx=null, refineryVpKey="";
 function viewportKey(){return ((document.documentElement&&document.documentElement.clientWidth)||window.innerWidth||0)+"x"+((document.documentElement&&document.documentElement.clientHeight)||window.innerHeight||0);}
 function clearRefineryInline(){
@@ -10813,7 +10503,6 @@ var startClock=clockNow;
 var prevPose=copyTrain(currentPose);
 try{
 if(kind==="payout"&&activeCars.length){
-// Payout cargo is loaded at the payout station by the station loader, not at a dig siding.
 play.prelude=0;
 }else if(kind==="share"){
 play.prelude=0;
@@ -10837,7 +10526,6 @@ window.__mineSidingPose=null;
 }
 play.from=saved;
 play.returnTo=parkedPose(realPark());
-// Always drive smoothly from saved pose to stepStart whenever distance >= 1 (zero teleports on real OR demo starts).
 play.outDur=kind==="share"?0:(trainDistance(saved,play.stepStart)>=1?travelDuration(saved,play.stepStart):0);
 play.backDur=kind==="share"?0:travelDuration(play.stepEnd,play.returnTo);
 if(isPipelineKind(kind)){
@@ -10870,7 +10558,6 @@ var now = Date.now();
 if (now - lastTap < 350) return;
 lastTap = now;
 if (ev) { try { ev.stopPropagation(); } catch (e) {} }
-// Immediate visual confirmation on tap
 demoBadge.innerHTML = "DEMO<small>running</small>";
 demoBadge.style.display = "block";
 document.body.classList.add("demoRunning");
@@ -10925,7 +10612,6 @@ body.style.transform="";
 body.style.width="";
 body.style.height="";
 var vh=(document.documentElement&&document.documentElement.clientHeight)||window.innerHeight, vw=(document.documentElement&&document.documentElement.clientWidth)||window.innerWidth;
-// Keep the four dig sites dominant without scaling the whole phone screen.
 var inRefinery=body.classList.contains("refineryOpen")||(typeof layoutMode!=="undefined"&&layoutMode==="refineryOpen"&&typeof refineryExpand==="number"&&refineryExpand>0.001);
 if(!inRefinery&&!body.classList.contains("truckOpen")){
 var dm=document.getElementById("mineArea");
@@ -10968,7 +10654,6 @@ dps.forEach(function(el,k){setH(el,hs[k]);});
 setH(dv,hs[3]);setH(db,hs[4]);setH(dtg,hs[5]);
 }
 }else{
-/* keep smooth inline min/max during refineryOpen/truckOpen transition */
 }
 var bottom=0;
 for(var i=0;i<body.children.length;i++){
@@ -11000,7 +10685,6 @@ window.__mineFit={vh:vh,bottom:bottom};
 fitMineViewport();
 var initial = latestEvent(cfg.events);
 play.park = initial ? parkFor(initial.kind) : "vault";
-// Apply initial heights cleanly inside window.innerHeight before measuring
 try{applyRefineryHeights(0);fitMineViewport();measure();}catch(e){showMineError(e);}
 var simTime = 0;
 var lastPerfMs = null;
@@ -11021,7 +10705,6 @@ if (document.hidden) { lastPerfMs=null; scheduleDirector(); return; }
 var now=perfNow();
 var rawDt=lastPerfMs==null?0.016:(now-lastPerfMs)/1000;
 lastPerfMs=now;
-// Clamp per-frame dt to <=25ms so stalls, dropped frames, or tab hide/show never teleport the train.
 var dt=clamp(rawDt, 0.001, 0.025);
 simTime += dt;
 try { applyScene(simTime, dt); }
@@ -11328,7 +11011,6 @@ ctx.fillStyle=pal.base;
 ctx.globalAlpha=0.45;
 ctx.beginPath();ctx.moveTo(8,4);ctx.lineTo(20,0);ctx.lineTo(18,24);ctx.lineTo(4,32);ctx.closePath();ctx.fill();
 ctx.globalAlpha=1;
-// veins glow with luck
 var effort=fx.roundEffort;
 var luckGlow=effort==null?0.25:Math.max(0.08,Math.min(1,(140-effort)/140));
 var vein="#79f5ff";
@@ -11352,7 +11034,6 @@ if(crackProg>0.55) ctx.lineTo(18,48);
 if(crackProg>0.75) ctx.lineTo(28,62);
 if(crackProg>0.9) ctx.lineTo(22,84);
 ctx.stroke();
-// Strata and luminous mineral seams are continuous veins, not extra counted gems.
 ctx.save();
 ctx.beginPath();
 ctx.moveTo(-6,96);ctx.lineTo(-5,28);ctx.lineTo(4,16);ctx.lineTo(8,4);ctx.lineTo(20,0);ctx.lineTo(28,14);ctx.lineTo(34,30);ctx.lineTo(42,40);ctx.lineTo(40,58);ctx.lineTo(50,70);ctx.lineTo(46,96);
@@ -11390,7 +11071,6 @@ for(var i=0;i<n;i++) out.push(cards[i]||{});
 return out;
 }
 function mirrorLayout(n){
-// Upper-right heliostat array strictly above y=44 so mirrors & struts stay well clear of excavator.
 var pos=[];
 if(n<=0) return pos;
 var topCount=n<=4?Math.min(2,n):(n<=6?3:4);
@@ -11441,9 +11121,6 @@ powerModeHyst[idx]=mode;
 return {bank:base.bank,pvKw:pvKw,capKw:capKw,capFrac:capFrac,rigKw:rigKw,loadFrac:loadFrac,soc:soc,socColor:socColor,night:isNight,mode:mode};
 }
 function drawSiteBattery(ctx,rig,active,time,en){
-// oak304b-battery: server-rack LiFePO4 battery bank (stacked rack modules with handles, LED gauges,
-// breaker, vent grilles) + inverter, bolted to a concrete pad on the quarry floor; heavy conduit runs
-// from the inverter along the ground to a support post and up the post to the mining-card frame.
 var soc=en&&en.soc!=null?Math.max(0,Math.min(100,en.soc)):0;
 var col=(en&&en.socColor)||"#3fb950";
 var discharging=active&&(en.mode==="battery"||en.mode==="hybrid");
@@ -11451,7 +11128,6 @@ var pulse=discharging?(0.78+0.22*Math.sin(time*7.5)):0;
 var night=!!(en&&en.night);
 ctx.save();
 ctx.lineCap="round";ctx.lineJoin="round";
-// ---- support post for the card frame (outer edge), from the frame's bottom rail down to a footing
 var postX=174.3;
 var pgd=ctx.createLinearGradient(postX-1.3,0,postX+1.3,0);
 pgd.addColorStop(0,"#2f3944");pgd.addColorStop(0.45,"#8d9aa8");pgd.addColorStop(1,"#232b34");
@@ -11460,7 +11136,6 @@ ctx.strokeStyle="#2b333c";ctx.lineWidth=0.4;ctx.strokeRect(postX-2.6,95.2,5.2,2.
 ctx.fillStyle=pgd;ctx.fillRect(postX-1.2,40.2,2.4,55.2);
 ctx.fillStyle="#c3ccd5";
 for(var pb=43;pb<95;pb+=6.5){ctx.fillRect(postX-0.35,pb,0.7,0.7);}
-// ---- heavy conduit: inverter -> down to ground -> along the ground -> up the support post -> into the frame bus
 function conduit(){
 ctx.beginPath();
 ctx.moveTo(152.2,89.6);
@@ -11477,11 +11152,9 @@ ctx.strokeStyle="rgba(0,0,0,0.35)";ctx.lineWidth=3.6;ctx.save();ctx.translate(0,
 ctx.strokeStyle="#05080b";ctx.lineWidth=3.2;conduit();ctx.stroke();
 ctx.strokeStyle=discharging?"#4f8f99":"#56626e";ctx.lineWidth=2.0;conduit();ctx.stroke();
 ctx.strokeStyle=discharging?"rgba(150,240,250,0.55)":"rgba(190,200,210,0.35)";ctx.lineWidth=0.45;conduit();ctx.stroke();
-// conduit clamps on the post and saddles on the ground run
 ctx.fillStyle="#aab4be";
 for(var cl=48;cl<95;cl+=9){ctx.fillRect(postX-1.9,cl,3.8,0.9);}
 ctx.fillStyle="#8b95a0";ctx.fillStyle="#6d7782";ctx.fillRect(155.6,99.3,1.1,2.2);ctx.fillRect(165.4,99.3,1.1,2.2);
-// ---- concrete pad, sitting on the terrain with a contact shadow
 ctx.fillStyle="rgba(0,0,0,0.38)";
 ctx.beginPath();ctx.ellipse(161.3,97.6,15.2,1.5,0,0,Math.PI*2);ctx.fill();
 var pad=ctx.createLinearGradient(0,93.0,0,97.2);
@@ -11491,7 +11164,6 @@ ctx.beginPath();ctx.moveTo(147.2,93.0);ctx.lineTo(175.4,93.0);ctx.lineTo(176.0,9
 ctx.strokeStyle="#343c45";ctx.lineWidth=0.5;ctx.stroke();
 ctx.strokeStyle="rgba(40,46,54,0.55)";ctx.lineWidth=0.35;
 ctx.beginPath();ctx.moveTo(156,93.2);ctx.lineTo(155.6,96.4);ctx.moveTo(166,93.2);ctx.lineTo(166.3,96.4);ctx.stroke();
-// gravel scatter at the pad edges
 ctx.fillStyle="#6b5a48";
 [[146.0,97.0],[147.4,97.6],[175.6,97.4],[170.0,97.8],[150.2,97.9]].forEach(function(g){ctx.fillRect(g[0],g[1],0.8,0.5);});
 if(discharging){
@@ -11502,33 +11174,26 @@ safeStop(hg,1,"rgba(57,208,216,0)");
 ctx.fillStyle=hg;ctx.beginPath();ctx.arc(162,74,22+2*pulse,0,Math.PI*2);ctx.fill();
 ctx.restore();
 }
-// ---- rack cabinet
 var rx=152.6, ry=54.5, rw=19.2, rb=93.0;
-// side depth (3/4 hint) on the right
 ctx.fillStyle="#1a212a";
 ctx.beginPath();ctx.moveTo(rx+rw,ry);ctx.lineTo(rx+rw+1.6,ry-1.2);ctx.lineTo(rx+rw+1.6,rb-1.2);ctx.lineTo(rx+rw,rb);ctx.closePath();ctx.fill();
-// top cap
 ctx.fillStyle="#4a5663";
 ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx+1.6,ry-1.2);ctx.lineTo(rx+rw+1.6,ry-1.2);ctx.lineTo(rx+rw,ry);ctx.closePath();ctx.fill();
 var body=ctx.createLinearGradient(rx,ry,rx+rw,ry);
 body.addColorStop(0,"#2a333e");body.addColorStop(0.5,"#3a4552");body.addColorStop(1,"#1e262f");
 ctx.fillStyle=body;ctx.fillRect(rx,ry,rw,rb-ry);
 ctx.strokeStyle="#0d1218";ctx.lineWidth=0.7;ctx.strokeRect(rx,ry,rw,rb-ry);
-// rack side rails with square mounting holes
 ctx.fillStyle="#596573";ctx.fillRect(rx+0.5,ry+0.5,1.5,rb-ry-1.0);ctx.fillRect(rx+rw-2.0,ry+0.5,1.5,rb-ry-1.0);
 ctx.fillStyle="#151b22";
 for(var hh=ry+1.4;hh<rb-1;hh+=1.9){ctx.fillRect(rx+1.0,hh,0.55,0.55);ctx.fillRect(rx+rw-1.55,hh,0.55,0.55);}
 var ix=rx+1.4, iw=rw-2.8;
-// top control section: DC breaker + master LED bar gauge + status lamps
 var ty=ry+0.8, th=5.0;
 ctx.fillStyle="#4a5663";ctx.fillRect(ix,ty,iw,th);
 ctx.strokeStyle="#12181f";ctx.lineWidth=0.4;ctx.strokeRect(ix,ty,iw,th);
 ctx.fillStyle="rgba(230,238,246,0.30)";ctx.fillRect(ix+0.3,ty+0.25,iw-0.6,0.35);
-// breaker with toggle handle
 ctx.fillStyle="#161c23";ctx.fillRect(ix+0.5,ty+0.8,2.8,3.6);
 ctx.strokeStyle="#7d8996";ctx.lineWidth=0.3;ctx.strokeRect(ix+0.5,ty+0.8,2.8,3.6);
 ctx.fillStyle=discharging||active?"#e04b3c":"#8a939d";ctx.fillRect(ix+1.35,ty+(discharging||active?1.1:2.6),1.1,1.7);
-// master LED bar gauge: 10 segments showing the real SOC, in the SOC colour
 var lgx=ix+4.0, lgw=9.2, lgn=10;
 ctx.fillStyle="#070b0f";ctx.fillRect(lgx-0.35,ty+1.2,lgw+0.7,2.8);
 ctx.strokeStyle="#6b7785";ctx.lineWidth=0.3;ctx.strokeRect(lgx-0.35,ty+1.2,lgw+0.7,2.8);
@@ -11537,11 +11202,9 @@ var lit=(sg2+0.5)/lgn*100<=soc;
 ctx.fillStyle=lit?col:"#222b35";
 ctx.fillRect(lgx+sg2*(lgw/lgn)+0.1,ty+1.6,(lgw/lgn)-0.2,2.0);
 }
-// status lamps: RUN + discharge
 ctx.fillStyle=active?"#5dff8a":"#34404a";ctx.beginPath();ctx.arc(ix+iw-1.9,ty+1.9,0.6,0,Math.PI*2);ctx.fill();
 ctx.fillStyle=discharging?"#7cf6ff":"#34404a";ctx.beginPath();ctx.arc(ix+iw-0.8,ty+1.9,0.6,0,Math.PI*2);ctx.fill();
 ctx.fillStyle="#8d99a6";ctx.fillRect(ix+iw-2.3,ty+3.2,2.0,0.45);
-// four stacked LiFePO4 rack modules
 var mTop=ty+th+0.55, mH=6.6, mGap=0.5;
 for(var m=0;m<4;m++){
 var my0=mTop+m*(mH+mGap);
@@ -11550,20 +11213,16 @@ mg2.addColorStop(0,"#5c6876");mg2.addColorStop(0.2,"#434e5b");mg2.addColorStop(1
 ctx.fillStyle=mg2;ctx.fillRect(ix,my0,iw,mH);
 ctx.strokeStyle="#0e1319";ctx.lineWidth=0.45;ctx.strokeRect(ix,my0,iw,mH);
 ctx.fillStyle="rgba(225,234,242,0.38)";ctx.fillRect(ix+0.3,my0+0.25,iw-0.6,0.35);
-// rack ears with screws
 ctx.fillStyle="#74818f";ctx.fillRect(ix,my0,0.8,mH);ctx.fillRect(ix+iw-0.8,my0,0.8,mH);
 ctx.fillStyle="#d3dbe3";ctx.fillRect(ix+0.25,my0+mH/2-0.25,0.32,0.5);ctx.fillRect(ix+iw-0.55,my0+mH/2-0.25,0.32,0.5);
-// two horizontal rack handles (left and right)
 [ix+1.2, ix+iw-3.4].forEach(function(hx){
 ctx.fillStyle="#9aa6b2";ctx.fillRect(hx,my0+1.6,0.55,mH-3.2);ctx.fillRect(hx+1.65,my0+1.6,0.55,mH-3.2);
 ctx.fillStyle="#d5dde5";ctx.fillRect(hx,my0+mH/2-0.55,2.2,1.1);
 ctx.fillStyle="#6d7986";ctx.fillRect(hx,my0+mH/2+0.25,2.2,0.3);
 });
-// vent grille (between left handle and gauge)
 ctx.fillStyle="#0c1116";ctx.fillRect(ix+3.8,my0+1.5,2.3,mH-3.0);
 ctx.strokeStyle="#66727f";ctx.lineWidth=0.3;
 for(var vl=0;vl<3;vl++){ctx.beginPath();ctx.moveTo(ix+4.0,my0+2.2+vl*1.1);ctx.lineTo(ix+5.9,my0+2.2+vl*1.1);ctx.stroke();}
-// LED gauge: 6 segments showing the real SOC in the SOC colour
 var gx=ix+6.6, gw=5.4;
 ctx.fillStyle="#060a0d";ctx.fillRect(gx-0.3,my0+1.5,gw+0.6,2.5);
 ctx.strokeStyle="#5d6976";ctx.lineWidth=0.25;ctx.strokeRect(gx-0.3,my0+1.5,gw+0.6,2.5);
@@ -11572,36 +11231,28 @@ var on5=(s5+0.5)/6*100<=soc;
 ctx.fillStyle=on5?col:"#1f2831";
 ctx.fillRect(gx+s5*(gw/6)+0.09,my0+1.9,(gw/6)-0.18,1.7);
 }
-// module status + comms LEDs
 ctx.fillStyle=discharging?(Math.sin(time*5+m)>0?"#7cf6ff":"#2b8f99"):(active?"#3fb950":"#3a444e");
 ctx.beginPath();ctx.arc(gx+1.0,my0+5.0,0.5,0,Math.PI*2);ctx.fill();
 ctx.fillStyle=active?"#f2cc60":"#3a444e";ctx.beginPath();ctx.arc(gx+2.6,my0+5.0,0.5,0,Math.PI*2);ctx.fill();
 ctx.fillStyle="#7f8b98";ctx.fillRect(gx+3.8,my0+4.7,1.4,0.6);
 }
-// plinth / base frame with anchor bolts into the pad
 ctx.fillStyle="#1b222a";ctx.fillRect(rx-0.4,rb-1.3,rw+0.8,1.3);
 ctx.fillStyle="#b8c2cc";ctx.fillRect(rx+0.6,94.0,0.8,0.6);ctx.fillRect(rx+rw-1.4,94.0,0.8,0.6);
-// ---- inverter beside the rack, on the same pad
 var vx=146.9, vy=76.0, vw=5.2, vb=93.0;
 ctx.fillStyle="rgba(0,0,0,0.25)";ctx.fillRect(vx-0.4,vy+1,0.6,vb-vy);
 var vg=ctx.createLinearGradient(vx,vy,vx+vw,vy);
 vg.addColorStop(0,"#d9dee3");vg.addColorStop(0.6,"#b3bcc5");vg.addColorStop(1,"#7f8a95");
 ctx.fillStyle=vg;rr(ctx,vx,vy,vw,vb-vy,0.7);ctx.fill();
 ctx.strokeStyle="#3a434d";ctx.lineWidth=0.45;rr(ctx,vx,vy,vw,vb-vy,0.7);ctx.stroke();
-// inverter display
 ctx.fillStyle=discharging?"#1d6f7a":"#1a2a33";ctx.fillRect(vx+0.8,vy+1.2,vw-1.6,2.6);
 ctx.fillStyle=discharging?"#9ff6ff":"#4f7f8a";ctx.fillRect(vx+1.2,vy+1.7,vw-2.6,0.5);ctx.fillRect(vx+1.2,vy+2.7,vw-3.4,0.5);
-// inverter fan grille
 ctx.strokeStyle="#5b6670";ctx.lineWidth=0.35;
 ctx.beginPath();ctx.arc(vx+vw/2,vy+8.2,1.8,0,Math.PI*2);ctx.stroke();
 ctx.save();ctx.translate(vx+vw/2,vy+8.2);ctx.rotate(discharging?time*10:0);
 ctx.beginPath();ctx.moveTo(-1.5,0);ctx.lineTo(1.5,0);ctx.moveTo(0,-1.5);ctx.lineTo(0,1.5);ctx.stroke();
 ctx.restore();
-// inverter vents
 for(var iv=0;iv<3;iv++){ctx.beginPath();ctx.moveTo(vx+0.9,vy+11.6+iv*1.2);ctx.lineTo(vx+vw-0.9,vy+11.6+iv*1.2);ctx.stroke();}
-// inverter status LED
 ctx.fillStyle=discharging?"#7cf6ff":(active?"#3fb950":"#6e7681");ctx.beginPath();ctx.arc(vx+vw/2,vy+5.2,0.55,0,Math.PI*2);ctx.fill();
-// short DC link from the rack side to the inverter side (red +, black -)
 ctx.strokeStyle="#0b0f14";ctx.lineWidth=1.2;
 ctx.beginPath();ctx.moveTo(rx,vy+2.0);ctx.lineTo(vx+vw,vy+2.0);ctx.stroke();
 ctx.strokeStyle="#d0453b";ctx.lineWidth=0.55;
@@ -11611,9 +11262,6 @@ ctx.beginPath();ctx.moveTo(rx,vy+3.6);ctx.lineTo(vx+vw,vy+3.6);ctx.stroke();
 ctx.restore();
 }
 function drawBatteryBeam(ctx,rig,p,time,animate,hybrid){
-// oak304b-beam: NO battery laser. Energy pulses travel through the heavy conduit from the inverter,
-// along the ground, up the support post and into the mining-card frame; the cards glow electrically
-// and focus the energy into the dish, which sends the beam to the rock.
 var power=rig.w!=null?Math.max(0,rig.w):0;
 var strength=Math.max(0.28,Math.min(1,power/2000));
 var scale=hybrid?0.72:1.0;
@@ -11634,7 +11282,6 @@ ctx.save();
 ctx.lineCap="round";
 var cards=cardList(rig), pos=mirrorLayout(cards.length);
 var avg=(rig.w!=null&&cards.length)?rig.w/cards.length:0;
-// frame bus: right frame post carries power to each row rail
 var rowsY=[];
 for(var r0=0;r0<pos.length;r0++){if(rowsY.indexOf(pos[r0].y)<0)rowsY.push(pos[r0].y);}
 var fR=-1e9,fL=1e9;
@@ -11650,7 +11297,6 @@ for(var q3=0;q3<pos.length;q3++){if(pos[q3].y===rowsY[ry])leftMost=Math.min(left
 ctx.beginPath();ctx.moveTo(fR,yy);ctx.lineTo(leftMost,yy);ctx.stroke();
 }
 }
-// pulses along the conduit
 ctx.save();ctx.globalCompositeOperation="lighter";
 for(var k=0;k<5;k++){
 var pu=(time*(animate?0.55:0.25)+k/5)%1;
@@ -11661,7 +11307,6 @@ safeStop(gl,1,"rgba(57,208,216,0)");
 ctx.fillStyle=gl;ctx.beginPath();ctx.arc(pp[0],pp[1],2.6+0.6*strength,0,Math.PI*2);ctx.fill();
 }
 ctx.restore();
-// Cards electrically powered: feed from the row rail up into each card's PCIe edge + cyan electric glow.
 for(var m=0;m<pos.length;m++){
 var mx=pos[m].x,my=pos[m].y;
 var watts=(cards[m]&&cards[m].power_w!=null)?cards[m].power_w:avg;
@@ -11679,7 +11324,6 @@ ctx.fillStyle=eg;ctx.beginPath();ctx.arc(mx,my,9,0,Math.PI*2);ctx.fill();
 ctx.restore();
 ctx.strokeStyle="rgba(120,240,255,"+((0.55+0.35*bright)*scale*fl).toFixed(3)+")";ctx.lineWidth=0.9;
 ctx.strokeRect(mx-8.1,my-5.3,16.2,10.4);
-// card focuses its energy into the dish (same focusing path as solar); in hybrid the solar rays already do this.
 if(!hybrid){
 ctx.save();ctx.globalCompositeOperation="lighter";
 ctx.strokeStyle="rgba(120,232,255,"+((0.40+0.45*bright)*fl*flicker).toFixed(3)+")";
@@ -11700,16 +11344,13 @@ ctx.restore();
 ctx.restore();
 }
 function drawDish(ctx,rig,active,p,time,nightNow,solarOn,solarDim){
-// Main concentrator dish sits high in the upper-middle sky (y=8..42, x=76..106) -> ZERO overlap with excavator (y>=70).
 var cards=cardList(rig);
 var n=cards.length;
 var avg=(rig.w!=null&&n)?rig.w/n:0;
 var fxPt=96, fyPt=20;
 ctx.save();
-// Compact dish mounting tripod on upper ridge (y=34..45), completely above excavator
 ctx.strokeStyle="#6a7785";ctx.lineWidth=1.6;
 ctx.beginPath();ctx.moveTo(86,34);ctx.lineTo(86,44);ctx.moveTo(86,38);ctx.lineTo(80,45);ctx.moveTo(86,38);ctx.lineTo(92,45);ctx.stroke();
-// Parabolic dish body (compact, upper sky y=6..34)
 ctx.beginPath();
 ctx.moveTo(87,6);
 ctx.quadraticCurveTo(72,20,87,34);
@@ -11735,8 +11376,6 @@ ctx.fillStyle=cg;
 ctx.beginPath();ctx.arc(fxPt,fyPt,9+4*charge,0,Math.PI*2);ctx.fill();
 ctx.restore();
 }
-// oak304b-cards: per-GPU mining accelerator cards (fan shroud, twin fans, heatsink fins, PCIe edge, bracket)
-// mounted in an open mining frame; the cards focus energy into the dish in every mode.
 var pos=mirrorLayout(n);
 var rows={};
 for(var q=0;q<n;q++){var ry=pos[q].y.toFixed(1);(rows[ry]=rows[ry]||[]).push(pos[q].x);}
@@ -11745,12 +11384,10 @@ var fL=1e9,fR=-1e9;
 for(var q2=0;q2<n;q2++){fL=Math.min(fL,pos[q2].x);fR=Math.max(fR,pos[q2].x);}
 fL-=11.2;fR+=10.6;
 var powered=active;
-// Frame: rear vertical rails + horizontal aluminium bars behind each row of cards
 if(n>0){
 var topY=rowKeys[0], botY=rowKeys[rowKeys.length-1];
 ctx.save();
 ctx.lineCap="butt";
-// vertical frame posts at both ends, running from above the top row to just below the bottom row
 var postTop=topY-7.2, postBot=botY+7.6;
 [[fL,1],[fR,1]].forEach(function(pp){
 var g=ctx.createLinearGradient(pp[0]-1.1,0,pp[0]+1.1,0);
@@ -11761,19 +11398,16 @@ for(var hy=postTop+1.6;hy<postBot-1;hy+=3.2){ctx.fillRect(pp[0]-0.45,hy,0.9,0.9)
 });
 for(var rk=0;rk<rowKeys.length;rk++){
 var yy=rowKeys[rk];
-// upper rail (behind card tops) and lower rail (behind PCIe edge)
 [[yy-5.9],[yy+5.3]].forEach(function(rr2){
 var g2=ctx.createLinearGradient(0,rr2[0],0,rr2[0]+1.5);
 g2.addColorStop(0,"#b4c0cc");g2.addColorStop(0.5,"#6f7d8c");g2.addColorStop(1,"#343e4a");
 ctx.fillStyle=g2;ctx.fillRect(fL-1.1,rr2[0],fR-fL+2.2,1.5);
 ctx.fillStyle="rgba(20,26,34,0.7)";ctx.fillRect(fL-1.1,rr2[0]+1.3,fR-fL+2.2,0.35);
 });
-// riser boards / standoffs under each card between the rails
 rows[yy.toFixed(1)].forEach(function(cx){
 ctx.fillStyle="#1f6b3a";ctx.fillRect(cx-6.5,yy+4.4,13,1.2);
 });
 }
-// diagonal brace between rows for rigidity
 if(rowKeys.length>1){
 ctx.strokeStyle="rgba(120,134,150,0.8)";ctx.lineWidth=0.8;
 ctx.beginPath();ctx.moveTo(fL+0.5,topY+6.6);ctx.lineTo(fR-0.5,botY-6.4);ctx.stroke();
@@ -11787,7 +11421,6 @@ var watts=card.power_w;
 if(watts==null) watts=active?avg:0;
 var on=sOn && watts>1;
 var live=powered && watts>1;
-// Energy focused by this card into the main dish focus ONLY when solar is active
 if(on){
 var bright=Math.max(0.25,Math.min(1,watts/200));
 ctx.save();
@@ -11798,33 +11431,27 @@ ctx.beginPath();ctx.moveTo(mx-4,my);ctx.lineTo(fxPt,fyPt);ctx.stroke();
 ctx.restore();
 }
 ctx.save();
-// PCIe riser cable stub from card bottom to the lower rail
 ctx.fillStyle="#20262e";ctx.fillRect(mx-1.0,my+5.6,2.0,1.4);
-// I/O bracket on the left end (steel, with vent slots)
 ctx.fillStyle="#8d99a6";ctx.fillRect(mx-9.6,my-6.0,1.5,11.6);
 ctx.fillStyle="#d3dbe3";ctx.fillRect(mx-9.6,my-6.0,0.45,11.6);
 ctx.fillStyle="#2a323c";
 for(var vs=0;vs<4;vs++)ctx.fillRect(mx-9.25,my-4.6+vs*2.2,0.8,1.3);
-// Card shroud body
 var x1=mx-8.1, y1=my-5.3, cw=16.2, ch=10.4;
 var sg=ctx.createLinearGradient(x1,y1,x1,y1+ch);
 if(live){sg.addColorStop(0,"#56626f");sg.addColorStop(1,"#262e38");}
 else{sg.addColorStop(0,"#4a5562");sg.addColorStop(1,"#232a33");}
 ctx.fillStyle=sg;rr(ctx,x1,y1,cw,ch,1.2);ctx.fill();
 ctx.strokeStyle=live?"#aebac6":"#7d8996";ctx.lineWidth=0.6;rr(ctx,x1,y1,cw,ch,1.2);ctx.stroke();
-// Heatsink fin stack visible along the top edge and right end (copper/aluminium fins)
 ctx.fillStyle=live?"#c9a36a":"#9a8462";
 for(var fn=0;fn<11;fn++){ctx.fillRect(x1+1.0+fn*1.3,y1+0.45,0.65,1.25);}
 ctx.fillStyle=live?"#b9c3cc":"#8b96a1";
 for(var fn2=0;fn2<5;fn2++){ctx.fillRect(x1+cw-1.25,y1+2.4+fn2*1.35,0.8,0.7);}
-// Twin axial fans
 var spin=live?time*9+i*0.9:i*0.7;
 var fanR=3.55;
 for(var f=0;f<2;f++){
 var fx=mx-3.9+f*7.9, fy=my+0.55;
 ctx.fillStyle="#141a21";ctx.beginPath();ctx.arc(fx,fy,fanR,0,Math.PI*2);ctx.fill();
 ctx.strokeStyle="#aab5c0";ctx.lineWidth=0.55;ctx.beginPath();ctx.arc(fx,fy,fanR,0,Math.PI*2);ctx.stroke();
-// blades
 ctx.save();
 ctx.translate(fx,fy);ctx.rotate(spin*(f?-1:1));
 ctx.fillStyle=live?"#8b98a6":"#74808d";
@@ -11833,25 +11460,18 @@ ctx.rotate(Math.PI*2/7);
 ctx.beginPath();ctx.moveTo(0.6,-0.35);ctx.lineTo(fanR-0.45,-1.25);ctx.lineTo(fanR-0.45,0.35);ctx.lineTo(0.6,0.55);ctx.closePath();ctx.fill();
 }
 ctx.restore();
-// hub with logo dot
 ctx.fillStyle=live?(rig.color||"#f0a35a"):"#5b6672";ctx.beginPath();ctx.arc(fx,fy,1.25,0,Math.PI*2);ctx.fill();
 ctx.fillStyle="rgba(255,255,255,0.55)";ctx.beginPath();ctx.arc(fx-0.35,fy-0.35,0.4,0,Math.PI*2);ctx.fill();
-// fan screw corners hint
 }
-// shroud screws
 ctx.fillStyle="#c0c8d0";
 [[x1+0.9,y1+ch-0.9],[x1+cw-0.9,y1+ch-0.9]].forEach(function(s){ctx.beginPath();ctx.arc(s[0],s[1],0.38,0,Math.PI*2);ctx.fill();});
-// status LED on the shroud corner
 ctx.fillStyle=live?"#5dff8a":"#3b4650";ctx.fillRect(x1+cw-2.6,y1+0.4,1.1,0.9);
-// PCB edge and gold PCIe fingers along the bottom
 ctx.fillStyle="#155a30";ctx.fillRect(x1+1.4,y1+ch-0.1,cw-2.2,1.35);
 ctx.fillStyle="#e2b84a";
 for(var gf=0;gf<12;gf++){ctx.fillRect(x1+2.0+gf*1.05,y1+ch+0.1,0.62,1.0);}
 ctx.fillStyle="#0d3d20";ctx.fillRect(x1+7.6,y1+ch-0.1,0.7,1.35);
-// 8-pin power connector on the top edge
 ctx.fillStyle="#0c0f13";ctx.fillRect(mx+3.6,y1-1.0,3.4,1.1);
 ctx.fillStyle="#3a434d";ctx.fillRect(mx+3.9,y1-0.8,0.6,0.6);ctx.fillRect(mx+5.0,y1-0.8,0.6,0.6);ctx.fillRect(mx+6.1,y1-0.8,0.6,0.6);
-// solar glint on the shroud when sunlit
 if(on){
 ctx.fillStyle="rgba(255,250,220,0.55)";ctx.fillRect(x1+0.8,y1+2.0,cw-2.4,0.45);
 }
@@ -11901,7 +11521,6 @@ ctx.beginPath();ctx.arc(x2,y2,7+3*strength,0,Math.PI*2);ctx.fill();
 ctx.restore();
 }
 function digCycle(sc,active,time){
-/* OAK295_EXCAVATOR_DRIVE_RUBBLE */
 var T=11.5;
 if(sc.digT0==null) sc.digT0=time-sc.i*2.1;
 var realDig=!!active;
@@ -11972,7 +11591,6 @@ if(Math.abs(sc.pile-sc.pileShown)<0.002)sc.pileShown=sc.pile;
 }
 var ARM1=36, ARM2=32;
 function solveArm(tx,ty){
-// Target is relative to the excavator ground point, in corrected units; f is forward projection.
 var sx=5,sy=-18;
 var dx=tx-sx,dy=ty-sy;
 var d=Math.sqrt(dx*dx+dy*dy);
@@ -12054,7 +11672,6 @@ ctx.save();
 ctx.translate(gxNow,DIG.gy);
 ctx.scale(DIG.es,c*DIG.es);
 oval(ctx,0,-0.2,21,2.2,"rgba(0,0,0,0.35)");
-// Tracked undercarriage with animated cleats as excavator drives between rock & stockpile.
 ctx.fillStyle="#1c2025";ctx.strokeStyle="#a0a8b0";ctx.lineWidth=0.9;
 ctx.beginPath();
 ctx.moveTo(-15,-9);ctx.lineTo(15,-9);
@@ -12073,7 +11690,6 @@ var wx=-14+w*7;
 oval(ctx,wx,-4.5,w===0||w===4?3.1:2.5,"#4b535c","#aeb7bf",0.65);
 oval(ctx,wx,-4.5,0.9,"#c4ccd3");
 }
-// Slew turntable: fixed ring with moving markings.
 oval(ctx,0,-9.4,15.5,3.1,"#303740","#101318",0.8);
 ctx.fillStyle="#59636d";ctx.fillRect(-15.5,-12,31,2.6);
 oval(ctx,0,-12,15.5,3.4,"#aab3bc","#252b31",0.8);
@@ -12086,7 +11702,6 @@ if(my>=-0.15){
 line(ctx,mx*11.8,-12+my*2.4,mx*15,-12+my*3.2,tk===0?"#fff3b0":"#293039",tk===0?1.7:0.7);
 }
 }
-// Upper deck stays full width; counterweight and engine change sides.
 var engineX=-6.5*f;
 poly(ctx,[[-17,-17],[17,-17],[18,-13.5],[-18,-13.5]],dark,"#171b20",0.8);
 ctx.fillStyle=body;ctx.fillRect(-17,-18,34,2.2);
@@ -12100,7 +11715,6 @@ ctx.strokeRect(engineX-7,-23,14,6.5);
 for(var vent=0;vent<3;vent++)line(ctx,engineX-4+vent*3,-21.7,engineX-4+vent*3,-18.4,dark,0.8);
 var exhaustX=-12*f;
 line(ctx,exhaustX,-22,exhaustX,-26,"#252a30",1.8);
-// Cab keeps a constant width. Its side and front panes reveal the rotation.
 var cx=6.5*f,cw=13;
 var left=cx-cw/2,right=cx+cw/2;
 ctx.fillStyle=body;ctx.fillRect(left,-32,cw,15.5);
@@ -12123,12 +11737,10 @@ if(frontW>5)line(ctx,frontX+frontW/2,-30.5,frontX+frontW/2,-20.5,"#35404a",0.7);
 ctx.fillStyle=active?"#f4c36b":"#77818b";
 ctx.fillRect(left-1.2,-33.5,cw+2.4,2.3);
 oval(ctx,cx,-34.2,1.25,depth*0.3+1.05,active?"#ffe08a":"#67717c");
-// Cab door, steps and exhaust highlight.
 ctx.fillStyle="rgba(20,24,32,.65)";
 ctx.fillRect(left+2,-19,cw-4,1);
 line(ctx,right+1.5,-29,right+1.5,-13,"#e7edf2",.8);
 for(var step=0;step<3;step++)line(ctx,right+.5,-27+step*5,right+3,-27+step*5,"#e7edf2",.8);
-// Arm joints; only the arm foreshortens as it swings through the foreground.
 function proj(x,y){return [f*x,y+depth*x*0.43];}
 var b0=[5,-18];
 var e0=[b0[0]+Math.cos(P.a1)*ARM1,b0[1]+Math.sin(P.a1)*ARM1];
@@ -12136,7 +11748,6 @@ var s0=[e0[0]+Math.cos(P.a1+P.a2)*ARM2,e0[1]+Math.sin(P.a1+P.a2)*ARM2];
 var B=proj(b0[0],b0[1]),E=proj(e0[0],e0[1]),S=proj(s0[0],s0[1]);
 limb(ctx,B,E,8.2,body);
 limb(ctx,E,S,6.2,body);
-// Boom foot is bolted to the upper deck so the arm cannot look detached.
 ctx.fillStyle=body;ctx.strokeStyle="#171b20";ctx.lineWidth=0.8;
 ctx.beginPath();ctx.arc(B[0],B[1],3.4,0,Math.PI*2);ctx.fill();ctx.stroke();
 ctx.fillStyle="#d5dde6";ctx.beginPath();ctx.arc(B[0],B[1],1.5,0,Math.PI*2);ctx.fill();
@@ -12148,7 +11759,6 @@ ctx.save();
 ctx.transform(f,depth*0.43,0,1,S[0],S[1]);
 ctx.rotate(P.b);
 ctx.scale(1.65,1.65);
-// Curved bucket, opening toward the local lower side.
 ctx.beginPath();
 ctx.moveTo(-2,-2.5);
 ctx.quadraticCurveTo(3,-5.5,7,-2);
@@ -12165,7 +11775,6 @@ poly(ctx,[[zx,2],[zx+1.5,2],[zx+1,4.1]],"#e0e5e9");
 }
 ctx.restore();
 oval(ctx,S[0],S[1],1.25,"#e0e5e9","#171b20",0.5);
-// Keep carried material visible above the bucket lip.
 var cb=Math.cos(P.b),sb=Math.sin(P.b);
 var lx=S[0]+f*(cb*4), ly=S[1]+depth*3*0.43+sb*4;
 if(active&&P.load>0.01){
@@ -12176,7 +11785,6 @@ var half=Math.ceil(excN/2);
 drawCountPile(ctx,half,lx,ly,18,12,2.5,"bucket","excavator"+sc.i);
 ctx.restore();
 }
-// Cab lamps and reflective safety trim.
 ctx.fillStyle="#18212b";ctx.fillRect(cx-5,-36,10,2.6);
 ctx.fillStyle=active?"#fffbd0":"#c9cbd0";
 ctx.fillRect(cx-4,-35.5,3,1.6);ctx.fillRect(cx+1,-35.5,3,1.6);
@@ -12231,7 +11839,6 @@ g.addColorStop(0,"#e0b77d");g.addColorStop(.48,"#ad7546");g.addColorStop(1,"#684
 ctx.fillStyle=g;
 ctx.beginPath();ctx.moveTo(px-w,ground);
 ctx.quadraticCurveTo(px,ground-h*1.5,px+w,ground);ctx.closePath();ctx.fill();
-// Stockpile represents this rig's recorded 24-hour production.
 var shownPile=count;
 var load=window.__mineLoadState;
 if(load&&load.active&&play.mode==="replay"&&load.parkedRig===sc.i){
@@ -12274,7 +11881,6 @@ var HIT=0.21;
 if(active){
 var prev=sc.rubblePrevU;
 if(prev!=null&&u<prev-0.5){
-// cycle wrapped: make sure any broken chunks that were mid-fall are landed
 if(sc.rubbleBroken){fillFree(4);sc.rubbleBroken=false;}
 sc.rubbleScooped=false;
 }
@@ -12325,7 +11931,6 @@ if(active)sc.rubblePrevU=u;
 ctx.restore();
 }
 function drawLoadingHopper(ctx,sc,active,cyc){
-// Removed: the train now parks on a siding beside the stockpile and the wheel loader loads the car directly.
 return;
 var x=163,y=DIG.ly;
 if(sc.hopperFill==null)sc.hopperFill=active?0.35:0.2;
@@ -12340,14 +11945,11 @@ sc.hopperFill=Math.max(0.12,sc.hopperFill-0.012);
 }
 if(active)sc.hopperPrev=u;
 ctx.save();
-// Ground shadow under hopper legs
 oval(ctx,x,y+0.6,12,2,"rgba(0,0,0,0.42)");
-// Steel A-frame legs & cross-bracing anchored to ground
 line(ctx,x-9,y,x-7,y-22,"#596570",2.1);
 line(ctx,x+9,y,x+7,y-22,"#596570",2.1);
 line(ctx,x-8,y-8,x+8,y-15,"#424d57",1.1);
 line(ctx,x+8,y-8,x-8,y-15,"#424d57",1.1);
-// Angled discharge chute extending toward the center track (right edge x=176)
 poly(ctx,[[x+4,y-17],[176,y-11],[176,y-7.5],[x+3,y-13]],"#6c7a87","#1b2229",0.75);
 if(pouring){
 // Active chute gate glow + ore flowing into chute
@@ -16824,6 +16426,640 @@ if (act.pr != null) p.pr = String(act.pr);
 await alertActionMain(p);
 }
 }
+// Compact home-screen layouts: shared play times, RV fridge, and savings.
+function fwbObj(v) { return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+function fwbNum(v) {
+if (typeof v === "number") return isFinite(v) ? v : null;
+if (typeof v === "string" && v.trim() !== "" && isFinite(Number(v))) return Number(v);
+return null;
+}
+function fwbRound(v) { return String(Math.round(v * 10) / 10); }
+function fwbSafe(v) {
+return String(v == null ? "" : v)
+ .replace(/(?:(?:RTX|GTX)\s*)?(?:3080|2080|3070)(?:\s*Ti)?(?:\s*(?:PC|GPU))?/ig, "PC")
+ .replace(/\bDell\s*(?:UltraSharp\s*)?3008WFP\b/ig, "monitor");
+}
+function fwbHours(data) {
+data = fwbObj(data);
+const candidates = [data.gaming_hours_by_pcs, data.gaming_hours_by_pc, fwbObj(data.gaming_hours_breakdown).hours_by_pcs];
+let source = candidates.find(v => v && typeof v === "object") || null;
+const cap = fwbNum(data.gaming_max_hours);
+const values = [];
+for (let n = 1; n <= 4; n++) {
+ let v = null;
+ if (Array.isArray(source)) {
+   const objects = source.some(x => x && typeof x === "object");
+   v = objects ? source.find(x => x && fwbNum(x.pcs) === n) : source[n - 1];
+ } else if (source) {
+   v = source[String(n)] !== undefined ? source[String(n)] : (source[n + "pc"] !== undefined ? source[n + "pc"] : source[n + (n === 1 ? " PC" : " PCs")]);
+ }
+ if (v && typeof v === "object") v = v.hours !== undefined ? v.hours : v.available_hours;
+ v = fwbNum(v);
+ if (v == null && n === 4) v = fwbNum(data.gaming_hours_tonight);
+ if (v == null && n === 4) v = fwbNum(fwbObj(data.gaming_shared_runtime).hours);
+ if (v != null && v < 0) v = null;
+ values.push({ n: n, value: v, text: v == null ? "—" : fwbRound(v) + "h" + (cap != null && cap > 0 && v >= cap ? "+" : "") });
+}
+return { values: values, full: !!source, available: values.some(v => v.value != null),
+ text: source ? "Play time: " + values.map(v => v.n + (v.n === 1 ? " PC " : " PCs ") + v.text).join(" · ") :
+   "Play time: " + (values[3].value != null ? "4 PCs " + values[3].text : "unavailable") };
+}
+function fwbFridge(data) {
+data = fwbObj(data);
+const keep = fwbSaving(data, "rv_fridge_off");
+const candidates = [data.rv_fridge_on, fwbObj(data.power_flow).rv_fridge_on, fwbObj(data.rv_fridge).on,
+ fwbObj(fwbObj(keep).config).on, fwbObj(fwbObj(keep).fridge_config).on];
+for (const v of candidates) {
+ if (typeof v === "boolean") return v;
+ if (v === "on") return true;
+ if (v === "off") return false;
+}
+return null;
+}
+function fwbSaving(data, key) {
+const s = fwbObj(data).keep_off_savings;
+if (Array.isArray(s)) return s.find(x => x && (x.key === key || x.id === key)) || null;
+if (s && typeof s === "object") {
+ const tiles = s.tiles && typeof s.tiles === "object" ? s.tiles : null;
+ if (tiles) {
+   if (Array.isArray(tiles)) return tiles.find(x => x && (x.key === key || x.id === key)) || null;
+   return tiles[key] && typeof tiles[key] === "object" ? tiles[key] : null;
+ }
+ return s[key] && typeof s[key] === "object" ? s[key] : null;
+}
+return null;
+}
+function fwbSavingsText(data, key, short) {
+const s = fwbSaving(data, key);
+if (!s) return "";
+const fridge = key === "rv_fridge_off" ? fwbFridge(data) : null;
+if (key === "rv_fridge_off" && fridge === false) return short ? "RV off: no added savings" : "RV fridge already off · no additional savings";
+const current = s.current_savings && typeof s.current_savings === "object" ? s.current_savings : s;
+if (s.hypothetical === true || s.running === false) return short ? "No added savings" : fwbSafe(s.label || "Already off") + ( /off/i.test(String(s.label || "")) ? "" : " is off") + " · no additional savings";
+let kwh = fwbNum(current.kwh_per_day);
+if (kwh == null) kwh = fwbNum(current.saved_kwh_per_day);
+let pct = fwbNum(current.pct_per_day);
+if (pct == null) pct = fwbNum(current.saved_pct_per_day);
+if (pct == null && kwh != null && fwbNum(s.bank_capacity_kwh) > 0) pct = kwh / fwbNum(s.bank_capacity_kwh) * 100;
+const extra = fwbNum(current.extra_4pc_hours) != null ? fwbNum(current.extra_4pc_hours) : fwbNum(current.extra_gaming_hours);
+if (short) {
+ const parts = [];
+ if (pct != null) parts.push(fwbRound(pct) + "%");
+ if (kwh != null) parts.push(fwbRound(kwh) + " kWh");
+ return parts.length ? "Save " + parts.join(" · ") + "/day" : fwbSafe(s.text || "");
+}
+const banks = { power_station: "Power Station", printroom: "Power Station", ps: "Power Station", wildcat: "Wildcat", whs: "Hot Water Shed", yurt: "Hot Water Shed", hot_water_shed: "Hot Water Shed" };
+const parts = [];
+if (pct != null) parts.push("~" + fwbRound(pct) + "%");
+if (kwh != null) parts.push("~" + fwbRound(kwh) + " kWh");
+let text = "";
+if (parts.length) {
+ const amount = pct != null && kwh != null ? "~" + fwbRound(pct) + "% " + (banks[s.bank] || "battery") + " / ~" + fwbRound(kwh) + " kWh" : parts.join(" / ");
+ text = (key === "rv_fridge_off" ? "Unplug saves " : "Saves ") + amount + "/day";
+} else if (typeof s.text === "string") text = fwbSafe(s.text);
+if (extra != null && extra > 0 && s.show_gaming_hours !== false) text += (text ? " · " : "") + "+" + fwbRound(extra) + "h" + (s.capped ? "+" : "") + " for 4 PCs";
+return text;
+}
+function fwbStack(parent, horizontal, spacing) {
+const s = parent.addStack();
+if (horizontal) { s.layoutHorizontally(); s.centerAlignContent(); } else s.layoutVertically();
+if (spacing) s.spacing = spacing;
+return s;
+}
+function fwbText(parent, value, size, color, bold) {
+const t = parent.addText(fwbSafe(value));
+t.font = bold ? Font.semiboldSystemFont(size) : Font.mediumSystemFont(size);
+t.textColor = color || C.text;
+t.lineLimit = 1;
+t.minimumScaleFactor = 0.65;
+return t;
+}
+function fwbWidth(family) {
+let sw = 402;
+try {
+ const z = Device.screenSize();
+ if (z && Number(z.width) > 0) sw = Number(z.width);
+} catch (e) {}
+let large = 329;
+if (sw >= 428) large = 364;
+else if (sw >= 414) large = 360;
+else if (sw >= 402) large = 348;
+else if (sw >= 390) large = 338;
+return family === "small" ? (sw >= 428 ? 170 : sw >= 402 ? 162 : 158) : large;
+}
+function fwbCard(parent, width, pad) {
+const c = fwbStack(parent, false);
+c.backgroundColor = new Color(C.card);
+c.cornerRadius = 7;
+c.setPadding(pad == null ? 3 : pad, 5, pad == null ? 3 : pad, 5);
+c.size = new Size(width, 0);
+return c;
+}
+function fwbRV(on, width, height) {
+const dc = new DrawContext();
+const K = 3;
+dc.size = new Size(110 * K, 50 * K);
+dc.opaque = false;
+dc.respectScreenScale = true;
+function poly(points, color, alpha) {
+ const p = new Path();
+ p.move(new Point(points[0][0] * K, points[0][1] * K));
+ for (let i = 1; i < points.length; i++) p.addLine(new Point(points[i][0] * K, points[i][1] * K));
+ p.closeSubpath();
+ dc.setFillColor(new Color(color, alpha == null ? 1 : alpha));
+ dc.addPath(p);
+ dc.fillPath();
+}
+function rect(x, y, w, h, color, alpha) { poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]], color, alpha); }
+function circle(x, y, r, color) {
+ const pts = [];
+ for (let i = 0; i < 24; i++) { const a = i * Math.PI * 2 / 24; pts.push([x + r * Math.cos(a), y + r * Math.sin(a)]); }
+ poly(pts, color);
+}
+// Boxy Allegro Class A motorhome with brown and orange side stripes.
+rect(33, 1, 18, 4, "#C9C5B8");
+rect(77, 2, 7, 3, "#C9C5B8");
+poly([[5,4],[103,4],[107,8],[108,39],[104,42],[4,42],[1,38],[1,8]], "#F3EBD8");
+rect(2, 35, 105, 5, "#793F36");
+rect(2, 26, 104, 3, "#8B4438");
+rect(2, 30, 105, 2, "#DF8B45");
+rect(7, 10, 17, 12, "#233747");
+rect(94, 9, 11, 15, "#31536C");
+rect(77, 10, 13, 11, "#233747");
+rect(61, 10, 12, 30, "#D8CDB5");
+rect(63, 12, 8, 10, "#233747");
+rect(70, 26, 1.5, 4, "#514B43");
+rect(29, 8, 28, 33, "#0D1117");
+rect(33, 10, 20, 29, on === true ? "#A5D0FF" : "#A0A7AF");
+rect(34, 11, 18, 27, on === true ? "#2186F5" : on === false ? "#000000" : "#6E7681");
+rect(34, 21, 18, 1.5, on === true ? "#0B2948" : "#8B949E");
+rect(37, 14, 2, 4, on === true ? "#E6F3FF" : "#A0A7AF");
+rect(37, 24, 2, 6, on === true ? "#E6F3FF" : "#A0A7AF");
+for (const x of [18, 86]) {
+ circle(x, 42, 7, "#161B22");
+ circle(x, 42, 5.5, "#090B0E");
+ circle(x, 42, 2.5, "#B8B8B0");
+}
+return dc.getImage();
+}
+function fwbAddRV(parent, on, width) {
+const h = width * 50 / 110;
+try {
+ const im = parent.addImage(fwbRV(on, width, h));
+ im.imageSize = new Size(width, h);
+ im.imageOpacity = 1;
+} catch (e) {
+ fwbText(parent, "RV", 9, C.text, true);
+}
+}
+function fwbPlay(parent, data, small) {
+const h = fwbHours(data);
+if (!small) {
+ const row = fwbStack(parent, true);
+ row.setPadding(1, 3, 1, 3);
+ // Estimate width so the complete breakdown stays on one readable line.
+ let size = 9.5;
+ while (size > 7.5 && h.text.length * size * 0.51 > fwbWidth("large") - 20) size -= 0.25;
+ fwbText(row, h.text, size, C.greenBright, true);
+ row.addSpacer();
+ return;
+}
+const box = fwbStack(parent, false);
+const row = fwbStack(box, true, 2);
+const width = fwbWidth("small") - 16;
+if (h.full) {
+ for (const v of h.values) {
+   const c = fwbStack(row, false, 0);
+   const cw = Math.floor((width - 6) / 4);
+   c.size = new Size(cw, 0);
+   const a = fwbText(c, v.n + (v.n === 1 ? " PC" : " PCs"), 8, C.muted, false);
+   a.centerAlignText();
+   const b = fwbText(c, v.text, 9.5, C.greenBright, true);
+   b.centerAlignText();
+ }
+} else fwbText(row, h.text, 9, C.greenBright, true);
+}
+function fwbRecorder() {
+function make(kind, value) {
+ const node = { kind: kind, value: value, children: [], props: {}, calls: [] };
+ const api = { fwbNode: node };
+ function child(k, v) { const c = make(k, v); node.children.push(c.api.fwbNode); return c.api; }
+ api.addStack = () => child("stack", null);
+ api.addText = t => child("text", String(t));
+ api.addImage = im => child("image", im);
+ api.addSpacer = v => { node.children.push({ kind: "spacer", value: v, children: [], props: {}, calls: [] }); };
+ api.addDate = d => child("date", d);
+ for (const name of ["layoutHorizontally","layoutVertically","centerAlignContent","topAlignContent","bottomAlignContent","setPadding","useDefaultPadding","centerAlignText","leftAlignText","rightAlignText","applyFittingContentMode","applyFillingContentMode"]) {
+   api[name] = function () {
+     if (name === "layoutHorizontally" || name === "layoutVertically") node.calls = node.calls.filter(c => c[0] !== "layoutHorizontally" && c[0] !== "layoutVertically");
+     if (name === "setPadding" || name === "useDefaultPadding") node.calls = node.calls.filter(c => c[0] !== "setPadding" && c[0] !== "useDefaultPadding");
+     node.calls.push([name, Array.prototype.slice.call(arguments)]);
+   };
+ }
+ for (const name of ["font","text","textColor","lineLimit","minimumScaleFactor","url","size","imageSize","imageOpacity","backgroundColor","cornerRadius","borderWidth","borderColor","spacing","backgroundGradient","backgroundImage","refreshAfterDate","tintColor","resizable"]) {
+   Object.defineProperty(api, name, { enumerable: true, get() { return node.props[name]; }, set(v) { node.props[name] = v; } });
+ }
+ return { api: api };
+}
+return make("stack", null).api;
+}
+function fwbCollect(n, out) {
+out = out || [];
+if (!n) return out;
+if (n.kind === "text") out.push(n);
+for (const c of n.children || []) fwbCollect(c, out);
+return out;
+}
+function fwbStrings(n) { return fwbCollect(n).map(t => String(t.props.text !== undefined ? t.props.text : t.value)); }
+function fwbCopy(parent, n, opts) {
+opts = opts || {};
+if (!n) return null;
+let dest = null;
+if (n.kind === "stack") {
+ dest = parent.addStack();
+ for (const c of n.calls) {
+   if (c[0] === "setPadding" && opts.pad) dest.setPadding(Math.min(c[1][0], opts.pad), c[1][1], Math.min(c[1][2], opts.pad), c[1][3]);
+   else dest[c[0]].apply(dest, c[1]);
+ }
+} else if (n.kind === "text") {
+ dest = parent.addText(fwbSafe(n.value));
+} else if (n.kind === "image") dest = parent.addImage(n.value);
+else if (n.kind === "date") dest = parent.addDate(n.value);
+else if (n.kind === "spacer") {
+ if (n.value == null) parent.addSpacer();
+ else parent.addSpacer(opts.compact ? Math.min(n.value, 2) : n.value);
+ return null;
+}
+if (!dest) return null;
+for (const k of Object.keys(n.props)) {
+ const v = n.props[k];
+ if (v === undefined) continue;
+ if (k === "imageSize" && opts.compact && v && v.height > 16) {
+   const scale = 16 / v.height;
+   dest[k] = new Size(v.width * scale, 16);
+ } else if (k === "text") dest[k] = fwbSafe(v);
+ else dest[k] = v;
+}
+if (n.kind === "stack") for (const c of n.children) fwbCopy(dest, c, opts);
+return dest;
+}
+function fwbLine(parent, parts, opts) {
+opts = opts || {};
+const row = fwbStack(parent, true);
+if (opts.bg) { row.backgroundColor = new Color(C.card); row.cornerRadius = 5; }
+if (!opts.plain) row.setPadding(opts.pad == null ? 1 : opts.pad, 4, opts.pad == null ? 1 : opts.pad, 4);
+if (opts.url) row.url = opts.url;
+let count = 0;
+for (const p of parts) {
+ if (p == null || p === "") continue;
+ const value = typeof p === "object" ? (p.kind === "text" ? p.value : p.text) : p;
+ if (value == null || String(value).trim() === "") continue;
+ if (count && opts.sep !== false) { row.addSpacer(3); fwbText(row, "·", opts.size || 9, C.muted, false); row.addSpacer(3); }
+ const color = typeof p === "object" ? (p.kind === "text" ? p.props.textColor : p.color) : null;
+ fwbText(row, String(value).trim(), opts.size || 9, color || opts.color || C.text, opts.bold && count === 0);
+ count++;
+}
+row.addSpacer();
+return row;
+}
+function fwbJoin(nodes, fallback) {
+const s = (nodes || []).map(n => String(n && typeof n === "object" ? (n.value == null ? "" : n.value) : (n == null ? "" : n)).trim()).filter(x => x && x !== "·").join(" ");
+return s || fallback || "";
+}
+function fwbBattery(parent, data, family, width, recorded) {
+const row = fwbStack(parent, true, 4);
+const defs = [
+ {key:"wildcat", name:"Wildcat", short:"Wildcat"},
+ {key:"printroom", name:"Power Station", short:"Power St."},
+ {key:"yurt", name:"Hot Water Shed", short:"H₂O Shed"}
+];
+const cw = Math.floor((width - 8) / 3);
+const banks = fwbObj(fwbObj(data.power_flow).banks);
+defs.forEach((b,i) => {
+ const bank = fwbObj(banks[b.key]);
+ let soc = fwbNum(data[b.key + "_soc_est_pct"]);
+ if (soc == null) soc = fwbNum(bank.soc_pct);
+ const c = fwbCard(row, cw, family === "large" ? 3 : 2);
+ c.setPadding(family === "large" ? 3 : 2, 4, family === "large" ? 3 : 2, 4);
+ c.url = farmViewUrl(FARM_VIEW_FLOW);
+ let color = C.greenBright;
+ try { color = bankMorningColor(data, b.key) || C.greenBright; } catch(e) {}
+ if (family === "large") {
+   const top = fwbStack(c,true);
+   fwbText(top,b.name,9,C.muted,true);
+   const mid = fwbStack(c,true);
+   fwbText(mid,soc == null ? "—" : Math.round(soc)+"%",20,color,true);
+   mid.addSpacer();
+   const old = recorded && recorded.children.filter(x=>x.kind==="stack")[i];
+   const ts=old ? fwbStrings(old) : [];
+   const volts=ts.find(t=>/\d(?:\.\d+)?V(?:\s|$)/.test(t));
+   if(volts)fwbText(mid,volts,9,C.muted,false);
+   const bottom=fwbStack(c,true);
+   let rate="";
+   if(ts.length>1)rate=ts[1];
+   else { try{rate=bankRateDisplay(data,b.key).text;}catch(e){} }
+   fwbText(bottom,rate || "rate n/a",8,C.text,false);
+   bottom.addSpacer();
+   if(ts.length>3) {
+     bottom.addSpacer(3);
+     fwbText(bottom,ts[ts.length-1].replace(" kWh/24h","kWh/24h").replace(" kWh","kWh"),8,C.muted,false);
+   }
+ } else if(family === "medium") {
+   fwbText(c,b.name,9,C.muted,true);
+   fwbText(c,soc == null ? "—" : Math.round(soc)+"%",20,color,true);
+ } else {
+   fwbText(c,b.short,8,C.muted,true);
+   fwbText(c,soc == null ? "—" : Math.round(soc)+"%",16,color,true);
+ }
+});
+}
+function fwbRVSection(parent,data,family) {
+const on=fwbFridge(data);
+const savings=fwbSavingsText(data,"rv_fridge_off",false);
+if(on==null && !savings)return;
+if(family==="small") {
+ const row=fwbStack(parent,true,4);
+ if(on!=null) {
+   fwbAddRV(row,on,32);
+   fwbText(row,on ? "RV fridge ON" : "RV fridge OFF",9,on ? C.blue : C.text,true);
+ }
+ row.addSpacer();
+ const short=fwbSavingsText(data,"rv_fridge_off",true);
+ if(short)fwbText(parent,short,8,C.muted,false);
+ return;
+}
+if(family==="medium") {
+ const row=fwbStack(parent,true,5);
+ row.url=farmViewUrl(FARM_VIEW_FLOW);
+ if(on!=null) {
+   fwbAddRV(row,on,34);
+   fwbText(row,on ? "RV on" : "RV off",9,on ? C.blue : C.text,true);
+ }
+ const s=fwbSaving(data,"rv_fridge_off");
+ let txt=savings;
+ if(s && on!==false && s.hypothetical!==true && s.running!==false) {
+   const cur=s.current_savings && typeof s.current_savings==="object" ? s.current_savings : s;
+   const p=fwbNum(cur.pct_per_day), k=fwbNum(cur.kwh_per_day), e=fwbNum(cur.extra_4pc_hours);
+   const bits=[];
+   if(p!=null)bits.push("~"+fwbRound(p)+"%");
+   if(k!=null)bits.push("~"+fwbRound(k)+" kWh");
+   txt=bits.length ? "Unplug saves "+bits.join(" / ")+"/day" : fwbSafe(s.text||"");
+   if(e!=null && e>0)txt+=" · +"+fwbRound(e)+"h"+(s.capped?"+":"")+" 4 PCs";
+ }
+ if(txt)fwbText(row,txt,8.5,C.text,false);
+ row.addSpacer();
+ return;
+}
+const row=fwbStack(parent,true,6);
+row.setPadding(2,4,2,4);
+row.backgroundColor=new Color(C.card);
+row.cornerRadius=6;
+row.url=farmViewUrl(FARM_VIEW_FLOW);
+if(on!=null)fwbAddRV(row,on,42);
+const col=fwbStack(row,false,1);
+if(on!=null)fwbText(col,"RV fridge "+(on?"ON":"OFF"),9,on?C.blue:C.text,true);
+if(savings)fwbText(col,savings,8.5,C.text,false);
+row.addSpacer();
+}
+function fwbRenderCompact(target, recorded, data, family) {
+const root=recorded.fwbNode;
+const sections=root.children.filter(n=>n.kind==="stack");
+const first=n=>(fwbStrings(n)[0]||"").trim();
+const find=(pred)=>sections.find(pred)||null;
+const header=sections[0]||null;
+const top=find(n=>n.children.some(c=>String(c.props && c.props.url||"").indexOf("view=mine")>=0));
+const battery=find(n=>/^WILDCAT$/i.test(first(n)));
+const alert=sections[1] && sections[1]!==top && sections[1]!==battery ? sections[1] : null;
+const steve=find(n=>first(n)==="STEVE");
+const econ=find(n=>n!==header && first(n)==="FARM" && n!==top);
+const net=find(n=>first(n)==="PRL NET");
+const down=find(n=>first(n)==="24H DOWN");
+const bal=find(n=>first(n)==="BAL");
+const gen=find(n=>fwbStrings(n).some(t=>/^Generator today|^Transfer savings|^Propane/i.test(t)));
+const footer=find(n=>n.children.some(c=>String(c.props && c.props.url||"").indexOf("kind=refresh_feed")>=0));
+const rigs=fwbObj(data.rigs);
+const width=fwbWidth(family)-(family==="small"?16:16);
+for(const k of ["backgroundGradient","backgroundColor","url","refreshAfterDate"]) {
+ if(root.props[k]!==undefined)target[k]=root.props[k];
+}
+target.setPadding(family==="large"?6:7,8,family==="large"?6:7,8);
+let alertInfo={text:fwbSafe(data.alert_text||"All clear"),color:C.greenBright,bg:"#12261A"};
+try { alertInfo=alertDisplay(data,feedAgeMinutes(data)); } catch(e) {}
+function gap(n) { target.addSpacer(n); target.addSpacer(); }
+function smallHead() {
+ const h=fwbStack(target,true);
+ fwbText(h,"FARM",11,C.bright,true);
+ h.addSpacer(4);
+ if(family==="small") {
+   fwbText(h,alertInfo.text,8.5,alertInfo.color,true);
+   h.url=farmViewUrl(FARM_VIEW_ALERT);
+ } else {
+   const ts=header?fwbStrings(header):[];
+   const btc=ts.find(t=>/^BTC /.test(t));
+   if(btc)fwbText(h,btc,9,C.amber,true);
+   h.addSpacer();
+   fwbText(h,alertInfo.text,9,alertInfo.color,true);
+ }
+ h.addSpacer();
+ const ts=header?fwbStrings(header):[];
+ const clock=ts.length?ts[ts.length-1]:"";
+ if(/^\d|Cached/.test(clock))fwbText(h,clock,8.5,C.muted,false);
+}
+function flatSection(n,size) {
+ if(!n)return;
+ const row=fwbStack(target,false);
+ row.backgroundColor=new Color(C.card);
+ row.cornerRadius=5;
+ const nodes=fwbCollect(n);
+ const line=fwbStack(row,true);
+ line.setPadding(1,4,1,4);
+ if(n.props.url)line.url=n.props.url;
+ let count=0;
+ nodes.forEach((t,i)=>{
+   const v=String(t.value).trim();
+   if(!v || v==="·")return;
+   if(count)line.addSpacer(i===1?4:3);
+   fwbText(line,v.replace(/^·\s*/,""),size||9,t.props.textColor||C.text,i===0);
+   count++;
+ });
+ line.addSpacer();
+}
+if(family==="small" || family==="medium") {
+ smallHead();
+ gap(family==="small"?4:4);
+ fwbBattery(target,data,family,width,battery);
+ gap(4);
+ if(family==="small") {
+   const ph=fwbHours(data);
+   if(ph.full)fwbText(target,"Play time",8,C.muted,true);
+   fwbPlay(target,data,true);
+   gap(4);
+   fwbRVSection(target,data,"small");
+ } else {
+   fwbPlay(target,data,false);
+   gap(4);
+   fwbRVSection(target,data,"medium");
+   gap(4);
+   const row=fwbStack(target,true);
+   const solar=fwbNum(data.total_pv_kw);
+   const g=fwbObj(data.generator);
+   const online=fwbNum(data.rigs_online);
+   const parts=[];
+   parts.push("Solar "+(solar==null?"—":fwbRound(solar)+" kW"));
+   parts.push("Rigs "+(online==null?"—":Math.round(online)+"/4 online"));
+   const gt=fwbObj(g.today);
+   if(g.running===true)parts.push("Generator on");
+   else if(fwbNum(gt.run_h)!=null && fwbNum(gt.cost_usd)!=null && (!gt.date || gt.date===fwbDay())) parts.push("Generator "+fwbRound(gt.run_h)+"h · $"+Number(gt.cost_usd).toFixed(2));
+   else parts.push("Generator off");
+   fwbLine(row,parts,{size:8.5,plain:true});
+ }
+ return;
+}
+
+// Large: retain the existing farm sections in a denser arrangement.
+if(header)fwbCopy(target,header,{pad:1,compact:true});
+gap(2);
+if(alert)fwbCopy(target,alert,{pad:1,compact:true});
+gap(3);
+fwbBattery(target,data,"large",width,battery);
+gap(3);
+fwbPlay(target,data,false);
+gap(2);
+fwbRVSection(target,data,"large");
+gap(3);
+
+if(top) {
+ const cards=top.children.filter(c=>c.kind==="stack");
+ const row=fwbStack(target,true,4);
+ const cw=Math.floor((width-8)/3);
+ cards.slice(0,3).forEach((card,i)=>{
+   const ts=fwbCollect(card);
+   const c=fwbCard(row,cw,2);
+   if(card.props.url)c.url=card.props.url;
+   const names=["Mining","Solar","PRL"];
+   const a=fwbStack(c,true);
+   fwbText(a,names[i],8.5,C.muted,true);
+   a.addSpacer();
+   let main=null,rest=[];
+   if(i===0) {
+     main=ts.find(t=>/^(?:[\d.]+|—)\s*(?:PH|TH)|n\/a$/.test(String(t.value)))||ts[1];
+     rest=ts.filter(t=>t!==main && t!==ts[0]);
+   } else if(i===1) {
+     main=ts.find(t=>/kW$/.test(String(t.value)))||ts[1];
+     rest=ts.filter(t=>t!==main && t!==ts[0]);
+   } else {
+     main=ts.find(t=>/^\$[0-9]/.test(String(t.value)) && !/^Sell/.test(String(t.value)))||ts[2];
+     rest=ts.filter(t=>/^H /.test(String(t.value)));
+   }
+   if(main)fwbText(a,main.value,10,main.props.textColor||C.bright,true);
+   const second=rest.map(t=>String(t.value).trim()).filter(Boolean);
+   if(i===0 && second.length>1)second.length=1;
+   if(i===1 && second.join(" · ").length>22 && second.length>1)second.length=1;
+   fwbText(c,second.join(" · ")||"—",8.5,C.text,false);
+ });
+ gap(3);
+}
+
+// Four rigs, one compact row each.
+const rigBox=fwbStack(target,false,1);
+rigBox.backgroundColor=new Color(C.card);
+rigBox.cornerRadius=6;
+rigBox.setPadding(2,4,2,4);
+rigBox.url="shortcuts://run-shortcut?name=Open%20Eufy";
+const rigDefs=[["yurt","YURT"],["printroom","PRINT"],["wildcat1","W1"],["wildcat2","W2"]];
+let symbols=[];
+try{symbols=rigStatusSymbols(data);}catch(e){}
+const inner=width-8;
+const cols=[Math.floor(inner*.21),Math.floor(inner*.20),Math.floor(inner*.20),Math.floor(inner*.12),Math.floor(inner*.12)];
+cols.push(inner-cols.reduce((a,b)=>a+b,0));
+function rigRow(values,colors,headerRow) {
+ const row=fwbStack(rigBox,true);
+ values.forEach((v,j)=>{
+   const c=fwbStack(row,true);
+   c.size=new Size(cols[j],0);
+   fwbText(c,v,headerRow?7.5:8.5,colors?colors[j]:C.muted,headerRow||j===0);
+   c.addSpacer();
+ });
+}
+rigRow(["RIG","HASH","POWER","MINED","KWH","LOST 24H"],null,true);
+rigDefs.forEach((r,i)=>{
+ const d=fwbObj(rigs[r[0]]);
+ const hr=fwbNum(d.hashrate_ph);
+ const pw=fwbNum(d.power_w)!=null?fwbNum(d.power_w):(fwbNum(d.power_kw)!=null?fwbNum(d.power_kw)*1000:null);
+ const temp=fwbNum(d.max_c);
+ const earned=fwbNum(d.daily_usd);
+ const kwh=fwbNum(d.daily_kwh);
+ const lost=fwbNum(d.lost_24h_usd);
+ let sym=symbols[i]||"";
+ if(sym===HEAT_WAVES)sym="♨";
+ else if(sym===SINGLE_LEAF)sym="🍃";
+ const values=[
+   (sym?sym+" ":"")+r[1],
+   (hr==null?"—":hr>=1?hr.toFixed(2)+" PH":Math.round(hr*1000)+" TH")+(temp!=null && d.online?" "+Math.round(temp)+"°":""),
+   pw==null?"—":Math.round(pw)+"W"+(fwbNum(d.avg_fan_pct)!=null && d.online?" "+Math.round(d.avg_fan_pct)+"%":""),
+   earned==null?"—":"$"+Math.round(earned),
+   kwh==null?"—":fwbRound(kwh),
+   lost==null?"—":lost<.05?"$0":"−$"+lost.toFixed(2)
+ ];
+ let nameColor=C.bright;
+ try{nameColor=rigModeLabelColor(symbols[i])||nameColor;}catch(e){}
+ rigRow(values,[nameColor,C.text,C.blue,C.green,C.amber,lost!=null&&lost>=.05?C.muted:C.dim],false);
+});
+gap(3);
+
+if(steve) {
+ const parts=[ "STEVE", data.steve_stance||"", data.steve_summary||"" ];
+ const sr=fwbLine(target,parts,{size:8.5,url:steve.props.url,bg:true,bold:true});
+ if(steve.props.borderWidth){sr.borderWidth=steve.props.borderWidth;sr.borderColor=steve.props.borderColor;}
+ gap(2);
+}
+if(econ){flatSection(econ,8.5);gap(2);}
+
+// Pair shorter summaries to leave room for power and gaming information.
+if(net || bal) {
+ const row=fwbStack(target,true,4);
+ const half=Math.floor((width-4)/2);
+ for(const pair of [[net,0],[bal,1]]) {
+   const n=pair[0];
+   if(!n)continue;
+   const c=fwbStack(row,true);
+   c.setPadding(1,4,1,4);
+   c.backgroundColor=new Color(C.card);
+   c.cornerRadius=5;
+   c.size=new Size(half,0);
+   if(n.props.url)c.url=n.props.url;
+   const ts=fwbStrings(n);
+   let txt="";
+   if(pair[1]===0)txt="PRL NET "+(ts[1]||"—").split(" · ")[0]+(ts.length>2?" · "+ts[ts.length-1]:"");
+   else txt="BAL "+ts.slice(1,3).join("").trim();
+   fwbText(c,txt,8.5,C.text,false);
+   c.addSpacer();
+ }
+ gap(2);
+}
+if(down){flatSection(down,8.5);gap(2);}
+if(gen){
+ for(const t of fwbCollect(gen)) {
+   t.value=String(t.value).replace(/^Transfer savings /,"Transfer saved ").replace(" · lifetime saved "," · lifetime ");
+ }
+ fwbCopy(target,gen,{pad:1,compact:true});gap(2);
+}
+if(footer)fwbCopy(target,footer,{pad:1,compact:true});
+
+// Preserve any future root sections that this layout does not recognize.
+const known=[header,alert,top,battery,steve,econ,net,down,bal,gen,footer];
+for(const n of sections) {
+ if(known.indexOf(n)>=0)continue;
+ const ts=fwbStrings(n);
+ if(n.children.some(c=>c.kind==="stack" && String(c.props.url||"").indexOf("shortcuts://")===0))continue;
+ if(ts.length)fwbLine(target,ts.slice(0,6),{size:8.5});
+}
+}
+function fwbDay() {
+try { return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
+catch(e) { return ""; }
+}
+
 const ALERT_LAUNCH_PARAMS = alertLaunchParams();
 const URL_REFRESH = urlKindIs(REFRESH_ACTION_ID);
 const URL_FULL_REFRESH = urlKindIs(FULL_REFRESH_KIND);
@@ -16858,7 +17094,10 @@ const prlVolume = prlVolumeData ? num(prlVolumeData.volume) : null;
 const prlVolumeChange = prlVolumeData ? num(prlVolumeData.change) : null;
 const prlSliceChange = await prlSliceTrendPromise;
 const quantusSell = await quantusSellPromise;
-const w = new ListWidget();
+const fwbActual = new ListWidget();
+const fwbFamily = typeof config !== "undefined" && config.widgetFamily ? config.widgetFamily : "large";
+const fwbCompact = !!data && ["small", "medium", "large"].indexOf(fwbFamily) >= 0;
+let w = fwbCompact ? fwbRecorder() : fwbActual;
 w.setPadding(6, 11, 6, 11);
 w.url = "https://the.hiveos.farm/farms/__FARM_P_HIVE_FARM__/";
 const HIVEOS_FARM_URL = "https://the.hiveos.farm/farms/__FARM_P_HIVE_FARM__/";
@@ -19087,6 +19326,11 @@ tgt.font = Font.semiboldSystemFont(12);
 tgt.textColor = ps.color;
 tgt.lineLimit = 1;
 tgt.minimumScaleFactor = 0.7;
+}
+if (fwbCompact) {
+const fwbRecorded = w;
+fwbRenderCompact(fwbActual, fwbRecorded, data, fwbFamily);
+w = fwbActual;
 }
 if (config.runsInWidget) {
 Script.setWidget(w);

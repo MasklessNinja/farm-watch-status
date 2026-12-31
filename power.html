@@ -568,6 +568,14 @@ body{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:calc(2px + 
  #generator-panel .gp-summary-item{flex:0 1 auto;white-space:normal}
  #generator-panel .gp-summary-sep{padding:0 4px}
 }
+
+@media(max-width:649px){
+ #generator-panel .gp-idle-fuel{grid-template-columns:auto minmax(0,1fr);row-gap:3px}
+ #generator-panel .gp-idle-fuel .gp-idle-fuelinfo{grid-column:2;grid-row:1;min-width:0;align-items:center;justify-content:flex-start}
+ #generator-panel .gp-idle-fuel .gp-idle-fuelinfo .gp-label{flex-basis:auto}
+ #generator-panel .gp-idle-fuel .gp-idle-runtime{grid-column:1 / -1;grid-row:2;width:100%;max-width:none;margin:0;padding:0;border:0;text-align:left;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+ #generator-panel .gp-collapse-button.gp-collapse-floating{position:static;display:block;margin:5px 0 0 auto}
+}
 </style>
 <style id="farm-gas-style">
 @keyframes farm-gas-supply { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -10; } }
@@ -774,6 +782,14 @@ function shedCountdownTick(root, nowMs) {
     var icon = row.querySelector(".shed-icon");
     if (!label || !value) return;
     try {
+      var saving = row.querySelector(".shed-saving");
+      if (saving && row.getAttribute("data-custom") !== "1") {
+        var availSaving = 348;
+        saving.setAttribute("font-size","8.5");
+        var swSaving=saving.getComputedTextLength();
+        if(swSaving>availSaving)saving.setAttribute("font-size",String(8.5*availSaving/swSaving));
+      }
+
       label.setAttribute("font-size", label.getAttribute("data-size"));
       value.setAttribute("font-size", value.getAttribute("data-size"));
       var game = row.querySelector(".shed-game");
@@ -1144,11 +1160,11 @@ function shedCountdownPanel(data, top) {
     }
     return flowShedName(label, "Hot Water Shed");
   };
-  var height = 25 + (primary ? 57 : 0) + items.length * (expanded ? 32 : 21) + 5;
+  var height = 25 + (primary ? 57 : 0) + items.length * (expanded ? 40 : 21) + 5;
   var out = "<g class='shed-panel'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
     "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
     "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Keep off the generator</text>" +
-    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "Current gaming time for all 4 PCs" : "no gaming \u0026middot; Pacific time") + "</text>";
+    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "Savings and extra time for 4 PCs" : "no gaming \u0026middot; Pacific time") + "</text>";
 
   var draw = function(it, y, big) {
     var v = api.describe(it);
@@ -1156,7 +1172,7 @@ function shedCountdownPanel(data, top) {
     var compact = {key:it.key, status:it.status, deadline_iso:it.deadline_iso || null, past_point:!!it.past_point, heat_pump_on:it.heat_pump_on};
     var ok = it.needs_ok && it.status !== "on_already_off" && it.status !== "not_needed";
     var r = "<g class='shed-row' data-primary='" + (big ? "1" : "0") + "' data-shed='" + api.esc(JSON.stringify(compact)) + "'>";
-    r += "<title>" + api.esc(flowShedName(it.text || label, "Hot Water Shed")) + "</title>";
+    r += "<title>" + api.esc(flowShedName((it.text || label) + (it.savings ? " " + it.savings.text + "; " + (it.savings.gaming_text || "") + ". " + (it.savings.basis || "") : ""), "Hot Water Shed")) + "</title>";
     var ly = big ? y + 19 : y;
     var iconSize = big ? 17 : 12;
     var ls = big ? 15 : 10.5;
@@ -1181,6 +1197,52 @@ var known = gh !== null && isFinite(gh);
 var gameCap = typeof data.gaming_max_hours === "number" ? data.gaming_max_hours : 48;
 var gameText = known ? "4 PCs " + String(Math.round(gh * 10) / 10) + "h" + (gh >= gameCap ? "+" : "") : "4 PCs n/a";
 var gameColor = known && Math.round(gh * 10) / 10 <= 0 ? "#ff6b6b" : (known ? "#8fd19e" : "#8b949e");
+var keepSavings = data.keep_off_savings && data.keep_off_savings[it.key];
+it = Object.assign({}, it);
+it.savings = null;
+if (keepSavings && typeof keepSavings === "object") {
+var ksNum = function(v) { return v !== null && v !== undefined && v !== "" && isFinite(Number(v)) ? Number(v) : null; };
+var ksPct = ksNum(keepSavings.pct_per_day), ksKwh = ksNum(keepSavings.kwh_per_day), ksExtra = ksNum(keepSavings.extra_4pc_hours);
+var ksBanks = {power_station:"Power Station", printroom:"Power Station", wildcat:"Wildcat", hot_water_shed:"Hot Water Shed", whs:"Hot Water Shed"};
+var ksBank = ksBanks[keepSavings.bank] || String(keepSavings.bank || "");
+if (ksPct !== null && ksKwh !== null) {
+var ksText = (keepSavings.hypothetical ? "If running: " : "") + "saves ~" + ksPct.toFixed(1) + "% of " + ksBank + " per day (~" + ksKwh.toFixed(1) + " kWh)";
+var ksLines = [(keepSavings.hypothetical ? "If running: " : "") + "saves ~" + ksPct.toFixed(1) + "% of " + ksBank, keepSavings.hypothetical ? "would save ~" + ksKwh.toFixed(1) + " kWh/day" : "~" + ksKwh.toFixed(1) + " kWh per day"];
+if (keepSavings.banks && typeof keepSavings.banks === "object") {
+ var ksEntries = Object.keys(keepSavings.banks).map(function(k){return keepSavings.banks[k];}).filter(function(e){return e && ksNum(e.kw) !== null && Number(e.kw)>0;});
+ if (ksEntries.length > 1) {
+  ksLines = ksEntries.map(function(e,i){
+   var ep=ksNum(e.pct_per_day), ek=ksNum(e.kwh_per_day), eb=ksBanks[e.bank] || String(e.bank || "");
+   var prefix=i===0 && keepSavings.hypothetical ? "If running: " : "";
+   if(ep!==null && ep>100)return prefix+eb+": ~"+(ek===null?"?":ek.toFixed(1))+" kWh (24 h equivalent)";
+   return prefix+eb+": ~"+(ep===null?"?":ep.toFixed(1))+"%/day (~"+(ek===null?"?":ek.toFixed(1))+" kWh)";
+  });
+  ksText=ksLines.join("; ");
+ }
+}
+var ksHideGame = keepSavings.show_gaming_hours === false || it.key === "heat_pump_off";
+var ksExtraText = ksExtra === null ? "" : (keepSavings.capped ? "≥ +" : "+") + (Math.round(ksExtra * 10) / 10) + "h";
+var ksGame = ksHideGame ? "" : keepSavings.hypothetical ? "current saving 0" + (ksExtra ? "; " + ksExtraText + " if running" : "") : ksExtra === null ? "" : ksExtraText + " for 4 PCs";
+var ksBasis = keepSavings.basis || "";
+if (ksHideGame) {
+ var ksCut = ksBasis.indexOf("Extra four-PC gaming hours:");
+ if (ksCut < 0) ksCut = ksBasis.indexOf("Fallback estimate:");
+ if (ksCut >= 0) ksBasis = ksBasis.slice(0, ksCut);
+}
+it.savings = {lines:ksLines, text:ksText, gaming_text:ksGame, basis:ksBasis + (keepSavings.text ? " " + keepSavings.text : "")};
+var ksTitle = r.indexOf("<title>"), ksTitleEnd = r.indexOf("</title>");
+if (ksTitle >= 0 && ksTitleEnd > ksTitle) {
+ r = r.slice(0, ksTitle) + "<title>" + api.esc(flowShedName((it.text || label) + " " + it.savings.text + "; " + it.savings.gaming_text + ". " + it.savings.basis, "Hot Water Shed")) + "</title>" + r.slice(ksTitleEnd + 8);
+}
+}
+}
+if (it.savings && typeof it.savings.text === "string") {
+r += "<text class='shed-game' data-size='" + (big ? 13 : 8.5) + "' x='" + (big ? 373 : 378) + "' y='" + detailY +
+ "' text-anchor='end' font-size='" + (big ? 13 : 8.5) + "' font-weight='700' fill='#8fd19e'>" +
+ api.esc(it.savings.gaming_text || "") + "</text>";
+r += "<text class='shed-saving' data-lines='" + api.esc(JSON.stringify(it.savings.lines || [it.savings.text])) + "' x='" + (big ? 35 : 30) + "' y='" + (detailY + 11) +
+ "' text-anchor='start' font-size='8.5' font-weight='500' fill='#c9d1d9'>" + api.esc(it.savings.text) + "</text></g>";
+} else {
 if (it.key === "heat_pump_off") {
 r += "</g>";
 } else {
@@ -1189,6 +1251,7 @@ r += "<text class='shed-game' data-size='" + (big ? 13 : 10.5) + "' x='" + (big 
         api.esc(gameText) + "</text></g>";
 }
 
+}
     } else {
       r += "<text class='shed-value' data-size='" + vs + "' x='" + (big ? 35 : 378) + "' y='" + (big ? y + 42 : y) +
         "' text-anchor='" + (big ? "start" : "end") + "' font-size='" + vs + "' font-weight='700' fill='" + v.color + "'>" +
@@ -1202,7 +1265,7 @@ r += "<text class='shed-game' data-size='" + (big ? 13 : 10.5) + "' x='" + (big 
     y += 57;
   }
   items.forEach(function(it, index) {
-    out += draw(it, y + (expanded ? 11 + index * 32 : 13 + index * 21), false);
+    out += draw(it, y + (expanded ? 11 + index * 40 : 13 + index * 21), false);
   });
   out += "</g>";
   return {svg:out, height:height + 10};
@@ -1417,19 +1480,146 @@ out += "<g class='battery-balance-badge' data-balance='" + item[0] + "' data-sta
 
 function rabbitHeaterIndicator(data, y) {
   if (!data || data.rabbit_heater_on !== true) return "";
-  return "<g class='rabbit-heater-indicator' role='img' aria-label='Rabbit heater ON' transform='translate(30 " + y + ")'>" +
+  return "<g class='rabbit-heater-indicator' role='img' aria-label='Rabbit heater ON'><g transform='translate(0 12)'>" +
     "<rect width='154' height='26' rx='6' fill='#ffb020' stroke='#ffcf66' stroke-width='1'/>" +
     "<path d='M14 3 C14 3 7 12 7 16 A7 7 0 0 0 21 16 C21 12 14 3 14 3 Z' fill='none' stroke='#211500' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/>" +
-    "<text x='28' y='17.5' font-size='12' font-weight='800' fill='#211500'>Rabbit heater ON</text></g>";
+    "<text x='28' y='17.5' font-size='12' font-weight='800' fill='#211500'>Rabbit heater ON</text></g></g>";
+}
+
+/* Side view of a late-1980s Tiffin Allegro Class A motorhome.
+ * renderRV(x, y, on, scale): x, y = top-left corner; native size 110 x 50 units.
+ * scale defaults to 1. Returns a self-contained <g> for an inline SVG.
+ */
+function renderRV(x, y, on, scale) {
+  var px = (typeof x === "number" && isFinite(x)) ? x : (parseFloat(x) || 0);
+  var py = (typeof y === "number" && isFinite(y)) ? y : (parseFloat(y) || 0);
+  var s = (scale === undefined || scale === null) ? 1 : Number(scale);
+  if (!isFinite(s) || s <= 0) { s = 1; }
+  var active = !!on;
+  var label = active ? "RV fridge on" : "RV fridge off";
+  var out = [];
+  function add(v) { out.push(v); }
+
+  add('<g class="rvi-root ' + (active ? 'rvi-on' : 'rvi-off') + '" transform="translate(' + px + ' ' + py + ') scale(' + s + ')" role="img" aria-label="' + label + '">');
+  add('<title>' + label + '</title>');
+
+  if (active) {
+    add('<style type="text/css">' +
+      '@-webkit-keyframes rvi-pulse{0%,100%{opacity:1}50%{opacity:.68}}' +
+      '@keyframes rvi-pulse{0%,100%{opacity:1}50%{opacity:.68}}' +
+      '.rvi-on .rvi-fridge{-webkit-animation:rvi-pulse 2s ease-in-out infinite;animation:rvi-pulse 2s ease-in-out infinite}' +
+      '.rvi-off .rvi-fridge{-webkit-animation:none;animation:none}' +
+      '@media (prefers-reduced-motion:reduce){.rvi-on .rvi-fridge{-webkit-animation:none;animation:none}}' +
+      '</style>');
+  }
+
+  /* Ground shadow, roof air conditioner and roof vent. */
+  add('<ellipse cx="55" cy="47.8" rx="51" ry="1.4" fill="#010409" opacity=".65"/>');
+  add('<path d="M32 5.5 L34 2.2 Q34.5 1.5 36 1.5 H46 Q48 1.5 49 2.5 L51 5.5 Z" fill="#c9c5b8" stroke="#8c887c" stroke-width=".6"/>');
+  add('<path d="M37 3.5 H47" stroke="#77756c" stroke-width=".7"/>');
+  add('<path d="M75 5.5 V3.5 H81 V5.5 Z" fill="#b8b4a7"/>');
+  add('<rect x="6" y="38" width="97" height="3.5" fill="#3b352e"/>');
+
+  /* Box body with a hard roof corner; front slopes about 35 degrees from vertical. */
+  add('<path d="M6 5 H87 L109.2 37 L109.2 40.3 H5 Q2.5 40.3 2.5 37.8 V8.5 Q2.5 5 6 5 Z" fill="#f3ebd8" stroke="#cfc4ab" stroke-width=".8" stroke-linejoin="miter"/>');
+
+  /* Horizontal late-80s stripes and burgundy lower skirt. */
+  add('<path d="M2.9 34.3 H106.88 L108.8 37.1 V39.9 H5 Q2.9 39.9 2.9 37.8 Z" fill="#793f36"/>');
+  add('<path d="M2.9 24.5 H57 L60.5 23.3 H99.25 L100.91 25.7 H61 L57.5 26.8 H2.9 Z" fill="#c8a06c"/>');
+  add('<path d="M2.9 27.4 H102.09 L104.31 30.6 H2.9 Z" fill="#8b4438"/>');
+  add('<path d="M2.9 31.4 H104.87 L105.77 32.7 H2.9 Z" fill="#df8b45"/>');
+
+  /* Raised roof cap and rolled awning with support rails. */
+  add('<path d="M4.5 6.5 H86.5" stroke="#fff9e9" stroke-width="1.2" stroke-linecap="round"/>');
+  add('<rect x="4.5" y="7.7" width="69" height="2" rx="1" fill="#a69c87" stroke="#62594c" stroke-width=".5"/>');
+  add('<path d="M5.5 8.7 V23.5" stroke="#9e927b" stroke-width=".85"/>');
+
+  /* Rear bedroom window with curtains. */
+  add('<rect x="8" y="12" width="15" height="10" rx="1.4" fill="#233747" stroke="#4e463d" stroke-width="1"/>');
+  add('<path d="M9 13 H11.8 L11 21 H9 Z M22 13 H19.2 L20 21 H22 Z" fill="#c0a277"/>');
+  add('<path d="M13.1 20.5 L17.3 13.7" stroke="#5b788c" stroke-width="1.1"/>');
+
+  /* Tail light and lower storage bays. */
+  add('<rect x="2.6" y="29" width="1.8" height="5.5" rx=".4" fill="#df5344"/>');
+  
+  
+  /* Cutaway through the side wall, framed like interior wood trim. */
+  add('<rect x="28.5" y="10.7" width="27.5" height="28.6" rx="2.3" fill="#0d1117" stroke="#8a6847" stroke-width="1.2"/>');
+  add('<path d="M30 37.7 H54.5 V38.6 H30 Z" fill="#5b4431"/>');
+
+  if (active) {
+    add('<g class="rvi-fridge">');
+    add('<rect x="33.5" y="12.5" width="17.5" height="25" rx="1.8" fill="none" stroke="#58a6ff" stroke-width="5" opacity=".13"/>');
+    add('<rect x="33.5" y="12.5" width="17.5" height="25" rx="1.8" fill="none" stroke="#58a6ff" stroke-width="2.6" opacity=".28"/>');
+  } else {
+    add('<g class="rvi-fridge">');
+  }
+
+  /* Two-door Dometic RV refrigerator: freezer above, fridge below. */
+  add('<path d="M35.2 36.5 V38.3 H49.3 V36.5" fill="none" stroke="' + (active ? '#58a6ff' : '#8b949e') + '" stroke-width="1.2"/>');
+  add('<rect class="rvi-fridge-body" x="33.5" y="12.5" width="17.5" height="25" rx="1.8" fill="' + (active ? '#58a6ff' : '#000000') + '" stroke="' + (active ? '#a5d0ff' : '#9aa3ad') + '" stroke-width=".95"/>');
+  var detail = active ? '#0d3158' : '#9aa3ad';
+  add('<path d="M33.8 21.5 H50.7" fill="none" stroke="' + (active ? '#0b2948' : '#9aa3ad') + '" stroke-width="1.5"/>');
+  add('<path d="M36.6 15.6 V19 M36.6 24 V29.8" fill="none" stroke="' + detail + '" stroke-width="1.9" stroke-linecap="round"/>');
+  add('<path d="M43.7 15.1 H48.2" stroke="' + detail + '" stroke-width="1.2" stroke-linecap="round"/>');
+  add('<path d="M36 34.5 H48.5 M36 35.9 H48.5" stroke="' + (active ? '#25649f' : '#6e7681') + '" stroke-width=".65"/>');
+  add('</g>');
+
+  /* Side entry door, door window, handle and step. */
+  add('<rect x="59.5" y="11" width="12" height="29.5" rx="1.2" fill="#f3ebd8" stroke="#594c3e" stroke-width=".9"/>');
+  add('<rect x="61.3" y="12.8" width="8.4" height="9.7" rx=".8" fill="#233747" stroke="#514b43" stroke-width=".6"/>');
+  add('<path d="M62.3 21.2 L66.7 13.9" stroke="#5b788c" stroke-width="1.2"/>');
+  add('<path d="M60 24.2 H71 V26 H60 Z" fill="#c8a06c"/>');
+  add('<path d="M60 27.4 H71 V30.6 H60 Z M60 34.3 H71 V40 H60 Z" fill="#8b4438"/>');
+  add('<path d="M60 31.4 H71 V32.7 H60 Z" fill="#df8b45"/>');
+  add('<rect x="60.7" y="26.1" width="2.8" height="1.2" rx=".4" fill="#211d19"/>');
+  add('<path d="M59 40.5 H72 V42.5 H59 Z" fill="#aaa395"/>');
+
+  /* Angular cab side window and broad, raked wraparound windshield. */
+  add('<path d="M74.5 12 H82.6 L90.2 23 H74.5 Z" fill="#233747" stroke="#453e35" stroke-width=".9" stroke-linejoin="miter"/>');
+  add('<path d="M76.8 21.8 L80.5 13.3 H82.5 L79 21.8 Z" fill="#55748a"/>');
+  add('<path d="M82.4 7.5 H88 L99.7 23 H93.1 Z" fill="#31536c" stroke="#302e2a" stroke-width=".9" stroke-linejoin="miter"/>');
+  add('<path d="M85 9 H87.2 L97 22 H94.4 Z" fill="#769bb2"/>');
+  add('<path d="M93.7 22 L95.5 20" stroke="#1b2229" stroke-width=".8" stroke-linecap="round"/>');
+
+  /* Side mirror extending from the front windshield pillar. */
+  add('<path d="M97.5 20.5 L101.5 20.5 L101.5 17" fill="none" stroke="#b9b3a5" stroke-width="1" stroke-linejoin="miter"/>');
+  add('<path d="M100.3 13.5 H102.6 L103.2 19.5 H100.9 Z" fill="#d8d0bd" stroke="#514b43" stroke-width=".6" stroke-linejoin="miter"/>');
+
+  /* Angular front fascia, headlight and forward-projecting bumper. */
+  add('<path d="M102.5 34.1 H106.8 L108.3 36.5 H101.5 Z" fill="#342f2b"/>');
+  add('<path d="M104.3 34.3 H106.7 L107.9 36.2 H104 Z" fill="#fff1bd"/>');
+  add('<path d="M98.8 34.6 H101.2 L100.9 36 H98.5 Z" fill="#f0a14b"/>');
+  add('<path d="M101 37 H109.2 V40.8 H100 Z" fill="#c1c0b6" stroke="#77766e" stroke-width=".5" stroke-linejoin="miter"/>');
+  add('<rect x="1" y="38.8" width="5" height="2.6" rx=".7" fill="#c1c0b6" stroke="#77766e" stroke-width=".5"/>');
+
+  /* Dark wheel arches. */
+  add('<path d="M8.5 40.5 A8.5 8.5 0 0 1 25.5 40.5 Z" fill="#0d1117" stroke="#e2d8c1" stroke-width=".65"/>');
+  add('<path d="M75 40.5 A8.5 8.5 0 0 1 92 40.5 Z" fill="#0d1117" stroke="#e2d8c1" stroke-width=".65"/>');
+
+  /* Rear and front wheels. */
+  add('<circle cx="17" cy="41.1" r="6.4" fill="#15191e" stroke="#6e7681" stroke-width=".9"/>');
+  add('<circle cx="83.5" cy="41.1" r="6.4" fill="#15191e" stroke="#6e7681" stroke-width=".9"/>');
+  add('<circle cx="17" cy="41.1" r="3.8" fill="#c0c4c8" stroke="#777d83" stroke-width=".5"/><circle cx="17" cy="41.1" r="1.3" fill="#5e656d"/>');
+  add('<circle cx="83.5" cy="41.1" r="3.8" fill="#c0c4c8" stroke="#777d83" stroke-width=".5"/><circle cx="83.5" cy="41.1" r="1.3" fill="#5e656d"/>');
+
+  add('</g>');
+  return out.join('');
 }
 
 function rvFridgeIndicator(data, y) {
-  if (!data || data.rv_fridge_on !== true) return "";
-  return "<g class='rv-fridge-indicator' role='img' aria-label='RV fridge ON' transform='translate(" + (data.rabbit_heater_on === true ? 48 : 220) + " " + y + ")'>" +
-    "<rect width='136' height='26' rx='6' fill='#ffb020' stroke='#ffcf66' stroke-width='1'/>" +
-    "<path d='M8 4 H20 V22 H8 Z M8 11 H20 M11 7 V8 M11 14 V17' fill='none' stroke='#211500' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/>" +
-    "<text x='28' y='17.5' font-size='12' font-weight='800' fill='#211500'>RV fridge ON</text></g>";
+  if (!data || typeof data.rv_fridge_on !== "boolean") return "";
+  var on = data.rv_fridge_on;
+  var label = on ? "RV fridge on" : "RV fridge off";
+  if (typeof renderRV !== "function") return "";
+  return "<g class='rv-fridge-indicator' role='img' aria-label='" + label + "'>" +
+    renderRV(0, 0, on, 1) +
+    "<text x='117' y='28' font-size='12' font-weight='600' fill='" +
+    (on ? "#a5d0ff" : "#b1bac5") + "'>" + label + "</text></g>";
 }
+
+// BEGIN optional load-node icon renderers
+// END optional load-node icon renderers
 
 function buildFlowHtml(data, now) {
 pfNormalize(data);
@@ -1960,90 +2150,88 @@ pfNormalize(data);
     // link label sits just above the node
     return loadNode(n, title, val, col, sub);
   };
-  lower += rigNode(nodes.w1, "W1", m.rigs.wildcat1);
-  lower += rigNode(nodes.w2, "W2", m.rigs.wildcat2);
-  lower += rigNode(nodes.pr, "PRINT", m.rigs.printroom);
-  lower += loadNode(nodes.ho, "YURT LOADS", house == null ? "n/a" : flowKw(house, true), house != null && house > 0.02 ? HOUSE : "#6e7681", "heat\u00b7PC\u00b7well");
-  lower += rigNode(nodes.yr, "YURT RIG", m.rigs.yurt);
-  lower += loadNode(nodes.hw, "H2O HEATER", hOn ? flowKw(num(m.heater.kw) ?? 2.25, true) : "off", hOn ? HEAT : "#6e7681", hOn ? "on" : "switch off");
+  // Optional node artwork. Follow-up integration only needs to embed the renderer functions.
+  function customLoadNode(n, original, kind, state, draw, title, detail, color) {
+    var end=original.indexOf("/>");
+    if(end<0)return original;
+    return original.slice(0,end+2)+
+      "<g class='custom-load-icon' data-icon='"+kind+"' data-state='"+fvEsc(String(state))+"'>"+draw()+"</g>"+
+      txt(cx(n),n.y+11,title,"#c9d1d9",9.5,700)+
+      txt(cx(n),n.y+54,detail,color,9.5,700);
+  }
 
-  // Gaming and heat pump reserve budgets, fed from the Power Station.
-  let budget = "";
-  {
-    const ROW = 446 + LOWER_SHIFT + 6 + PILL_SPACE;
-    const gHours = num(data.gaming_hours_tonight);
-    const basis = data.gaming_budget_basis && data.gaming_budget_basis.inputs ? data.gaming_budget_basis.inputs : null;
-    const gKw = basis ? num(basis.gaming_kw) : null;
-    const gPct = (gHours != null && gKw != null) ? gHours * gKw / 150 * 100 : null;
-    const gDim = !(gHours != null && gHours > 0);
-    const hpHours = num(data.heat_pump_hours_now);
-    const hpKw = num(data.heat_pump_kw_est);
-    const hpPct = (hpHours != null && hpKw != null) ? hpHours * hpKw / 150 * 100 : null;
-    const hpOk = data.heat_pump_ok === true;
-    const hpCop = num(data.heat_pump_cop_est), hpF = num(data.heat_pump_outdoor_f);
-    const smallBatt = (x, y, pct, dim) => {
-      const p = pct == null ? 0 : Math.max(0, Math.min(100, pct));
-      const fill = dim ? "#3a414b" : (p >= 3 ? "#3fb950" : "#d29922");
-      return "<rect x='" + x + "' y='" + y + "' width='46' height='24' rx='4' fill='#0d1117' stroke='" + (dim ? "#484f58" : "#8b949e") + "' stroke-width='1.5'/>" +
-        "<rect x='" + (x + 46) + "' y='" + (y + 7) + "' width='4' height='10' rx='1.5' fill='" + (dim ? "#484f58" : "#8b949e") + "'/>" +
-        "<rect x='" + (x + 3) + "' y='" + (y + 3) + "' width='" + (40 * p / 100).toFixed(1) + "' height='18' rx='2' fill='" + fill + "' opacity='0.85'/>";
-    };
-    const currentPcHours = data.gaming_hours_by_pcs && typeof data.gaming_hours_by_pcs === "object" ? data.gaming_hours_by_pcs : null;
-    const yurtStopOption = (Array.isArray(data.gaming_unlock_options) ? data.gaming_unlock_options : []).find(o => o && o.key === "yurt_stop");
-    const conditionalPcHours = yurtStopOption && yurtStopOption.hours_by_pcs ? yurtStopOption.hours_by_pcs : {};
-    const pcStates = [1, 2, 3, 4].map(n => {
-      const available = currentPcHours ? (num(currentPcHours[String(n)]) ?? 0) > 0 : !gDim;
-      if (available) return "on";
-      return (num(conditionalPcHours[String(n)]) ?? 0) > 0 ? "conditional" : "off";
-    });
-    const litPcs = pcStates.filter(v => v === "on").length;
-    const outlinedPcs = pcStates.filter(v => v === "conditional").length;
-    const pc = (x, y, state) => {
-      const c = state === "off" ? "#484f58" : "#58a6ff";
-      return "<rect x='" + x + "' y='" + y + "' width='18' height='13' rx='2' fill='#161b22' stroke='" + c + "' stroke-width='" + (state === "conditional" ? "1.6" : "1.3") + "'" + (state === "conditional" ? " stroke-dasharray='3 1.5'" : "") + " data-gaming-state='" + state + "'/>" +
-        "<rect x='" + (x + 2.5) + "' y='" + (y + 2.5) + "' width='13' height='8' fill='" + c + "' opacity='" + (state === "on" ? "0.95" : state === "conditional" ? "0" : "0.12") + "'/>" +
-        "<path d='M" + (x + 6) + "," + (y + 16) + " H" + (x + 12) + " M" + (x + 9) + "," + (y + 13) + " V" + (y + 16) + "' stroke='" + c + "' stroke-width='1.3'/>";
-    };
-    budget += "<rect class='budget-node' x='2' y='" + ROW + "' width='190' height='124' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
+  function rigNodeWithIcon(n, title, rig) {
+    var original=rigNode(n,title,rig);
+    if(typeof renderOcto!=="function")return original;
+    var r=rig||{};
+    var power=num(r.kw);
+    var state=r.online===false||String(r.state||"").toLowerCase()==="offline" ? "offline" :
+      r.power_off===true||r.miner_stopped===true||String(r.state||"").toLowerCase()==="stopped" ? "stopped" :
+      String(r.state||"").toLowerCase()==="hold"||String(r.state||"").toLowerCase()==="standby" ? "hold" :
+      power!==null&&power>0.02 ? "mining" : String(r.state||"").toLowerCase()==="off" ? "stopped" : "stopped";
+    var detail=state==="mining" ? flowKw(power,r.approx===true) : state;
+    return customLoadNode(n,original,"octo",state,function(){return renderOcto(n.x,n.y,title,state,1);},
+      title,detail,state==="mining"?MINE:"#b1bac5");
+  }
+  lower += rigNodeWithIcon(nodes.w1,"W1",m.rigs.wildcat1);
+  lower += rigNodeWithIcon(nodes.w2,"W2",m.rigs.wildcat2);
+  lower += rigNodeWithIcon(nodes.pr,"PRINT",m.rigs.printroom);
+  var yurtLoadsOriginal=loadNode(nodes.ho,"YURT LOADS",house==null?"n/a":flowKw(house,true),house!=null&&house>0.02?HOUSE:"#6e7681","heat\u00b7PC\u00b7well");
+  var yurtLoadsDetail=(house==null?"n/a":flowKw(house,true));
+  lower += typeof renderYurt==="function" ?
+    customLoadNode(nodes.ho,yurtLoadsOriginal,"yurt","",function(){return renderYurt(nodes.ho.x,nodes.ho.y,house,"heat\u00b7PC\u00b7well",1);},
+      "YURT LOADS",yurtLoadsDetail,house!=null&&house>0.02?HOUSE:"#b1bac5") : yurtLoadsOriginal;
+  lower += rigNodeWithIcon(nodes.yr,"YURT RIG",m.rigs.yurt);
+  var whDetail=hOn?flowKw(num(m.heater.kw)??2.25,true):"off";
+  var whOriginal=loadNode(nodes.hw,"H2O HEATER",whDetail,hOn?HEAT:"#6e7681",hOn?"on":"switch off");
+  var whPower=num(m.heater&&m.heater.kw);
+  var whState=!hOn?"off":(whPower!==null&&whPower<=0.05?"idle":"heating");
+  lower += typeof renderWH==="function" ?
+    customLoadNode(nodes.hw,whOriginal,"water-heater",whState,function(){return renderWH(nodes.hw.x,nodes.hw.y,whState,1);},
+      "H2O HEATER",whDetail,hOn?HEAT:"#b1bac5") : whOriginal;
+
+  // Gaming time by PC count and heat pump time, fed from the Power Station.
+let budget = "";
+{
+const ROW = 446 + LOWER_SHIFT + 6 + PILL_SPACE;
+const gHours = num(data.gaming_hours_tonight);
+const byTime = data.gaming_hours_by_pcs || {};
+const timeCap = num(data.gaming_max_hours) || 48;
+budget += "<rect class='budget-node' x='2' y='" + ROW + "' width='190' height='124' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
     budget += "<rect class='budget-node' x='198' y='" + ROW + "' width='190' height='124' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
     // Power Station feed wires down into both reserve batteries.
     const feedCol = "#3fb950";
     budget += "<path d='M195," + (244 + LOWER_SHIFT) + "' fill='none'/>";
-    budget += "<path d='M150," + (ROW - 2) + " V" + (ROW + 30) + " M240," + (ROW - 2) + " V" + (ROW + 30) + "' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
+    budget += "<path d='M150," + (ROW - 2) + " V" + (ROW) + " M240," + (ROW - 2) + " V" + (ROW) + "' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
     budget += "<path d='M150," + (ROW - 2) + " H240' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
     budget += "<path d='M195," + (ROW - 14) + " V" + (ROW - 2) + "' stroke='" + feedCol + "' stroke-opacity='0.6' stroke-width='2'/>";
     // Gaming node (left half)
-    const gCol = gDim ? "#6e7681" : "#e6edf3";
-    budget += txt(12, ROW + 16, "Gaming PCs", gCol, 11.5, 700, "start");
-    for (let i = 0; i < 4; i++) budget += "<g class='gaming-monitor' data-pc='" + (i + 1) + "' data-state='" + pcStates[i] + "'>" + pc(12 + (i % 2) * 26, ROW + 26 + Math.floor(i / 2) * 24, pcStates[i]) + "</g>";
-    budget += "<path d='M56," + (ROW + 34) + " H70 V" + (ROW + 58) + " H56 M70," + (ROW + 46) + " H104' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6' fill='none'/>";
-    budget += "<path d='M56," + (ROW + 58) + " H70' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6'/>";
-    budget += smallBatt(104, ROW + 34, gPct, gDim);
-    budget += txt(129, ROW + 50, "4 PCs: " + (gHours == null ? "n/a" : (num(data.gaming_max_hours) != null && gHours >= num(data.gaming_max_hours) ? String(gHours) + "h+" : (Math.round(gHours * 10) / 10) + " h")), (gHours != null && Math.round(gHours * 10) / 10 <= 0 ? "#ff6b6b" : gCol), 11, 700);
-    budget += txt(12, ROW + 88, "gaming reserve" + (gPct == null ? "" : " " + gPct.toFixed(1) + "%"), gDim ? "#6e7681" : "#8fd19e", 10, 600, "start");
-    const gpFull = (data && data.gaming_propane_cost && data.gaming_propane_cost.full_generator) ? data.gaming_propane_cost.full_generator : null;
-    const gpCompact = data.generator && pfn(data.generator.gaming_cost_session_usd) !== null ? (" · PC cost " + pfMoney(data.generator.gaming_cost_session_usd)) : "";
-    const actualGaming = data.powerflow_gaming;
-    const gSubBase = outlinedPcs > 0 ? "dashed: if Yurt rig stops" :
-      (actualGaming ? (actualGaming.active ? Number(actualGaming.pcs || 0) + " of 4 PCs on" : "gaming PCs off") :
-       (currentPcHours ? litPcs + " of 4 PCs available" : "planned for 4 PCs"));
-    budget += txt(12, ROW + 106, gSubBase + gpCompact, "#8b949e", 9.5, 500, "start");
-    // Heat pump node (right half)
-    const hCol = hpOk ? "#ffb86b" : "#6e7681";
-    budget += txt(300, ROW + 16, "Heat pump", hpOk ? "#ffe0b8" : "#6e7681", 11.5, 700, "start");
-    if (hpOk) budget += "<rect x='204' y='" + (ROW + 24) + "' width='50' height='30' rx='6' fill='#ff9f43' opacity='0.22'/>";
-    budget += "<rect x='207' y='" + (ROW + 27) + "' width='44' height='22' rx='4' fill='#1b2129' stroke='" + hCol + "' stroke-width='1.5'/>";
-    budget += "<path d='M212," + (ROW + 34) + " H246 M212," + (ROW + 38) + " H246 M212," + (ROW + 42) + " H246' stroke='" + hCol + "' stroke-width='1.2'/>";
-    budget += "<circle cx='244' cy='" + (ROW + 45) + "' r='1.8' fill='" + (hpOk ? "#3fb950" : "#484f58") + "'/>";
-    budget += "<path d='M251," + (ROW + 38) + " H262 V" + (ROW + 46) + " H272' stroke='" + (hpOk ? "#ff9f43" : "#3a414b") + "' stroke-width='1.6' fill='none'/>";
-    budget += smallBatt(272, ROW + 34, hpPct, !(hpHours != null && hpHours > 0));
-    budget += txt(297, ROW + 50, (hpHours == null ? "n/a" : (Math.round(hpHours * 10) / 10) + " h"), hpHours != null && hpHours > 0 ? "#e6edf3" : "#6e7681", 11, 700);
-    budget += txt(206, ROW + 88, "heat pump reserve" + (hpPct == null ? "" : " " + hpPct.toFixed(1) + "%"), hpHours != null && hpHours > 0 ? "#8fd19e" : "#6e7681", 10, 600, "start");
-    const copTxt = "COP " + (hpCop == null ? "n/a" : hpCop.toFixed(1)) + (hpF == null ? "" : " @ " + Math.round(hpF) + "\u00b0F") + " \u00b7 " + (hpKw == null ? "n/a" : hpKw.toFixed(2) + " kW");
-    budget += txt(206, ROW + 106, copTxt, hpOk ? "#ffd8a8" : "#8b949e", 10, 600, "start");
-    
-  }
-  // "To game tonight": shortfall, hours by PC count, unlock plan and top options.
+budget += txt(12, ROW + 16, "Gaming PCs", "#ffffff", 11.5, 700, "start");
+const gpCompact = data.generator && pfn(data.generator.gaming_cost_session_usd) !== null ? ("PC cost " + pfMoney(data.generator.gaming_cost_session_usd)) : "";
+if (gpCompact) budget += txt(182, ROW + 16, gpCompact, "#b1bac5", 8.5, 500, "end");
+[1, 2, 3, 4].forEach(function(n, i) {
+const h = n === 4 ? gHours : num(byTime[String(n)]);
+const y = ROW + 38 + i * 24;
+const color = h == null ? "#b1bac5" : h <= 0 ? "#ff6b6b" : "#8fd19e";
+budget += txt(12, y, n + (n === 1 ? " PC" : " PCs"), "#e6edf3", 13, 600, "start");
+budget += txt(182, y, h == null ? "n/a" : (Math.round(h * 10) / 10) + "h" + (h >= timeCap ? "+" : ""), color, 14, 800, "end");
+});
+// Heat pump node (right half)
+const heat = data.heat_pump_forecast || {};
+const heatH = num(heat.hours);
+const heatOn = data.powerflow_heat_pump && data.powerflow_heat_pump.on;
+budget += txt(208, ROW + 16, "Heat pump", "#ffe0b8", 11.5, 700, "start");
+if (heatOn === true || heatOn === false) budget += txt(378, ROW + 16, heatOn ? "ON" : "OFF", heatOn ? "#ffb86b" : "#b1bac5", 10, 700, "end");
+const heatText = heatH == null ? "n/a" : heat.reaches_floor === false && heatH >= 48 ? Math.floor(heatH / 24) + " days+" : (Math.round(heatH * 10) / 10) + "h" + (heat.reaches_floor === false ? "+" : "");
+budget += txt(293, ROW + 56, heatText, heatH === 0 ? "#ff6b6b" : "#ffe0b8", 30, 800);
+budget += txt(293, ROW + 77, heatH == null ? "Forecast unavailable" : heat.reaches_floor === false ? "No auto-stop in forecast" : "until auto-stop at 25%", "#e6edf3", 10.5, 600);
+budget += txt(293, ROW + 93, heatOn === false ? "Cloudy forecast, current loads" : "Cloudy forecast, no extra gaming", "#b1bac5", 9, 500);
+const hpKw = num(data.heat_pump_kw_est);
+const hpCop = num(data.heat_pump_cop_est), hpF = num(data.heat_pump_outdoor_f);
+budget += txt(293, ROW + 112, "COP " + (hpCop == null ? "n/a" : hpCop.toFixed(1)) + (hpF == null ? "" : " @ " + Math.round(hpF) + "°F") + " · " + (hpKw == null ? "n/a" : hpKw.toFixed(2) + " kW"), "#ffd8a8", 9, 500);
+}
+
+// "To game tonight": shortfall, hours by PC count, unlock plan and top options.
   let unlock = "";
   let UNLOCK_H = 0;
   {
@@ -2497,18 +2685,6 @@ function drawConnections() {
     set("reserve-heating", "M" + pt(ps.cx,branchY) + " L" + pt(corridor,branchY) + " L" + pt(h.cx,branchY) + " L" + pt(h.cx,h.y));
   }
 
-  var pcs = Array.prototype.slice.call(gaming.querySelectorAll(".gaming-pc")).map(function(el){return measure(el,gaming);});
-  var gb = measure(gaming.querySelector(".gaming-battery"), gaming);
-  if (pcs.length === 4) {
-    var a = pcs[1], b = pcs[3];
-    var mid = (a.right + gb.x) / 2;
-    set("internal-gaming", "M" + pt(a.right,a.cy) + " H" + n(mid) + " V" + n(b.cy) + " H" + n(b.right) +
-      " M" + pt(mid,gb.cy) + " H" + n(gb.x));
-  }
-  var unit = measure(heating.querySelector(".heating-unit"), heating);
-  var hb = measure(heating.querySelector(".heating-battery"), heating);
-  var hm = (unit.right + hb.x) / 2;
-  set("internal-heating", "M" + pt(unit.right,unit.cy) + " H" + n(hm) + " V" + n(hb.cy) + " H" + n(hb.x));
 }
 
 var largeDiagram = null;
@@ -2622,7 +2798,7 @@ function prepareLargeDiagram(svg) {
       box.parentNode.insertBefore(group,box);
       var n=box.nextElementSibling;
       group.appendChild(box);
-      while(n && n.tagName.toLowerCase()==="text") {
+      while(n && (n.tagName.toLowerCase()==="text" || (n.classList && n.classList.contains("custom-load-icon")))) {
         var nn=n.nextElementSibling;
         var tx=n.textContent||"";
         if(tx.indexOf("transfer")>=0 || tx.indexOf("charger")>=0 || n.classList.contains("xfer-split-label") || n.classList.contains("xfer-wire-label")) break;
@@ -3100,8 +3276,8 @@ function layoutLargeDiagram(svg, area) {
     loadY+=spare;
   }
   var fridgeShown=!!svg.querySelector(".rv-fridge-indicator, .rabbit-heater-indicator");
-  var fridgeScaleFinal=wide?1.35:(area.width<500?3.0:1.65);
-  var fridgeSpace=fridgeShown?26*fridgeScaleFinal+10:0;
+  var fridgeScaleFinal=wide?.9:(area.width<500?2.4:1.35);
+  var fridgeSpace=fridgeShown?(svg.querySelector('.rv-fridge-indicator')?50:26)*fridgeScaleFinal+10:0;
   if(wide && fridgeSpace){
     // Reserve a small strip below the loads using the landscape spare space.
     var fridgeTake=Math.min(fridgeSpace,spare);
@@ -3362,6 +3538,25 @@ function layoutLargeDiagram(svg, area) {
   bankTop += gasDy; bankBody += gasDy; bankBottom += gasDy;
   pillY += gasDy; loadY += gasDy; bottomY += gasDy;
   if(!bigPortrait){H += gasDy; fullH += gasDy;}
+  var phoneBreakdown=!wide && area.width<600;
+  var phoneExtra=phoneBreakdown?190:0;
+  if(phoneBreakdown){
+    H+=phoneExtra;fullH+=phoneExtra;
+    desiredReserve+=phoneExtra;
+  }
+  if(phoneBreakdown&&L.shed&&L.shed.querySelector(".shed-saving")){
+    var phoneUnit=W/Math.max(1,area.width);
+    portraitColumns=1;
+    portraitLines=portraitOthers;
+    portraitStacked=true;
+    portraitRowGap=6*phoneUnit;
+    desiredCard=88*phoneUnit;
+    var oldPhoneGen=desiredGen;
+    desiredGen=portraitTop+portraitLines*desiredCard+Math.max(0,portraitLines-1)*portraitRowGap+8;
+    var phoneSaveExtra=Math.max(0,desiredGen-oldPhoneGen);
+    H+=phoneSaveExtra;fullH+=phoneSaveExtra;
+    gasDy+=phoneSaveExtra;
+  }
   if(bigPortrait){
     bankTop=solarH+20;
     bankBody=bankTop+10;
@@ -3369,8 +3564,8 @@ function layoutLargeDiagram(svg, area) {
     wireGap=96;
     loadH=62;
     bottomGap=8;
-    fridgeScaleFinal=1.15;
-    fridgeSpace=fridgeShown?26*fridgeScaleFinal+6:0;
+    fridgeScaleFinal=.9;
+    fridgeSpace=fridgeShown?(svg.querySelector('.rv-fridge-indicator')?50:26)*fridgeScaleFinal+6:0;
     desiredCard=46;
     desiredReserve=80;
     desiredGen=L.shed?portraitTop+portraitLines*desiredCard+Math.max(0,portraitLines-1)*portraitRowGap+8:0;
@@ -3386,6 +3581,15 @@ function layoutLargeDiagram(svg, area) {
       portraitStacked=false;
       desiredCard=52;
       desiredGen=portraitTop+desiredCard+8;
+    }
+    if(L.shed&&L.shed.querySelector(".shed-saving")){
+      portraitColumns=portraitOthers<=2?Math.max(1,portraitOthers):2;
+      portraitLines=Math.ceil(portraitOthers/portraitColumns);
+      portraitStacked=false;
+      portraitRowGap=6;
+      desiredCard=76;
+      desiredReserve=104;
+      desiredGen=portraitTop+portraitLines*desiredCard+Math.max(0,portraitLines-1)*portraitRowGap+8;
     }
     var lowerNeed=sideLower?Math.max(desiredGen,160)+8:(L.shed?desiredGen+10:0)+desiredReserve+18;
     bankH=H-bankBody-wireGap-loadH-bottomGap-fridgeSpace-lowerNeed;
@@ -3408,7 +3612,7 @@ function layoutLargeDiagram(svg, area) {
   svg.setAttribute("viewBox","0 0 "+W+" "+fullH);
   if ((area.width < 600 && (window.innerHeight >= window.innerWidth || area.height >= area.width / 1.05)) ||
       (area.height < 500 && area.width > area.height * 1.05)) {
-    svg.style.height = (area.height + gasDy * area.width / W) + "px";
+    svg.style.height = (area.height + (gasDy + phoneExtra) * area.width / W) + "px";
   }
 
   // Batteries: wide casings with undistorted text.
@@ -3610,7 +3814,7 @@ function layoutLargeDiagram(svg, area) {
   if(runPlan){
     // oak345: the run plan has no option rows; give it room for its text lines.
     var planLines=L.shed.querySelectorAll(".run-plan-line").length;
-    genH=Math.max(genH, Math.min(H-genY-150, 70+planLines*(wide?30:34)));
+    genH=Math.max(genH, Math.min(H-genY-150-phoneExtra, 70+planLines*(wide?30:34)));
     if(bigPortrait)genH=Math.max(60,Math.min(genH,H-genY-14-desiredReserve-4));
   }
 
@@ -3635,6 +3839,110 @@ function layoutLargeDiagram(svg, area) {
         r.insertBefore(bg,r.firstChild);
       }
       if(bg)laSet(bg,{x:x,y:y,width:w,height:h,rx:big?10:8});
+      var saving=r.querySelector(".shed-saving");
+      if(saving){
+        r.setAttribute("data-custom","1");
+        r.removeAttribute("data-wrap-label");
+        r.removeAttribute("data-split-deadline");
+        if(value.hasAttribute("data-rendered")){
+          value.textContent=value.textContent;
+          value.removeAttribute("data-rendered");
+        }
+        Array.prototype.slice.call(r.querySelectorAll(".shed-saving-more")).forEach(function(el){el.remove();});
+        var unit=W/Math.max(1,area.width);
+        var phone=area.width<600;
+        var pad=phone?9*unit:12;
+        var left=x+pad,right=x+w-pad,width=right-left;
+        if(icon)icon.setAttribute("display","none");
+        var baseSize=phone?13.5*unit:(wide?15:17);
+        var size=baseSize;
+        var lines=[];
+        try{lines=JSON.parse(saving.getAttribute("data-lines")||"[]");}catch(e){lines=[];}
+        if(!lines.length)lines=[saving.textContent];
+
+        var name=label.querySelector(".shed-name");
+        laText(label,left,0,baseSize+1*unit,"start","#ffffff");
+        laText(value,right,0,baseSize,"end");
+        var gapText=phone?8*unit:12;
+        var vw=value.getComputedTextLength();
+        if(name&&label.getComputedTextLength()+vw+gapText>width){
+          name.textContent=name.getAttribute("data-full").replace(/Hot Water Shed/g,"HW Shed");
+        }
+        vw=value.getComputedTextLength();
+        if(vw>width*.40){laFit(value,width*.40);vw=value.getComputedTextLength();}
+        laFit(label,Math.max(10,width-vw-gapText));
+
+        var elements=lines.map(function(text,i){
+          var el=saving;
+          if(i>0){
+            el=saving.cloneNode(false);
+            el.setAttribute("class","shed-saving-more");
+            el.removeAttribute("data-lines");
+            r.appendChild(el);
+          }
+          el.textContent=text;
+          laText(el,left,0,size,"start","#e6edf3");
+          return el;
+        });
+
+        if(game&&game.__originalGame!==undefined){
+          game.textContent=game.__originalGame;
+          delete game.__originalGame;
+        }
+        var hasGame=!!(game&&game.textContent.trim());
+        var separateGame=false;
+        var splitGame=null;
+        if(game&&hasGame&&elements.length===2&&game.textContent.indexOf("current saving 0; ")===0){
+          var gameParts=game.textContent.split("; ");
+          var currentEl=saving.cloneNode(false);
+          currentEl.setAttribute("class","shed-saving-more");
+          currentEl.removeAttribute("data-lines");
+          currentEl.textContent=gameParts[0];
+          r.appendChild(currentEl);
+          laText(currentEl,right,0,size,"end","#c9d1d9");
+          var remainder=gameParts.slice(1).join("; ");
+          laText(game,right,0,size,"end","#8fd19e");
+          var originalGame=game.textContent;
+          game.textContent=remainder;
+          if(elements[0].getComputedTextLength()+currentEl.getComputedTextLength()+gapText<=width &&
+             elements[1].getComputedTextLength()+game.getComputedTextLength()+gapText<=width){
+            splitGame=currentEl;
+            game.__originalGame=originalGame;
+          }else{
+            game.textContent=originalGame;
+            currentEl.remove();
+          }
+        }
+        if(game){
+          laText(game,right,0,size,"end","#8fd19e");
+          if(hasGame){
+            var last=elements[elements.length-1];
+            if(last.getComputedTextLength()+game.getComputedTextLength()+gapText>width)separateGame=true;
+          }
+        }
+        var count=1+elements.length+(separateGame?1:0);
+        var rowH=h/count;
+        var maxSize=rowH*.78;
+        function place(el,xx,index,anchor){
+          var fs=Math.min(parseFloat(el.getAttribute("font-size")),maxSize+(index===0?1:0));
+          laText(el,xx,y+rowH*(index+.5)+fs*.34,fs,anchor);
+          el.setAttribute("data-size",String(fs));
+        }
+        place(label,left,0,"start");
+        place(value,right,0,"end");
+        elements.forEach(function(el,i){
+          laFit(el,width);
+          place(el,left,i+1,"start");
+        });
+        if(splitGame)place(splitGame,right,1,"end");
+        if(game&&hasGame){
+          laFit(game,width);
+          place(game,separateGame?left:right,separateGame?count-1:elements.length,separateGame?"start":"end");
+        }
+        r.setAttribute("data-label-room",String(Math.max(10,width-vw-gapText)));
+        r.setAttribute("data-value-room",String(width));
+        return;
+      }
       var ls=big?(wide?25:29):18;
       var vs=big?(wide?34:42):(wide?18:20);
       var gs=big?19:15;
@@ -3740,7 +4048,25 @@ function layoutLargeDiagram(svg, area) {
       var lines=Math.ceil(others.length/columns);
       var rowGap=portraitRowGap;
       var rh=(genY+genH-start-8-rowGap*(lines-1))/lines;
+      var lineWeights=[],lineTops=[];
+      for(var wl=0;wl<lines;wl++){
+        var weight=1;
+        others.slice(wl*columns,(wl+1)*columns).forEach(function(wr){
+          var ws=wr.querySelector(".shed-saving");
+          if(!ws)return;
+          var raw=ws.getAttribute("data-lines")||"";
+          var wg=wr.querySelector(".shed-game");
+          if(raw.indexOf("24 h equivalent")>=0&&!bigPortrait)weight=1.3;
+        });
+        lineWeights.push(weight);
+      }
+      var weightSum=lineWeights.reduce(function(a,b){return a+b;},0);
+      var totalLineH=rh*lines;
+      var lineTop=start;
       for(var line=0;line<lines;line++){
+        rh=totalLineH*lineWeights[line]/Math.max(1,weightSum);
+        lineTops[line]=lineTop;
+        lineTop+=rh+rowGap;
         var lineRows=others.slice(line*columns,(line+1)*columns);
         var avail=genW-24-(lineRows.length-1)*10;
         var widths=lineRows.map(function(){return avail/lineRows.length;});
@@ -3757,6 +4083,18 @@ function layoutLargeDiagram(svg, area) {
               m.textContent=m.getAttribute("data-full").replace(/Hot Water Shed/g,bigPortrait?"Hot Water Shed":"HW Shed");
               l=lab.getComputedTextLength();
             }
+            var sv=r.querySelector(".shed-saving");
+            if(sv){
+              var partsLine=[];
+              try{partsLine=JSON.parse(sv.getAttribute("data-lines")||"[]");}catch(e){}
+              var longest=partsLine.reduce(function(a,b){return a.length>=b.length?a:b;},sv.textContent&&partsLine.length?"":sv.textContent);
+              var previousText=sv.textContent;
+              sv.textContent=longest;
+              sv.setAttribute("font-size","17");
+              var lengthLine=sv.getComputedTextLength();
+              sv.textContent=previousText;
+              return Math.max(l+v*.8+48,lengthLine+24);
+            }
             return Math.max(l+41,v+gg+41,Math.min(l+gg+41,v+41));
           });
           // Binary search for a common scale of the required widths.
@@ -3770,9 +4108,18 @@ function layoutLargeDiagram(svg, area) {
           var remaining=avail-widths.reduce(function(a,v){return a+v;},0);
           widths=widths.map(function(v){return v+remaining/lineRows.length;});
         }
+        if(bigPortrait&&lineRows.length===2){
+          lineRows.forEach(function(cr,ci){
+            var cs=cr.querySelector(".shed-saving");
+            if(cs&&(cs.getAttribute("data-lines")||"").indexOf("24 h equivalent")>=0){
+              widths[ci]=avail*.64;
+              widths[1-ci]=avail*.36;
+            }
+          });
+        }
         var xx=genX+12;
         for(var j=0;j<lineRows.length;j++){
-          rowLayout(lineRows[j],xx,start+line*(rh+rowGap),widths[j],rh,false);
+          rowLayout(lineRows[j],xx,lineTops[line],widths[j],rh,false);
           xx+=widths[j]+10;
         }
       }
@@ -3801,6 +4148,14 @@ function layoutLargeDiagram(svg, area) {
         th=(H-genY-4-8)/2;
         ty=genY+i*(th+8);
       }
+      if(phoneBreakdown&&!sideLower){
+        var stackTop=genY+(L.shed?genH+10:0);
+        var stackH=H-stackTop-2-10;
+        tw=W;tx=0;
+        var gameH=stackH*.58;
+        th=i===0?gameH:stackH-gameH;
+        ty=i===0?stackTop:stackTop+gameH+10;
+      }
       var g=makeGroup("compact-reserve");
       L.compactReserves.appendChild(g);
       var background=L.extra.querySelector("[data-reserve='"+i+"']");
@@ -3811,66 +4166,60 @@ function layoutLargeDiagram(svg, area) {
       }
       laSet(background,{x:tx,y:ty,width:tw,height:th,rx:12,fill:"#10151d",stroke:"#30394b","stroke-width":1.2});
 
-      var art=makeGroup("compact-reserve-art");
-      g.appendChild(art);
-      var texts=[];
-      Array.prototype.forEach.call(r.children,function(el){
-        if(el===b)return;
+      var nodes=Array.prototype.filter.call(r.children,function(el){return el.tagName.toLowerCase()==="text";}).map(function(el){
         var o=el.__reserveOriginal;
-        var oldY=o&&o.y!=null?parseFloat(o.y):parseFloat(el.getAttribute("y"));
-        if(el.tagName.toLowerCase()==="text"){
-          var rel=Math.round(oldY-by);
-          if(rel===16||rel===88||rel===106){texts.push({el:el,rel:rel});return;}
-        }
-        var c=el.cloneNode(true);
-        c.removeAttribute("id");
-        Array.prototype.forEach.call(c.querySelectorAll("[id]"),function(n){n.removeAttribute("id");});
-        // Use the original artwork coordinates after rotating between orientations.
-        if(o&&o.x!=null)c.setAttribute("x",o.x);
-        if(o&&o.y!=null)c.setAttribute("y",o.y);
-        art.appendChild(c);
+        var oy=parseFloat(o&&o.y!=null?o.y:el.getAttribute("y"));
+        return {el:el,rel:Math.round(oy-by)};
       });
-      var source=svg.querySelector(i===0?"#internal-gaming":"#internal-heating");
-      if(source){
-        var wireCopy=source.cloneNode(true);
-        wireCopy.removeAttribute("id");
-        wireCopy.removeAttribute("display");
-        wireCopy.setAttribute("d","M251,"+(by+38)+" H272");
-        if(i===0)wireCopy.setAttribute("d","M56,"+(by+34)+" H70 V"+(by+58)+" H56 M70,"+(by+46)+" H104");
-        art.insertBefore(wireCopy,art.firstChild);
-      }
-      var artLeft=bx+8,artWidth=i===0?176:158;
-      var artScale=Math.min((th-12)/58,(tw*.43)/artWidth);
-      var artTop=by+20;
-      art.setAttribute("transform","translate("+(tx+10)+","+(ty+(th-58*artScale)/2)+") scale("+artScale+") translate("+(-artLeft)+","+(-artTop)+")");
-      var textX=tx+10+artWidth*artScale+20;
-      var textRight=tx+tw-12;
-      var hoursNode=null;
-      Array.prototype.forEach.call(art.children,function(c){
-        if(c.tagName.toLowerCase()==="text"&&Math.abs(parseFloat(c.getAttribute("y"))-(by+50))<.1)hoursNode=c;
-      });
-      var hoursWidth=0;
-      if(hoursNode){
-        g.appendChild(hoursNode);
-        var hs=Math.min(20,th*.27);
-        var hf=hoursNode.getAttribute("fill");
-        laText(hoursNode,textRight,ty+th*.27+Math.min(19+Math.max(0,(th-76)*.05),th*.25)*.30,hs,"end",hf==="#6e7681"?"#b1bac5":hf);
-        hoursWidth=hoursNode.getComputedTextLength()+12;
-      }
-      var sizes=[19,16,15];
-      texts.sort(function(a,b){return a.rel-b.rel;});
-      texts.forEach(function(t,j){
+      function put(t,x,base,size,anchor,maxWidth){
+        if(!t)return;
         var c=t.el.cloneNode(true);
         c.removeAttribute("id");
-        var size=Math.min(sizes[j]+Math.max(0,(th-76)*.05),th*.25);
-        var baseline=ty+th*(.27+j*.30)+size*.30;
-        var fill=c.getAttribute("fill");
-        if(fill==="#6e7681"||fill==="#8b949e")fill="#b1bac5";
-        if(j===0)fill=i===0?"#ffffff":"#ffe0b8";
-        laText(c,textX,baseline,size,"start",fill);
+        laText(c,x,ty+th*base,size,anchor,t.el.getAttribute("fill"));
         g.appendChild(c);
-        laFit(c,textRight-textX-(j===0?hoursWidth:0));
-      });
+        laFit(c,maxWidth);
+      }
+      function find(rel,anchor){
+        return nodes.find(function(t){return t.rel===rel && (!anchor || t.el.getAttribute("text-anchor")===anchor);});
+      }
+      var pad=Math.min(12,tw*.04);
+      var inner=tw-2*pad;
+      var left=tx+pad,right=tx+tw-pad;
+      var titleSize=phoneBreakdown?15*W/Math.max(1,area.width):Math.min(17,th*.18,tw*.095);
+      put(find(16,"start"),left,.20,titleSize,"start",inner*.56);
+      put(find(16,"end"),right,.20,phoneBreakdown?13*W/Math.max(1,area.width):Math.min(14,titleSize*.82),"end",inner*.40);
+      if(phoneBreakdown){
+        var unit=W/Math.max(1,area.width);
+        if(i===0){
+          [1,2,3,4].forEach(function(n,j){
+            var rel=38+j*24,cw=inner/4,x=left+cw*(j+.5);
+            put(find(rel,"start"),x,.51,Math.min(15*unit,th*.20),"middle",cw-8);
+            put(find(rel,"end"),x,.86,Math.min(22*unit,th*.30),"middle",cw-8);
+          });
+        }else{
+          // Keep the heating forecast compact in two full-width rows.
+          put(find(56,"middle"),right,.78,Math.min(25*unit,th*.43),"end",inner*.28);
+          put(find(77,"middle"),left,.55,Math.min(15*unit,th*.25),"start",inner*.68);
+          put(find(112,"middle"),left,.85,Math.min(13*unit,th*.22),"start",inner*.68);
+        }
+      }else if(i===0){
+        [1,2,3,4].forEach(function(n,j){
+          var rel=38+j*24;
+          var col=j%2,row=Math.floor(j/2);
+          var gap=Math.min(24,inner*.08);
+          var cw=(inner-gap)/2;
+          var x=left+col*(cw+gap);
+          var size=Math.min(23,th*.25,cw*.20);
+          var base=row===0?.54:.86;
+          put(find(rel,"start"),x,base,size,"start",cw*.46);
+          put(find(rel,"end"),x+cw,base,size*1.05,"end",cw*.49);
+        });
+      }else{
+        put(find(56,"middle"),left,.66,Math.min(36,th*.34,tw*.12),"start",inner*.32);
+        put(find(77,"middle"),left+inner*.36,.49,Math.min(19,th*.18),"start",inner*.64);
+        put(find(93,"middle"),left+inner*.36,.72,Math.min(16,th*.15),"start",inner*.64);
+        put(find(112,"middle"),left,.93,Math.min(14,th*.14),"start",inner);
+      }
       r.setAttribute("display","none");
       b.setAttribute("stroke","none");
       b.setAttribute("fill","none");
@@ -3965,7 +4314,7 @@ function layoutLargeDiagram(svg, area) {
   var fridge=svg.querySelector(".rv-fridge-indicator");
   var rabbit=svg.querySelector(".rabbit-heater-indicator");
   var reminders=[];
-  if(fridge)reminders.push({el:fridge,w:136});
+  if(fridge)reminders.push({el:fridge,w:195});
   if(rabbit)reminders.push({el:rabbit,w:154});
   if(reminders.length){
     var reminderGap=reminders.length>1?12:0;
@@ -4099,13 +4448,14 @@ function layoutDiagram() {
     diagram.style.alignItems="flex-start";
     diagram.style.webkitOverflowScrolling="touch";
     layoutLargeDiagram(svg,{width:area.width,height:Math.max(area.height,area.width*1.89)});
-  }else if(area.width>=650&&window.innerWidth>=650&&window.innerHeight>=window.innerWidth&&area.height<area.width*1.005){
+  }else if(area.width>=650&&window.innerWidth>=650&&window.innerHeight>=window.innerWidth){
     // Safari leaves less vertical room than the full iPad screen. Keep battery readings large
     // and let the lower sections scroll rather than shrinking or overlapping the diagram.
     diagram.style.overflowY="auto";
     diagram.style.overflowX="hidden";
     diagram.style.alignItems="flex-start";
-    layoutLargeDiagram(svg,{width:area.width,height:Math.max(area.height,Math.ceil(area.width*1.005))});
+    var savingsExtra=svg.querySelector(".shed-saving")?Math.ceil(area.width*.15):0;
+    layoutLargeDiagram(svg,{width:area.width,height:Math.max(area.height,Math.ceil(area.width*1.005))+savingsExtra});
     return;
   }else{
     diagram.style.overflowY="";
