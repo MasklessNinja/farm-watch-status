@@ -819,7 +819,7 @@ return img;
 } catch (e) {}
 }
 const t = row.addText("\uD83D\uDCAC");
-t.font = Font.systemFont(12);
+t.font = fwbF(0,12);
 t.lineLimit = 1;
 return t;
 }
@@ -879,7 +879,7 @@ dc.fillPath();
 }
 const txt = String(Math.round(p));
 const fs = txt.length >= 3 ? 31 : 36;
-dc.setFont(Font.boldSystemFont(fs));
+dc.setFont(fwbF(3,fs));
 dc.setTextColor(Color.white());
 dc.setTextAlignedCenter();
 dc.drawTextInRect(txt, new Rect(bx, by + bh / 2 - fs * 0.62, bw, fs * 1.3));
@@ -898,7 +898,7 @@ return;
 } catch (e) {}
 }
 const t = row.addText(txt);
-t.font = Font.boldSystemFont(size || 15);
+t.font = fwbF(3,size || 15);
 t.textColor = color || C.bright;
 t.lineLimit = 1;
 t.minimumScaleFactor = 0.7;
@@ -984,7 +984,7 @@ return img;
 } catch (e) {}
 }
 const t = row.addText("\uD83C\uDF31");
-t.font = Font.systemFont(size);
+t.font = fwbF(0,size);
 t.lineLimit = 1;
 return t;
 }
@@ -1036,7 +1036,7 @@ return img;
 } catch (e) {}
 }
 const t = row.addText("\u224B");
-t.font = Font.boldSystemFont(size);
+t.font = fwbF(3,size);
 t.textColor = new Color("#FF9F43");
 t.lineLimit = 1;
 return t;
@@ -1132,7 +1132,7 @@ return img;
 } catch (e) {}
 }
 const t = row.addText("\u21c4");
-t.font = Font.boldSystemFont(size);
+t.font = fwbF(3,size);
 t.textColor = new Color(hex);
 t.lineLimit = 1;
 return t;
@@ -1187,7 +1187,7 @@ return img;
 } catch (e) {}
 }
 const t = row.addText("\u21c4");
-t.font = Font.boldSystemFont(size);
+t.font = fwbF(3,size);
 t.textColor = new Color(pal.bolt);
 t.lineLimit = 1;
 return t;
@@ -1247,7 +1247,7 @@ return img;
 } catch (e) {}
 }
 const t = row.addText("\uD83D\uDCA7");
-t.font = Font.systemFont(size);
+t.font = fwbF(0,size);
 t.lineLimit = 1;
 return t;
 }
@@ -1261,7 +1261,7 @@ return img;
 } catch (e) {}
 }
 const t = row.addText("📷");
-t.font = Font.systemFont(size);
+t.font = fwbF(0,size);
 t.lineLimit = 1;
 return t;
 }
@@ -1310,7 +1310,7 @@ dc.addPath(circle(cx, cy, 33));
 dc.strokePath();
 const txt = String(Math.round(kwh));
 const fs = txt.length >= 3 ? 34 : 44;
-dc.setFont(Font.boldSystemFont(fs));
+dc.setFont(fwbF(3,fs));
 dc.setTextColor(new Color("#2B1A00"));
 dc.setTextAlignedCenter();
 dc.drawTextInRect(txt, new Rect(cx - 34, cy - fs * 0.62, 68, fs * 1.3));
@@ -1384,7 +1384,7 @@ dc.setFillColor(new Color(hex)); dc.addPath(p); dc.fillPath();
 };
 box(0, 0, width, height, "#484F58");
 box(0.7, 0.7, width-1.4, height-1.4, "#0D1117");
-dc.setFont(Font.boldSystemFont(fontSize * K));
+dc.setFont(fwbF(3,fontSize * K));
 dc.setTextAlignedCenter();
 dc.setTextColor(new Color("#E6EDF3"));
 let x = 1.5;
@@ -1429,7 +1429,7 @@ return r;
 };
 const text = (parent, value, size, color, bold = false) => {
 const t = parent.addText(value);
-t.font = bold ? Font.boldSystemFont(size) : Font.mediumSystemFont(size);
+t.font = bold ? fwbF(3,size) : fwbF(1,size);
 t.textColor = color;
 t.lineLimit = 1;
 t.minimumScaleFactor = 0.5;
@@ -1499,7 +1499,7 @@ return img;
 } catch (e) {}
 }
 const t = row.addText("⛏️");
-t.font = Font.mediumSystemFont(12.5);
+t.font = fwbF(1,12.5);
 t.textColor = new Color("#FFD60A");
 return t;
 }
@@ -1517,7 +1517,7 @@ if (align === "center" || align === "left") row.addSpacer();
 return t;
 }
 function label(card, text, align = "left") {
-return line(card, text, Font.semiboldSystemFont(10), C.muted, align);
+return line(card, text, fwbF(2,10), C.muted, align);
 }
 function feedAgeMinutes(data) {
 if (!data || !data.updated_iso) return null;
@@ -16677,7 +16677,7 @@ return s;
 }
 function fwbText(parent, value, size, color, bold) {
 const t = parent.addText(fwbSafe(value));
-t.font = bold ? Font.semiboldSystemFont(size) : Font.mediumSystemFont(size);
+t.font = bold ? fwbF(2,size) : fwbF(1,size);
 t.textColor = color || C.text;
 t.lineLimit = 1;
 t.minimumScaleFactor = 0.65;
@@ -16871,10 +16871,6 @@ for (const p of parts) {
 row.addSpacer();
 return row;
 }
-function fwbJoin(nodes, fallback) {
-const s = (nodes || []).map(n => String(n && typeof n === "object" ? (n.value == null ? "" : n.value) : (n == null ? "" : n)).trim()).filter(x => x && x !== "·").join(" ");
-return s || fallback || "";
-}
 function fwbBattery(parent, data, family, width, recorded) {
 const row = fwbStack(parent, true, 4);
 const defs = [
@@ -16893,27 +16889,7 @@ defs.forEach((b,i) => {
  c.url = farmViewUrl(FARM_VIEW_FLOW);
  let color = C.greenBright;
  try { color = bankMorningColor(data, b.key) || C.greenBright; } catch(e) {}
- if (family === "large") {
-   const top = fwbStack(c,true);
-   fwbText(top,b.name,9,C.muted,true);
-   const mid = fwbStack(c,true);
-   fwbText(mid,soc == null ? "—" : Math.round(soc)+"%",20,color,true);
-   mid.addSpacer();
-   const old = recorded && recorded.children.filter(x=>x.kind==="stack")[i];
-   const ts=old ? fwbStrings(old) : [];
-   const volts=ts.find(t=>/\d(?:\.\d+)?V(?:\s|$)/.test(t));
-   if(volts)fwbText(mid,volts,9,C.muted,false);
-   const bottom=fwbStack(c,true);
-   let rate="";
-   if(ts.length>1)rate=ts[1];
-   else { try{rate=bankRateDisplay(data,b.key).text;}catch(e){} }
-   fwbText(bottom,rate || "rate n/a",8,C.text,false);
-   bottom.addSpacer();
-   if(ts.length>3) {
-     bottom.addSpacer(3);
-     fwbText(bottom,ts[ts.length-1].replace(" kWh/24h","kWh/24h").replace(" kWh","kWh"),8,C.muted,false);
-   }
- } else if(family === "medium") {
+ if(family === "medium") {
    fwbText(c,b.name,9,C.muted,true);
    fwbText(c,soc == null ? "—" : Math.round(soc)+"%",20,color,true);
  } else {
@@ -16970,7 +16946,164 @@ if(on!=null)fwbText(col,"RV fridge "+(on?"ON":"OFF"),9,on?C.blue:C.text,true);
 if(savings)fwbText(col,savings,8.5,C.text,false);
 row.addSpacer();
 }
+// Restore __FARM_P_OWNER__'s original large home-screen layout, fitted to the available height.
+function fwbRestoreLarge(target, recorded) {
+const root=recorded.fwbNode;
+for(const k of ["backgroundGradient","backgroundColor","url","refreshAfterDate"]) {
+ if(root.props[k]!==undefined)target[k]=root.props[k];
+}
+let sw=402,sh=874;
+try {const z=Device.screenSize();if(z&&z.width){sw=Number(z.width);sh=Number(z.height)||sh;}}catch(e){}
+const smaller=Math.min(sw,sh);
+const H=smaller>=428?382:smaller>=414?379:smaller>=402?365:smaller>=393?354:smaller>=390?354:329;
+const clone=n=>({kind:n.kind,value:n.value,props:Object.assign({},n.props),calls:n.calls?[...n.calls]:[],children:(n.children||[]).map(clone)});
+const txt=n=>String(n.kind==="text"?(n.props.text!==undefined?n.props.text:n.value):"");
+const first=n=>{const a=fwbCollect(n).find(t=>txt(t).trim());return a?txt(a).trim():"";};
+const isH=n=>n.calls.some(c=>c[0]==="layoutHorizontally");
+const padOf=n=>{let p=[0,0,0,0];for(const c of n.calls)if(c[0]==="setPadding")p=c[1].slice();return p;};
+const setPad=(n,p)=>{n.calls=n.calls.filter(c=>c[0]!=="setPadding"&&c[0]!=="useDefaultPadding");n.calls.push(["setPadding",p]);};
+const filler=n=>n.kind==="stack"&&!n.props.backgroundColor&&!n.props.url&&n.children.length>0&&n.children.every(c=>c.kind==="spacer"&&c.value==null);
+
+const sections=root.children.filter(n=>n.kind!=="spacer").map(clone);
+const footer=sections[sections.length-1];
+const battery=sections.find(n=>/^(WILDCAT|WILDCAT.*)$/i.test(first(n)));
+
+for(const n of sections) {
+ if(n.kind!=="stack")continue;
+ const rows=n.children.filter(c=>c.kind==="stack");
+  if(fwbCollect(n).some(t=>/^(Generator today|Transfer savings)/.test(txt(t)))&&!isH(n)&&rows.length===2) {
+   const a=rows[0],b=rows[1];
+   for(const t of fwbCollect(n)) {
+     let v=txt(t);
+     v=v.replace(/^Generator today:/,"Gen:").replace(/^Generator today /,"Gen ")
+        .replace(/^Transfer savings/,"Saved").replace(" today","")
+        .replace("lifetime saved ","lifetime ");
+     t.value=v;
+     if(t.props.text!==undefined)t.props.text=v;
+   }
+   const items=[];
+   for(const r of [a,b]) {
+     if(items.length)items.push({kind:"spacer",value:null,props:{},calls:[],children:[]});
+     for(const c of r.children)if(!(c.kind==="spacer"&&c.value==null))items.push(c);
+   }
+   n.calls=n.calls.filter(c=>c[0]!=="layoutVertically"&&c[0]!=="layoutHorizontally");
+   n.calls.push(["layoutHorizontally",[]],["centerAlignContent",[]]);
+   n.props.spacing=3;
+   n.children=items;
+ }
+}
+
+function estimate(scale,mode) {
+ let total=0;
+ function process(n,section) {
+   if(!n)return 0;
+   if(!n.orig){n.orig={props:Object.assign({},n.props),calls:n.calls.map(c=>[c[0],c[1].slice()]),children:n.children.slice()};}
+   n.props=Object.assign({},n.orig.props);
+   n.calls=n.orig.calls.map(c=>[c[0],c[1].slice()]);
+   n.children=n.orig.children.slice();
+   if(n.kind==="spacer")return n.value==null?0:Math.min(Number(n.value)||0,1);
+   if(n.kind==="text") {
+     const info=fwbFontInfo.get(n.props.font);
+     let size=info?info[1]:12;
+     const main=section==="top"&&size>=18;
+     const bank=section==="battery"&&size>=16;
+     if(info) {
+       let z;
+       if(section==="footer")z=Math.min(size,size>=16?14:12);
+       else if(main)z=Math.max(13,size*Math.min(1,scale+.04));
+       else if(bank)z=Math.max(12,size*Math.min(1,scale+.08));
+       else z=Math.max(7,size*scale);
+       size=Math.round(z*2)/2;
+       n.props.font=Font[info[0]](size);
+     }
+     n.props.lineLimit=1;
+     if(n.props.minimumScaleFactor===undefined||n.props.minimumScaleFactor>.5)n.props.minimumScaleFactor=.5;
+     return size*1.2;
+   }
+   if(n.kind==="image") {
+     const z=n.props.imageSize;
+     if(!z)return 10;
+     let h=z.height;
+     const batteryIcon=section==="battery"&&z.width===34&&z.height===16;
+     if(batteryIcon) {
+       // Keep the battery percentage at least as large as in the original layout.
+       n.props.imageSize=new Size(36,17);
+       return 17;
+     }
+     if(section==="footer")return h;
+     const cap=Math.max(9,14*scale);
+     if(h>cap) {
+       h=Math.round(cap*2)/2;
+       n.props.imageSize=new Size(z.width*h/z.height,h);
+     }
+     return h;
+   }
+   n.props.spacing=n.props.spacing&&isH(n)?Math.min(n.props.spacing,5):0;
+   if(n.props.backgroundColor) {
+      const p=padOf(n);
+      const v=scale>=.85?Math.min(p[0],2):scale>=.75?Math.min(p[0],1):0;
+      setPad(n,[v,Math.min(p[1],5),Math.min(p[2],v),Math.min(p[3],5)]);
+      if(n.props.cornerRadius>6)n.props.cornerRadius=6;
+   }
+   if(!isH(n)) {
+     n.children=n.children.filter(c=>c.kind!=="spacer"&&!filler(c)&&!(c.kind==="image"&&c.props.imageSize&&c.props.imageSize.height<=1));
+   }
+   const hs=n.children.map(c=>process(c,section));
+   const p=padOf(n);
+   let h=isH(n)?Math.max(0,...hs):hs.reduce((a,b)=>a+b,0);
+   if(n.props.size&&n.props.size.height>0) {
+     const z=n.props.size;
+     if(section!=="footer")n.props.size=new Size(z.width,Math.min(z.height,Math.max(h,1)));
+     h=section==="footer"?Math.max(h,z.height):Math.min(z.height,Math.max(h,1));
+   }
+   return h+p[0]+p[2];
+ }
+ let heights=[];
+ sections.forEach((n,i)=>{
+   const f=first(n);
+   let kind="";
+   if(n===footer)kind="footer";
+   else if(n===battery)kind="battery";
+   else if(i===2&&f==="FARM")kind="top";
+   heights.push(process(n,kind));
+ });
+ total=8+heights.reduce((a,b)=>a+b,0)+Math.max(0,sections.length-1);
+ return total;
+}
+let total=0,scale=.95;
+for(;scale>=.55;scale-=.025) {
+ total=estimate(scale);
+ if(total<=H-8)break;
+}
+target.spacing=0;
+target.setPadding(4,8,4,8);
+function copy(parent,n) {
+ if(n.kind==="spacer") {
+   if(n.value==null)parent.addSpacer();else parent.addSpacer(n.value);
+   return;
+ }
+ let d;
+ if(n.kind==="stack") {
+   d=parent.addStack();
+   d.spacing=0;
+   for(const c of n.calls)d[c[0]].apply(d,c[1]);
+ }else if(n.kind==="text")d=parent.addText(fwbSafe(txt(n)));
+ else if(n.kind==="image")d=parent.addImage(n.value);
+ else if(n.kind==="date")d=parent.addDate(n.value);
+ if(!d)return;
+ for(const k of Object.keys(n.props)) {
+   if(n.props[k]===undefined)continue;
+   d[k]=k==="text"?fwbSafe(n.props[k]):n.props[k];
+ }
+ if(n.kind==="stack")for(const c of n.children)copy(d,c);
+}
+sections.forEach((n,i)=>{
+ if(i)target.addSpacer(1);
+ copy(target,n);
+});
+}
 function fwbRenderCompact(target, recorded, data, family) {
+if (family === "large") { fwbRestoreLarge(target, recorded); return; }
 const root=recorded.fwbNode;
 const sections=root.children.filter(n=>n.kind==="stack");
 const first=n=>(fwbStrings(n)[0]||"").trim();
@@ -17014,25 +17147,6 @@ function smallHead() {
  const clock=ts.length?ts[ts.length-1]:"";
  if(/^\d|Cached/.test(clock))fwbText(h,clock,8.5,C.muted,false);
 }
-function flatSection(n,size) {
- if(!n)return;
- const row=fwbStack(target,false);
- row.backgroundColor=new Color(C.card);
- row.cornerRadius=5;
- const nodes=fwbCollect(n);
- const line=fwbStack(row,true);
- line.setPadding(1,4,1,4);
- if(n.props.url)line.url=n.props.url;
- let count=0;
- nodes.forEach((t,i)=>{
-   const v=String(t.value).trim();
-   if(!v || v==="·")return;
-   if(count)line.addSpacer(i===1?4:3);
-   fwbText(line,v.replace(/^·\s*/,""),size||9,t.props.textColor||C.text,i===0);
-   count++;
- });
- line.addSpacer();
-}
 if(family==="small" || family==="medium") {
  smallHead();
  gap(family==="small"?4:4);
@@ -17065,150 +17179,20 @@ if(family==="small" || family==="medium") {
  return;
 }
 
-// Large: retain the existing farm sections in a denser arrangement.
-if(header)fwbCopy(target,header,{pad:1,compact:true});
-gap(2);
-if(alert)fwbCopy(target,alert,{pad:1,compact:true});
-gap(3);
-fwbBattery(target,data,"large",width,battery);
-gap(3);
-fwbPlay(target,data,false);
-gap(2);
-fwbRVSection(target,data,"large");
-gap(3);
-
-if(top) {
- const cards=top.children.filter(c=>c.kind==="stack");
- const row=fwbStack(target,true,4);
- const cw=Math.floor((width-8)/3);
- cards.slice(0,3).forEach((card,i)=>{
-   const ts=fwbCollect(card);
-   const c=fwbCard(row,cw,2);
-   if(card.props.url)c.url=card.props.url;
-   const names=["Mining","Solar","PRL"];
-   const a=fwbStack(c,true);
-   fwbText(a,names[i],8.5,C.muted,true);
-   a.addSpacer();
-   let main=null,rest=[];
-   if(i===0) {
-     main=ts.find(t=>/^(?:[\d.]+|—)\s*(?:PH|TH)|n\/a$/.test(String(t.value)))||ts[1];
-     rest=ts.filter(t=>t!==main && t!==ts[0]);
-   } else if(i===1) {
-     main=ts.find(t=>/kW$/.test(String(t.value)))||ts[1];
-     rest=ts.filter(t=>t!==main && t!==ts[0]);
-   } else {
-     main=ts.find(t=>/^\$[0-9]/.test(String(t.value)) && !/^Sell/.test(String(t.value)))||ts[2];
-     rest=ts.filter(t=>/^H /.test(String(t.value)));
-   }
-   if(main)fwbText(a,main.value,10,main.props.textColor||C.bright,true);
-   const second=rest.map(t=>String(t.value).trim()).filter(Boolean);
-   if(i===0 && second.length>1)second.length=1;
-   if(i===1 && second.join(" · ").length>22 && second.length>1)second.length=1;
-   fwbText(c,second.join(" · ")||"—",8.5,C.text,false);
- });
- gap(3);
-}
-
-// Four rigs, one compact row each.
-const rigBox=fwbStack(target,false,1);
-rigBox.backgroundColor=new Color(C.card);
-rigBox.cornerRadius=6;
-rigBox.setPadding(2,4,2,4);
-rigBox.url="shortcuts://run-shortcut?name=Open%20Eufy";
-const rigDefs=[["yurt","YURT"],["printroom","PRINT"],["wildcat1","W1"],["wildcat2","W2"]];
-let symbols=[];
-try{symbols=rigStatusSymbols(data);}catch(e){}
-const inner=width-8;
-const cols=[Math.floor(inner*.21),Math.floor(inner*.20),Math.floor(inner*.20),Math.floor(inner*.12),Math.floor(inner*.12)];
-cols.push(inner-cols.reduce((a,b)=>a+b,0));
-function rigRow(values,colors,headerRow) {
- const row=fwbStack(rigBox,true);
- values.forEach((v,j)=>{
-   const c=fwbStack(row,true);
-   c.size=new Size(cols[j],0);
-   fwbText(c,v,headerRow?7.5:8.5,colors?colors[j]:C.muted,headerRow||j===0);
-   c.addSpacer();
- });
-}
-rigRow(["RIG","HASH","POWER","MINED","KWH","LOST 24H"],null,true);
-rigDefs.forEach((r,i)=>{
- const d=fwbObj(rigs[r[0]]);
- const hr=fwbNum(d.hashrate_ph);
- const pw=fwbNum(d.power_w)!=null?fwbNum(d.power_w):(fwbNum(d.power_kw)!=null?fwbNum(d.power_kw)*1000:null);
- const temp=fwbNum(d.max_c);
- const earned=fwbNum(d.daily_usd);
- const kwh=fwbNum(d.daily_kwh);
- const lost=fwbNum(d.lost_24h_usd);
- let sym=symbols[i]||"";
- if(sym===HEAT_WAVES)sym="♨";
- else if(sym===SINGLE_LEAF)sym="🍃";
- const values=[
-   (sym?sym+" ":"")+r[1],
-   (hr==null?"—":hr>=1?hr.toFixed(2)+" PH":Math.round(hr*1000)+" TH")+(temp!=null && d.online?" "+Math.round(temp)+"°":""),
-   pw==null?"—":Math.round(pw)+"W"+(fwbNum(d.avg_fan_pct)!=null && d.online?" "+Math.round(d.avg_fan_pct)+"%":""),
-   earned==null?"—":"$"+Math.round(earned),
-   kwh==null?"—":fwbRound(kwh),
-   lost==null?"—":lost<.05?"$0":"−$"+lost.toFixed(2)
- ];
- let nameColor=C.bright;
- try{nameColor=rigModeLabelColor(symbols[i])||nameColor;}catch(e){}
- rigRow(values,[nameColor,C.text,C.blue,C.green,C.amber,lost!=null&&lost>=.05?C.muted:C.dim],false);
-});
-gap(3);
-
-if(steve) {
- const parts=[ "STEVE", data.steve_stance||"", data.steve_summary||"" ];
- const sr=fwbLine(target,parts,{size:8.5,url:steve.props.url,bg:true,bold:true});
- if(steve.props.borderWidth){sr.borderWidth=steve.props.borderWidth;sr.borderColor=steve.props.borderColor;}
- gap(2);
-}
-if(econ){flatSection(econ,8.5);gap(2);}
-
-// Pair shorter summaries to leave room for power and gaming information.
-if(net || bal) {
- const row=fwbStack(target,true,4);
- const half=Math.floor((width-4)/2);
- for(const pair of [[net,0],[bal,1]]) {
-   const n=pair[0];
-   if(!n)continue;
-   const c=fwbStack(row,true);
-   c.setPadding(1,4,1,4);
-   c.backgroundColor=new Color(C.card);
-   c.cornerRadius=5;
-   c.size=new Size(half,0);
-   if(n.props.url)c.url=n.props.url;
-   const ts=fwbStrings(n);
-   let txt="";
-   if(pair[1]===0)txt="PRL NET "+(ts[1]||"—").split(" · ")[0]+(ts.length>2?" · "+ts[ts.length-1]:"");
-   else txt="BAL "+ts.slice(1,3).join("").trim();
-   fwbText(c,txt,8.5,C.text,false);
-   c.addSpacer();
- }
- gap(2);
-}
-if(down){flatSection(down,8.5);gap(2);}
-if(gen){
- for(const t of fwbCollect(gen)) {
-   t.value=String(t.value).replace(/^Transfer savings /,"Transfer saved ").replace(" · lifetime saved "," · lifetime ");
- }
- fwbCopy(target,gen,{pad:1,compact:true});gap(2);
-}
-if(footer)fwbCopy(target,footer,{pad:1,compact:true});
-
-// Preserve any future root sections that this layout does not recognize.
-const known=[header,alert,top,battery,steve,econ,net,down,bal,gen,footer];
-for(const n of sections) {
- if(known.indexOf(n)>=0)continue;
- const ts=fwbStrings(n);
- if(n.children.some(c=>c.kind==="stack" && String(c.props.url||"").indexOf("shortcuts://")===0))continue;
- if(ts.length)fwbLine(target,ts.slice(0,6),{size:8.5});
-}
 }
 function fwbDay() {
 try { return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
 catch(e) { return ""; }
 }
 
+const fwbFontInfo = new Map();
+const fwbKinds=["systemFont","mediumSystemFont","semiboldSystemFont","boldSystemFont"];
+function fwbF(kind, size) {
+ kind=fwbKinds[kind];
+ const f = Font[kind](size);
+ if (f && typeof f === "object") fwbFontInfo.set(f, [kind, size]);
+ return f;
+}
 const ALERT_LAUNCH_PARAMS = alertLaunchParams();
 const URL_REFRESH = urlKindIs(REFRESH_ACTION_ID);
 const URL_FULL_REFRESH = urlKindIs(FULL_REFRESH_KIND);
@@ -17458,7 +17442,7 @@ arrows2.closeSubpath();
 dc.setFillColor(new Color("#FFE08A"));
 dc.addPath(arrows2);
 dc.fillPath();
-dc.setFont(Font.boldSystemFont(28));
+dc.setFont(fwbF(3,28));
 dc.setTextColor(Color.white());
 dc.setTextAlignedCenter();
 dc.drawTextInRect("OK?", new Rect(62, 8, 96, 40));
@@ -17694,7 +17678,7 @@ if (!data) {
 w.addSpacer();
 const t = w.addText("Farm Status unavailable");
 t.textColor = Color.white();
-t.font = Font.boldSystemFont(16);
+t.font = fwbF(3,16);
 t.centerAlignText();
 w.addSpacer();
 } else {
@@ -17709,7 +17693,7 @@ hdr.centerAlignContent();
 // (Yurt, Print Room, Wildcat 1, Wildcat 2). This replaces the single eco/bolt
 // symbol and the rig-count pill. The bottom-right eco leaf is unchanged.
 const title = hdr.addText("FARM");
-title.font = Font.boldSystemFont(14);
+title.font = fwbF(3,14);
 title.textColor = Color.white();
 title.lineLimit = 1;
 title.minimumScaleFactor = 0.8;
@@ -17722,7 +17706,7 @@ let buf = [];
 const flushSyms = () => {
 if (!buf.length) return;
 const t = hdr.addText(buf.join(""));
-t.font = Font.systemFont(12);
+t.font = fwbF(0,12);
 t.lineLimit = 1;
 t.minimumScaleFactor = 0.6;
 buf = [];
@@ -17741,7 +17725,7 @@ buf.push(s);
 flushSyms();
 } else {
 const rigSyms = hdr.addText(rigSymList.join(""));
-rigSyms.font = Font.systemFont(12);
+rigSyms.font = fwbF(0,12);
 rigSyms.lineLimit = 1;
 rigSyms.minimumScaleFactor = 0.6;
 }
@@ -17778,7 +17762,7 @@ const ratio = farmEffPool / farmEffReported;
 farmEffColor = ratio >= 0.97 ? C.greenBright : (ratio >= 0.90 ? C.amber : C.red);
 }
 const farmEffT = hdr.addText(farmEff != null ? farmEff.toFixed(2) + " TH/W" : "— TH/W");
-farmEffT.font = Font.semiboldSystemFont(10.5);
+farmEffT.font = fwbF(2,10.5);
 farmEffT.textColor = farmEffColor;
 farmEffT.lineLimit = 1;
 farmEffT.minimumScaleFactor = 0.7;
@@ -17794,7 +17778,7 @@ hdr.addSpacer(1);
 // 12 pt so it reads as the same yellow pickaxe used on the battery cards.
 addPickaxeIcon(hdr, 12);
 const mpT = hdr.addText(Math.round(miningPct) + "%");
-mpT.font = Font.semiboldSystemFont(10.5);
+mpT.font = fwbF(2,10.5);
 // Eco power-saving mode uses the same green as the eco leaves, including when
 // this percentage would otherwise be amber. Same condition as the bottom-right
 // eco leaf: feed eco_mode, and the power-save readout starts with the bolt.
@@ -17829,7 +17813,7 @@ if (headerHashWeight > 0) {
 const avgHashPct = headerHashWeighted / headerHashWeight;
 hdr.addSpacer(2);
 const ahT = hdr.addText(Math.round(avgHashPct) + "%");
-ahT.font = Font.semiboldSystemFont(10.5);
+ahT.font = fwbF(2,10.5);
 ahT.textColor = C.blue;
 ahT.lineLimit = 1;
 ahT.minimumScaleFactor = 0.7;
@@ -17845,7 +17829,7 @@ const btc = btcWrap.addText("BTC $" + commas(data.btc_price_usd));
 // Header is tight when the refresh mark ("✓new") is showing, and iOS was
 // clipping the price ("BTC $48,2…"). Smaller type plus a lower scale floor
 // keeps the full price readable without dropping the refresh mark.
-btc.font = Font.semiboldSystemFont(9);
+btc.font = fwbF(2,9);
 btc.textColor = new Color("#F2A900");
 btc.lineLimit = 1;
 btc.minimumScaleFactor = 0.55;
@@ -17859,7 +17843,7 @@ const feedClock = String(data.updated_pt || "");
 const feedClockShown = feedClock.replace(/\s?[AP]M$/, "");
 // Keep the refresh mark, but use a thin gap so the BTC price is not clipped.
 const upd = hdr.addText((cached ? "Cached " : "") + feedClockShown + (refreshNote ? " " + compactRefreshMark(refreshNote.text) : ""));
-upd.font = Font.systemFont(10);
+upd.font = fwbF(0,10);
 const feedAgeMin = feedAgeMinutes(data);
 upd.textColor = feedAgeMin != null && fvStaleCritical(feedAgeMin) ? C.red : (feedAgeMin != null && feedAgeMin > fvStaleLimit() ? C.amber : C.muted);
 if (refreshNote && !(feedAgeMin != null && feedAgeMin > fvStaleLimit())) upd.textColor = refreshNote.color;
@@ -17894,7 +17878,7 @@ const muSlot = alertBar.addStack();
 muSlot.layoutHorizontally();
 muSlot.centerAlignContent();
 const muT = muSlot.addText("⬆");
-muT.font = Font.boldSystemFont(12);
+muT.font = fwbF(3,12);
 muT.textColor = new Color("#58A6FF");
 muT.lineLimit = 1;
 muSlot.url = minerUpdateTapUrl(minerUpd);
@@ -17906,7 +17890,7 @@ const offlineSide = alertBar.addStack();
 offlineSide.layoutHorizontally();
 offlineSide.centerAlignContent();
 const offlineTxt = offlineSide.addText(alert.text);
-offlineTxt.font = Font.semiboldSystemFont(12);
+offlineTxt.font = fwbF(2,12);
 offlineTxt.textColor = alert.color;
 offlineTxt.lineLimit = 1;
 offlineTxt.minimumScaleFactor = 0.6;
@@ -17917,7 +17901,7 @@ const trimSide = alertBar.addStack();
 trimSide.layoutHorizontally();
 trimSide.centerAlignContent();
 const trimTxt = trimSide.addText("\u26a0 " + trimShown.shortNote);
-trimTxt.font = Font.semiboldSystemFont(12);
+trimTxt.font = fwbF(2,12);
 trimTxt.textColor = new Color("#FF7B72");
 trimTxt.lineLimit = 1;
 trimTxt.minimumScaleFactor = 0.6;
@@ -17926,7 +17910,7 @@ alertBar.addSpacer();
 } else {
 alertBar.addSpacer();
 const alertTxt = alertBar.addText(alert.text);
-alertTxt.font = Font.semiboldSystemFont(12);
+alertTxt.font = fwbF(2,12);
 alertTxt.textColor = alert.color;
 alertTxt.lineLimit = 1;
 alertTxt.minimumScaleFactor = 0.6;
@@ -17955,7 +17939,7 @@ usageSlot.centerAlignContent();
 usageSlot.size = new Size(Math.ceil(usageWidth), 15);
 usageSlot.addSpacer();
 const usageCombined = usageSlot.addText(combinedUsage);
-usageCombined.font = Font.semiboldSystemFont(11);
+usageCombined.font = fwbF(2,11);
 usageCombined.textColor = new Color("#C9D1D9");
 usageCombined.lineLimit = 1;
 usageCombined.minimumScaleFactor = 0.65;
@@ -17977,7 +17961,7 @@ creditSlot.addSpacer();
 } else {
 gu = alertBar.addText(grokUsageShown);
 }
-gu.font = Font.semiboldSystemFont(11);
+gu.font = fwbF(2,11);
 gu.textColor = new Color("#C9D1D9");
 gu.lineLimit = 1;
 gu.minimumScaleFactor = 0.8;
@@ -18069,7 +18053,7 @@ detail(50, 12, 63, 4, groove, 2.2);
 detail(21, 17, 21, 37, groove, 2.4);
 detail(155, 17, 155, 37, groove, 2.4);
 const fs = text.length <= 5 ? 26 : (text.length === 6 ? 22.5 : 19);
-dc.setFont(Font.boldSystemFont(fs));
+dc.setFont(fwbF(3,fs));
 dc.setTextColor(new Color(textHex));
 dc.setTextAlignedCenter();
 dc.drawTextInRect(text, new Rect(88 - 52, 27.5 + DY - fs * 0.62, 104, fs * 1.3));
@@ -18109,7 +18093,7 @@ handshakeShown = true;
 }
 if (!handshakeShown) {
 const acceptedT = hashTop.addText(acceptedText);
-acceptedT.font = Font.semiboldSystemFont(10);
+acceptedT.font = fwbF(2,10);
 acceptedT.textColor = acceptedPct == null ? C.muted :
 (acceptedPct >= 99 ? C.greenBright : (acceptedPct >= 95 ? C.amber : C.red));
 acceptedT.lineLimit = 1;
@@ -18119,12 +18103,12 @@ acceptedT.minimumScaleFactor = 0.7;
 // so the FARM tile and the top row keep their height.
 cHash.addSpacer(handshakeShown ? 0 : 2);
 const farmPh = num(data.farm_ph);
-line(cHash, farmPh != null ? farmPh.toFixed(2) + " PH" : "n/a", Font.boldSystemFont(22),
+line(cHash, farmPh != null ? farmPh.toFixed(2) + " PH" : "n/a", fwbF(3,22),
 farmHashrateColor(data, feedAgeMin));
 cHash.addSpacer(handshakeShown ? 0 : 2);
 const usd = num(data.daily_usd) != null ? "$" + Math.round(data.daily_usd) : "n/a";
 const prlD = num(data.prl_24h) != null ? Math.round(data.prl_24h) + " PRL" : "";
-line(cHash, usd + "/d" + (prlD ? " · " + prlD : ""), Font.mediumSystemFont(12.5), C.text);
+line(cHash, usd + "/d" + (prlD ? " · " + prlD : ""), fwbF(1,12.5), C.text);
 cHash.addSpacer(1);
 const btcUsdHash = num(data.btc_price_usd);
 const dailyUsdHash = num(data.daily_usd);
@@ -18139,10 +18123,10 @@ const satsChange = (satsDay - prevSats) / prevSats * 100;
 satsColor = satsChange > 2 ? C.greenBright : (satsChange < -2 ? C.red : C.amber);
 }
 const projUsdS = num(data.proj_24h_usd);
-line(cHash, projUsdS != null ? satsTxt + " →$" + Math.round(projUsdS) : satsTxt, Font.semiboldSystemFont(12), satsColor);
+line(cHash, projUsdS != null ? satsTxt + " →$" + Math.round(projUsdS) : satsTxt, fwbF(2,12), satsColor);
 } else {
 const projUsdG = num(data.proj_24h_usd);
-line(cHash, projUsdG != null ? "→$" + Math.round(projUsdG) + " next 24h" : "24 GPUs · 4 rigs", Font.systemFont(12), C.muted);
+line(cHash, projUsdG != null ? "→$" + Math.round(projUsdG) + " next 24h" : "24 GPUs · 4 rigs", fwbF(0,12), C.muted);
 }
 const cSol = makeCard(topRow, 6);
 // Tapping the Solar tile opens the animated power flow screen (__FARM_P_OWNER__, Dec 28 2026).
@@ -18151,7 +18135,7 @@ const solTop = cSol.addStack();
 solTop.layoutHorizontally();
 solTop.centerAlignContent();
 const solLbl = solTop.addText("SOLAR");
-solLbl.font = Font.semiboldSystemFont(10.5);
+solLbl.font = fwbF(2,10.5);
 solLbl.textColor = C.muted;
 solLbl.lineLimit = 1;
 if (!srStatus) {
@@ -18163,7 +18147,7 @@ const sm = ssMin % 60;
 const ssTxt = sh > 0 ? "☀ " + sh + "h" + String(sm).padStart(2, "0") + "m" : "☀ " + sm + "m";
 solTop.addSpacer();
 const ssT = solTop.addText(ssTxt);
-ssT.font = Font.semiboldSystemFont(9.5);
+ssT.font = fwbF(2,9.5);
 ssT.textColor = new Color("#F2CC60");
 ssT.lineLimit = 1;
 ssT.minimumScaleFactor = 0.55;
@@ -18199,7 +18183,7 @@ solRow.centerAlignContent();
 // had room to the right of the radiance %. A single run gets the whole row width.
 const solPctTxt = radPct != null ? " · " + Math.round(radPct) + "%" : "";
 const solKwT = solRow.addText(solKwTxt + solPctTxt);
-solKwT.font = Font.boldSystemFont(solWide ? 13.5 : 11.5);
+solKwT.font = fwbF(3,solWide ? 13.5 : 11.5);
 solKwT.textColor = solarKwColor(data, feedAgeMin);
 solKwT.lineLimit = 1;
 solKwT.minimumScaleFactor = 0.65;
@@ -18208,34 +18192,34 @@ solRow.addSpacer();
 cSol.addSpacer(2);
 const kw1 = (v) => v == null ? "?" : v.toFixed(1);
 if (srStatus) {
-line(cSol, srStatus.text, Font.semiboldSystemFont(12.5), srStatus.color);
+line(cSol, srStatus.text, fwbF(2,12.5), srStatus.color);
 } else if (farmPvKw != null) {
 const wcLive = num(data.wildcat_total_pv_w) != null ? num(data.wildcat_total_pv_w) / 1000 : num(data.wildcat_pv_kw);
 const prLive = num(data.printroom_pv_w) != null ? num(data.printroom_pv_w) / 1000 : num(data.printroom_pv_kw);
 const yLive = num(data.yurt_pv_w) != null ? num(data.yurt_pv_w) / 1000 : num(data.yurt_pv_kw);
 // Compact "W·P·Y" live split; kept short so it fits the narrow 329 pt tile.
 line(cSol, "W" + kw1(wcLive) + "·P" + kw1(prLive) + "·Y" + kw1(yLive),
-Font.mediumSystemFont(solWide ? 12 : 11), C.text);
+fwbF(1,solWide ? 12 : 11), C.text);
 } else {
 const w1pv = num(data.wildcat1_pv_kw);
 const w2pv = num(data.wildcat2_pv_kw);
 line(cSol, "W1 " + (w1pv != null ? w1pv.toFixed(1) : "?") + " · W2 " + (w2pv != null ? w2pv.toFixed(1) : "?"),
-Font.mediumSystemFont(12.5), C.text);
+fwbF(1,12.5), C.text);
 }
 cSol.addSpacer(1);
 if (srStatus && srStatus.isRed && srStatus.shortNote) {
-line(cSol, srStatus.shortNote, Font.semiboldSystemFont(12), C.amber);
+line(cSol, srStatus.shortNote, fwbF(2,12), C.amber);
 } else {
 const kwhTxt = (v) => v == null ? "?" : (v < 10 ? v.toFixed(1) : String(Math.round(v)));
 const farmToday = num(data.total_pv_today_kwh) != null ? num(data.total_pv_today_kwh) : num(data.farm_pv_today_kwh);
 if (farmToday != null) {
 line(cSol, "☀ " + kwhTxt(farmToday) + " kWh today",
-Font.systemFont(solWide ? 12 : 11), C.muted);
+fwbF(0,solWide ? 12 : 11), C.muted);
 } else {
 const w1k = num(data.wildcat1_pv_today_kwh);
 const w2k = num(data.wildcat2_pv_today_kwh);
 line(cSol, "W1 " + kwhTxt(w1k) + " · W2 " + kwhTxt(w2k) + " kWh",
-Font.systemFont(12), C.muted);
+fwbF(0,12), C.muted);
 }
 }
 // Keep the Solar tile at its normal equal share of the top row (Dec 28, 2026).
@@ -18257,7 +18241,7 @@ const prlTop = cPrl.addStack();
 prlTop.layoutHorizontally();
 prlTop.centerAlignContent();
 const prlLbl = prlTop.addText("PRL");
-prlLbl.font = Font.semiboldSystemFont(10);
+prlLbl.font = fwbF(2,10);
 prlLbl.textColor = C.muted;
 prlLbl.lineLimit = 1;
 prlTop.addSpacer();
@@ -18268,7 +18252,7 @@ const vol = prlVolume >= 1000000 ? (prlVolume / 1000000).toFixed(1) + "M" :
 prlVolTxt = "Vol " + vol;
 }
 const prlVolT = prlTop.addText(prlVolTxt);
-prlVolT.font = Font.semiboldSystemFont(10);
+prlVolT.font = fwbF(2,10);
 prlVolT.textColor = C.muted;
 if (prlVolumeChange != null) {
 prlVolT.textColor = prlVolumeChange > 2 ? C.greenBright :
@@ -18291,17 +18275,17 @@ prlColor = C.greenBright;
 prlColor = prlPrice >= sellTarget * 0.95 ? C.amber : C.red;
 }
 }
-line(cPrl, prlTxt, Font.boldSystemFont(19), prlColor);
+line(cPrl, prlTxt, fwbF(3,19), prlColor);
 cPrl.addSpacer(2);
 const target = num(data.prl_sell_target);
 line(cPrl, sell ? "★ SELL ZONE" : (target != null ? "Sell ≥ $" + target.toFixed(2) : "Sell zone n/a"),
-sell ? Font.boldSystemFont(12.5) : Font.mediumSystemFont(12.5),
+sell ? fwbF(3,12.5) : fwbF(1,12.5),
 sell ? C.greenBright : C.muted);
 cPrl.addSpacer(1);
 const prlHi = num(data.prl_high_24h);
 const prlLo = num(data.prl_low_24h);
 line(cPrl, "H " + (prlHi != null ? "$" + prlHi.toFixed(2) : "n/a") + " · L " + (prlLo != null ? "$" + prlLo.toFixed(2) : "n/a"),
-Font.systemFont(12), C.muted);
+fwbF(0,12), C.muted);
 w.addSpacer();
 // ---------- Row 2: Batteries (streamlined for bigger readable text) ----------
 // Three banks side by side: Wildcat, Print Room (Power Station), and the
@@ -18348,7 +18332,7 @@ const top = card.addStack();
 top.layoutHorizontally();
 top.centerAlignContent();
 const lbl = top.addText(opts.label);
-lbl.font = Font.semiboldSystemFont(10.5);
+lbl.font = fwbF(2,10.5);
 lbl.textColor = opts.labelColor || C.muted;
 lbl.lineLimit = 1;
 lbl.minimumScaleFactor = 0.7;
@@ -18371,13 +18355,6 @@ addH2oHeaterOnIcon(top, H2O_ON_PT);
 }
 }
 top.addSpacer();
-if (opts.intake != null) {
-const inT = top.addText("In " + Math.round(opts.intake) + "°C");
-inT.font = Font.mediumSystemFont(9.5);
-inT.textColor = C.text;
-inT.lineLimit = 1;
-inT.minimumScaleFactor = 0.6;
-}
 card.addSpacer(1);
 const runWrap = card.addStack();
 runWrap.layoutHorizontally();
@@ -18387,11 +18364,18 @@ const runT = runWrap.addText(runText || " ");
 if (opts.chargeBank && data.weather_is_day === true && opts.oldRunText === "Not full today") {
 runWrap.url = chargeTapUrl(opts.chargeBank, data);
 }
-runT.font = opts.run.estimated ? Font.semiboldSystemFont(10.5) : Font.systemFont(10.5);
+runT.font = opts.run.estimated ? fwbF(2,10.5) : fwbF(0,10.5);
 runT.textColor = opts.run.color;
 runT.lineLimit = 1;
 runT.minimumScaleFactor = 0.6;
 runWrap.addSpacer();
+if (opts.intake != null) {
+const inT = runWrap.addText("In " + Math.round(opts.intake) + "°C");
+inT.font = fwbF(1,9.5);
+inT.textColor = C.text;
+inT.lineLimit = 1;
+inT.minimumScaleFactor = 0.6;
+}
 card.addSpacer(1);
 const voltRow = card.addStack();
 voltRow.layoutHorizontally();
@@ -18399,7 +18383,7 @@ voltRow.centerAlignContent();
 const vTxt = (opts.volts != null ? opts.volts.toFixed(1) + "V" : "n/a") +
 (opts.volts != null && opts.voltsStale ? " old" : "") + (opts.trend ? " " + opts.trend : "");
 const voltT = voltRow.addText(vTxt);
-voltT.font = Font.boldSystemFont(16);
+voltT.font = fwbF(3,16);
 voltT.textColor = opts.voltColor;
 voltT.lineLimit = 1;
 voltT.minimumScaleFactor = 0.55;
@@ -18420,7 +18404,7 @@ sunShown = true;
 }
 if (!sunShown) {
 const pvT = foot.addText("☀" + Math.round(opts.pvToday));
-pvT.font = Font.semiboldSystemFont(10);
+pvT.font = fwbF(2,10);
 pvT.textColor = C.amber;
 pvT.lineLimit = 1;
 pvT.minimumScaleFactor = 0.7;
@@ -18430,7 +18414,7 @@ foot.addSpacer(2);
 addPickaxeIcon(foot, 15);
 foot.addSpacer(1);
 const kwhT = foot.addText(opts.kwhText);
-kwhT.font = Font.mediumSystemFont(10);
+kwhT.font = fwbF(1,10);
 kwhT.textColor = C.text;
 kwhT.lineLimit = 1;
 kwhT.minimumScaleFactor = 0.55;
@@ -18480,7 +18464,7 @@ const prRig = rigs.printroom || {};
 const prKwh = num(prRig.daily_kwh);
 const prIn = num(prRig.intake_c);
 addBankCard({
-label: "PRINT",
+label: "Power Station",
 switchSymbols: [
 xferLiveOn ? { type: "xfer", dir: "in", palette: "wc_ps" } : null,
 shedChgOn ? { type: "xfer", dir: "out", palette: "ps_yurt" } : null,
@@ -18520,7 +18504,7 @@ yNight = { text: "~" + yHours.toFixed(1) + "h to empty", color: yc, estimated: t
 const yRunOld = batterySlotDisplay(data, "yurt", yNight);
 const yRun = bankRateDisplay(data, "yurt");
 addBankCard({
-label: "YURT",
+label: "Hot Water Shed",
 switchSymbols: [
 shedChgOn ? { type: "xfer", dir: "in", palette: "ps_yurt" } : null,
 h2oLiveOn ? { type: "h2o" } : null,
@@ -18557,14 +18541,14 @@ const stTop = stBar.addStack();
 stTop.layoutHorizontally();
 stTop.centerAlignContent();
 const stLbl = stTop.addText("STEVE");
-stLbl.font = Font.semiboldSystemFont(10.5);
+stLbl.font = fwbF(2,10.5);
 stLbl.textColor = C.muted;
 stTop.addSpacer(6);
 const scName = String(data.steve_color || "amber").toLowerCase();
 const scColor = scName === "green" ? C.green : (scName === "red" ? C.red : (scName === "blue" ? C.blue : C.amber));
 if (data.steve_stance) {
 const stStance = stTop.addText(String(data.steve_stance));
-stStance.font = Font.boldSystemFont(11.5);
+stStance.font = fwbF(3,11.5);
 stStance.textColor = scColor;
 stStance.lineLimit = 1;
 }
@@ -18589,7 +18573,7 @@ ageHost.centerAlignContent();
 ageHost.url = stVideoUrl;
 }
 const stAgeT = ageHost.addText(stAge);
-stAgeT.font = Font.mediumSystemFont(10.5);
+stAgeT.font = fwbF(1,10.5);
 stAgeT.textColor = C.muted;
 stAgeT.lineLimit = 1;
 stAgeT.minimumScaleFactor = 0.8;
@@ -18597,7 +18581,7 @@ stAgeT.minimumScaleFactor = 0.8;
 if (data.steve_summary) {
 stBar.addSpacer(1);
 const stSum = stBar.addText(String(data.steve_summary));
-stSum.font = Font.mediumSystemFont(12);
+stSum.font = fwbF(1,12);
 stSum.textColor = C.bright;
 // One line: shrink slightly instead of wrapping a short leftover such as "to BTC".
 stSum.lineLimit = 1;
@@ -18659,11 +18643,11 @@ addSingleLeafIcon(topR, 13);
 topR.addSpacer(1);
 } else if (modeSym) {
 const symT = topR.addText(modeSym);
-symT.font = Font.systemFont(10);
+symT.font = fwbF(0,10);
 symT.lineLimit = 1;
 }
 const nameT = topR.addText(r.name + hot);
-nameT.font = Font.semiboldSystemFont(12);
+nameT.font = fwbF(2,12);
 // Label color follows this rig's header mode symbol (same logic as rigStatusSymbols).
 nameT.textColor = rigModeLabelColor(rigModeSymbols[r.key]);
 nameT.lineLimit = 1;
@@ -18674,7 +18658,7 @@ const titlePct = rigMiningPowerPct(r.key, d);
 if (titlePct != null && !stormDownEarlyFlag(r.key, d)) {
 topR.addSpacer(2);
 const tpT = topR.addText(Math.round(titlePct) + "%");
-tpT.font = Font.semiboldSystemFont(9);
+tpT.font = fwbF(2,9);
 tpT.textColor = C.muted;
 tpT.lineLimit = 1;
 tpT.minimumScaleFactor = 0.6;
@@ -18687,7 +18671,7 @@ if (titlePct != null && !stormDownEarlyFlag(r.key, d)) topR.addSpacer(2);
 const isBestEff = bestThPerW != null && Math.abs(thPerW - bestThPerW) < 0.005;
 // Compact "T/W" (Dec 28, 2026) so the efficiency never truncates to "0.83 T...".
 const effT = topR.addText(thPerW.toFixed(2) + " T/W");
-effT.font = isBestEff ? Font.semiboldSystemFont(9.5) : Font.mediumSystemFont(9.5);
+effT.font = isBestEff ? fwbF(2,9.5) : fwbF(1,9.5);
 effT.textColor = isBestEff ? C.green : C.text;
 effT.lineLimit = 1;
 effT.minimumScaleFactor = 0.6;
@@ -18711,13 +18695,13 @@ else if ((rstEarly != null && rstEarly > 2) || (downHEarly != null && downHEarly
 else if ((rstEarly == null || rstEarly === 0) && (downHEarly == null || downHEarly < 0.05)) rstColorEarly = C.green;
 }
 const offT = topR.addText("↻" + (rstEarly != null ? Math.round(rstEarly) : "—") + downTxtEarly);
-offT.font = Font.semiboldSystemFont(10.5);
+offT.font = fwbF(2,10.5);
 offT.textColor = rstColorEarly;
 offT.lineLimit = 1;
 offT.minimumScaleFactor = 0.7;
 } else {
 const tempT = topR.addText(temp != null ? Math.round(temp) + "°" : "n/a");
-tempT.font = Font.boldSystemFont(18);
+tempT.font = fwbF(3,18);
 tempT.textColor = tempColor(temp);
 tempT.lineLimit = 1;
 tempT.minimumScaleFactor = 0.7;
@@ -18741,7 +18725,7 @@ const sameHrUnit = hrPh != null && hrAvg != null && (hrPh >= 1) === (hrAvg >= 1)
 const hrHigh = rigHashrateHighPh(r.key, d);
 const hrPct = (hrHigh != null && hrPh != null && hrPh > 0) ? Math.min(999, 100 * hrPh / hrHigh) : (hrHigh != null && d.online === false ? 0 : null);
 const subT = midR.addText(hrTxt);
-subT.font = Font.mediumSystemFont(9);
+subT.font = fwbF(1,9);
 subT.textColor = (hrPh != null && hrAvg != null && hrPh > hrAvg) ? C.green : C.text;
 subT.lineLimit = 1;
 subT.minimumScaleFactor = 0.65;
@@ -18749,7 +18733,7 @@ subT.minimumScaleFactor = 0.65;
 if (hrPct != null) {
 midR.addSpacer(2);
 const hpT = midR.addText(Math.round(hrPct) + "%");
-hpT.font = Font.semiboldSystemFont(9);
+hpT.font = fwbF(2,9);
 hpT.textColor = hrPct >= 95 ? C.greenBright : (hrPct >= 80 ? C.text : C.amber);
 hpT.lineLimit = 1;
 hpT.minimumScaleFactor = 0.7;
@@ -18757,7 +18741,7 @@ hpT.minimumScaleFactor = 0.7;
 midR.addSpacer(2);
 const avgBody = hrAvg == null ? "—" : (usePhPair ? hrAvg.toFixed(2) : (sameHrUnit ? fmtHr(hrAvg).split(" ")[0] : fmtHr(hrAvg)));
 const avgT = midR.addText("/24h " + avgBody);
-avgT.font = Font.semiboldSystemFont(9);
+avgT.font = fwbF(2,9);
 avgT.textColor = C.blue;
 avgT.lineLimit = 1;
 avgT.minimumScaleFactor = 0.6;
@@ -18777,7 +18761,7 @@ else plColor = C.amber;
 // Heat-mode Yurt: power-limit text uses the same orange as the rig label.
 if (r.key === "yurt" && rigModeSymbols.yurt === HEAT_WAVES) plColor = new Color("#FF9F43");
 const plT = midR.addText(pl);
-plT.font = Font.semiboldSystemFont(9);
+plT.font = fwbF(2,9);
 plT.textColor = plColor;
 plT.lineLimit = 1;
 plT.minimumScaleFactor = 0.7;
@@ -18798,7 +18782,7 @@ pwrR.centerAlignContent();
 if (stormDown) {
 const prlBit = stormPrlEarly != null ? " · " + stormPrlEarly.toFixed(2) + " PRL" : "";
 const pwrT = pwrR.addText("Storm loss −$" + stormUsdEarly.toFixed(2) + prlBit);
-pwrT.font = Font.semiboldSystemFont(10.5);
+pwrT.font = fwbF(2,10.5);
 pwrT.textColor = C.amber;
 pwrT.lineLimit = 1;
 pwrT.minimumScaleFactor = 0.62;
@@ -18807,7 +18791,7 @@ const pwTxt = (r.key === "wildcat1" && d.power_approx === true && num(d.power_st
 ? "≈" + Math.round(num(d.power_standby_est_w)) + "W"
 : (pw != null ? Math.round(pw) + "W" : "n/a");
 const pwrT = pwrR.addText(pwTxt + "🌀" + fanTxt + fanRange);
-pwrT.font = Font.semiboldSystemFont(10.5);
+pwrT.font = fwbF(2,10.5);
 pwrT.textColor = C.blue;
 pwrT.lineLimit = 1;
 pwrT.minimumScaleFactor = 0.55;
@@ -18823,7 +18807,7 @@ else if ((rst == null || rst === 0) && (downH == null || downH < 0.05)) rstColor
 }
 if (!stormDown) {
 const rstT = pwrR.addText("↻" + (rst != null ? Math.round(rst) : "—") + downTxt);
-rstT.font = Font.semiboldSystemFont(10.5);
+rstT.font = fwbF(2,10.5);
 rstT.textColor = rstColor;
 rstT.lineLimit = 1;
 rstT.minimumScaleFactor = 0.55;
@@ -18836,7 +18820,7 @@ botR.layoutHorizontally();
 botR.centerAlignContent();
 const mined = num(d.daily_usd);
 const minedT = botR.addText("Mined " + (mined != null ? "$" + Math.round(mined) : "n/a"));
-minedT.font = Font.semiboldSystemFont(10.5);
+minedT.font = fwbF(2,10.5);
 minedT.textColor = C.green;
 minedT.lineLimit = 1;
 minedT.minimumScaleFactor = 0.75;
@@ -18860,7 +18844,7 @@ rigCloudShown = true;
 }
 const rigLossText = rigLost < 0.05 ? "$0" : "−$" + rigLost.toFixed(2);
 const rlT = botR.addText((rigHeld && !rigCloudShown ? "☁️" : "") + rigLossText);
-rlT.font = Font.semiboldSystemFont(9.5);
+rlT.font = fwbF(2,9.5);
 rlT.textColor = rigLost < 0.05 ? C.muted : (rigCause === "outage" ? new Color("#FF6B63") : (rigHeld ? new Color("#B7C9DC") : new Color("#52D681")));
 rlT.lineLimit = 1;
 rlT.minimumScaleFactor = 0.7;
@@ -18870,7 +18854,7 @@ const dk = num(d.daily_kwh);
 const sc = num(d.sdge_daily_cost_usd);
 const kwhTxt = dk != null ? (dk >= 10 ? Math.round(dk) : dk.toFixed(1)) + "kWh" : "n/a";
 const costT = botR.addText(kwhTxt + "·" + (sc != null ? "$" + Math.round(sc) : "n/a"));
-costT.font = Font.semiboldSystemFont(10.5);
+costT.font = fwbF(2,10.5);
 costT.textColor = C.amber;
 costT.lineLimit = 1;
 costT.minimumScaleFactor = 0.75;
@@ -18886,7 +18870,7 @@ econBar.backgroundColor = new Color(C.card);
 econBar.cornerRadius = 8;
 econBar.setPadding(3, 10, 3, 10);
 const econLbl = econBar.addText("FARM");
-econLbl.font = Font.semiboldSystemFont(11);
+econLbl.font = fwbF(2,11);
 econLbl.textColor = C.muted;
 econBar.addSpacer(6);
 const farmKw = num(data.farm_power_kw);
@@ -18896,16 +18880,16 @@ const centsKwh = (minedUsd != null && used != null && used > 0) ? ((minedUsd / u
 const drawTxt = (farmKw != null ? farmKw.toFixed(1) + " kW" : "n/a") +
 " · " + (used != null ? Math.round(used) : "?") + " kWh";
 const drawT = econBar.addText(drawTxt);
-drawT.font = Font.semiboldSystemFont(11);
+drawT.font = fwbF(2,11);
 drawT.textColor = C.bright;
 drawT.lineLimit = 1;
 drawT.minimumScaleFactor = 0.6;
 if (centsKwh != null) {
 const cSep = econBar.addText(" · ");
-cSep.font = Font.semiboldSystemFont(11);
+cSep.font = fwbF(2,11);
 cSep.textColor = C.muted;
 const cT = econBar.addText(centsKwh.toFixed(1) + "¢/kWh");
-cT.font = Font.semiboldSystemFont(11);
+cT.font = fwbF(2,11);
 cT.textColor = C.green;
 cT.lineLimit = 1;
 cT.minimumScaleFactor = 0.6;
@@ -18913,15 +18897,15 @@ cT.minimumScaleFactor = 0.6;
 econBar.addSpacer();
 const sdgeUsd = num(data.sdge_daily_cost_usd);
 const minedBarT = econBar.addText("$" + (minedUsd != null ? Math.round(minedUsd) : "?"));
-minedBarT.font = Font.semiboldSystemFont(11);
+minedBarT.font = fwbF(2,11);
 minedBarT.textColor = C.green;
 minedBarT.lineLimit = 1;
 minedBarT.minimumScaleFactor = 0.65;
 const sepT = econBar.addText(" vs ");
-sepT.font = Font.systemFont(11);
+sepT.font = fwbF(0,11);
 sepT.textColor = C.muted;
 const sdgeBarT = econBar.addText("SDG&E $" + (sdgeUsd != null ? Math.round(sdgeUsd) : "?"));
-sdgeBarT.font = Font.semiboldSystemFont(11);
+sdgeBarT.font = fwbF(2,11);
 sdgeBarT.textColor = C.amber;
 sdgeBarT.lineLimit = 1;
 sdgeBarT.minimumScaleFactor = 0.65;
@@ -18934,14 +18918,14 @@ netBar.backgroundColor = new Color(C.card);
 netBar.cornerRadius = 8;
 netBar.setPadding(3, 5, 3, 5);
 const netLbl = netBar.addText("PRL NET");
-netLbl.font = Font.semiboldSystemFont(11);
+netLbl.font = fwbF(2,11);
 netLbl.textColor = C.muted;
 netBar.addSpacer(4);
 const netHr = data.prl_net_hashrate_text || "n/a";
 const netDiff = data.prl_net_difficulty_text || "n/a";
 const netEm = data.prl_daily_emission_text || "";
 const netMain = netBar.addText(netHr + " · " + netDiff + (netEm ? " · " + netEm : ""));
-netMain.font = Font.semiboldSystemFont(11.5);
+netMain.font = fwbF(2,11.5);
 netMain.textColor = C.bright;
 netMain.lineLimit = 1;
 netMain.minimumScaleFactor = 0.65;
@@ -18950,10 +18934,10 @@ const slicePct = (farmPh != null && farmPh > 0 && netEh != null && netEh > 0)
 ? ((farmPh / (netEh * 1000)) * 100) : null;
 if (slicePct != null) {
 const slSep = netBar.addText(" · ");
-slSep.font = Font.semiboldSystemFont(11.5);
+slSep.font = fwbF(2,11.5);
 slSep.textColor = C.muted;
 const slT = netBar.addText(slicePct.toFixed(4) + "%");
-slT.font = Font.semiboldSystemFont(11.5);
+slT.font = fwbF(2,11.5);
 slT.textColor = prlSliceChange == null ? C.muted :
 (prlSliceChange > 2 ? C.greenBright : (prlSliceChange < -2 ? C.red : C.amber));
 slT.lineLimit = 1;
@@ -18965,7 +18949,7 @@ netBar.url = farmViewUrl(FARM_VIEW_PRLNET);
 const luck = num(data.prl_luck_24h_pct);
 const luckColor = luck == null ? C.muted : (luck <= 100 ? C.green : (luck <= 125 ? C.amber : C.red));
 const luckT = netBar.addText("🎲 " + (luck != null ? Math.round(luck) + "%" : "n/a"));
-luckT.font = Font.semiboldSystemFont(12);
+luckT.font = fwbF(2,12);
 luckT.textColor = luckColor;
 luckT.lineLimit = 1;
 luckT.minimumScaleFactor = 0.75;
@@ -19074,7 +19058,7 @@ dc.addPath(vein);
 dc.fillPath();
 }
 const fs = 36;
-dc.setFont(Font.boldSystemFont(fs));
+dc.setFont(fwbF(3,fs));
 dc.setTextColor(Color.white());
 dc.setTextAlignedCenter();
 const cx = (outage || held) ? W / 2 : 80;
@@ -19114,7 +19098,7 @@ downBar.backgroundColor = new Color(C.card);
 downBar.cornerRadius = 8;
 downBar.setPadding(3, 6, 3, 6);
 const downLbl = downBar.addText("24H DOWN");
-downLbl.font = Font.semiboldSystemFont(10.5);
+downLbl.font = fwbF(2,10.5);
 downLbl.textColor = C.muted;
 downBar.addSpacer(4);
 const dtH = num(data.downtime_24h_rig_hours);
@@ -19135,7 +19119,7 @@ dtTxt = dtH.toFixed(1) + " rig-hrs" + (upShown != null ? " · " + upShown + "% u
 }
 }
 const dtT = downBar.addText(dtTxt);
-dtT.font = Font.semiboldSystemFont(11);
+dtT.font = fwbF(2,11);
 dtT.textColor = dtColor;
 dtT.lineLimit = 1;
 dtT.minimumScaleFactor = 0.6;
@@ -19157,7 +19141,7 @@ const lostWord = lostIconShown ? "" : "Lost ";
 const lostTxt = lostUsd == null ? lostWord + "n/a" :
 (lostUsd < 0.05 ? lostWord + "$0" : lostWord + "~$" + lostUsd.toFixed(2) + (lostPrl != null && lostPrl > 0 ? " · " + lostPrl.toFixed(1) + " PRL" : ""));
 const lostT = downBar.addText(lostTxt);
-lostT.font = Font.semiboldSystemFont(11);
+lostT.font = fwbF(2,11);
 lostT.textColor = lostUsd == null ? C.muted : (lostUsd < 0.05 ? C.green : (lostUsd <= 8 ? C.amber : C.red));
 lostT.lineLimit = 1;
 lostT.minimumScaleFactor = 0.72;
@@ -19176,7 +19160,7 @@ balBar.setPadding(3, 10, 3, 10);
 // Tapping the balance row (BAL, PRL and QTC balances) opens SafeTrade, same link as the PRL price.
 balBar.url = SAFETRADE_PEARL_URL;
 const balLbl = balBar.addText("BAL");
-balLbl.font = Font.semiboldSystemFont(11);
+balLbl.font = fwbF(2,11);
 balLbl.textColor = C.muted;
 balLbl.lineLimit = 1;
 balLbl.minimumScaleFactor = 0.55;
@@ -19184,13 +19168,13 @@ balBar.addSpacer(6);
 const stUsd = num(st.total_usd_live) != null ? num(st.total_usd_live) : num(st.total_usd);
 const stPnl = num(st.pnl_pct);
 const usdT = balBar.addText(stUsd != null ? "$" + stUsd.toFixed(2) : "n/a");
-usdT.font = Font.boldSystemFont(11.5);
+usdT.font = fwbF(3,11.5);
 usdT.textColor = C.bright;
 usdT.lineLimit = 1;
 usdT.minimumScaleFactor = 0.6;
 if (stPnl != null) {
 const pnlT = balBar.addText(" " + signed(stPnl, 1, "%"));
-pnlT.font = Font.semiboldSystemFont(11.5);
+pnlT.font = fwbF(2,11.5);
 pnlT.textColor = stPnl > 0 ? C.green : (stPnl < 0 ? C.red : C.muted);
 pnlT.lineLimit = 1;
 pnlT.minimumScaleFactor = 0.6;
@@ -19224,7 +19208,7 @@ if (orders != null && orders > 0) rest += " · " + Math.round(orders) + " ord";
 if (rest) coinParts.push({ text: rest, sell: false });
 for (const part of coinParts) {
 const coinsT = balBar.addText(part.text);
-coinsT.font = part.sell ? Font.boldSystemFont(11.5) : Font.semiboldSystemFont(11.5);
+coinsT.font = part.sell ? fwbF(3,11.5) : fwbF(2,11.5);
 coinsT.textColor = part.sell ? C.greenBright : C.text;
 coinsT.lineLimit = 1;
 coinsT.minimumScaleFactor = 0.55;
@@ -19353,7 +19337,7 @@ else if (sl.includes("sunny") || sl.includes("clear")) icon = "☀️";
 const wxCount = energyWeatherCountdown(data);
 let wx = "☁️ " + wxCount.cloud + "  ☀️ " + wxCount.sun;
 const wxT = wxRow.addText(wx);
-wxT.font = Font.systemFont(12);
+wxT.font = fwbF(0,12);
 wxT.textColor = C.text;
 wxT.lineLimit = 1;
 wxT.minimumScaleFactor = 0.5;
@@ -19368,7 +19352,7 @@ refreshSlot.setPadding(2, 7, 2, 7);
 refreshSlot.backgroundColor = new Color("#1F3A5F");
 refreshSlot.cornerRadius = 7;
 const rt = refreshSlot.addText("↻");
-rt.font = Font.boldSystemFont(16);
+rt.font = fwbF(3,16);
 rt.textColor = new Color("#79C0FF");
 rt.lineLimit = 1;
 refreshSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&kind=" + REFRESH_ACTION_ID;
@@ -19383,7 +19367,7 @@ fullSlot.setPadding(2, 6, 2, 6);
 fullSlot.backgroundColor = new Color("#4A3410");
 fullSlot.cornerRadius = 7;
 const ft = fullSlot.addText("AI↻");
-ft.font = Font.boldSystemFont(13);
+ft.font = fwbF(3,13);
 ft.textColor = new Color("#FFC857");
 ft.lineLimit = 1;
 fullSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&kind=" + FULL_REFRESH_KIND;
@@ -19454,7 +19438,7 @@ addSingleLeafIcon(saveStack, 14);
 saveStack.addSpacer(2);
 }
 const tgt = saveStack.addText(psShown);
-tgt.font = Font.semiboldSystemFont(12);
+tgt.font = fwbF(2,12);
 tgt.textColor = ps.color;
 tgt.lineLimit = 1;
 tgt.minimumScaleFactor = 0.7;
