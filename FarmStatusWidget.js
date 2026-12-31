@@ -4053,7 +4053,7 @@ fit(row);
 return {esc:esc, describe:describe};
 }
 // oak350: propane generator plant in the Solar farm.
-const OAK350_H = 54;
+const OAK350_H = 60;
 function oak350Gas(data, harvestText) {
 var v = data && data.generator;
 var g = v && typeof v === "object" && !Array.isArray(v) ? v : {};
@@ -4062,8 +4062,8 @@ var kw = oak346Num(g.output_kw);
 var value = on ? (kw == null ? "n/a" : (kw < 0 ? "" : "+") + kw.toFixed(1) + " kW") : "Off";
 var edge = "#c6b9a6", orange = "#ff9f43";
 var p = "<g class='gas-plant' data-running='" + on + "'" + (on ? "" : " opacity='.6'") + ">";
-if (on) p += "<defs><radialGradient id='gas-glow'><stop offset='0' stop-color='#ff9f43' stop-opacity='.48'/><stop offset='1' stop-color='#ff9f43' stop-opacity='0'/></radialGradient></defs><ellipse cx='158' cy='173' rx='62' ry='26' fill='url(#gas-glow)'/>";
-p += "<g class='gas-art' transform='translate(106 146)'>";
+if (on) p += "<defs><radialGradient id='gas-glow'><stop offset='0' stop-color='#ff9f43' stop-opacity='.48'/><stop offset='1' stop-color='#ff9f43' stop-opacity='0'/></radialGradient></defs><ellipse cx='171' cy='173' rx='62' ry='26' fill='url(#gas-glow)'/>";
+p += "<g class='gas-art' transform='translate(140 146)'>";
 if (on) {
 p += "<g class='gas-puffs'>";
 for (var i = 0; i < 3; i++) {
@@ -4080,20 +4080,49 @@ p += "</g>";
 p += "<g fill='" + (on ? "#8c6b50" : "#6e7681") + "' stroke='" + (on ? edge : "#8b949e") + "' stroke-width='.9' stroke-linejoin='round'>" +
 "<path d='M12,34V14H21V34Z M24,34V19H32V34Z'/>" +
 "<path d='M11,14H22V17H11Z M23,19H33V22H23Z' fill='" + (on ? "#c98b52" : "#8b949e") + "'/>" +
-"<path d='M59,35H66' fill='none' stroke-width='2'/>" +
 "<path d='M5,43V29L22,20V29L39,20V29L56,20V43Z' fill='" + (on ? "#765742" : "#4b5159") + "'/>" +
 "<path d='M10,30h8v6h-8Z M23,30h8v6h-8Z M36,30h8v6h-8Z' fill='" + (on ? "#ffcf80" : "#6e7681") + "' stroke='none'/>" +
 "<path d='M47,33h6v10h-6Z' fill='#30363d' stroke='none'/>" +
-"<path d='M70,39V44 M86,39V44 M78,24V21 M75,21H81' fill='none' stroke-width='1.6'/>" +
-"<rect x='65' y='24' width='27' height='16' rx='8' fill='" + (on ? "#c7bba7" : "#8b949e") + "'/>" +
-"<path d='M73,25V39 M85,25V39' fill='none' stroke='" + (on ? "#8c6b50" : "#59616b") + "'/></g>" +
-"<path d='M2,44H96' stroke='" + (on ? "#b78a60" : "#59616b") + "' stroke-width='1.5' stroke-linecap='round'/></g>";
-var tx = function(y, t, c, size, weight) {
-return "<text x='211' y='" + y + "' text-anchor='start' font-size='" + size + "' font-weight='" + weight + "' fill='" + c + "'>" + t + "</text>";
+"</g>" +
+"<path d='M2,44H60' stroke='" + (on ? "#b78a60" : "#59616b") + "' stroke-width='1.5' stroke-linecap='round'/></g>";
+var tx = function(x, y, t, c, size, weight, anchor) {
+return "<text x='" + x + "' y='" + y + "' text-anchor='" + (anchor || "start") + "' font-size='" + size + "' font-weight='" + weight + "' fill='" + c + "'>" + t + "</text>";
 };
-p += tx(160, "GENERATOR", on ? "#e6edf3" : "#a0a6ad", 11, 700) +
-tx(173, "Propane", on ? "#b1bac5" : "#a0a6ad", 10.5, 500) +
-tx(187, value, on ? orange : "#a0a6ad", 13, 700) + "</g>";
+p += tx(216, 160, "GENERATOR", on ? "#e6edf3" : "#a0a6ad", 11, 700) +
+tx(216, 174, value, on ? orange : "#a0a6ad", 13, 700) + "</g>";
+var fp = oak346Num(g.fuel_pct), fg = oak346Num(g.fuel_left_gal);
+if (fp != null) fp = Math.max(0, Math.min(100, fp));
+var fc = fp != null && fp < 10 ? "#f85149" : fp != null && fp < 25 ? "#e3b341" : "#39c6c0";
+var pipeCol = on ? "#9fb3c3" : "#6e7681";
+var tanks = [[44, 21, 158], [70, 18, 162], [94, 18, 162]];
+p += "<g class='propane-tanks' data-fuel-pct='" + (fp == null ? "" : fp) + "'>";
+var branches = "";
+tanks.forEach(function(t, i) {
+var c = t[0], w = t[1], top = t[2], l = c - w / 2, rr = c + w / 2;
+var shape = "M" + (l + 2) + ",184 Q" + l + ",184 " + l + ",181 V" + (top + 5) + " Q" + l + "," + top + " " + (l + 5) + "," + top + " H" + (rr - 5) + " Q" + rr + "," + top + " " + rr + "," + (top + 5) + " V181 Q" + rr + ",184 " + (rr - 2) + ",184 Z";
+p += "<g class='propane-tank' data-lb='" + (i ? 20 : 30) + "'><defs><clipPath id='propane-clip-" + i + "'><path d='" + shape + "'/></clipPath></defs>" +
+"<path d='" + shape + "' fill='#26303b'/>";
+if (fp != null) {
+var fh = 184 - top;
+p += "<rect class='propane-fill' x='" + l + "' y='" + (184 - fh * fp / 100).toFixed(2) + "' width='" + w + "' height='" + (fh * fp / 100).toFixed(2) + "' fill='" + fc + "' fill-opacity='.82' clip-path='url(#propane-clip-" + i + ")'/>";
+}
+p += "<path d='" + shape + "' fill='none' stroke='#c2ccd4' stroke-width='1'/>" +
+"<path d='M" + (c - 4) + "," + top + " V" + (top - 5) + " H" + (c + 4) + " V" + top + " M" + (l + 3) + ",184 V187 H" + (rr - 3) + " V184' fill='none' stroke='#aab4be' stroke-width='1.2' stroke-linejoin='round'/>" +
+"<path d='M" + c + "," + (top - 3) + " V" + (top - 7) + " M" + (c - 2) + "," + (top - 7) + " H" + (c + 2) + "' fill='none' stroke='#d0d7de' stroke-width='1.2'/></g>";
+branches += "M" + c + ",187 V191 ";
+});
+var gasPath = "M44,191 H127 V177 H145";
+var allGas = branches + gasPath;
+p += "<path d='" + allGas + "' fill='none' stroke='#3b4652' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/>" +
+"<path class='propane-pipe' d='" + allGas + "' fill='none' stroke='" + pipeCol + "' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/>";
+if (on) p += "<path class='propane-flow' d='" + allGas + "' fill='none' stroke='#d0deed' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='1.5 5'><animate attributeName='stroke-dashoffset' from='6.5' to='0' dur='1s' repeatCount='indefinite'/></path>";
+p += "<circle class='propane-regulator' cx='113' cy='191' r='3.4' fill='" + (on ? "#c2ccd4" : "#8b949e") + "' stroke='#161b22' stroke-width='1.2'/>";
+p += tx(69, 203, "Propane", "#b1bac5", 9.5, 600, "middle");
+var fuelParts = [];
+if (fg != null && fg >= 0) fuelParts.push(fg.toFixed(1) + " gal");
+if (typeof g.empty_at_pt === "string" && g.empty_at_pt.trim()) fuelParts.push("empty " + g.empty_at_pt.trim());
+if (fuelParts.length) p += "<g class='propane-remaining'>" + tx(216, 187, fvEsc(fuelParts.join(" · ")), fp != null && fp < 25 ? fc : "#b1bac5", 9.5, 500) + "</g>";
+p += "</g>";
 var end = 217 + OAK350_H;
 var width = on ? Math.min(7, 1.6 + Math.max(0, kw || 0) * .75).toFixed(1) : "1.4";
 var attr = " fill='none' stroke='" + (on ? orange : "#8b949e") + "' stroke-opacity='" + (on ? ".55" : ".9") + "' stroke-width='" + width + "' stroke-linecap='round'";
@@ -4104,7 +4133,7 @@ var line = "<defs><mask id='gas-harvest-mask' maskUnits='userSpaceOnUse' x='0' y
 "<text x='12' y='" + (164 + OAK350_H) + "' font-size='11.5' font-weight='700'>Farm-wide solar harvested today</text>" +
 "<text x='378' y='" + (164 + OAK350_H) + "' text-anchor='end' font-size='13' font-weight='800'>" + fvEsc(harvestText) + "</text>" +
 "</g></mask></defs><g class='gas-feed' mask='url(#gas-harvest-mask)'" + (on ? "" : " opacity='.5'") + ">" +
-"<path id='p-gas-ps' d='M154,190 V196 H234 V" + end + "'" + attr + (on ? " marker-end='url(#ah-ff9f43)'" : "") + " stroke-linejoin='round'/>";
+"<path id='p-gas-ps' d='M190,190 V195 H234 V" + end + "'" + attr + (on ? " marker-end='url(#ah-ff9f43)'" : "") + " stroke-linejoin='round'/>";
 if (on) {
 var dur = Math.max(.7, Math.min(3.2, 2.6 / Math.sqrt(Math.max(kw || 0, .05))));
 var count = (kw || 0) >= 3 ? 3 : ((kw || 0) >= .8 ? 2 : 1);
@@ -4323,7 +4352,7 @@ try {
 const sp = data && data.storm_propane && typeof data.storm_propane === "object" ? data.storm_propane : null;
 if (!sp || sp.error || sp.needed == null) return { svg: "", height: 0 };
 const n = v => (typeof v === "number" && isFinite(v)) ? v : null;
-const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = s => String(s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
 const gal = n(sp.gallons), usd = n(sp.full_cost_usd);
 const wg = sp.with_gaming && typeof sp.with_gaming === "object" ? sp.with_gaming : null;
 const through = sp.through_label ? String(sp.through_label) : "";
@@ -5222,7 +5251,7 @@ const css = OAK346_GPW_CSS + "body{margin:0;background:#0d1117;color:#e6edf3;fon
 ".dg{padding:0 4px}.ft{color:#8b949e;font-size:11.5px;line-height:1.4;padding:6px 16px calc(14px + env(safe-area-inset-bottom))}" +
 ".lg{display:flex;flex-wrap:wrap;gap:6px 12px;padding:4px 16px 0;font-size:11.5px;color:#c9d1d9}.lg i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:5px;vertical-align:-1px}" +
 "@media(max-width:350px){.ft{padding-left:10px;padding-right:10px}}" +
-"@media (prefers-reduced-motion:reduce){animateMotion{display:none}.gas-dot,.gas-puffs{display:none}}";
+"@media (prefers-reduced-motion:reduce){animateMotion{display:none}.gas-dot,.gas-puffs,.propane-flow{display:none}}";
 const legend = "<div class='lg'>" +
 "<span><i style='background:" + GOLD + "'></i>solar</span>" +
 "<span><i style='background:#3fb950'></i>battery SOC</span>" +
@@ -18927,7 +18956,7 @@ Script.complete();
 // >>> PRLNET-OAK239 BEGIN (PRL NET tap summary; installed by /workspace/oak239/install_prl_net.py)
 // Read-only screen opened by tapping the PRL NET bar. Renders data.prl_net from the public feed.
 function pnEsc(s) {
-return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&" + "quot;");
+return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, "&" + "quot;");
 }
 function pnNum(v, d, prefix, sign, suffix) {
 const n = num(v);
@@ -18975,7 +19004,7 @@ function buildPrlNetHtml(data) {
 const d = data || {};
 const c = d.prl_net || null;
 const o = ["<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><style>" + PN_CSS + "</style></head><body><div class='wrap'>"];
-o.push("<h1>PRL &amp; BTC trading summary</h1>");
+o.push("<h1>PRL & BTC trading summary</h1>");
 if (!c) {
 const sf = d.safetrade || {};
 o.push("<div class='sub'>Trading details are not in the feed yet</div>");
