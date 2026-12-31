@@ -159,15 +159,391 @@ body{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:calc(2px + 
 .refreshbtn,.tipbtn{height:28px}
 #power-ticker{font-size:15px;padding:2px 0}
 }
+
+/* Generator panel */
+#generator-layout{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;width:100%}
+#generator-panel{flex:none;min-width:0;margin:1px 0 7px;padding:8px 9px 7px;border:1px solid #8a5a2b;border-radius:12px;background:linear-gradient(160deg,#211d19 0%,#161b22 38%,#121a22 100%);color:#e6edf3;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums}
+#generator-panel[hidden]{display:none}
+#generator-panel svg{display:block;overflow:visible}
+#generator-panel .gp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+#generator-panel .gp-title{font-size:15px;font-weight:750;white-space:nowrap}
+#generator-panel .gp-model{font-size:11px;color:#a0aab7;margin-left:5px;font-weight:500}
+#generator-panel .gp-badge{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:3px 8px;background:#133723;color:#62e392;font-size:11px;font-weight:750;white-space:nowrap}
+#generator-panel .gp-dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+#generator-panel.gp-running .gp-dot{animation:gp-pulse 1.8s ease-in-out infinite}
+#generator-panel .gp-body{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+#generator-panel .gp-left,#generator-panel .gp-right{display:flex;flex-direction:column;gap:6px;min-width:0}
+#generator-panel .gp-flow{display:flex;align-items:center;min-width:0;background:#0e141b;border:1px solid #2c3945;border-radius:9px;padding:3px 8px;min-height:57px}
+#generator-panel .gp-end{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;gap:0}
+#generator-panel .gp-genart{width:76px;height:43px}
+#generator-panel .gp-battart{width:63px;height:39px;margin-top:2px}
+#generator-panel .gp-caption{font-size:10.5px;color:#b1bac5;white-space:nowrap;font-weight:600}
+#generator-panel .gp-wire{position:relative;flex:1;min-width:45px;height:51px;margin:0 5px}
+#generator-panel .gp-wire svg{position:absolute;left:0;top:27px;width:100%;height:16px}
+#generator-panel .gp-kw{position:absolute;left:0;right:0;top:0;text-align:center;color:#62e392;font-size:23px;font-weight:800;line-height:1.1;white-space:nowrap}
+#generator-panel .gp-subwire{position:absolute;left:0;right:0;top:39px;text-align:center;color:#9da7b3;font-size:10px;white-space:nowrap}
+#generator-panel .gp-moving{stroke-dasharray:7 9;animation:gp-flow .85s linear infinite}
+#generator-panel .gp-moving.gp-off{display:none}
+#generator-panel .gp-stop{border:1px solid #315d86;background:#132538;border-radius:8px;padding:5px 8px;color:#dceeff}
+#generator-panel .gp-stop-title{display:flex;align-items:baseline;justify-content:space-between;gap:3px 8px;flex-wrap:wrap;font-size:14px;font-weight:750;line-height:1.2}
+#generator-panel .gp-stop-detail{font-size:11.5px;line-height:1.25;margin-top:2px;opacity:.94;overflow-wrap:anywhere}
+#generator-panel .gp-target{font-size:11px;font-weight:650;white-space:nowrap}
+#generator-panel .gp-stop.gp-soon{background:#3b2c0e;border-color:#c99422;color:#ffd779}
+#generator-panel .gp-stop.gp-now{background:#145c32;border-color:#3fb950;color:#e8ffee}
+#generator-panel .gp-stop.gp-now .gp-stop-title{font-size:17px;font-weight:800}
+#generator-panel .gp-fuel{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:6px}
+#generator-panel .gp-box{background:#10161e;border:1px solid #2b3541;border-radius:8px;padding:5px 7px;min-width:0}
+#generator-panel .gp-label{display:block;color:#a0aab7;font-size:10.5px;line-height:1.2;white-space:nowrap}
+#generator-panel .gp-value{display:block;font-size:15px;font-weight:750;line-height:1.2;margin-top:2px;white-space:nowrap;color:#f0f3f6}
+#generator-panel .gp-fuelbox{display:flex;align-items:center;gap:7px}
+#generator-panel .gp-tanks{display:flex;align-items:flex-end;gap:2px;flex:none}
+#generator-panel .gp-tank{width:25px;height:47px}
+#generator-panel .gp-tank:first-child{width:29px;height:53px}
+#generator-panel .gp-fuelinfo{min-width:0;flex:1}
+#generator-panel .gp-fuelamount{font-size:20px;font-weight:800;line-height:1.1;margin:2px 0;white-space:nowrap}
+#generator-panel .gp-fuelamount small,#generator-panel .gp-value small{font-size:11px;font-weight:600;color:#b1bac5}
+#generator-panel .gp-bar{height:5px;background:#303a46;border-radius:4px;overflow:hidden;margin:4px 0 3px}
+#generator-panel .gp-bar i{display:block;height:100%;border-radius:4px;background:#39c5d2}
+#generator-panel .gp-note{color:#a0aab7;font-size:10.5px;line-height:1.2}
+#generator-panel .gp-session{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
+#generator-panel .gp-session .gp-empty{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#132a30}
+#generator-panel .gp-session .gp-empty .gp-value{margin:0;color:#6ee0e8}
+#generator-panel .gp-session .gp-value{font-size:14px}
+#generator-panel .gp-costs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#generator-panel .gp-costs .gp-value{font-size:13.5px}
+#generator-panel .gp-maint{display:flex;align-items:center;justify-content:space-between;gap:5px;border-top:1px solid #303942;padding-top:5px;font-size:11px;line-height:1.25}
+#generator-panel .gp-oil{border-radius:5px;padding:2px 5px;margin:-2px 0;color:#c9d1d9;text-align:right}
+#generator-panel .gp-oil.gp-warn{background:#44320d;color:#ffc94d;font-weight:700}
+#generator-panel .gp-oil.gp-due{background:#4e1d22;color:#ff8f8f;font-weight:700}
+#generator-panel .gp-stale{color:#ffc94d;font-size:11px;margin-top:4px}
+#generator-panel.gp-idle{border-color:#3b4653;background:#161b22;padding:6px 8px;margin-bottom:5px}
+#generator-panel.gp-idle .gp-head{margin:0}
+#generator-panel.gp-idle .gp-badge{background:#2b323c;color:#b1bac5;padding:2px 7px}
+#generator-panel .gp-idle-main{display:flex;align-items:center;gap:8px}
+#generator-panel.gp-idle .gp-genart{width:48px;height:30px}
+#generator-panel .gp-idle-fuel{margin-left:auto;display:flex;align-items:center;gap:6px;text-align:right}
+#generator-panel.gp-idle .gp-tanks{gap:1px}
+#generator-panel.gp-idle .gp-tank{width:15px;height:27px}
+#generator-panel .gp-idle-art{flex:none}
+#generator-panel .gp-idle-art svg{width:49px;height:32px}
+#generator-panel .gp-idle-costs{display:flex;justify-content:space-between;gap:6px;margin:3px 0;color:#b1bac5;font-size:11px}
+#generator-panel .gp-idle-costs b{color:#e6edf3}
+#generator-panel.gp-idle .gp-maint{padding-top:4px}
+@keyframes gp-flow{to{stroke-dashoffset:-16}}
+@keyframes gp-pulse{50%{opacity:.35}}
+@media(max-width:649px){
+ #generator-layout.gp-scroll{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;align-items:stretch}
+ #generator-layout.gp-scroll>#diagram{flex:0 0 100%;height:100%;min-height:100%;}
+ #generator-panel .gp-scrollhint{text-align:center;color:#9da7b3;font-size:10px;line-height:1;margin:4px 0 -1px}
+}
+#generator-panel .gp-scrollhint{display:none}
+@media(max-width:649px){#generator-panel.gp-running .gp-scrollhint{display:block}}
+@media(max-width:340px){
+ #generator-panel{padding:6px}
+ #generator-panel .gp-model{display:none}
+ #generator-panel .gp-fuel{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:650px){
+ #generator-panel{padding:10px 13px;margin-bottom:8px;font-size:15px;border-radius:14px}
+ #generator-panel .gp-head{margin-bottom:7px}
+ #generator-panel .gp-title{font-size:20px}
+ #generator-panel .gp-model{font-size:14px;margin-left:8px}
+ #generator-panel .gp-badge{font-size:13px;padding:4px 11px}
+ #generator-panel .gp-body{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px}
+ #generator-panel .gp-left,#generator-panel .gp-right{gap:8px}
+ #generator-panel .gp-flow{flex:1;min-height:82px;padding:6px 15px}
+ #generator-panel .gp-genart{width:128px;height:72px}
+ #generator-panel .gp-battart{width:105px;height:65px}
+ #generator-panel .gp-caption{font-size:14px}
+ #generator-panel .gp-wire{height:78px;margin:0 12px}
+ #generator-panel .gp-wire svg{top:43px;height:20px}
+ #generator-panel .gp-kw{font-size:36px;top:0}
+ #generator-panel .gp-subwire{font-size:13px;top:64px}
+ #generator-panel .gp-stop{padding:8px 11px}
+ #generator-panel .gp-stop-title{font-size:19px}
+ #generator-panel .gp-stop.gp-now .gp-stop-title{font-size:23px}
+ #generator-panel .gp-stop-detail{font-size:14px;margin-top:3px}
+ #generator-panel .gp-target{font-size:13px}
+ #generator-panel .gp-fuel{grid-template-columns:minmax(0,1fr)}
+ #generator-panel .gp-session{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ #generator-panel .gp-session .gp-empty{grid-column:auto;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+ #generator-panel .gp-session .gp-empty .gp-value{margin-top:2px}
+ #generator-panel .gp-label{font-size:13px}
+ #generator-panel .gp-value,#generator-panel .gp-session .gp-value,#generator-panel .gp-costs .gp-value{font-size:20px;margin-top:3px}
+ #generator-panel .gp-box{padding:7px 10px}
+ #generator-panel .gp-fuelbox{flex:1;gap:18px;padding:7px 14px}
+ #generator-panel .gp-tanks{gap:5px}
+ #generator-panel .gp-tank{width:35px;height:65px}
+ #generator-panel .gp-tank:first-child{width:42px;height:73px}
+ #generator-panel .gp-fuelamount{font-size:30px}
+ #generator-panel .gp-fuelamount small,#generator-panel .gp-value small{font-size:14px}
+ #generator-panel .gp-note{font-size:13px}
+ #generator-panel .gp-bar{height:7px;margin:6px 0 5px}
+ #generator-panel .gp-costs{gap:7px}
+ #generator-panel .gp-maint{margin-top:7px;padding-top:7px;font-size:14px}
+ #generator-panel.gp-idle{padding:7px 12px}
+ #generator-panel.gp-idle .gp-head{margin:0}
+ #generator-panel.gp-idle .gp-tank{width:20px;height:34px}
+ #generator-panel .gp-idle-art svg{width:65px;height:39px}
+ #generator-panel .gp-idle-fuel{font-size:16px}
+ #generator-panel .gp-idle-costs{font-size:14px;margin:5px 0}
+ #generator-panel.gp-idle .gp-maint{margin:0;padding-top:5px}
+}
+@media(min-width:650px) and (max-height:650px){
+ #generator-layout.gp-scroll{overflow-y:auto;overflow-x:hidden}
+ #generator-layout.gp-scroll>#diagram{flex:0 0 100%;height:100%;min-height:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ #generator-panel .gp-moving,#generator-panel.gp-running .gp-dot{animation:none}
+}
+
+#generator-panel .gp-costlife{text-align:center;color:#c9d1d9;font-size:11.5px;margin:6px 0 5px;font-weight:600}
+#generator-panel .gp-lifetime{display:inline-block}
+@media(max-width:649px){
+ #generator-panel .gp-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+ #generator-panel .gp-left,#generator-panel .gp-right{display:contents}
+ #generator-panel .gp-flow,#generator-panel #gp-stop,#generator-panel .gp-costs{grid-column:1 / -1}
+ #generator-panel .gp-flow{order:0}
+ #generator-panel #gp-stop{order:1}
+ #generator-panel .gp-fuelinfo{flex:1}
+ #generator-panel .gp-fuelbox{order:2}
+ #generator-panel .gp-session{order:3;grid-template-columns:minmax(0,1fr);gap:3px}
+ #generator-panel .gp-session .gp-box{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:3px 6px}
+ #generator-panel .gp-session .gp-value{margin:0;text-align:right}
+ #generator-panel .gp-costs{order:4}
+ #generator-panel .gp-tank{width:20px;height:40px}
+ #generator-panel .gp-tank:first-child{width:23px;height:46px}
+ #generator-panel .gp-fuelbox{gap:4px;padding:5px}
+}
+
+@media(min-width:650px){
+ #generator-panel .gp-left{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+ #generator-panel .gp-right{justify-content:space-between}
+ #generator-panel .gp-costlife{font-size:14px;margin:7px 0}
+ #generator-panel .gp-maint{margin-top:0}
+ #generator-panel .gp-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+
+/* Responsive refinements */
+#generator-panel .gp-saved{text-align:center;color:#9da7b3;font-size:11px;margin-top:5px}
+#generator-panel .gp-idle-name{flex:none}
+#generator-panel .gp-maint{flex-wrap:wrap}
+@media(max-width:649px){
+ #generator-panel .gp-body{grid-template-columns:minmax(0,1fr)}
+ #generator-panel .gp-fuelbox,#generator-panel .gp-session,#generator-panel #gp-stop{grid-column:1 / -1}
+ #generator-panel .gp-fuelbox{gap:9px;padding:4px 8px}
+ #generator-panel .gp-tank{width:21px;height:36px}
+ #generator-panel .gp-tank:first-child{width:25px;height:41px}
+ #generator-panel .gp-fuelinfo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px}
+ #generator-panel .gp-fuelinfo .gp-label{grid-area:1/1/2/2;font-size:11.5px;white-space:normal}
+ #generator-panel .gp-fuelamount{grid-area:1/2/2/3;font-size:18px;margin:0;text-align:right}
+ #generator-panel .gp-fuelinfo .gp-bar{grid-area:2/1/3/2;margin:0;height:6px}
+ #generator-panel .gp-fuelinfo .gp-note{grid-area:2/2/3/3;text-align:right;white-space:nowrap}
+ #generator-panel .gp-session{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #generator-panel .gp-session .gp-box,#generator-panel .gp-session .gp-empty{display:block;grid-column:auto;padding:4px 6px}
+ #generator-panel .gp-session .gp-value{margin-top:2px;text-align:left;font-size:14px}
+ #generator-panel .gp-stop-title{font-size:13.5px}
+ #generator-panel .gp-head{gap:4px}
+ #generator-panel .gp-title{white-space:nowrap}
+ #generator-panel .gp-model{font-size:10px;margin-left:4px}
+ #generator-panel .gp-brand{display:none}
+ #generator-panel .gp-idle-costs{flex-wrap:wrap;justify-content:center;text-align:center;gap:2px 10px}
+ #generator-panel .gp-idle .gp-idle-main{gap:6px}
+ #generator-panel .gp-idle-fuel{gap:5px;min-width:0}
+ #generator-panel .gp-idle .gp-badge{padding:2px 6px}
+}
+@media(max-width:340px){
+ #generator-panel .gp-model{display:none}
+ #generator-panel .gp-idle-art svg{width:34px;height:25px}
+ #generator-panel.gp-idle .gp-tank{width:12px;height:24px}
+ #generator-panel .gp-idle-name .gp-title{font-size:14px}
+ #generator-panel .gp-idle-name .gp-note{font-size:9.5px}
+ #generator-panel .gp-idle-fuel .gp-value{font-size:13px}
+ #generator-panel .gp-idle-name .gp-note{white-space:normal;max-width:85px}
+ #generator-panel .gp-stop-title{font-size:12.5px}
+ #generator-panel .gp-costs .gp-box,#generator-panel .gp-session .gp-box{padding-left:4px;padding-right:4px}
+ #generator-panel .gp-label{font-size:10px}
+ #generator-panel .gp-costs .gp-value{font-size:12.5px}
+ #generator-panel .gp-maint{font-size:10.5px}
+}
+@media(min-width:650px){
+ #generator-panel{padding:8px 12px}
+ #generator-panel .gp-head{margin-bottom:5px}
+ #generator-panel .gp-body{grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr) minmax(0,.9fr);gap:7px}
+ #generator-panel .gp-left,#generator-panel .gp-right{display:contents}
+ #generator-panel .gp-flow{grid-area:1/1/2/2;min-height:72px;padding:4px 10px}
+ #generator-panel .gp-fuelbox{grid-area:1/2/2/3;gap:9px;padding:5px 9px}
+ #generator-panel .gp-session{grid-area:1/3/2/4;grid-template-columns:minmax(0,1fr);gap:2px;padding:4px 0}
+ #generator-panel .gp-session .gp-box,#generator-panel .gp-session .gp-empty{grid-column:auto;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:4px;padding:2px 8px}
+ #generator-panel .gp-session .gp-value{margin:0;font-size:16px}
+ #generator-panel #gp-stop{grid-area:2/1/4/4}
+ #generator-panel .gp-costs{grid-area:4/1/5/4}
+ #generator-panel .gp-genart{width:92px;height:53px}
+ #generator-panel .gp-battart{width:78px;height:49px}
+ #generator-panel .gp-caption{font-size:12px}
+ #generator-panel .gp-wire{height:65px;margin:0 6px}
+ #generator-panel .gp-kw{font-size:28px}
+ #generator-panel .gp-wire svg{top:33px;height:16px}
+ #generator-panel .gp-subwire{font-size:11.5px;top:51px}
+ #generator-panel .gp-tank{width:27px;height:50px}
+ #generator-panel .gp-tank:first-child{width:32px;height:57px}
+ #generator-panel .gp-fuelamount{font-size:24px}
+ #generator-panel .gp-bar{margin:4px 0}
+ #generator-panel .gp-stop{display:flex;align-items:center;gap:12px;padding:6px 11px;height:100%}
+ #generator-panel .gp-stop-title{font-size:17px;white-space:nowrap}
+ #generator-panel .gp-stop-detail{font-size:13px;margin:0}
+ #generator-panel .gp-costs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #generator-panel .gp-costs .gp-box{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 9px}
+ #generator-panel .gp-costs .gp-value{font-size:17px;margin:0}
+ #generator-panel .gp-foot{display:flex;align-items:center;gap:14px;border-top:1px solid #303942;margin-top:7px;padding-top:5px}
+ #generator-panel .gp-costlife{flex:none;margin:0;text-align:left}
+ #generator-panel .gp-maint{flex:1;border-top:0;padding:0;margin:0}
+ #generator-panel .gp-saved{font-size:13px}
+ #generator-panel.gp-idle .gp-head{margin:0}
+}
+@media(min-width:650px) and (max-width:900px){
+ #generator-panel .gp-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #generator-panel .gp-flow{grid-area:1/1/2/2}
+ #generator-panel .gp-fuelbox{grid-area:2/1/3/2}
+ #generator-panel #gp-stop{grid-area:1/2/2/3;display:block}
+ #generator-panel .gp-session{grid-area:2/2/3/3}
+ #generator-panel .gp-costs{grid-area:4/1/5/3}
+ #generator-panel .gp-foot{display:block}
+ #generator-panel .gp-costlife{text-align:center;margin-bottom:4px}
+}
+
+#generator-panel .gp-idle-status{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;margin-top:2px}
+#generator-panel .gp-idle-name{flex:none;min-width:0}
+#generator-panel .gp-idle-fuel{flex:none}
+#generator-panel .gp-idle-main{flex-wrap:wrap;row-gap:4px}
+@media(max-width:649px){
+ #generator-panel .gp-idle-model{display:none}
+ #generator-panel .gp-idle-fuel .gp-value{font-size:14px;margin:0}
+ #generator-panel .gp-idle-costs{justify-content:center}
+ #generator-panel .gp-genart{width:70px}
+ #generator-panel .gp-subwire{font-size:9.5px}
+}
+@media(max-width:340px){
+ #generator-panel .gp-idle-main{gap:5px}
+ #generator-panel .gp-idle-art svg{width:39px;height:28px}
+ #generator-panel.gp-idle .gp-tank{width:13px;height:25px}
+ #generator-panel .gp-genart{width:62px}
+ #generator-panel .gp-stop-title{font-size:12px}
+}
+
+/* Estimated tank exhaustion beside the fuel gauge */
+#generator-panel .gp-fuelbox{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:6px}
+#generator-panel .gp-fuelinfo{display:block;min-width:0}
+#generator-panel .gp-fuelinfo .gp-label{white-space:normal}
+#generator-panel .gp-fuelinfo .gp-bar{margin:3px 0}
+#generator-panel .gp-fuelamount{margin:1px 0}
+#generator-panel .gp-fuelinfo .gp-note{text-align:left;white-space:normal}
+#generator-panel .gp-exhaust{align-self:stretch;display:flex;flex-direction:column;justify-content:center;border-left:1px solid #35505a;padding-left:8px;min-width:0;color:#78e5eb}
+#generator-panel .gp-exhaust-time{font-size:13px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+#generator-panel .gp-exhaust-hours{font-size:12px;font-weight:650;margin-top:2px;color:#c5f5f6}
+#generator-panel .gp-metrics{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px}
+#generator-panel .gp-session{grid-template-columns:repeat(2,minmax(0,1fr))}
+#generator-panel .gp-costs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#generator-panel .gp-idle-runtime{color:#78e5eb;font-size:12px;font-weight:750;line-height:1.2;max-width:105px}
+
+@media(max-width:649px){
+ #generator-panel .gp-metrics{grid-column:1 / -1;order:4;grid-template-columns:minmax(0,1fr);gap:4px}
+ #generator-panel .gp-exhaust{padding-left:6px}
+ #generator-panel .gp-idle-main{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 7px;align-items:center}
+ #generator-panel .gp-idle-art{grid-column:1;grid-row:1}
+ #generator-panel .gp-idle-name{grid-column:2;grid-row:1;display:flex;align-items:center;gap:7px}
+ #generator-panel .gp-idle-status{margin:0}
+ #generator-panel .gp-idle-fuel{grid-column:1 / -1;grid-row:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;width:100%;margin:0;text-align:left;gap:7px}
+ #generator-panel .gp-idle-art svg{width:36px;height:24px}
+ #generator-panel .gp-idle-runtime{text-align:right;max-width:none}
+ #generator-panel .gp-idle-fuelinfo{display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 5px}
+ #generator-panel .gp-idle-fuelinfo .gp-label{flex-basis:100%}
+}
+@media(max-width:340px){
+ #generator-panel .gp-fuelbox{gap:4px;grid-template-columns:auto minmax(0,.9fr) minmax(0,1.2fr)}
+ #generator-panel .gp-tank{width:16px;height:32px}
+ #generator-panel .gp-tank:first-child{width:18px;height:37px}
+ #generator-panel .gp-exhaust-time{font-size:12px}
+ #generator-panel .gp-fuelamount{font-size:16px}
+ #generator-panel .gp-fuelamount small{font-size:10px}
+ #generator-panel .gp-exhaust{padding-left:4px}
+}
+@media(min-width:650px){
+ #generator-panel .gp-body{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);grid-template-rows:auto;gap:7px}
+ #generator-panel .gp-flow{grid-area:1/1/2/2;min-height:74px}
+ #generator-panel .gp-fuelbox{grid-area:1/2/2/3;gap:10px;padding:5px 10px}
+ #generator-panel #gp-stop{grid-area:2/1/3/3;height:auto}
+ #generator-panel .gp-metrics{grid-area:3/1/4/3;gap:7px}
+ #generator-panel .gp-session{grid-area:auto;padding:0;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #generator-panel .gp-costs{grid-area:auto;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #generator-panel .gp-exhaust{padding-left:12px}
+ #generator-panel .gp-exhaust-time{font-size:20px;line-height:1.15}
+ #generator-panel .gp-exhaust-hours{font-size:16px;margin-top:4px}
+ #generator-panel .gp-idle-runtime{font-size:17px;max-width:none;margin-left:10px;padding-left:12px;border-left:1px solid #35505a}
+}
+@media(min-width:650px) and (max-width:900px){
+ #generator-panel .gp-body{grid-template-columns:minmax(0,1fr)}
+ #generator-panel .gp-flow{grid-area:1/1/2/2}
+ #generator-panel #gp-stop{grid-area:2/1/3/2;display:block}
+ #generator-panel .gp-fuelbox{grid-area:3/1/4/2}
+ #generator-panel .gp-metrics{grid-area:4/1/5/2}
+}
+
+@media(max-width:649px){
+ #generator-panel .gp-exhaust-label{display:block;font-size:11px;font-weight:650}
+ #generator-panel .gp-exhaust-hours{margin-top:1px}
+ #generator-panel.gp-idle{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;align-items:center}
+ #generator-panel.gp-idle[hidden]{display:none}
+ #generator-panel .gp-idle-main{display:contents}
+ #generator-panel .gp-idle-art{grid-area:1/1/2/2;display:none}
+ #generator-panel .gp-idle-name{grid-area:1/1/2/2}
+ #generator-panel .gp-idle-costs{display:contents}
+ #generator-panel .gp-idle-costs>span:first-child{grid-area:1/2/2/3;text-align:right}
+ #generator-panel .gp-idle-fuel{grid-area:2/1/3/3}
+ #generator-panel .gp-idle-costs>.gp-lifetime{grid-area:3/1/4/3;text-align:center}
+ #generator-panel.gp-idle .gp-maint{grid-column:1 / -1;grid-row:5;margin-top:1px}
+ #generator-panel.gp-idle .gp-saved{grid-column:1 / -1;grid-row:4;margin:0}
+ #generator-panel.gp-idle .gp-stale{grid-column:1 / -1;grid-row:6;margin:0}
+}
+@media(min-width:650px){
+ #generator-panel .gp-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #generator-panel .gp-metrics>.gp-session,#generator-panel .gp-metrics>.gp-costs{display:contents}
+ #generator-panel .gp-metrics .gp-box{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:4px 9px}
+ #generator-panel .gp-fuelbox{grid-template-columns:auto minmax(0,.8fr) minmax(0,1.65fr);gap:8px}
+ #generator-panel .gp-exhaust{padding-left:10px}
+ #generator-panel .gp-exhaust-time{font-size:18px}
+}
+@media(min-width:901px){
+ #generator-panel .gp-body{grid-template-columns:minmax(0,.74fr) minmax(0,1.26fr)}
+ #generator-panel .gp-genart{width:78px;height:49px}
+ #generator-panel .gp-battart{width:66px;height:44px}
+}
+
+@media(max-width:649px){
+ #generator-panel.gp-idle{grid-template-columns:auto minmax(0,1fr) auto;gap:3px 5px}
+ #generator-panel .gp-idle-art{display:block;grid-area:1/1/2/2}
+ #generator-panel .gp-idle-name{grid-area:1/2/2/3}
+ #generator-panel .gp-idle-costs>span:first-child{grid-area:1/3/2/4;font-size:11px;white-space:nowrap}
+ #generator-panel .gp-idle-fuel{grid-area:2/1/3/4}
+ #generator-panel .gp-idle-costs>.gp-lifetime{grid-area:3/1/4/4}
+}
+@media(max-width:649px){
+ #generator-panel .gp-idle-name{flex-wrap:wrap;gap:2px 6px}
+}
+@media(min-width:650px){
+ #generator-layout.gp-scroll{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+ #generator-layout.gp-scroll>#diagram{flex:0 0 100%;height:100%;min-height:100%}
+ #generator-panel.gp-running .gp-scrollhint{display:block;text-align:center;color:#9da7b3;font-size:11px;line-height:1;margin:4px 0 -1px}
+}
 </style>
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="errpill nodata" id="pred-err-pill" type="button" title="Prediction error vs measured shunts (tap for details)">Err <span class="err-val">…</span></button><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
-<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
-<main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main>
-<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy &amp; legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
+<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display & Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
+<div id="generator-layout"><section id="generator-panel" aria-label="Generator" hidden></section><main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main></div>
+<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy & legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
 <footer class="ft" id="foot"></footer>
-<div class="sleep">To keep the screen on: iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</div>
+<div class="sleep">To keep the screen on: iPad Settings > Display & Brightness > Auto-Lock > Never.</div>
 </div></details>
 <div id="power-ticker" hidden role="region" aria-label="Farm information ticker" title="Tap to pause or resume"><div class="ticker-track"><div class="ticker-group" id="ticker-content"></div><div class="ticker-group" id="ticker-copy" aria-hidden="true"></div></div></div>
 </div>
@@ -495,7 +871,7 @@ function stormPropanePanel(data, top) {
     const sp = data && data.storm_propane && typeof data.storm_propane === "object" ? data.storm_propane : null;
     if (!sp || sp.error || sp.needed == null) return { svg: "", height: 0 };
     const n = v => (typeof v === "number" && isFinite(v)) ? v : null;
-    const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const esc = s => String(s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
     const gal = n(sp.gallons), usd = n(sp.full_cost_usd);
     const wg = sp.with_gaming && typeof sp.with_gaming === "object" ? sp.with_gaming : null;
     const through = sp.through_label ? String(sp.through_label) : "";
@@ -2067,6 +2443,8 @@ function oak293PlaceStormPropane(svg, area, fullH, reserve, rowPx, gapPx) {
 function layoutLargeDiagram(svg, area) {
   var L=prepareLargeDiagram(svg);
   var wide=area.width > area.height*1.05;
+  var gpArea=document.getElementById("generator-layout"),gpShown=document.getElementById("generator-panel");
+  if(gpArea&&gpShown&&!gpShown.hidden){var gpRect=gpArea.getBoundingClientRect();wide=gpRect.width>gpRect.height*1.05;}
   var W=wide?1340:1000;
   var H=W*area.height/area.width;
   var fullH=H, stormReserve=0, stormRowPx=0, stormGapPx=0;
@@ -3528,6 +3906,7 @@ if (errPillBtn) {
 }
 
 function render(d) {
+  renderGenerator(d);
   renderPowerTicker(d);
   try { renderExtraPanels(d); } catch (e) {}
   var html = buildFlowHtml(d, new Date());
@@ -3552,6 +3931,254 @@ function render(d) {
   tickShedCountdowns();
   scheduleLayout();
 }
+
+
+// Live generator panel. All displayed generator readings come from feed.generator.
+var gpPanel = document.getElementById("generator-panel");
+var gpLayout = document.getElementById("generator-layout");
+var gpData = null;
+function gpNum(v) {
+  if (typeof v === "number") return isFinite(v) ? v : null;
+  if (typeof v === "string" && v.trim() !== "") { var x = Number(v); return isFinite(x) ? x : null; }
+  return null;
+}
+function gpStr(v) { return typeof v === "string" ? v.trim() : ""; }
+function gpEsc(v) {
+  return String(v == null ? "" : v).replace(/&/g,"\u0026amp;").replace(/</g,"\u0026lt;").replace(/>/g,"\u0026gt;").replace(/"/g,"\u0026quot;").replace(/'/g,"\u0026#39;");
+}
+function gpFirst(a,b) { var x=gpNum(a); return x!==null?x:gpNum(b); }
+function gpF(v,d) {
+  v=gpNum(v); if(v===null)return "—";
+  return v.toLocaleString("en-US",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+}
+function gpMoney(v,d) {
+  v=gpNum(v); if(v===null)return "—";
+  if(d==null)d=2;
+  return (v<0?"-":"")+"$"+gpF(Math.abs(v),d);
+}
+function gpDur(h) {
+  h=gpNum(h); if(h===null)return "—";
+  var m=Math.max(0,Math.round(h*60));
+  if(m<60)return m+"m";
+  return Math.floor(m/60)+"h "+(m%60)+"m";
+}
+function gpTime(v) {
+  if(typeof v!=="string"||!v)return null;
+  var t=Date.parse(v); return isFinite(t)?t:null;
+}
+var gpMonths=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function gpDay(v) {
+  var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(gpStr(v));
+  if(!m)return null;
+  var y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]);
+  if(mo<1||mo>12||d<1||d>31)return null;
+  return Date.UTC(y,mo-1,d);
+}
+function gpDateText(t) {
+  if(t===null)return "";
+  var d=new Date(t);
+  return gpMonths[d.getUTCMonth()]+" "+d.getUTCDate()+", "+d.getUTCFullYear();
+}
+function gpToday() {
+  try {
+    var p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    var o={};p.forEach(function(x){o[x.type]=x.value;});
+    return Date.UTC(Number(o.year),Number(o.month)-1,Number(o.day));
+  }catch(e){var d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());}
+}
+function gpClock(t) {
+  try{return new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",hour:"numeric",minute:"2-digit",hour12:true}).format(new Date(t));}
+  catch(e){return "";}
+}
+function gpGeneratorArt() {
+  return "<svg class='gp-genart' viewBox='0 0 120 72' aria-hidden='true'>"+
+   "<path d='M14 61V15Q14 8 22 8H99Q107 8 107 15V61' fill='none' stroke='#aab4bf' stroke-width='4' stroke-linejoin='round'/>"+
+   "<path d='M12 59H108' stroke='#aab4bf' stroke-width='4' stroke-linecap='round'/>"+
+   "<path d='M23 19Q23 13 30 13H88Q96 13 96 20V29H23Z' fill='#f0883e'/>"+
+   "<rect x='43' y='10' width='13' height='5' rx='2' fill='#ffc078'/>"+
+   "<rect x='23' y='32' width='38' height='24' rx='5' fill='#56616e' stroke='#8b949e' stroke-width='1.5'/>"+
+   "<circle cx='41' cy='44' r='9' fill='#252d36' stroke='#b1bac5' stroke-width='2'/>"+
+   "<path d='M41 38V50M35 44H47' stroke='#c9d1d9' stroke-width='2'/>"+
+   "<rect x='65' y='32' width='32' height='24' rx='3' fill='#f0883e'/>"+
+   "<rect x='70' y='37' width='9' height='9' rx='1.5' fill='#252d36'/>"+
+   "<rect x='83' y='37' width='9' height='9' rx='1.5' fill='#252d36'/>"+
+   "<path d='M71 51H91' stroke='#572d16' stroke-width='2'/>"+
+   "<circle cx='23' cy='61' r='8' fill='#0d1117' stroke='#c9d1d9' stroke-width='2.5'/>"+
+   "<circle cx='23' cy='61' r='2.5' fill='#c9d1d9'/>"+
+   "<path d='M98 59V67H107' fill='none' stroke='#aab4bf' stroke-width='4' stroke-linecap='round'/>"+
+  "</svg>";
+}
+function gpTank(pct,i) {
+  var known=pct!==null, p=known?Math.max(0,Math.min(100,pct)):0;
+  var color=known&&p<=15?"#ff7b72":known&&p<=30?"#ffb020":"#39c5d2";
+  var h=43*p/100, id="gp-tank-clip-"+i;
+  return "<svg class='gp-tank' viewBox='0 0 36 68' aria-hidden='true'>"+
+   "<defs><clipPath id='"+id+"'><path d='M18 15C5 15 3 23 3 31V53C3 61 8 63 18 63S33 61 33 53V31C33 23 31 15 18 15Z'/></clipPath></defs>"+
+   "<path d='M9 13V5H27V13M14 5V2H22V5M12 10H24M18 2V13' fill='none' stroke='#b8c2cc' stroke-width='2.4' stroke-linejoin='round'/>"+
+   "<path d='M18 15C5 15 3 23 3 31V53C3 61 8 63 18 63S33 61 33 53V31C33 23 31 15 18 15Z' fill='#293440'/>"+
+   "<rect x='0' y='"+(63-h).toFixed(2)+"' width='36' height='"+(h+5).toFixed(2)+"' fill='"+color+"' clip-path='url(#"+id+")'/>"+
+   "<path d='M3 32H33' stroke='#e6edf3' stroke-opacity='.45' stroke-width='1.3'/>"+
+   "<path d='M9 25Q7 31 8 50' fill='none' stroke='#fff' stroke-opacity='.4' stroke-width='2.5' stroke-linecap='round'/>"+
+   "<path d='M18 15C5 15 3 23 3 31V53C3 61 8 63 18 63S33 61 33 53V31C33 23 31 15 18 15Z' fill='none' stroke='#c5ced6' stroke-width='1.6'/>"+
+   "<path d='M8 63V66H28V63' fill='none' stroke='#aab4bf' stroke-width='2'/>"+
+  "</svg>";
+}
+function gpMetric(label,value,cls,id) {
+  return "<div class='gp-box "+(cls||"")+"'><span class='gp-label'>"+label+"</span><span class='gp-value'"+(id?" id='"+id+"'":"")+">"+value+"</span></div>";
+}
+function gpRuntime(g) {
+  var run=gpNum(g.run_h), start=gpTime(g.start_iso), now=Date.now();
+  if(g.running===true){
+    if(start!==null&&now>=start)return (now-start)/3600000;
+    var upd=gpTime(g.updated_iso);
+    if(run!==null&&upd!==null&&now>upd)return run+(now-upd)/3600000;
+  }
+  return run;
+}
+function gpStop(g) {
+  var status=gpStr(g.stop_status), at=gpStr(g.stop_at_pt), iso=gpTime(g.stop_at_iso);
+  var mins=gpNum(g.stop_in_min), reason=gpStr(g.stop_reason), target=gpNum(g.stop_target_soc);
+  if(iso!==null){
+    mins=Math.ceil((iso-Date.now())/60000);
+    if(!at)at=gpClock(iso);
+  }else if(mins!==null){
+    var upd=gpTime(g.updated_iso);
+    if(upd!==null&&Date.now()>upd)mins-=Math.floor((Date.now()-upd)/60000);
+  }
+  if(status!=="now"&&status!=="soon"&&status!=="keep")status="";
+  if(!status&&mins===null&&!at&&!reason&&target===null)return "";
+  if(mins!==null&&mins<=0)status="now";
+  else if(status!=="now"&&mins!==null&&mins<=15)status="soon";
+  var title;
+  if(status==="now")title="OK to turn off now";
+  else if(at)title=(status==="soon"?"Shut off soon: ":"Good time to shut off: ")+gpEsc(at)+(mins!==null?" (in "+gpDur(mins/60)+")":"");
+  else if(mins!==null)title=(status==="soon"?"Shut off soon":"Good time to shut off")+" in "+gpDur(mins/60);
+  else title=status==="soon"?"Shut off soon":status==="keep"?"Keep generator running":"Generator shutoff advice";
+  var detail=(target!==null?"<b class='gp-target'>Target "+gpF(target,0)+"%</b>":"")+(target!==null&&reason?" · ":"")+gpEsc(reason);
+  return "<div class='gp-stop gp-"+status+"'><div class='gp-stop-title'><span>"+title+"</span></div>"+
+    (detail?"<div class='gp-stop-detail'>"+detail+"</div>":"")+"</div>";
+}
+function gpHide() {
+  if(gpPanel){gpPanel.hidden=true;gpPanel.innerHTML="";gpPanel.className="";gpPanel.__gpHtml=null;}
+  if(gpLayout){gpLayout.className="";gpLayout.scrollTop=0;}
+}
+function renderGenerator(d) {
+  if(!gpPanel)return;
+  try {
+    var g=d&&d.generator;
+    if(!g||typeof g!=="object"||Array.isArray(g)){gpData=null;gpHide();return;}
+    gpData=d;
+    var running=g.running===true;
+    var burn=gpNum(g.burn_gal_h), left=gpNum(g.fuel_left_gal), full=gpNum(g.fuel_full_gal);
+    var pct=gpNum(g.fuel_pct);
+    if(pct===null&&left!==null&&full!==null&&full>0)pct=left/full*100;
+    if(pct!==null)pct=Math.max(0,Math.min(100,pct));
+    var hours=gpNum(g.hours_left);
+    if(hours===null&&running&&left!==null&&burn!==null&&burn>0)hours=left/burn;
+    var fuelColor=pct!==null&&pct<=15?"#ff7b72":pct!==null&&pct<=30?"#ffb020":"#39c5d2";
+    var tanks="<span class='gp-tanks' role='img' aria-label='Three propane tanks, combined level "+(pct===null?"unknown":gpF(pct,0)+"%")+"'>"+gpTank(pct,0)+gpTank(pct,1)+gpTank(pct,2)+"</span>";
+    var hm=gpNum(g.hour_meter),last=gpNum(g.oil_last_hm),interval=gpNum(g.oil_interval_h),dueIn=gpNum(g.oil_due_in_h);
+    var dueHm=last!==null&&interval!==null?last+interval:(hm!==null&&dueIn!==null?hm+dueIn:null);
+    if(hm!==null&&dueHm!==null){
+      // Use the same live runtime when the hour meter is based on this session.
+      if(dueIn===null)dueIn=dueHm-hm;
+    }
+    var dueDate=gpDay(g.oil_due_date), lastDate=gpDay(g.oil_last_date), months=gpNum(g.oil_interval_months);
+    if(dueDate===null&&lastDate!==null&&months!==null){
+      var ld=new Date(lastDate), yy=ld.getUTCFullYear(), mm=ld.getUTCMonth()+Math.round(months);
+      var end=new Date(Date.UTC(yy,mm+1,0)).getUTCDate();
+      dueDate=Date.UTC(yy,mm,Math.min(ld.getUTCDate(),end));
+    }
+    var days=dueDate!==null?Math.round((dueDate-gpToday())/86400000):null;
+    var oilClass="",oilSuffix="";
+    if((dueIn!==null&&dueIn<=0)||(days!==null&&days<=0)){oilClass=" gp-due";oilSuffix=" · NOW";}
+    else if((dueIn!==null&&dueIn<=Math.max(2,(interval||20)*.2))||(days!==null&&days<=3)){oilClass=" gp-warn";oilSuffix=" · Soon";}
+    var oilParts=[];
+    if(dueHm!==null)oilParts.push(gpF(dueHm,dueHm%1?1:0)+" h");
+    if(dueDate!==null)oilParts.push(gpDateText(dueDate));
+    var oilTitle="Oil changed"+(gpStr(g.oil_last_date)?" "+gpEsc(g.oil_last_date):"")+(last!==null?" at "+gpF(last,1)+" h":"")+(dueIn!==null?". "+gpF(dueIn,1)+" h remaining":"");
+    var lifetime=gpNum(g.cost_lifetime_usd), lifeRate=gpNum(g.cost_lifetime_per_h_usd);
+    var lifeText="Lifetime (est.) "+gpMoney(lifetime,lifetime!==null&&Math.abs(lifetime)>=1000?0:2)+" · "+gpMoney(lifeRate)+"/h incl. purchase";
+    var lifeDetails=[];
+    if(gpNum(g.purchase_usd)!==null)lifeDetails.push("Purchase "+gpMoney(g.purchase_usd));
+    if(gpNum(g.run_lifetime_h)!==null)lifeDetails.push(gpF(g.run_lifetime_h,1)+" h");
+    if(gpNum(g.fuel_lifetime_gal)!==null)lifeDetails.push(gpF(g.fuel_lifetime_gal,1)+" gal");
+    var lifeHtml="<span class='gp-lifetime' title='"+gpEsc(lifeDetails.join(" · "))+"'>"+lifeText+"</span>";
+    var maint="<div class='gp-maint'><span>Hour meter <b>"+gpF(hm,1)+(hm!==null?" h":"")+"</b></span><span class='gp-oil"+oilClass+"' title=\""+oilTitle+"\">Oil due "+(oilParts.length?oilParts.join(" or "):"—")+oilSuffix+"</span></div>";
+    var updated=gpTime(g.updated_iso);
+    var stale=updated!==null&&Date.now()-updated>15*60000?"<div class='gp-stale'>Generator readings are over 15 minutes old.</div>":"";
+    var avoided=gpNum(g.generator_h_avoided_session);
+    var savedHtml=avoided!==null&&avoided>=0?"<div class='gp-saved'>Transfer saved "+gpF(Math.round(avoided*60),0)+" min of run time</div>":"";
+    var html;
+    if(!running){
+      html="<div class='gp-idle-main'><span class='gp-idle-art'>"+gpGeneratorArt()+"</span><div class='gp-idle-name'><span class='gp-title'>Generator</span><div class='gp-idle-status'><span class='gp-badge'>"+(g.running===false?"Idle":"Status unknown")+"</span><span class='gp-note gp-idle-model'>DuroMax XP13000EH</span></div></div>"+
+       "<div class='gp-idle-fuel'>"+tanks+"<div class='gp-idle-fuelinfo'><span class='gp-label'>Propane left</span><span class='gp-value'>"+gpF(left,1)+(left!==null?" gal":"")+(pct!==null?" <small>· "+gpF(pct,0)+"%</small>":"")+"</span></div><div class='gp-idle-runtime'>"+(gpNum(g.empty_runtime_h)!==null?gpF(Math.max(0,gpNum(g.empty_runtime_h)),1):"—")+" h of run time left</div></div></div>"+
+       "<div class='gp-idle-costs'><span>Session "+(gpNum(g.run_h)!==null?gpDur(g.run_h)+" · ":"")+gpMoney(g.cost_session_usd)+"</span>"+lifeHtml+"</div>"+savedHtml+maint+stale;
+    }else{
+      var kw=gpNum(g.output_kw), amps=gpNum(g.charge_a), temp=gpNum(g.outdoor_f);
+      var pf=d.power_flow&&typeof d.power_flow==="object"?d.power_flow:{};
+      var banks=pf.banks&&typeof pf.banks==="object"?pf.banks:{};
+      var bank=banks.printroom&&typeof banks.printroom==="object"?banks.printroom:{};
+      var soc=gpFirst(bank.soc_pct,d.printroom_soc_est_pct);
+      var charging=bank.direction==="charging";
+      var active=kw!==null&&kw>0;
+      var kwText=kw===null?"— kW":(charging&&kw>0?"+":"")+gpF(kw,1)+" kW";
+      var source=g.output_source==="estimate"?"estimated":g.output_source==="measured"?"measured":"";
+      var sub=[source,amps!==null?gpF(amps,0)+" A":""].filter(Boolean).join(" · ");
+      var batt=Math.max(0,Math.min(100,soc===null?0:soc));
+      var battery="<svg class='gp-battart' viewBox='0 0 90 58' aria-hidden='true'><rect x='82' y='20' width='6' height='18' rx='2' fill='#aab4bf'/><rect x='2' y='4' width='80' height='50' rx='8' fill='#101820' stroke='#aab4bf' stroke-width='2.5'/><rect x='7' y='9' width='"+(70*batt/100).toFixed(1)+"' height='40' rx='4' fill='#238636'/><text x='42' y='36' text-anchor='middle' fill='#fff' font-size='21' font-weight='800'>"+(soc===null?"—":gpF(soc,0)+"%")+"</text></svg>";
+      var flow="<div class='gp-flow'><div class='gp-end'>"+gpGeneratorArt()+"<span class='gp-caption'>Generator</span></div>"+
+       "<div class='gp-wire'><div class='gp-kw'>"+kwText+"</div><svg viewBox='0 0 160 16' preserveAspectRatio='none' aria-hidden='true'><path d='M0 8H151' fill='none' stroke='#294c3b' stroke-width='5'/><path class='gp-moving"+(active?"":" gp-off")+"' d='M0 8H151' fill='none' stroke='#62e392' stroke-width='4'/><path d='M145 2L158 8L145 14Z' fill='"+(active?"#62e392":"#59636e")+"'/></svg><div class='gp-subwire'>"+gpEsc(sub)+"</div></div>"+
+       "<div class='gp-end'>"+battery+"<span class='gp-caption'>Power Station</span></div></div>";
+      var emptyAt=gpStr(g.empty_at_pt), emptyIso=gpTime(g.empty_at_iso);
+      if(!emptyAt&&emptyIso!==null){
+        try{emptyAt=new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",weekday:"short"}).format(new Date(emptyIso))+" "+gpClock(emptyIso);}catch(e){}
+      }
+      var remaining=gpFirst(g.hours_left,g.empty_runtime_h);
+      if(remaining===null)remaining=hours;
+      var exhaust="<div class='gp-exhaust'><div class='gp-exhaust-time'><span class='gp-exhaust-label'>Tanks empty</span> "+(emptyAt?"<span>~"+gpEsc(emptyAt)+"</span>":"—")+"</div><div class='gp-exhaust-hours'>"+(remaining!==null?"("+gpF(Math.max(0,remaining),1)+" h left)":"(— h left)")+"</div></div>";
+      var fuel="<div class='gp-box gp-fuelbox'>"+tanks+"<div class='gp-fuelinfo'><span class='gp-label'>Propane left</span><div class='gp-fuelamount'>"+gpF(left,1)+(left!==null?" <small>gal</small>":"")+"</div><div class='gp-bar'><i style='width:"+(pct===null?0:pct).toFixed(1)+"%;background:"+fuelColor+"'></i></div><div class='gp-note'>"+(pct===null?"—":gpF(pct,0)+"%")+(full!==null?" of "+gpF(full,full%1?1:0)+" gal":"")+"</div></div>"+exhaust+"</div>";
+      var start=gpStr(g.start_pt), startIso=gpTime(g.start_iso);
+      if(!start&&startIso!==null)start=gpClock(startIso);
+      var used=gpNum(g.fuel_used_gal);
+      var session="<div class='gp-session'>"+
+       gpMetric("Run time",gpDur(gpRuntime(g)),"", "gp-runtime")+
+       gpMetric("Propane used",used===null?"—":gpF(used,2)+" <small>gal</small>")+"</div>";
+      var burnLabel="Burn rate"+(temp!==null?" · "+gpF(temp,0)+"°F":"");
+      var costs="<div class='gp-costs'>"+
+       gpMetric(burnLabel,burn===null?"—":gpF(burn,2)+" <small>gal/h</small>")+
+       gpMetric("Cost per hour",gpMoney(g.cost_per_h_usd)+(gpNum(g.cost_per_h_usd)!==null?"<small>/h</small>":""))+
+       gpMetric("Session cost",gpMoney(g.cost_session_usd))+"</div>";
+      html="<div class='gp-head'><div class='gp-title'>Generator<span class='gp-model'><span class='gp-brand'>DuroMax </span>XP13000EH</span></div><span class='gp-badge'><i class='gp-dot'></i>Running"+(start?" since "+gpEsc(start):"")+"</span></div>"+
+       "<div class='gp-body'><div class='gp-left'>"+flow+fuel+"</div><div class='gp-right'><div id='gp-stop'>"+gpStop(g)+"</div><div class='gp-metrics'>"+session+costs+"</div></div></div>"+
+       savedHtml+"<div class='gp-foot'><div class='gp-costlife'>"+lifeHtml+"</div>"+maint+"</div>"+stale+"<div class='gp-scrollhint'>Scroll for full power flow ↓</div>";
+    }
+    var oldMode=gpPanel.className;
+    gpPanel.className=running?"gp-running":"gp-idle";
+    gpPanel.hidden=false;
+    if(gpPanel.__gpHtml!==html||oldMode!==gpPanel.className){
+      gpPanel.innerHTML=html;
+      gpPanel.__gpHtml=html;
+    }
+    if(gpLayout){
+      gpLayout.className=running?"gp-scroll":"";
+      if(oldMode!==gpPanel.className)gpLayout.scrollTop=0;
+    }
+  }catch(e){
+    gpData=null;
+    gpHide();
+  }
+}
+var gpLastStop="";
+setInterval(function(){
+  try{
+    if(!gpData||!gpData.generator||gpData.generator.running!==true||!gpPanel||gpPanel.hidden)return;
+    var g=gpData.generator, el=document.getElementById("gp-runtime");
+    if(el){var t=gpDur(gpRuntime(g));if(el.textContent!==t)el.textContent=t;}
+    var stop=document.getElementById("gp-stop");
+    if(stop){var s=gpStop(g);if(stop.innerHTML!==s){stop.innerHTML=s;}}
+  }catch(e){}
+},1000);
 
 function tickShedCountdowns() {
   try { shedCountdownTick(diagram); } catch (e) {}
