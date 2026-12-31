@@ -11965,11 +11965,9 @@ line(ctx,x-8,y-8,x+8,y-15,"#424d57",1.1);
 line(ctx,x+8,y-8,x-8,y-15,"#424d57",1.1);
 poly(ctx,[[x+4,y-17],[176,y-11],[176,y-7.5],[x+3,y-13]],"#6c7a87","#1b2229",0.75);
 if(pouring){
-// Active chute gate glow + ore flowing into chute
 line(ctx,x+5,y-15,176,y-9.5,"#d8c29d",2.2);
 drawGem(ctx,172,y-10.5,1.2,0.4,true,"chute");
 }
-// Ore mound inside hopper top
 var fill=sc.hopperFill;
 if(fill>0.05){
 var mh=3+6*fill;
@@ -11977,11 +11975,9 @@ oval(ctx,x,y-22.5,8.5,mh*0.5,"#9b7650","#4b3827",0.5);
 drawGem(ctx,x-3,y-23-mh*0.2,1.35,0.2,false,"hopper");
 drawGem(ctx,x+2.5,y-23.5-mh*0.25,1.45,-0.3,true,"hopper");
 }
-// Shaded steel hopper funnel
 var hg=ctx.createLinearGradient(x-11,y-25,x+11,y-14);
 hg.addColorStop(0,"#7e8d9c");hg.addColorStop(0.5,"#586673");hg.addColorStop(1,"#3a4550");
 poly(ctx,[[x-11,y-24],[x+11,y-24],[x+6,y-14],[x-6,y-14]],hg,"#d0d7de",0.75);
-// Hopper rim & ribs
 line(ctx,x-12,y-24,x+12,y-24,"#cfd8e0",1.4);
 line(ctx,x-3,y-23.5,x-2,y-14.5,"#2a333c",0.8);
 line(ctx,x+3,y-23.5,x+2,y-14.5,"#2a333c",0.8);
@@ -12129,7 +12125,6 @@ function oak301UnusedLegacyLoaderState(sc,active,u){
 var park=160,pick=112,hopperX=142;
 var s={x:park,dir:-1,lift:0,tip:0,load:0,moving:false,carPresent:false};
 if(!active)return s;
-// Only load/dump when a real stationary train car is physically parked at this rig's siding.
 var ls=window.__mineLoadState;
 var parkedCar=realParkedCarAtRig(sc.i);
 if(ls&&ls.active&&ls.parkedRig===sc.i&&ls.v>=0&&parkedCar){
@@ -12155,7 +12150,6 @@ a=easeIO((pu-0.80)/0.20);s.x=lerp(hopperX,park,a);s.dir=a<0.7?1:-Math.cos((a-0.7
 return s;
 }
 var a;
-// Normal dig-site cycle: loader waits until excavator has swung back to rock (u >= 0.75).
 s.x=park;return s;
 if(u>=0.75&&u<0.84){
 a=easeIO((u-0.75)/0.09);s.x=lerp(park,pick,a);s.moving=true;
@@ -12208,7 +12202,6 @@ ctx.scale(1,lc);
 var f=s.dir,turn=Math.sin(Math.acos(Math.max(-1,Math.min(1,f))));
 var body=active?"#22c7e8":"#35a9bd";
 var dark=active?"#16758f":"#1d6477";
-// Shaded chassis & cab
 var bg=ctx.createLinearGradient(0,-10,0,-4);
 bg.addColorStop(0,active?"#55cce5":"#6e7782");bg.addColorStop(1,dark);
 poly(ctx,[[-10,-10],[9,-10],[10,-4],[-10,-4]],bg,"#17252b",0.8);
@@ -12242,7 +12235,6 @@ if(play.mode!=="replay")passN=0;
 drawCountPile(ctx,passN,bx,by-1,18,14,passN<=2?3.0:2.4,"bucket","loader"+sc.i);
 ctx.restore();
 }
-// Loader roof beacon and front headlight.
 ctx.fillStyle=active?"#fffbd0":"#d5e3e8";
 ctx.fillRect(cab-2,-20,4,1.8);
 ctx.fillRect(9*f-1,-9,2.5,2.5);
@@ -12254,7 +12246,6 @@ line(ctx,wx-Math.cos(ang)*2.2,wy-Math.sin(ang)*2.2,wx+Math.cos(ang)*2.2,wy+Math.
 line(ctx,wx-Math.sin(ang)*2.2,wy+Math.cos(ang)*2.2,wx+Math.sin(ang)*2.2,wy-Math.cos(ang)*2.2,"#9aa4ae",0.6);
 });
 ctx.restore();
-// Pouring stream from loader bucket into the hopper funnel
 var ls=window.__mineLoadState;
 var tipping=false;
 if(tipping){
@@ -12268,7 +12259,6 @@ else oval(ctx,px,py,1.1,0.9,"#a18a70");
 }
 sc.loaderState=s;
 sc.oak301Pour=null;
-// Straight-down pour from the tipped bucket into the parked car. Only while this rig's train is stopped on its siding.
 var lsP=window.__mineLoadState;
 if(active&&s.carPresent&&s.tip>0.05&&s.arrived&&lsP&&lsP.active&&lsP.parkedRig===sc.i&&lsP.v>=0&&!lsP.braking&&!lsP.departing){
 var puP=lsP.loaderU||0;
@@ -12436,7 +12426,6 @@ var en=rigEnergyState(rig,sc.i);
 var nightNow=!!en.night;
 var cloudyNow=!nightNow&&(en.mode==="battery"||en.capFrac<0.22);
 var terrainKey=nightNow?"N":(cloudyNow?"C":"S");
-// Lightweight static terrain: cache each mirrored scene's background by lighting (sunny/cloudy/night).
 if(!sc.terrain || sc.terrainKey!==terrainKey){
 sc.terrain=document.createElement("canvas");
 sc.terrain.width=352;sc.terrain.height=300;
@@ -12475,7 +12464,6 @@ terrain([[0,91],[20,76],[39,82],[61,66],[78,73],[91,63],[112,79],[133,69],[151,7
 night?"#704965":"#d77e55",night?"#422f50":"#a94f43",63,150);
 terrain([[0,104],[28,91],[52,96],[73,84],[101,91],[126,82],[151,91],[176,84],[176,150],[0,150]],
 night?"#86513f":"#edaa62",night?"#452d36":"#b7653d",82,150);
-// Exposed quarry strata.
 tc.save();
 tc.beginPath();tc.moveTo(0,104);tc.lineTo(28,91);tc.lineTo(52,96);tc.lineTo(73,84);tc.lineTo(101,91);tc.lineTo(126,82);tc.lineTo(151,91);tc.lineTo(176,84);tc.lineTo(176,150);tc.lineTo(0,150);tc.closePath();tc.clip();
 var bands=night?["#9a5b43","#704033","#a66a43","#593634","#80503b","#49302f"]:["#c87343","#f0bd78","#b85f3b","#e69a56","#984b35","#cc7d48"];
@@ -12505,7 +12493,6 @@ tc.beginPath();tc.moveTo(100,108);tc.lineTo(109,104);tc.lineTo(151,103);tc.lineT
 tc.fillStyle="rgba(65,30,55,.30)";
 tc.beginPath();tc.moveTo(105,113);tc.lineTo(126,116);tc.lineTo(151,112);tc.lineTo(176,114);
 tc.lineTo(176,122);tc.lineTo(151,120);tc.lineTo(133,123);tc.lineTo(111,119);tc.closePath();tc.fill();
-// Faceted rocky outcrops and continuous mineral seams in the rear quarry wall.
 var outcrops=[[42,88,13],[61,80,10],[157,85,16],[174,91,12]];
 outcrops.forEach(function(o,k){
 var ox=o[0],oy=o[1],ow=o[2];
@@ -12610,7 +12597,6 @@ ctx.restore();
 drawRubble(ctx,sc,active,cyc);
 drawParticles(ctx,sc,dt);
 // All rig readings are in the dedicated information strip above the scene.
-// vignette
 var vg=safeRadial(ctx,88,70,30,88,75,110);
 vg.addColorStop(0,"rgba(0,0,0,0)");
 vg.addColorStop(1,"rgba(0,0,0,0.12)");
@@ -12619,7 +12605,6 @@ if(geode.active && sc.i===0){
 var gt=(time-geode.t0);
 if(gt>2.6) geode.active=false;
 else {
-// Subtle warm pulse on the rock mineral vein when a block is found (no free-flying gems).
 ctx.save();
 ctx.globalCompositeOperation="lighter";
 var glow=safeRadial(ctx,22,56,2,22,56,26);
@@ -12650,12 +12635,10 @@ ctx.restore();
 }
 var trainPuffs=[], lastTrainSpeed=0, puffAnchor=null;
 function spawnTrainPuff(x,y,vx,vy,kind){
-// Puffs are anchored to the locomotive stack: dx/dy are offsets from the stack at spawn.
 var lp=puffAnchor;
 if(!lp||!locoVisible(lp))return;
 var st=stackPoint(lp);
 if(trainPuffs.length>30)trainPuffs.shift();
-// Store the offset in the locomotive's own frame so a reversal or turn carries the puff with the stack.
 var ang=tangentAngle(lp), c=Math.cos(ang), sn=Math.sin(ang);
 var wx=x-st.x, wy=y-st.y;
 trainPuffs.push({lx:wx*c+wy*sn,ly:-wx*sn+wy*c,dx:wx,dy:wy,rise:0,age:0,life:kind==="brake"?0.55:0.95,size:kind==="brake"?1.8:2.2,kind:kind,epoch:puffEpoch});
@@ -12770,7 +12753,6 @@ carPositions=window.__tangemFreeze.cars.map(frozenPoint);
 }
 }
 }
-// Build poses for all 4 individual rig trains (each: 1 loco + 1 ore car)
 var transitPose=stepDepotTransitions(time);
 var ms, designatedRig, pipelineActive, pipelineVisual, allRigTrains, sharedOwner, primaryTr, drInfo;
 var previousRouteBatch=window.__mineRouteBatch;
@@ -12818,7 +12800,6 @@ if(spP){tLoco=spP.loco;tCar=spP.car;}
 allRigTrains.push({rig:rti,color:rCol,location:rLoc,loco:tLoco,car:tCar,fill:tFill,gems:tGems,moving:tMoving});
 }
 oak307Couple(allRigTrains);
-// Keep lp & carPositions pointing to the currently-active train so existing QA checks & puffs follow it!
 primaryTr=allRigTrains[sharedOwner>=0?sharedOwner:(ms?ms.rig:designatedRig)]||allRigTrains[0];
 if(primaryTr&&primaryTr.loco){
 lp=primaryTr.loco;
@@ -12865,7 +12846,6 @@ var jostle=moving?Math.sin(time*11+idx*1.3)*0.5:0;
 var sag=kind==="car"?(fill||0)*2.4:0;
 tctx.save();
 tctx.translate(pos.x,pos.y+jostle);
-// Ground shadow under vehicle
 tctx.fillStyle="rgba(0,0,0,0.36)";
 tctx.beginPath();tctx.ellipse(0,6.5,10.5,2.1,0,0,Math.PI*2);tctx.fill();
 var tang=tangentAngle(pos);
@@ -12883,7 +12863,6 @@ tctx.fillStyle=hl;
 tctx.beginPath();tctx.moveTo(16,-11);tctx.lineTo(44,-22);tctx.lineTo(44,4);tctx.lineTo(16,-5);tctx.closePath();tctx.fill();
 tctx.restore();
 }
-// Smokestack
 tctx.fillStyle="#22272e";
 tctx.fillRect(7,-22,5,7);
 tctx.fillRect(6,-23,7,2);
@@ -12899,13 +12878,11 @@ if(accentCol){
 tctx.fillStyle=accentCol;
 tctx.fillRect(-1,-7,17,3.2);
 }
-// Cab window & roof
 tctx.fillStyle="#aee3f7";
 tctx.fillRect(-13,-14,9,7);
 tctx.fillStyle=accentCol||"#f2c14e";
 tctx.fillRect(-18,-19,19,2.5);
 tctx.fillRect(14,-11,3,5); // headlight lamp
-// Chassis & cowcatcher
 tctx.fillStyle="#2b3138";
 tctx.fillRect(-18,2,36,4);
 tctx.beginPath();tctx.moveTo(16,2);tctx.lineTo(22,6);tctx.lineTo(16,6);tctx.closePath();tctx.fill();
@@ -12921,10 +12898,8 @@ tctx.beginPath();tctx.moveTo(-10+rx,8+ry);tctx.lineTo(10+rx,8+ry);tctx.stroke();
 drawWheel(tctx,-9,8,3.4,trainSpin);
 drawWheel(tctx,8,8,3.4,trainSpin+0.6);
 tctx.translate(0,sag);
-// Hopper car interior bed
 tctx.fillStyle="#1c2128";
 tctx.fillRect(-15,-12,30,13);
-// Real fill mound: rises smoothly with fill (0..1)
 if(fill>0.03){
 var mh=4+11*fill;
 tctx.fillStyle="#8a6848";
@@ -12934,7 +12909,6 @@ tctx.quadraticCurveTo(0,-11-mh,14,-11);
 tctx.closePath();tctx.fill();
 void mh;
 }
-// Shaded steel car walls + ribs
 var cg=tctx.createLinearGradient(0,-12,0,5);
 cg.addColorStop(0,"#788290");cg.addColorStop(0.55,"#4a5460");cg.addColorStop(1,"#2d343d");
 tctx.fillStyle=cg;
@@ -12960,7 +12934,6 @@ if(dtTr.car)vehicle(dtTr.car,"car",dtTr.rig,dtTr.fill,dtTr.color,dtTr.gems,dtTr.
 if(dtTr.loco)vehicle(dtTr.loco,"loco",dtTr.rig,0,dtTr.color,0,dtTr.moving);
 oak307DrawCoupler(tctx,dtTr,time);
 }
-// Trackside loading chute pouring gems & rubble directly from active dig-site hopper into parked car!
 var ls=window.__mineLoadState;
 if(false&&ls&&ls.active&&ls.pouring){
 for(var pi=0;pi<scenes.length;pi++){
@@ -12973,28 +12946,23 @@ var chuteX=isRight?(box.left-body.left+1):(box.right-body.left-1);
 var hopperMouthY=box.top-body.top+box.height*(DIG.ly-11)/150;
 var chuteEndY=cp.y-8;
 tctx.save();
-// Enclosed steel chute extending all the way from dig-site hopper mouth into the parked car's open rim
 tctx.strokeStyle="#cfd8e0";tctx.lineWidth=6.5;tctx.lineCap="round";
 tctx.beginPath();tctx.moveTo(chuteX,hopperMouthY);tctx.lineTo(cp.x,chuteEndY);tctx.stroke();
 tctx.strokeStyle="#2f3a45";tctx.lineWidth=4.2;
 tctx.beginPath();tctx.moveTo(chuteX,hopperMouthY);tctx.lineTo(cp.x,chuteEndY);tctx.stroke();
-// Gems travel strictly inside the enclosed chute channel
 for(var k=0;k<4;k++){
 var q=((time*1.6+k*0.25)%1);
 var gx=lerp(chuteX,cp.x,q);
 var gy=lerp(hopperMouthY,chuteEndY,q);
 drawGem(tctx,gx,gy,2.1,time*1.5+k,false,"chute");
 }
-// Small dust puff at car rim
 if(Math.random()<0.35){
-// Dust stays on the car rim it came from; it is not a locomotive puff.
 tctx.fillStyle="rgba(210,190,150,0.28)";
 tctx.beginPath();tctx.arc(cp.x,cp.y-8,2.2,0,Math.PI*2);tctx.fill();
 }
 tctx.restore();
 }
 }
-// Render locomotive exhaust & air-brake steam puffs, anchored to the stack
 var vpNow=(window.innerWidth||0)+"x"+(window.innerHeight||0);
 var playKeyNow=play.mode+":"+play.kind+":"+(play.start||0);
 if(vpNow!==puffVp||playKeyNow!==window.__puffPlayKey){
@@ -13066,13 +13034,11 @@ if(kind==="deposit")return "vault";
 if(kind==="conversion")return "btc";
 return "";
 }
-// One gem represents one PRL. Allocate a single event across cars without changing its total.
 function eventAmountPrl(){
 var e=play.event||{},k=play.kind,v=null;
 if(k==="payout"||k==="deposit")v=e.prl!=null?e.prl:cfg.lastPayout;
 else if(k==="conversion"){
 v=e.prl;
-// A labeled demo has no recorded conversion amount. Show 3 demo gems, matching the refinery units.
 if(!(Number(v)>0) && play.demo) v=3;
 }
 else if(k==="maturity"||k==="share"){
@@ -13186,7 +13152,6 @@ var key=play.mode+":"+play.kind+":"+(play.start||0)+":"+(play.demo?1:0);
 var ls=window.__mineLoadState;
 if(play.mode!=="replay"){
 if(cg.key!=="idle"){cg.key="idle";}
-// parked/waiting: cars are empty unless a previous replay left them loaded and not yet unloaded; clear only when idle
 for(var z=0;z<4;z++) cg.fill[z]=0;
 cg.unloadU=0; cg.unloaded=false;
 return;
@@ -13258,7 +13223,6 @@ var stB=relBox("stBtc");
 if(!stB || stB.h<=120) drawConveyorUnload(dest,u,td,time);
 }
 }
-// Vault / refinery unloading: bottom gate -> receiving hopper -> conveyor -> destination.
 // Every gem is tracked individually and stays visible from the car until it lands.
 var unloadMem={key:"",pile:0,delivered:0};
 function chestPoint(vx,vy){
@@ -13351,7 +13315,6 @@ if(!floor||!right)return null;
 var carY=loaded[0].c.y;
 var xs=loaded.map(function(L){return L.c.x;});
 var carMin=Math.min.apply(null,xs), carMax=Math.max.apply(null,xs);
-// Receiving hopper sits just under the cars. A chute slopes down to the right,
 // clear of the vault door, onto a conveyor that runs back left into the vault.
 var hopperY=carY+15;
 var chuteX=Math.max(carMax+34, right.x+10);
@@ -13374,10 +13337,8 @@ var x=st.x+3, y=st.y+(big?26:22), w=st.w-6;
 var topY=y+(big?46:7)+14;
 var elevX=x+w*0.065;
 var hopCx=x+w*0.185;
-// Receiving hoppers and belt sit below the station label row (ends ~carY+25).
 var hopperY=carY+19;
 var beltY=carY+28;
-// Crusher hopper mouth, measured from the expanded refinery drawing.
 var hopTop=topY+6;
 return {
 kind:"btc",carMin:Math.min.apply(null,xs),carMax:Math.max.apply(null,xs),
@@ -13388,7 +13349,6 @@ audit:{hopperY:+hopperY.toFixed(1),beltY:+beltY.toFixed(1),elevX:+elevX.toFixed(
 }
 function gemAlongPath(path,car,t){
 if(path.kind==="vault"){
-// Fall straight down from this car into the hopper directly beneath it, then ride the belt into the vault.
 if(t<0.28){
 var a=easeIO(t/0.28);
 return {x:car.x,y:lerp(car.y+6,path.beltY-5,a),stage:"drop",container:"hopper"};
@@ -13455,19 +13415,15 @@ function drawConveyorMachine(path,u,time,dest){
 tctx.save();
 var carrying=u>0.14&&u<0.94;
 if(path.kind==="vault"){
-// soft shadow under the conveyor
 tctx.fillStyle="rgba(0,0,0,0.35)";
 tctx.fillRect(path.pileX-8,path.beltY+8,path.chuteX-path.pileX+22,4);
-// receiving hoppers under each loaded car
 path.cars.forEach(function(cx){
 hopperShape(cx,path.hopperY-9,path.hopperY+2,13,5);
 });
-// short vertical chutes from each hopper straight down onto the belt
 tctx.strokeStyle="#7d8b99";tctx.lineWidth=4;
 path.cars.forEach(function(cx){
 tctx.beginPath();tctx.moveTo(cx,path.hopperY+2);tctx.lineTo(cx,path.beltY-3);tctx.stroke();
 });
-// conveyor belt runs under the cars and into the vault
 var bx0=path.pileX-10, bx1=Math.max(path.carMax+16, path.pileX+20);
 var bg=tctx.createLinearGradient(0,path.beltY-3,0,path.beltY+4);
 bg.addColorStop(0,"#596674");bg.addColorStop(1,"#232a31");
@@ -13476,7 +13432,6 @@ tctx.fillRect(bx0,path.beltY-3,bx1-bx0,7);
 tctx.strokeStyle="#c3ccd5";tctx.lineWidth=1;
 tctx.strokeRect(bx0,path.beltY-3,bx1-bx0,7);
 beltRollers(bx0+4,bx1-4,path.beltY+7,carrying,time,-1);
-// legs
 tctx.strokeStyle="#6b7682";tctx.lineWidth=1.5;
 for(var lx=bx0+12;lx<bx1-6;lx+=28){
 tctx.beginPath();tctx.moveTo(lx,path.beltY+10);tctx.lineTo(lx,path.beltY+16);tctx.stroke();
@@ -13490,7 +13445,6 @@ tctx.strokeRect(path.entryX-5,path.beltY-14,10,18);
 path.cars.forEach(function(cx){
 hopperShape(cx,path.hopperY-9,path.hopperY+2,13,5);
 });
-// short chutes from hoppers to belt
 tctx.strokeStyle="#7d8b99";tctx.lineWidth=4;
 path.cars.forEach(function(cx){
 tctx.beginPath();tctx.moveTo(cx,path.hopperY+2);tctx.lineTo(cx,path.beltY-3);tctx.stroke();
@@ -13505,7 +13459,6 @@ tctx.fillRect(rx0,path.beltY-3,rx1-rx0,7);
 tctx.strokeStyle="#c3ccd5";tctx.lineWidth=1;
 tctx.strokeRect(rx0,path.beltY-3,rx1-rx0,7);
 beltRollers(rx0+4,rx1-4,path.beltY+7,carrying,time,-1);
-// bucket elevator between belt and crusher hopper
 var ey0=path.hopTop-13, ey1=path.beltY+4;
 tctx.fillStyle="#242b33";
 tctx.fillRect(path.elevX-8,ey0,16,ey1-ey0);
@@ -13517,7 +13470,6 @@ var by=ey0+3+(((carrying?time*18:0)+bk*(span/4))%span);
 tctx.fillStyle="#d2a24a";tctx.fillRect(path.elevX-5,by,10,4);
 tctx.strokeStyle="#f0d59a";tctx.strokeRect(path.elevX-5,by,10,4);
 }
-// chute from elevator into crusher hopper
 tctx.strokeStyle="#9aa6b2";tctx.lineWidth=4;
 tctx.strokeStyle="#2b333c";tctx.lineWidth=7;
 tctx.beginPath();tctx.moveTo(path.elevX+6,path.hopTop-12);tctx.lineTo(path.hopCx+4,path.hopTop-12);tctx.lineTo(path.hopCx+4,path.hopTop-3);tctx.stroke();
@@ -13564,7 +13516,6 @@ var prelude=play.prelude||0;
 var begin=play.kind==="share"?prelude:0;
 var u=play.segment==="step"?clamp((elapsed-begin)/Math.max(.1,play.duration-begin),0,1):0;
 if(play.segment==="return")u=1;
-// Source is the previous station's stored gems. A share train brings its cargo
 // from the dig site; maturity takes gems out of the Unconfirmed bin.
 var source={x:un.x+un.w*.5,y:un.y+un.h*.4};
 var td=window.__mineTrainScreenData;
@@ -13829,7 +13780,6 @@ for(var i=0;i<cars.length;i++) if(alloc[i]>0){best=cars[i];break;}
 return best||cars[0];
 }
 function carry(src,dst,u,label){
-// u 0..1: drive smoothly from parked spot to source, pick, carry to dest, drop, and return smoothly to parked spot.
 var miniId=(label&&label.indexOf("vault")===0)?"vault":"pay";
 var pk=oak301bStationPark(miniId)||{x:src.x+24,y:src.y,dir:1,scale:1};
 var x,y,dir=dst.x>=src.x?1:-1,carrying=false,picked=0,dropped=0;
@@ -13897,7 +13847,6 @@ if(loaded>0) window.__mineRecordHandoff("payout->train","station-loader",total,M
 }
 return;
 }
-// conversion: vault -> train before the refinery trip
 var chest=relBox("mineChest");
 if(!chest)return;
 var vsrc={x:chest.x+chest.w*0.55,y:chest.y+chest.h*0.62};
@@ -13939,7 +13888,6 @@ if(rows===1){var cw=w/6;return {x:x+cw*i+cw/2,y:y+st.h*0.45};}
 var col=i%3, rw=Math.floor(i/3), cw3=w/3;
 return {x:x+cw3*col+cw3/2, y:y+rw*(st.h*0.38)+(st.h*0.22)};
 }
-// continuous chain of handoffs: each unit leaves previous stage and arrives at next, with a short hold
 var links=[[0,1,0.10,0.20],[1,2,0.30,0.38],[2,3,0.46,0.54],[3,4,0.62,0.70],[4,5,0.80,0.88]];
 var sndMap=["conveyor","jawGrind","beltRumble","smelterRoar","pourSizzle"];
 window.__mineRefFlow=[];
@@ -14003,12 +13951,9 @@ var centerY=road.y+road.h-2;
 tctx.setLineDash([7,5]);tctx.strokeStyle="#8b96a2";tctx.lineWidth=1;
 tctx.beginPath();tctx.moveTo(safeDoorX,road.y+2);tctx.lineTo(road.x+road.w-2,road.y+2);tctx.stroke();
 tctx.setLineDash([]);
-// Loading is by forklift through the truck's rear door (drawn below); no roof chute.
 var loadTop=btc.y+btc.h-3;
 // Phases:
-// 0.00..0.20: Parked at BTC loading dock (rear open, BTC coin loaded into truck, door slams)
 // 0.20..0.52: Smooth trapezoidal drive leftward to safePadX + brake & backup beep
-// 0.52..0.84: Parked at safePadX: rear door opens, safe bolts unlock, safe door swings open, BTC coin moves smoothly into safe, doors close
 // 0.84..1.00: Smooth departure back toward BTC dock
 var tx=dockX, facingLeft=true, rearOpen=false, safeOpen=0, wheelSpin=0;
 var coinPos=null;
@@ -14016,7 +13961,6 @@ if(u<0.10){
 tx=dockX; rearOpen=u<0.09;
 if(u>0.01&&!truckState.snd.loadDoor){truckState.snd.loadDoor=1;mineSnd("truckDoor");}
 if(u>0.09&&!truckState.snd.loadClose){truckState.snd.loadClose=1;mineSnd("truckDoor");}
-// Forklift carries the gold bar from the left, through the open rear door, and backs out empty.
 var fkRear=dockX-22*k;
 var fkStart=Math.max(road.x+14,fkRear-70*k);
 var fkX2, barOnFork=true, fkDir=1;
@@ -14088,37 +14032,27 @@ tctx.textAlign="center";tctx.textBaseline="middle";
 tctx.fillText(play.demo?"DEMO":"TANGEM",safeLeft+4+leafW/2,safeMidY);
 }
 tctx.restore();
-// Armored Truck (large, crisp, unmistakable)
 tctx.save();
 tctx.beginPath();tctx.rect(road.x,road.y,road.w,road.h);tctx.clip();
 tctx.translate(tx,roadY);
 tctx.scale(k,k);
-// Ground shadow
 tctx.fillStyle="rgba(0,0,0,0.45)";
 tctx.beginPath();tctx.ellipse(0,8,29,3.5,0,0,Math.PI*2);tctx.fill();
-// Cab is on right (+x), rear doors on left (-x): truck backs up leftward to safe, then drives forward rightward away.
-// Rear cargo box (armored olive-steel with silver trim)
 tctx.fillStyle="#4f5e4d";tctx.strokeStyle="#e2eaef";tctx.lineWidth=1.3;
 rr(tctx,-22,-17,36,21,2);tctx.fill();tctx.stroke();
-// Armored side panels & rivets
 tctx.fillStyle="#3a4739";tctx.fillRect(-19,-14,30,6);
 tctx.fillStyle="#9fb0bd";tctx.fillRect(-21,-1,34,2);
 // Gold BTC emblem on side
 tctx.fillStyle="#ffd166";tctx.font="bold 8px Arial";tctx.textAlign="center";tctx.textBaseline="middle";
 tctx.fillText("₿ BTC",-4,-6);
-// Armored cab (on left side since facing left; rear door on right when loading, wait—rear is left when backing to safe!)
-// Draw cab on RIGHT (+14..+28) so rear cargo doors are on the LEFT (-22), directly facing the Tangem Safe!
 tctx.fillStyle="#39463b";tctx.strokeStyle="#e2eaef";tctx.lineWidth=1.2;
 rr(tctx,14,-13,14,17,2);tctx.fill();tctx.stroke();
-// Armored windshield
 tctx.fillStyle="#9fd6ff";tctx.fillRect(19,-11,7,6);
 // Headlight
 tctx.fillStyle="#fff3b0";tctx.fillRect(27,-4,2.5,4);
-// Flashing amber roof beacon
 var blink=Math.sin(time*14)>0;
 tctx.fillStyle=blink?"#ffb703":"#7a5200";
 tctx.beginPath();tctx.arc(18,-15,2.5,0,Math.PI*2);tctx.fill();
-// Rear armored door (on left face x=-22)
 if(rearOpen){
 tctx.fillStyle="#151b16";tctx.fillRect(-22,-15,4,17);
 tctx.fillStyle="#6c7c6a";tctx.strokeStyle="#e2eaef";tctx.lineWidth=1;
@@ -14267,7 +14201,6 @@ if(!st||st.w<40)return;
 var running=play.mode==="replay"&&play.kind==="conversion";
 var u=0;
 if(running){
-// Start refinery strictly once the train arrives at BTC (uStep >= (T.btc-0.730)/(0.828-0.730))
 var stepElapsed=Math.max(0,clockNow-play.start-(play.outDur||0));
 var uStep=clamp(stepElapsed/Math.max(0.1,play.duration),0,1);
 var btcStart=(T.btc-0.610)/(0.828-0.610);
@@ -14380,7 +14313,6 @@ ctx.restore();
 // Continuity tracker for audit (tracks each of the 3 conserved units across stages)
 var cont={u:u,big:big,units:[]};
 if(!big){
-// Compact idle/collapsed linear miniature: Hopper->Crusher->Belt->Smelter->Molds->Press->Crate
 var my=h<30?y+h-1:y+h-6, mh=h<30?Math.max(6,h-2):Math.max(12,h-16);
 ctx.fillStyle="#3a4552";
 ctx.beginPath();ctx.moveTo(x+12,my-mh);ctx.lineTo(x+38,my-mh);ctx.lineTo(x+31,my-mh*0.45);ctx.lineTo(x+19,my-mh*0.45);ctx.closePath();ctx.fill();
@@ -14397,11 +14329,8 @@ ctx.restore();
 return;
 }
 // ===== EXPANDED CONNECTED TWO-DECK ZIGZAG PRODUCTION LINE =====
-// Upper deck (Left -> Right): Bucket Elevator -> Hopper (directly over Crusher) -> Belt Conveyor -> Smelter Top Mouth
-// Lower deck (Right -> Left): Smelter Tap Spout -> Short Molten Trough -> Mold Conveyor (runs under Press) -> Short Eject Belt -> Crate -> Forklift
 var topY=hy+14, botY=floorY, H=botY-topY;
 var deck1Y=topY+H*0.47;
-// Upper deck steel I-beam & support columns
 ctx.fillStyle=metal(0,deck1Y,0,deck1Y+6,"#6c7884","#444e59","#232930");
 ctx.fillRect(x+6,deck1Y,w*0.66,6);
 ctx.fillStyle="#353e47";
@@ -14463,7 +14392,6 @@ ctx.fillStyle=fi%2?"#ffe880":"#ff781e";
 ctx.beginPath();ctx.moveTo(flx-5,fy+fh/2);ctx.quadraticCurveTo(flx+Math.sin(time*12+fi)*2,fy+fh/2-flh,flx+5,fy+fh/2);ctx.fill();
 }
 ctx.restore();
-// Chimney smoke
 for(var si=0;si<4;si++){
 var age=(time*0.45+si*0.25)%1;
 ctx.fillStyle="rgba(180,180,186,"+(0.36*(1-age))+")";
@@ -14480,12 +14408,10 @@ ctx.beginPath();ctx.moveTo(tapX+2,tapY);ctx.lineTo(troughEndX,troughEndY);ctx.st
 }
 label("Smelter",smX+smW*0.5,botY+6);
 })();
-// --- 2. BUCKET ELEVATOR + INTAKE HOPPER (directly over Crusher) ---
 (function(){
 var eTop=hopTop, eBot=deck1Y-2;
 ctx.fillStyle="#242b33";ctx.fillRect(elevX-7,eTop,14,eBot-eTop);
 ctx.strokeStyle="#6c7885";ctx.lineWidth=1;ctx.strokeRect(elevX-7,eTop,14,eBot-eTop);
-// Short chute from elevator top into hopper top
 ctx.fillStyle="#505b66";
 ctx.beginPath();ctx.moveTo(elevX+7,eTop+2);ctx.lineTo(hopCx-hopW*0.36,eTop+6);ctx.lineTo(hopCx-hopW*0.36,eTop+13);ctx.lineTo(elevX+7,eTop+10);ctx.closePath();ctx.fill();
 // Moving elevator buckets
@@ -14495,7 +14421,6 @@ var bt=((bi/nb)+(elevOn?time*0.42:0))%1;
 var byy=eBot-6-bt*(eBot-eTop-12);
 ctx.fillStyle="#d2a24a";ctx.fillRect(elevX-5,byy,10,4.5);
 }
-// Hopper funnel (open front cutaway so gems inside are clearly visible)
 ctx.fillStyle=metal(hopCx-hopW/2,0,hopCx+hopW/2,0,"#98a5b2","#5e6a77","#333b44");
 ctx.beginPath();
 ctx.moveTo(hopCx-hopW/2,hopTop);ctx.lineTo(hopCx+hopW/2,hopTop);
@@ -14507,7 +14432,6 @@ ctx.moveTo(hopCx-hopW/2+3,hopTop+2);ctx.lineTo(hopCx+hopW/2-3,hopTop+2);
 ctx.lineTo(hopCx+hopW*0.18,hopBot-1);ctx.lineTo(hopCx-hopW*0.18,hopBot-1);
 ctx.closePath();ctx.fill();
 ctx.fillStyle="#d9b25a";ctx.fillRect(hopCx-hopW/2,hopTop-2,hopW,3);
-// Sliding hopper gate at bottom (opens when gems drop into crusher)
 var gateOpen=hot&&u>=0.08&&u<=0.34?1:0;
 if(gateOpen) refSnd("hgate","hopperGate");
 ctx.fillStyle="#e0b85a";
@@ -14515,7 +14439,6 @@ ctx.fillRect(hopCx-hopW*0.22-gateOpen*8,hopBot-2,hopW*0.22,3);
 ctx.fillRect(hopCx+gateOpen*8,hopBot-2,hopW*0.22,3);
 label("Hopper / Crusher",hopCx+hopW/2+47,hopTop+9);
 })();
-// --- 3. JAW CRUSHER (mouth directly touches Hopper bottom; outlet directly over Belt tail) ---
 (function(){
 var cw=crushW, ch=crushBot-crushTop;
 // Back cutaway housing
@@ -14538,7 +14461,6 @@ ctx.strokeStyle="#d6ad52";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,7,0,Math.P
 ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(7,0);ctx.moveTo(0,-7);ctx.lineTo(0,7);ctx.stroke();
 ctx.restore();
 })();
-// --- 4. BELT CONVEYOR (tail directly under Crusher outlet -> head directly over Smelter funnel) ---
 (function(){
 var beltOn=hot&&u>=0.20&&u<=0.58;
 if(beltOn) refSnd("belt","beltRumble");
@@ -16420,7 +16342,158 @@ try { await shown; }
 finally { closed=true; }
 return handled;
 }
+function fvLiveClient() {
+if (window.__fvLive) return 1;
+var d = document;
+if (!d.body || location.hostname !== "raw.githack.com" || d.contentType !== "text/html" || !d.getElementById("diagram")) return 0;
+var v = d.querySelector('meta[name="viewport"]');
+if (!v) {
+v = d.createElement("meta");
+v.name = "viewport";
+v.content = "width=device-width,initial-scale=1,viewport-fit=cover";
+d.head.appendChild(v);
+} else if (v.content.indexOf("viewport-fit") < 0) v.content += ",viewport-fit=cover";
+var style = d.createElement("style");
+style.textContent = "html,body{box-sizing:border-box;max-width:100%}";
+if (!Array.prototype.some.call(d.querySelectorAll("style"), function (s) { return s.textContent.indexOf("safe-area-inset") >= 0; })) {
+style.textContent += "body{padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))!important}";
+}
+d.head.appendChild(style);
+var q = [], cb = null;
+function send(u) { if (cb) { var f = cb; cb = null; f(u); } else q.push(u); }
+window.__fvLive = function (f) { if (q.length) f(q.shift()); else cb = f; };
+var tips = d.querySelector("#tip .tip-head");
+if (tips) {
+var c = d.createElement("button");
+c.type = "button";
+c.id = "fv-live-close";
+c.textContent = "Close power flow";
+tips.appendChild(c);
+c.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); send("farmview://close"); });
+}
+function route(u) {
+u = String(u || "");
+if (!u || u.charAt(0) === "#") return false;
+var a;
+try { a = new URL(u, location.href); } catch (e) { return false; }
+if (a.protocol === "http:" || a.protocol === "https:") {
+if (a.origin === location.origin && a.pathname === location.pathname) return false;
+send(a.href);
+return true;
+}
+if (u.indexOf("farmview://") === 0 || /^(shortcuts|scriptable):/i.test(u)) { send(u); return true; }
+return false;
+}
+d.addEventListener("click", function (e) {
+var t = e.target;
+if (!t || !t.closest) return;
+var a = t.closest("a");
+var u = "";
+if (a) u = a.getAttribute("href") || a.getAttribute("xlink:href") || "";
+else {
+var im = t.closest("img.sp-image");
+if (im && !im.closest("button")) u = im.currentSrc || im.src;
+}
+if (route(u)) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+var open = window.open;
+window.open = function (u) { if (u && route(u)) return null; return open.apply(window, arguments); };
+return 1;
+}
+async function fvPresentLive() {
+const repo = FEED_URL.split("/").slice(3, 5).join("/");
+const base = "https://raw.githack.com/" + repo + "/";
+const urls = [];
+const client = "(" + fvLiveClient.toString() + ")();";
+try {
+const q = new Request("https://api.github.com/repos/" + repo + "/commits/main?t=" + Date.now());
+q.timeoutInterval = 5;
+q.headers = { "Cache-Control": "no-cache", "Accept": "application/vnd.github.sha" };
+const sha = String(await q.loadString()).trim();
+const st = q.response && Number(q.response.statusCode);
+if ((!st || (st >= 200 && st < 300)) && /^[0-9a-f]{40}$/i.test(sha)) urls.push(base + sha + "/power.html");
+} catch (e) {}
+urls.push(base + "main/power.html?t=" + Date.now());
+for (const url of urls) {
+const wv = new WebView();
+let closed = false, ready = false, opening = false, gen = 0, timer = null;
+const close = () => {
+try { wv.evaluateJavaScript("window.__fvclose=1; if(window.mineStopAudio)window.mineStopAudio();", false); } catch (e) {}
+try { wv.evaluateJavaScript("setTimeout(function(){ try { window.close(); } catch (e) {} }, 30)", false).catch(() => {}); } catch (e) {}
+};
+const handle = async u => {
+if (!u || closed) return;
+if (u === "farmview://close") { close(); return; }
+if (/^https?:\/\//i.test(u)) {
+if (opening) return;
+opening = true;
+try { await Safari.openInApp(u, false); }
+catch (e) { try { Safari.open(u); } catch (e2) {} }
+finally { opening = false; }
+} else if (/^(shortcuts|scriptable):\/\//i.test(u)) Safari.open(u);
+};
+wv.shouldAllowRequest = req => {
+const u = String((req && req.url) || "");
+if (u.indexOf("farmview://") === 0) {
+if (u === "farmview://close") close();
+return false;
+}
+if (ready && /^https?:\/\//i.test(u)) {
+if (u.indexOf(base) === 0 && /\/power\.html(?:[?#]|$)/.test(u)) return true;
+handle(u).catch(() => {});
+return false;
+}
+if (ready && /^(shortcuts|scriptable):\/\//i.test(u)) {
+handle(u).catch(() => {});
+return false;
+}
+return true;
+};
+try {
+await wv.loadURL(url);
+await wv.evaluateJavaScript(client + "\n1", false);
+if (!(await wv.evaluateJavaScript("window.__fvLive ? 1 : 0", false))) throw new Error("bad page");
+} catch (e) { closed = true; continue; }
+ready = true;
+const listen = () => {
+const my = ++gen;
+(async () => {
+while (!closed && my === gen) {
+try {
+const u = await wv.evaluateJavaScript(client + "\nwindow.__fvLive ? window.__fvLive(completion) : completion('');", true);
+if (closed || my !== gen) return;
+await handle(String(u || ""));
+if (!u) await new Promise(r => Timer.schedule(700, false, r));
+} catch (e) {
+if (closed || my !== gen) return;
+await new Promise(r => Timer.schedule(700, false, r));
+}
+}
+})();
+};
+listen();
+try {
+timer = Timer.schedule(1500, true, () => { (async () => {
+if (closed) return;
+try {
+if (await wv.evaluateJavaScript("window.__fvLive ? 0 : 1", false)) { if (!closed) listen(); }
+} catch (e) {}
+})(); });
+} catch (e) { timer = null; }
+try { await wv.present(true); }
+finally {
+closed = true;
+if (timer) { try { timer.invalidate(); } catch (e) {} }
+}
+return true;
+}
+return false;
+}
 async function farmViewMain(view) {
+if (view === FARM_VIEW_FLOW && await fvPresentLive()) {
+returnToHomeScreen();
+return;
+}
 let data = null;
 try {
 const loaded = await loadData();
