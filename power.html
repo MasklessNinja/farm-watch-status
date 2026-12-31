@@ -1264,7 +1264,64 @@ function rvFridgeIndicator(data, y) {
 }
 
 function buildFlowHtml(data, now) {
-  const m = flowModel(data);
+  let m = flowModel(data);
+  if (data && data.generator && data.generator.running === true) {
+    // Live feed already models these; keep the display consistent with an older cached feed too.
+    const genPs = Object.assign({}, m.ps || {});
+    if (genPs.load_approx !== true) {
+      const cm = data.charge_model && data.charge_model.banks && data.charge_model.banks.printroom;
+      let base = cm ? num(cm.load_kw) : null;
+      const gb = data.generator.output_balance || {};
+      if (base == null) base = num(gb.load_kw);
+      const tr = m.transfer || {};
+      const psBank = (m.banks || {}).printroom || {};
+      const rate = num(psBank.rate_kw), out = num(data.generator.output_kw);
+      if (base == null && rate != null && out != null) {
+        base = ((m.solar && num(m.solar.printroom_kw)) || 0) + (num(tr.received_kw) || 0) + out - rate;
+      }
+      const prKw = (m.rigs && m.rigs.printroom && num(m.rigs.printroom.kw)) || 0;
+      const existing = num(genPs.house_kw);
+      if (base != null && base - prKw > 0.02) {
+        genPs.load_kw = base;
+        genPs.house_kw = base - prKw;
+      } else if (existing == null || existing <= 0.02) {
+        genPs.load_kw = null;
+        genPs.house_kw = null;
+      }
+      genPs.house_approx = true;
+      genPs.load_approx = true;
+    }
+    const genManual = data.generator.whs_charger_manual_override === true ||
+      (m.charger && m.charger.manual_override === true);
+    const genBanks = Object.assign({}, m.banks || {});
+    const yb = genBanks.yurt || {};
+    if (!genManual && ((num(m.charger && m.charger.ac_kw) || 0) > 0.02 || (num(m.charger && m.charger.dc_kw) || 0) > 0.02)) {
+      const yr = data.rigs && data.rigs.yurt ? data.rigs.yurt : {};
+      const ykw = yr.online === false ? 0.2 : (num(yr.power_kw) != null && num(yr.power_kw) > 0 ? num(yr.power_kw) : 0.2);
+      const ysolar = (m.solar && num(m.solar.yurt_kw)) || 0;
+      const yh = m.heater && m.heater.on === true ? (num(m.heater.kw) || 0) : 0;
+      {
+        const corrected = ysolar - ykw * 1.125 - yh;
+        genBanks.yurt = Object.assign({}, yb, {
+          rate_kw: corrected,
+          direction: corrected > 0.05 ? "charging" : (corrected < -0.05 ? "discharging" : "idle"),
+          hours_to_full: null,
+          hours_to_empty: corrected < -0.05 && num(yb.soc_pct) != null ? num(yb.soc_pct) / 100 * 27.3 / -corrected : null,
+          rate_approx: true
+        });
+      }
+    }
+    let genCharger = { ac_kw: 0, dc_kw: 0, on: false };
+    if (genManual) {
+      genCharger = (data.generator.whs_charger && data.generator.whs_charger.on === true)
+        ? data.generator.whs_charger : m.charger;
+      if (m.ps && m.ps.load_approx !== true && num(genPs.load_kw) != null) {
+        genPs.load_kw = num(genPs.load_kw) + (num(genCharger && genCharger.ac_kw) || 0);
+      }
+    }
+    m = { solar: m.solar, banks: genBanks, rigs: m.rigs, transfer: m.transfer,
+          charger: genCharger, ps: genPs, heater: m.heater, source: m.source };
+  }
   const s = m.solar || {};
   const night = s.night === true || ((num(s.total_kw) ?? 0) <= 0.05 && data.weather_is_day === false);
   let sunriseTxt = "";
@@ -1302,8 +1359,11 @@ function buildFlowHtml(data, now) {
   addLink({ id: "xfer", d: "M112,244 C96,312 164,312 148,244", kw: tOn ? num(m.transfer.sent_kw) : 0, approx: true, color: CYAN,
     lx: 78, ly: 326, label: tOn ? null : "off", name: "\u26a1 transfer", recv: tOn ? num(m.transfer.received_kw) : null });
   const chgAc = num(m.charger.ac_kw);
-  addLink({ id: "chg", d: "M242,244 C226,312 294,312 278,244", kw: chgAc, approx: true, color: CHG,
-    lx: 312, ly: 326, label: (chgAc != null && chgAc > 0.02) ? null : "off", name: "charger" });
+  if (!(data && data.generator && data.generator.running === true) ||
+      data.generator.whs_charger_manual_override === true || (m.charger && m.charger.manual_override === true)) {
+    addLink({ id: "chg", d: "M242,244 C226,312 294,312 278,244", kw: chgAc, approx: true, color: CHG,
+      lx: 312, ly: 326, label: (chgAc != null && chgAc > 0.02) ? null : "off", name: "charger" });
+  }
   // Banks -> loads
   const rigLink = (id, from, to, rig, color, name) => {
     const r = rig || {};
@@ -1318,7 +1378,15 @@ function buildFlowHtml(data, now) {
   rigLink("wc-w1", "wc", "w1", m.rigs.wildcat1, MINE, "W1");
   rigLink("wc-w2", "wc", "w2", m.rigs.wildcat2, MINE, "W2");
   rigLink("ps-pr", "ps", "pr", m.rigs.printroom, MINE, "Print");
-  const house = num(m.ps.house_kw);
+  let house = num(m.ps.house_kw);
+  if (house != null && house <= 0.02 && m.ps.loads_off !== true) {
+    // A zero residual means the balance is missing an input, not that the loads are off.
+    const cmBank = data.charge_model && data.charge_model.banks && data.charge_model.banks.printroom;
+    const cmLoad = cmBank ? num(cmBank.load_kw) : null;
+    const prLoad = (m.rigs && m.rigs.printroom && num(m.rigs.printroom.kw)) || 0;
+    const candidate = cmLoad != null ? cmLoad - prLoad - (num(m.charger && m.charger.ac_kw) || 0) : null;
+    house = candidate != null && candidate > 0.02 ? candidate : null;
+  }
   addLink({ id: "ps-ho", d: "M" + cx(nodes.ps) + ",244 C" + cx(nodes.ps) + ",320 " + cx(nodes.ho) + ",300 " + cx(nodes.ho) + ",372", kw: house, approx: true, color: HOUSE, below: true, name: "loads" });
   rigLink("ys-yr", "ys", "yr", m.rigs.yurt, MINE, "Yurt");
   const hOn = m.heater.on === true;
@@ -1675,7 +1743,9 @@ function buildFlowHtml(data, now) {
     } else {
       out += txt(cx(n), n.y + 16, title, "#c9d1d9", 10.5, 700);
     }
-    out += txt(cx(n), n.y + 36, value, col, 12.5, 700);
+    if (title === "YURT LOADS" && String(value).length >= 6) {
+      out += "<text class='yurt-load-value' x='" + cx(n) + "' y='" + (n.y + 36) + "' text-anchor='middle' font-size='12.5' font-weight='700' fill='" + col + "' textLength='" + (n.w - 10) + "' lengthAdjust='spacingAndGlyphs'>" + fvEsc(value) + "</text>";
+    } else out += txt(cx(n), n.y + 36, value, col, 12.5, 700);
     if (title === "YURT LOADS" && sub) {
       out += "<text x='" + cx(n) + "' y='" + (n.y + 51) + "' text-anchor='middle' font-size='8' font-weight='500' fill='#8b949e' textLength='" + (n.w - 10) + "' lengthAdjust='spacingAndGlyphs'>" + fvEsc(sub) + "</text>";
     } else out += txt(cx(n), n.y + 52, sub || "", "#8b949e", 9.5);
@@ -1905,7 +1975,9 @@ function buildFlowHtml(data, now) {
     "<span><i style='background:" + HEAT + "'></i>H2O heater</span>" +
     "<span><i style='background:" + DIM + "'></i>off / hold</span></div>";
   const foot = "<div class='ft'>\u2248 marks estimates: Wildcat 1 standby draw, Print Room and Yurt solar, Power Transfer, Hot Water Shed charger, yurt loads and heater. " +
-    "Yurt loads = Power Station load (from its battery rate, solar and transfer) minus the Print Room rig and Hot Water Shed charger. " +
+    ((data && data.generator && data.generator.running === true)
+      ? "While the generator runs, Yurt loads are an estimate (≈): modeled Power Station loads plus gaming PCs from 6:30 to 8:30 PM and the heat pump. " + (m.charger && (num(m.charger.ac_kw) || 0) > 0.02 ? "The Hot Water Shed charger is running (manual override). " : "The Hot Water Shed charger is off. ")
+      : "Yurt loads = Power Station load (from its battery rate, solar and transfer) minus the Print Room rig and Hot Water Shed charger. ") +
     "Dots move faster and lines get thicker as more kW flows. Updates automatically every 5 minutes.</div>";
   return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
     "<title>Power flow</title><style>" + css + "</style></head><body>" +
