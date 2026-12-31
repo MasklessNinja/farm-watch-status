@@ -8072,7 +8072,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       // Shed footprints: Print Room and rabbit barn are 10x12; the other two sheds are 8x10.
       var print0=B(printShedArt),power0=B(powerShedArt),inv0=B(inverter);
       var bigW=print0.w,smallW=bigW*.82;
-      var PR=fit(printShedArt,phone?561:545,(phone?881:911),bigW);
+      var PR=fit(printShedArt,phone?561:545,(phone?849:877),bigW);
       var PS=fit(powerShedArt,348,805,smallW);
       var psScale=PS.w/power0.w;
       var INV=fit(inverter,PS.x+(inv0.cx-power0.x)*psScale,PS.b-(power0.b-inv0.b)*psScale,inv0.w*psScale);
@@ -8130,7 +8130,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       var WG=fit(wagon,211,803,WG0.w);
       var DRY=fit(one(".property-small-dryer"),281,803,B(one(".property-small-dryer")).w);
 
-      lab("Power Station",PS.r+34,phone?779:770,"left",phone?23:16,phone?132:108);
+      lab("Power Station",PS.r+34,phone?744:749,"left",phone?23:16,phone?132:108);
       if(phone){
         var wl=lab("Power Wagon",40,745,"left",22,128);
         lab("~14 kWh",wl?wl.r+12:180,745,"left",21,75);
@@ -8203,8 +8203,8 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       hide(one(".property-enclosure-front"));
       hide(svg.querySelector(".scn-footpath"));
       var dirt=night?"#806849":"#ad9168",dirtEdge=night?"#5d4b36":"#8d7350";
-      var driveX=RB.x-27;
-      var driveY=phone?978:989;
+      var driveX=RB.x-34;
+      var driveY=phone?906:949;
       var roadPath=make(back,"path",{
         d:"M"+A(X(2),Y(roadY))+" C"+A(X(250),Y(roadY-2))+" "+A(X(650),Y(roadY+2))+" "+A(X(998),Y(roadY)),
         fill:"none",stroke:dirtEdge,"stroke-width":n(Y(phone?19:23)),"stroke-linecap":"butt"
@@ -8303,32 +8303,96 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       coopEl.innerHTML=coopMarkup;
       coopEl.setAttribute("transform","");
       change(coopEl,"transform","");
-      // Chicken runs connect directly to the right side of the rabbit barn.
-      var chickenLeft=RB.r-2;
-      var chickenTop=RB.y+RB.h*.30;
-      var chickenBottom=RB.b;
-      var chickenRight=chickenLeft+(animalR-chickenLeft)*.56;
-      liveOak(785,RB.b-2,245,phone?105:158,"coops");
-      liveOak(920,RB.y+RB.h*.45,145,phone?85:130,"pens");
-      var chickenRun=pen("property-chicken-pen",chickenLeft,chickenTop,chickenRight,chickenBottom);
-      chickenRun.removeChild(chickenRun.firstChild);
-      make(chickenRun,"path",{
-        d:"M"+A(X(chickenLeft),Y(chickenTop))+" H"+n(X(chickenRight))+" V"+n(Y(chickenBottom))+" H"+n(X(chickenLeft)),
-        fill:night?"#263126":"#65734b","fill-opacity":".30",stroke:fenceColor,"stroke-width":1.6
-      });
-      chickenRun.insertBefore(chickenRun.lastChild,chickenRun.firstChild);
+      // Large chain-link perimeter attached to both sides of the rabbit barn.
+      // The barn closes the loop; chickens and turkeys have their own inner runs.
+      var yardL=RB.x-8,yardR=977;
+      var yardT=phone?922:968;
+      var yardB=RB.b+2;
+      liveOak(765,yardB-8,285,phone?220:207,"coops");
+      liveOak(920,yardB-30,170,phone?190:180,"pens");
 
+      var perimeter=make(back,"g",{},"property-animal-perimeter");
+      (function(){
+        var l=X(yardL),t=Y(yardT),r=X(yardR),b=Y(yardB);
+        var attachL=Y(RB.y+RB.h*.62),attachR=Y(RB.b-3);
+        var c=Math.min(X(20),Y(10));
+        var d="M"+A(X(RB.x+4),attachL)+" H"+n(l)+" V"+n(t+c)+
+          " Q"+A(l,t)+" "+A(l+c,t)+" H"+n(r-c)+
+          " Q"+A(r,t)+" "+A(r,t+c)+" V"+n(b-c)+
+          " Q"+A(r,b)+" "+A(r-c,b)+" H"+n(X(RB.r-3));
+        make(perimeter,"path",{d:d+" Z",fill:night?"#263126":"#65734b","fill-opacity":".22",stroke:"none"});
+        var fh=Y(phone?10:13),mesh="",posts="",step=Math.max(5,X(10));
+        function horizontal(x1,x2,y1,y2){
+          for(var q=x1-fh;q<x2;q+=step){
+            var aa=Math.max(x1,q),cc=Math.min(x2,q+fh);
+            if(cc>aa){
+              mesh+="M"+A(aa,y1+aa-q)+"L"+A(cc,y1+cc-q)+" ";
+              mesh+="M"+A(aa,y2-(aa-q))+"L"+A(cc,y2-(cc-q))+" ";
+            }
+          }
+          posts+="M"+A(x1,y1)+"H"+n(x2)+" M"+A(x1,y2)+"H"+n(x2)+" ";
+          var count=Math.max(1,Math.round((x2-x1)/X(48)));
+          for(var j=0;j<=count;j++){
+            var px=x1+(x2-x1)*j/count;
+            posts+="M"+A(px,y1-1)+"V"+n(y2+1)+" ";
+          }
+        }
+        horizontal(l+c,r-c,t,t+fh);
+        horizontal(X(RB.r+1),r-c,b-fh*.48,b);
+        function vertical(x,y1,y2,dir){
+          var fw=X(7)*dir;
+          for(var q=y1;q<y2-3;q+=Math.max(4,Y(5))){
+            var e=Math.min(y2,q+Math.max(4,Y(5)));
+            mesh+="M"+A(x,q)+"L"+A(x+fw,e)+" M"+A(x+fw,q)+"L"+A(x,e)+" ";
+          }
+          posts+="M"+A(x+fw,y1)+"V"+n(y2)+" ";
+          var count=Math.max(1,Math.round((y2-y1)/Y(phone?28:38)));
+          for(var j=0;j<=count;j++){
+            var py=y1+(y2-y1)*j/count;
+            posts+="M"+A(x,py)+"H"+n(x+fw)+" ";
+          }
+        }
+        vertical(l,t+c,attachL,1);
+        vertical(r,t+c,b-c,-1);
+        make(perimeter,"path",{d:mesh,fill:"none",stroke:fenceColor,"stroke-width":.75,opacity:.58});
+        make(perimeter,"path",{d:posts,fill:"none",stroke:fenceColor,"stroke-width":1.1,opacity:.85});
+        make(perimeter,"path",{d:d,fill:"none",stroke:fenceColor,"stroke-width":phone?2.8:1.9,"stroke-linejoin":"round"});
+      })();
+
+      var chickenLeft=yardL+10,chickenRight=yardR-11;
+      var lowerTop=RB.y-(phone?6:4);
+      var chickenTop=yardT+(phone?5:6);
+      var chickenBottom=lowerTop-(phone?8:10);
       var cbox=coopEl.getBBox();
-      var availW=chickenRight-chickenLeft-2;
+      var availW=chickenRight-chickenLeft-6;
       var cs=Math.min(X(availW)/cbox.width,Y(chickenBottom-chickenTop-4)/cbox.height);
-      var csY=Math.min(cs*(phone?2.5:2.1),Y(chickenBottom-chickenTop-4)/cbox.height);
-      coopEl.setAttribute("transform","translate("+n(X(chickenLeft)-cbox.x*cs)+","+n(Y(chickenBottom-1)-cbox.y*csY-cbox.height*csY)+") scale("+cs.toFixed(4)+" "+csY.toFixed(4)+")");
+      var csY=Math.min(cs*(phone?2.8:2.2),Y(chickenBottom-chickenTop-4)/cbox.height);
+      if(phone){
+        chickenBottom=chickenTop+(cbox.height*csY)/(Y(1)-Y(0))+6;
+      }
+      pen("property-chicken-pen",chickenLeft,chickenTop,chickenRight,chickenBottom);
+      coopEl.setAttribute("transform","translate("+n(X(chickenLeft+3)+(X(availW)-cbox.width*cs)/2-cbox.x*cs)+","+n(Y(chickenBottom-1)-cbox.y*csY-cbox.height*csY)+") scale("+cs.toFixed(4)+" "+csY.toFixed(4)+")");
 
-      // Turkey and dog pens continue the same row, separated by shared chain-link fences.
-      var splitX=chickenRight+(animalR-chickenRight)*.55;
-      var upperPenTop=chickenTop,upperPenBottom=chickenBottom;
-      pen("property-turkey-pen",chickenRight,upperPenTop,splitX,upperPenBottom);
-      pen("property-dog-pen",splitX,upperPenTop,animalR,upperPenBottom);
+      // Standalone dog house just right of the barn, in the shared open yard.
+      var dogHouseL=RB.r+11;
+      var dogHouseW=phone?60:48;
+      var dogHouse=make(added,"g",{},"property-dog-house");
+      dogHouse.innerHTML=
+        "<ellipse cx='25' cy='45' rx='25' ry='2.5' fill='#101713' opacity='.32'/>"+
+        "<path d='M6 20L25 4L44 20V44H6Z' fill='"+(night?"#91a183":"#a5b797")+"' stroke='#3d3025' stroke-width='1.6'/>"+
+        "<path d='M13 24V43M37 24V43' stroke='#687b5d' stroke-width='1'/>"+
+        "<path d='M1 22L25 1L49 22L45 27L25 9L5 27Z' fill='#513a2b' stroke='#35281f' stroke-width='1.2' stroke-linejoin='round'/>"+
+        "<path d='M17 44V31Q17 23 25 23Q33 23 33 31V44Z' fill='#2d261f' stroke='#4a3a2c' stroke-width='1.5'/>"+
+        "<path d='M5 44H45' stroke='#4a3a2c' stroke-width='2'/>";
+      var dhScale=X(dogHouseW)/50;
+      dogHouse.setAttribute("transform","translate("+n(X(dogHouseL))+","+n(Y(RB.b-2)-46*dhScale)+") scale("+dhScale.toFixed(4)+")");
+
+      var dogLeft=dogHouseL+dogHouseW+4;
+      var dogRight=dogLeft+(phone?74:68);
+      var turkeyLeft=dogRight+10;
+      var turkeyTop=phone?chickenBottom+9:lowerTop;
+      var upperPenTop=turkeyTop,upperPenBottom=RB.b-3;
+      pen("property-turkey-pen",turkeyLeft,turkeyTop,yardR-11,upperPenBottom);
 
       function within(e,cx,bottom,maxW,maxH){
         e=E(e);if(!e)return null;
@@ -8336,8 +8400,8 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         var s=Math.min(maxW/b.w,maxH/b.h);
         return fit(e,cx,bottom,b.w*s);
       }
-      within(".property-turkeys",(chickenRight+splitX)/2,upperPenBottom-4,splitX-chickenRight-8,upperPenBottom-upperPenTop-16);
-      within(".property-great-pyrenees",(splitX+animalR)/2,upperPenBottom-4,animalR-splitX-8,upperPenBottom-upperPenTop-16);
+      within(".property-turkeys",(turkeyLeft+yardR-11)/2,upperPenBottom-4,yardR-11-turkeyLeft-22,upperPenBottom-upperPenTop-(phone?17:25));
+      within(".property-great-pyrenees",(dogLeft+dogRight)/2,RB.b-3,dogRight-dogLeft,phone?34:51);
 
       // Rabbits live inside the barn; one peeks through its open right-hand door.
       hide(one(".property-rabbits"));
@@ -8354,19 +8418,15 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         "<circle cx='74' cy='81' r='1' fill='#211c16'/><circle cx='80' cy='81' r='1' fill='#211c16'/>"+
         "<path d='M76 84H78L77 85Z' fill='#ad756b'/>";
 
-      var GE=fit(one(".property-geesen"),animalR-20,chickenTop-3,22);
+      var GE=fit(one(".property-geesen"),RB.r+17,RB.y+(phone?17:25),phone?23:21);
       var bowls=all(".property-heated-bowl");
-      var bowlPos=[
-        null,
-        null,
-        [chickenLeft+18,chickenTop+12],
-        [chickenRight+12,upperPenTop+12],
-        [splitX+12,upperPenTop+12]
-      ];
+      hide(bowls[0]);hide(bowls[1]);
+      // The animals' own runs remain uncluttered; place the dog's bowl beside the dog.
+      var bowlPos=[null,null,null,null,null];
       bowls.forEach(function(b,i){if(bowlPos[i])fit(b,bowlPos[i][0],bowlPos[i][1],9);else hide(b);});
 
       lab("Print Room",PR.cx,PR.y-(phone?15:19),"center",phone?24:16,phone?140:112);
-      lab("Rabbit barn",RB.cx,RB.y-(phone?15:19),"center",phone?23:16,phone?140:120);
+      lab("Rabbit barn",RB.cx,RB.b+(phone?4:5),"center",phone?23:16,phone?140:120);
 
       // Print Room rig beside its building, clear of the driveway.
       var printLabel2=all(".octi-label").filter(function(t){return t.textContent.indexOf("PRINT")>=0;})[0];
@@ -8700,8 +8760,8 @@ function propertyLayout(svg, L, area, bottomY, wide) {
           [987,FIFTH.cy],
           [987,674],
           [transferBranchX,674],
-          [transferBranchX,PC.y-4],
-          [PC.r-12,PC.y-4],
+          [transferBranchX,phone?767:771],
+          [PC.r-12,phone?767:771],
           [PC.r-12,PC.y]
         ];
         line("p-xfer",transferPts,"wildcat","power-station");
@@ -8840,10 +8900,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         barnPanel
       ],"print-room","rabbit-barn");
       line(".property-distribution-branch",[
-        [RB.x+RB.w*.88,RB.y+RB.h*.27],
-        [RB.r+8,chickenTop-8],
-        [GE.x-6,chickenTop-8],
-        [GE.x-6,GE.cy],
+        [RB.r-8,GE.cy],
         [GE.x+1,GE.cy]
       ],"rabbit-barn","rabbit-water-heater");
 
@@ -8990,9 +9047,9 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         if(gasOut){
           rename(gasOut,genOn?"Running · "+(genKw===null?"n/a":genKw.toFixed(1)+" kW"):"Off");
           change(gasOut,"fill",genOn?"#62e392":"#b7bec5");
-          lab(gasOut,gxL,phone?697:703,"left",phone?23:17,phone?198:198);
-          lab(gasFuelType,gxL,phone?715:726,"left",phone?23:16,105);
-          lab(gasFuel,phone?630:618,phone?715:726,"right",phone?23:16,110);
+          lab(gasOut,gxL,phone?697:701,"left",phone?23:17,phone?198:198);
+          lab(gasFuelType,gxL,phone?715:722,"left",phone?23:16,105);
+          lab(gasFuel,phone?630:618,phone?715:722,"right",phone?23:16,110);
         }
 
         // Give the iPhone condenser a little more separation from the rig reading.
