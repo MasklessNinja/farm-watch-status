@@ -353,6 +353,7 @@ var DEPOT = {
   id: "depot",
   name: "Rail Depot",
   // Shed sits over the west end of four parallel sidings. Local +Z maps to world +X.
+  // The back wall is west of the parked loco noses so a full train stays clear of the walls.
   pos: { x: -88, y: 0, z: 12 },
   rotY: Math.PI / 2,
   entryNode: "depot_entry",
@@ -4094,7 +4095,7 @@ function createGantryCrane(THREE2, opts = {}) {
   const {
     id = "gantry",
     center = { x: 0, y: 0, z: 25.3 },
-    runwayHalfX = 5.4,
+    runwayHalfX = 16.2,
     zDock = 22.2,
     zTrack = 28.4,
     bridgeY = 6.8
@@ -4357,7 +4358,10 @@ function createGantryCrane(THREE2, opts = {}) {
       setGrabPose(gx, gz, gy, jawOpen, dt, true);
       group.updateMatrixWorld(true);
       _grabWorld.set(0, -0.92, 0).applyMatrix4(grabHead.matrixWorld);
-      gemPos = { x: _grabWorld.x, y: _grabWorld.y, z: _grabWorld.z };
+      const grabOffPath = Math.hypot(_grabWorld.x - gx, _grabWorld.z - gz) > 0.45;
+      if (p <= 1e-3) gemPos = { x: transfer.from.pos.x, y: transfer.from.pos.y || fy, z: transfer.from.pos.z };
+      else if (grabOffPath) gemPos = { x: gx, y: gy, z: gz };
+      else gemPos = { x: _grabWorld.x, y: _grabWorld.y, z: _grabWorld.z };
     } else {
       const parkX = center.x;
       const parkZ = center.z + zMid;
@@ -4975,7 +4979,8 @@ function createHandling(THREE2, { config = {}, gems = null, options = {} } = {})
       gantry = createGantryCrane(THREE2, {
         id: st.id,
         center: { x: st.dockPos.x, y: 0, z: (zDock + zTrack) * 0.5 },
-        runwayHalfX: 5.4,
+        // Reach both coupled cars. A 5.4 m runway stopped short of the rear car.
+        runwayHalfX: 16.2,
         zDock,
         zTrack,
         bridgeY: 6.8
@@ -5130,22 +5135,6 @@ function createHandling(THREE2, { config = {}, gems = null, options = {} } = {})
             0.2
           );
         }
-        for (let i = 1; i < activeList.length; i++) {
-          const tr = activeList[i];
-          if (grabPos) {
-            gemRenderer.pushGem(
-              tr.kind || "prl",
-              grabPos.x + (i % 2 === 0 ? 0.16 : -0.16),
-              grabPos.y + 0.08,
-              grabPos.z,
-              0.2,
-              elapsed + i,
-              0,
-              1.1,
-              0
-            );
-          }
-        }
       }
       if (h.tippler) {
         const primary = dockInList[0] || null;
@@ -5163,23 +5152,6 @@ function createHandling(THREE2, { config = {}, gems = null, options = {} } = {})
             0.15
           );
         }
-        for (let i = 1; i < dockInList.length; i++) {
-          const tr = dockInList[i];
-          const p = tr.progress || 0;
-          const fx = tr.from.pos.x, fz = tr.from.pos.z;
-          const tx = tr.to.pos.x, tz = tr.to.pos.z;
-          gemRenderer.pushGem(
-            tr.kind || "prl",
-            fx + (tx - fx) * p,
-            1.95 - p * 0.65,
-            fz + (tz - fz) * p,
-            elapsed * 3,
-            i,
-            0,
-            1.1,
-            0
-          );
-        }
       }
       if (h.chute) {
         const primary = outList[0] || null;
@@ -5195,23 +5167,6 @@ function createHandling(THREE2, { config = {}, gems = null, options = {} } = {})
             0.08,
             1.25,
             0.2
-          );
-        }
-        for (let i = 1; i < outList.length; i++) {
-          const tr = outList[i];
-          const p = tr.progress || 0;
-          const fx = tr.from.pos.x, fz = tr.from.pos.z;
-          const tx = tr.to.pos.x, tz = tr.to.pos.z;
-          gemRenderer.pushGem(
-            tr.kind || "btc",
-            fx + (tx - fx) * p,
-            1.15 + Math.sin(p * Math.PI) * 0.35,
-            fz + (tz - fz) * p,
-            0.1,
-            elapsed * 2 + i,
-            0,
-            1.15,
-            0
           );
         }
       }
@@ -7054,7 +7009,8 @@ function bootMine3DInner(externalModules = {}) {
     renderer = new THREE.WebGLRenderer({
       antialias: quality !== "low",
       powerPreference: quality === "low" ? "low-power" : "high-performance",
-      alpha: false
+      alpha: false,
+      preserveDrawingBuffer: false
     });
   } catch (e) {
     showWebGLFallback();
@@ -7062,6 +7018,7 @@ function bootMine3DInner(externalModules = {}) {
   }
   renderer.setPixelRatio(pixelRatioFor(quality, device));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.autoClear = true;
   renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = quality === "high" ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
@@ -14260,9 +14217,13 @@ function createPostProcessing(THREE2, { renderer, scene, camera, sky }) {
     if (composer && (size.x !== lastW || size.y !== lastH) && size.x > 0 && size.y > 0) {
       resize(size.x, size.y);
     }
+    renderer.autoClear = true;
+    renderer.autoClearColor = true;
+    renderer.autoClearDepth = true;
     if (addonsLoaded && !addonsFailed && composer && quality === "high") {
       composer.render(dt);
     } else {
+      renderer.clear();
       renderer.render(scene, camera);
     }
   }
@@ -15743,18 +15704,34 @@ var Loader = class {
     }
     return null;
   }
-  update(dt, time, { rigNodeId, train, pile, cargo }) {
-    const readyCar = this.findReadyCar(train, rigNodeId);
+  update(dt, time, { rigNodeId, train, pile, cargo, rigOnline = true, events = null }) {
+    const readyCar = rigOnline ? this.findReadyCar(train, rigNodeId) : null;
+    if (!rigOnline) {
+      if (this.status === "dumping_car" && this._actionDoneInPhase) {
+      } else if (this.bucketCargo > 0) {
+        if (this.status !== "returning_gem" && this.status !== "dumping_return") {
+          this.status = "returning_gem";
+          this.phaseProgress = 0;
+          this._actionDoneInPhase = false;
+          this.targetCarId = null;
+        }
+      } else if (this.status !== "driving_to_park" && this.status !== "parked" && this.status !== "dumping_return") {
+        this.status = "driving_to_park";
+        this.targetCarId = null;
+      }
+    }
     switch (this.status) {
       case "parked": {
         this.phaseProgress = 0;
         this.targetCarId = null;
         this.armAngle = lerpAngle(this.armAngle, 0.2, Math.min(1, dt * 4));
         this.bucketAngle = lerpAngle(this.bucketAngle, 0.15, Math.min(1, dt * 4));
-        if (this.bucketCargo > 0 && readyCar) {
+        if (!rigOnline && this.bucketCargo > 0) {
+          this.status = "returning_gem";
+        } else if (this.bucketCargo > 0 && readyCar) {
           this.targetCarId = readyCar.id;
           this.status = "driving_to_car";
-        } else if (pile.count > 0 && readyCar) {
+        } else if (rigOnline && pile.count > 0 && readyCar) {
           this.targetCarId = readyCar.id;
           this.status = "driving_to_pile";
         }
@@ -15886,8 +15863,60 @@ var Loader = class {
         }
         break;
       }
+      case "returning_gem": {
+        const m = moveTowardsXZ(this.pos, this.pileApproach, this.driveSpeed, dt);
+        if (m.heading !== null) this.heading = lerpAngle(this.heading, m.heading, Math.min(1, dt * 6));
+        this.armAngle = lerpAngle(this.armAngle, 0.45, Math.min(1, dt * 4));
+        if (m.arrived) {
+          this.status = "dumping_return";
+          this.phaseProgress = 0;
+          this._actionDoneInPhase = false;
+        }
+        break;
+      }
+      case "dumping_return": {
+        const faceH = headingFromDelta(this.pilePos.x - this.pos.x, this.pilePos.z - this.pos.z);
+        this.heading = lerpAngle(this.heading, faceH, Math.min(1, dt * 6));
+        this.phaseProgress = Math.min(1, this.phaseProgress + dt / this.dumpDuration);
+        this.armAngle = 0.55;
+        this.bucketAngle = 0.9 - this.phaseProgress * 1.1;
+        if (!this._actionDoneInPhase && this.phaseProgress >= 0.4 && this.bucketCargo > 0) {
+          this._actionDoneInPhase = true;
+          const count = this.bucketCargo;
+          const kind = this.bucketKind;
+          this.bucketCargo = 0;
+          const targetSlot = pile.previewNextSlot();
+          cargo.startTransfer({
+            kind,
+            count,
+            from: { type: "loader", id: this.id, pos: this.getBucketWorldPos() },
+            to: { type: "pile", id: pile.id, pos: targetSlot },
+            duration: 0.65,
+            arcHeight: 0.7,
+            time,
+            onComplete: () => {
+              pile.addGems(count, kind);
+              if (events) {
+                events.emit({
+                  type: "pile_drop",
+                  t: time,
+                  rigId: this.rigId,
+                  kind,
+                  count,
+                  pos: targetSlot
+                });
+              }
+            }
+          });
+        }
+        if (this.phaseProgress >= 1) {
+          this.phaseProgress = 0;
+          this.status = "driving_to_park";
+        }
+        break;
+      }
       case "driving_to_park": {
-        if (pile.count > 0 && readyCar) {
+        if (rigOnline && pile.count > 0 && readyCar) {
           this.targetCarId = readyCar.id;
           this.status = "driving_to_pile";
           break;
@@ -16290,7 +16319,10 @@ var Train = class {
           if (station.role === "wallet") return c.kind === "btc";
           return c.kind === "prl";
         });
-        if (loadedCar) {
+        const gantryBusy = loadedCar && (cargo.transfers || []).some(
+          (tr) => tr.from && tr.from.type === "car" && this.cars.some((c) => c.id === tr.from.id)
+        );
+        if (loadedCar && !gantryBusy) {
           this._unloadTimer = 0;
           const kind = loadedCar.kind;
           loadedCar.cargo -= 1;
@@ -16956,7 +16988,9 @@ function createSim({
         rigNodeId: rig.nodeId,
         train,
         pile,
-        cargo
+        cargo,
+        rigOnline: rig.online,
+        events
       });
       train.update(dt, simTime, {
         rigOnline: rig.online,
@@ -17145,8 +17179,8 @@ var CSS = `
 .pm-ui [hidden]{display:none!important}
 .pm-glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.35)}
 .pm-ui.pm-cheap .pm-glass,.m3d-cheap .pm-glass,.m3d-cheap .m3d-pill,.m3d-cheap .m3d-btn,.m3d-cheap .m3d-card{background:rgba(14,18,26,.92);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 4px 14px rgba(0,0,0,.28)}
-.pm-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;gap:6px;align-items:stretch;pointer-events:none}
-.pm-totals{pointer-events:auto;flex:1;min-width:0;border-radius:16px;display:flex;align-items:center;gap:2px;padding:6px 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pm-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;pointer-events:none;overflow:visible}
+.pm-totals{pointer-events:auto;flex:1 1 auto;min-width:0;max-width:100%;border-radius:16px;display:flex;align-items:center;gap:2px;padding:6px 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .pm-totals::-webkit-scrollbar{display:none}
 .pm-stat{flex:0 0 auto;padding:2px 10px;border-right:1px solid var(--line);min-width:0}
 .pm-stat:last-child{border-right:0}
@@ -17259,6 +17293,10 @@ var CSS = `
  .pm-totals{padding:4px}
 }
 @media (max-width:699px){
+ .pm-top{flex-wrap:wrap;align-items:center}
+ .pm-totals{flex:1 1 100%;width:100%;max-width:100%}
+ .pm-demo,.pm-genchip{order:2;flex:0 0 auto}
+ .pm-genchip{order:3;margin-left:auto}
  .pm-panel{width:calc(100vw - 150px);max-width:300px}
  .pm-has-sheet .pm-feed{visibility:hidden;opacity:0;pointer-events:none}
  .pm-feed{transition:opacity .2s,transform .2s}
@@ -17272,12 +17310,14 @@ var CSS = `
  .pm-brand{border-right:0}
 }
 @media (min-width:700px){
- .pm-totals{overflow-x:auto}
+ .pm-top{flex-wrap:nowrap}
+ .pm-totals{flex:1 1 0;min-width:0;overflow-x:auto}
+ .pm-demo,.pm-genchip{flex:0 0 auto;position:relative;z-index:2}
  .pm-stat{padding:2px 8px}
  .pm-sheet{bottom:calc(env(safe-area-inset-bottom,0px) + 78px)}
 }
-.pm-demo{pointer-events:auto;flex:0 0 auto;align-self:center;min-height:44px;border-radius:14px;padding:0 14px;font-size:13px;font-weight:750;letter-spacing:.04em;color:#1b1404;background:#ffc857;border:1px solid #ffe3a1}
-.pm-demo.on{color:#fff;background:#c2410c;border-color:#fdba74}
+.pm-ui .pm-demo{pointer-events:auto;flex:0 0 auto;align-self:center;min-height:44px;border-radius:14px;padding:0 14px;font-size:13px;font-weight:750;letter-spacing:.04em;color:#1b1404;background:#ffc857;border:1px solid #ffe3a1;position:relative;z-index:2}
+.pm-ui .pm-demo.on{color:#fff;background:#c2410c;border-color:#fdba74}
 .pm-demobar{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + var(--topb) + 8px);pointer-events:auto;display:none;align-items:center;gap:10px;border-radius:14px;padding:8px 10px 8px 14px;background:rgba(154,52,18,.94);border:1px solid rgba(253,186,116,.7);font-weight:750}
 .pm-demobar.show{display:flex}
 .pm-demobar button{min-height:36px;padding:0 12px;border-radius:10px;background:#fff;color:#9a3412;font-weight:750}
@@ -17960,13 +18000,17 @@ function createUI(root, api = {}) {
   let syncTopSafe = () => {
   };
   const syncTop = () => {
-    const b = el.totals.getBoundingClientRect();
+    const top = host.querySelector(".pm-top") || el.totals;
+    const b = top.getBoundingClientRect();
     const h0 = host.getBoundingClientRect();
     host.style.setProperty("--topb", Math.max(0, Math.round(b.bottom - h0.top)) + "px");
   };
   if (typeof ResizeObserver === "function") {
     try {
-      new ResizeObserver(syncTop).observe(el.totals);
+      const ro = new ResizeObserver(syncTop);
+      ro.observe(el.totals);
+      const top = host.querySelector(".pm-top");
+      if (top) ro.observe(top);
     } catch (e) {
     }
   }
@@ -25129,26 +25173,27 @@ function buildDepot2(THREE2, label = "") {
   const b = new MeshBatcher(THREE2);
   const lampMat = mat.lampWarm.clone();
   const lampBatch = new MeshBatcher(THREE2);
-  b.beveledBox(32.4, 0.22, 36.4, mat.concrete, { y: 0.11, z: 0.2 }, 0.04);
-  b.beveledBox(0.3, 0.16, 36, mat.concreteDark, { x: -16.05, y: 0.28, z: 0.2 }, 0.03);
-  b.beveledBox(0.3, 0.16, 36, mat.concreteDark, { x: 16.05, y: 0.28, z: 0.2 }, 0.03);
+  b.beveledBox(32.4, 0.22, 43.2, mat.concrete, { y: 0.11, z: -3.2 }, 0.04);
+  b.beveledBox(0.3, 0.16, 42.8, mat.concreteDark, { x: -16.05, y: 0.28, z: -3.2 }, 0.03);
+  b.beveledBox(0.3, 0.16, 42.8, mat.concreteDark, { x: 16.05, y: 0.28, z: -3.2 }, 0.03);
   b.box(31.6, 0.02, 0.42, mat.hazard, { y: 0.23, z: 17.9 });
   const shedW = 30.2;
-  const shedD = 16;
+  const shedD = 22;
   const shedH = 5.95;
-  const shedZ = -8;
+  const shedZ = -11;
   const frontZ = shedZ + shedD * 0.5;
   const backZ = shedZ - shedD * 0.5;
   const berthXs = [12, 4, -4, -12];
+  const bufferZ = backZ - 0.85;
   for (let i = 0; i < 4; i++) {
     const bx = berthXs[i];
-    b.trackStub(bx, -17.4, 18.2, mat, { tieSpacing: 0.68 });
-    b.box(1.15, 0.03, 12.5, mat.concreteDark, { x: bx, y: 0.225, z: -8.4 });
-    b.beveledBox(2, 0.55, 0.42, mat.hazard, { x: bx, y: 0.68, z: -16.85 }, 0.03);
-    b.strut([bx - 0.72, 0.25, -16], [bx - 0.72, 0.75, -16.8], 0.07, mat.iron, 6);
-    b.strut([bx + 0.72, 0.25, -16], [bx + 0.72, 0.75, -16.8], 0.07, mat.iron, 6);
-    b.cyl(0.14, 0.14, 0.35, 10, mat.steel, { x: bx - 0.55, y: 0.72, z: -16.58, rx: Math.PI * 0.5 });
-    b.cyl(0.14, 0.14, 0.35, 10, mat.steel, { x: bx + 0.55, y: 0.72, z: -16.58, rx: Math.PI * 0.5 });
+    b.trackStub(bx, backZ - 1.4, 18.2, mat, { tieSpacing: 0.68 });
+    b.box(1.15, 0.03, 12.5, mat.concreteDark, { x: bx, y: 0.225, z: -11.4 });
+    b.beveledBox(2, 0.55, 0.42, mat.hazard, { x: bx, y: 0.68, z: bufferZ }, 0.03);
+    b.strut([bx - 0.72, 0.25, backZ], [bx - 0.72, 0.75, bufferZ], 0.07, mat.iron, 6);
+    b.strut([bx + 0.72, 0.25, backZ], [bx + 0.72, 0.75, bufferZ], 0.07, mat.iron, 6);
+    b.cyl(0.14, 0.14, 0.35, 10, mat.steel, { x: bx - 0.55, y: 0.72, z: bufferZ + 0.27, rx: Math.PI * 0.5 });
+    b.cyl(0.14, 0.14, 0.35, 10, mat.steel, { x: bx + 0.55, y: 0.72, z: bufferZ + 0.27, rx: Math.PI * 0.5 });
   }
   b.beveledBox(shedW + 0.2, 0.85, 0.68, mat.concreteDark, { y: 0.62, z: backZ + 0.25 }, 0.03);
   for (const sx of [-1, 1]) {
@@ -25157,7 +25202,7 @@ function buildDepot2(THREE2, label = "") {
   b.box(shedW, shedH - 0.8, 0.54, mat.brick, { y: 1 + (shedH - 0.8) * 0.5, z: backZ + 0.27 });
   for (const sx of [-1, 1]) {
     b.box(0.54, shedH - 0.8, shedD, mat.brick, { x: sx * (shedW * 0.5 - 0.27), y: 1 + (shedH - 0.8) * 0.5, z: shedZ });
-    for (const pz of [-15.2, -11.4, -7.6, -3.8, 0]) {
+    for (const pz of [-21.2, -17.4, -13.6, -9.8, -6, -2.2, 0]) {
       b.beveledBox(0.76, shedH + 0.05, 0.65, mat.brick, { x: sx * (shedW * 0.5 - 0.25), y: 0.22 + shedH * 0.5, z: pz }, 0.03);
     }
     b.beveledBox(0.84, 0.28, shedD + 0.24, mat.concreteDark, { x: sx * (shedW * 0.5 - 0.25), y: shedH + 0.2, z: shedZ }, 0.03);
@@ -25170,7 +25215,7 @@ function buildDepot2(THREE2, label = "") {
   const winBatch = new MeshBatcher(THREE2);
   for (const sx of [-1, 1]) {
     const wx = sx * (shedW * 0.5 - 0.02);
-    for (const wz of [-13.4, -8, -2.6]) {
+    for (const wz of [-19.2, -13.4, -8, -2.6]) {
       b.beveledBox(0.32, 0.16, 2.35, mat.concrete, { x: wx + sx * 0.04, y: 2.38, z: wz }, 0.02);
       b.box(0.28, 0.18, 2.42, mat.steelDark, { x: wx + sx * 0.02, y: 4.48, z: wz });
       b.box(0.22, 2.05, 0.14, mat.steelDark, { x: wx, y: 3.43, z: wz - 1.08 });
