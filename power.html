@@ -549,11 +549,11 @@ body{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:calc(2px + 
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="errpill nodata" id="pred-err-pill" type="button" title="Prediction error vs measured shunts (tap for details)">Err <span class="err-val">…</span></button><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
-<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
+<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display and Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
 <div id="generator-layout"><section id="generator-panel" aria-label="Generator" hidden></section><main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main></div>
-<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy &amp; legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
+<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy and legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
 <footer class="ft" id="foot"></footer>
-<div class="sleep">To keep the screen on: iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</div>
+<div class="sleep">To keep the screen on: iPad Settings > Display and Brightness > Auto-Lock > Never.</div>
 </div></details>
 <div id="power-ticker" hidden role="region" aria-label="Farm information ticker" title="Tap to pause or resume"><div class="ticker-track"><div class="ticker-group" id="ticker-content"></div><div class="ticker-group" id="ticker-copy" aria-hidden="true"></div></div></div>
 </div>
@@ -881,7 +881,7 @@ function stormPropanePanel(data, top) {
     const sp = data && data.storm_propane && typeof data.storm_propane === "object" ? data.storm_propane : null;
     if (!sp || sp.error || sp.needed == null) return { svg: "", height: 0 };
     const n = v => (typeof v === "number" && isFinite(v)) ? v : null;
-    const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const esc = s => String(s).replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;");
     const gal = n(sp.gallons), usd = n(sp.full_cost_usd);
     const wg = sp.with_gaming && typeof sp.with_gaming === "object" ? sp.with_gaming : null;
     const through = sp.through_label ? String(sp.through_label) : "";
@@ -938,7 +938,91 @@ function oak345Wrap(text, max) {
 function oak345Num(v) {
   return (typeof v === "number" && isFinite(v)) ? v : null;
 }
+function pfn(v){return typeof v==="number"&&isFinite(v)?v:null;}
+function pfCap(b,k){var c=pfn(b&&b.capacity_kwh);return c!==null&&c>0?c:({wildcat:60,printroom:90,yurt:27.3})[k];}
+function pfVolt(b,k){var v=pfn(b&&b.voltage_v);if(v===null||!b||!isFinite(Date.parse(b.voltage_iso||"")))return null;if(b.voltage_source&&b.voltage_source!=="shunt"&&b.voltage_source!=="eg4")return null;return (k==="yurt"?v>=24&&v<=48:v>=36&&v<=64)?v:null;}
+function pfTime(ms){try{var d=new Date(ms);return new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",weekday:"short"}).format(d)+" "+new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",hour:"numeric",minute:"2-digit",hour12:true}).format(d);}catch(e){return null;}}
+function pfNormalize(d){
+ var g=d&&d.generator;if(!g||typeof g!=="object"||Array.isArray(g))return;
+ var l=pfn(g.fuel_left_gal),b=pfn(g.running===true?g.burn_gal_h:g.projection_burn_gal_h);
+ var h=l!==null&&b!==null&&b>0?Math.max(0,l)/b:null;
+ if(g.running===true){
+  if(h!==null){
+   var u=Date.parse(g.updated_iso||d.updated_iso||""),e=Date.parse(g.empty_at_iso||"");
+   g.hours_left=h;g.empty_runtime_h=h;
+   if(isFinite(u)){
+    var calc=u+h*3600000;
+    if(!isFinite(e)||Math.abs(e-calc)>120000||!g.empty_at_pt){g.empty_at_iso=new Date(calc).toISOString();g.empty_at_pt=pfTime(calc);}
+   }else if(isFinite(e)){g.empty_at_pt=pfTime(e);}
+  }else{g.hours_left=null;g.empty_runtime_h=null;g.empty_at_iso=null;g.empty_at_pt=null;}
+ }else{
+  if(h!==null)g.empty_runtime_h=h;
+  g.hours_left=null;g.empty_at_iso=null;g.empty_at_pt=null;
+ }
+}
+function pfYurt(d){
+ d=d||{};var y=(d.rigs||{}).yurt||{},r=((d.power_flow||{}).rigs||{}).yurt||{};
+ if(d.powerflow_yurt_hold===true||d.yurt_hold===true||(d.yurt_hold&&d.yurt_hold.active))return false;
+ return y.online===true&&y.stop_kind!=="intentional"&&r.online!==false&&["hold","stopped","offline","off"].indexOf(r.state)<0;
+}
+function pfAfter(d){
+ d=d||{};var g=d.generator||{},p=d.power_flow||{},ps=p.power_station||{},on=pfYurt(d);
+ if(typeof g.after_shutdown_text==="string"&&g.after_shutdown_text){
+  if(on||!/yurt rig|170hx|mining rig/i.test(g.after_shutdown_text)){
+   var atxt=g.after_shutdown_text.replace(/^After shut-off, batteries carry /,"").replace(/^Batteries carry /,"");
+   return (g.running===false?"Batteries carry ":"After shut-off, batteries carry ")+atxt;
+  }
+ }
+ var a=["the house"];
+ if(pfn(ps.heat_pump_kw)===null||ps.heat_pump_kw>0.02)a.push("the yurt heat pump");
+ a.push("the idle loads");
+ if(d.powerflow_gaming&&d.powerflow_gaming.active)a.push("the gaming PCs");
+ if(on)a.push("the Yurt rig");
+ var c=p.shed_charger||{};
+ if(c.on===true&&(pfn(c.ac_kw)||0)>0.02)a.push("the Hot Water Shed charger");
+ return (g.running===false?"Batteries carry ":"After shut-off, batteries carry ")+a.slice(0,-1).join(", ")+" and "+a[a.length-1]+".";
+}
+function pfClean(d,t){return t&&(!pfYurt(d))&&/yurt rig|170hx|yurt stop|yurt restart|mining rig/i.test(String(t))?"":t;}
+function pfMoney(v){return pfn(v)===null?"n/a":"$"+v.toFixed(2);}
+function pfPlay(d){var p=d&&d.powerflow_gaming;return p&&p.ended?"Gaming ended at "+(p.last_end_pt||"last session"):"";}
+function pfGameLine(d,at){
+ var p=d&&d.powerflow_gaming;
+ if(p&&p.ended)return pfPlay(d)+" PT";
+ if(p&&p.active)return "Gaming now ("+Number(p.pcs||0)+" PCs): covered by the generator"+(at?" until "+at:"");
+ if(p)return "Gaming PCs off";
+ return "Gaming tonight: covered by the generator"+(at?" until "+at:"");
+}
+function pfCostLines(d){
+ var g=d&&d.generator,a=[];
+ if(!g||pfn(g.gaming_cost_session_usd)===null)return a;
+ if(!(pfn(g.gaming_kwh_session)>0))return a;
+ a.push("Gaming cost "+pfMoney(g.gaming_cost_session_usd)+": "+g.gaming_kwh_session.toFixed(2)+(pfn(g.output_kwh_session)!==null?" of "+g.output_kwh_session.toFixed(2):"")+" kWh (PC energy only)");
+ (Array.isArray(g.gaming_per_pc)?g.gaming_per_pc:[]).forEach(function(p){
+  a.push(String(p.label||p.id)+": "+pfMoney(p.cost_usd)+(pfn(p.kwh)!==null?" ("+p.kwh.toFixed(2)+" kWh, "+Number(p.hours||0).toFixed(2)+" h)":""));
+ });
+ return a;
+}
+function pfCostHtml(d){
+ var a=pfCostLines(d);if(!a.length)return "";
+ return "<div class='pf-gaming-cost' style='grid-column:1/-1;width:100%;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:3px 16px;align-items:center;margin:6px 0;padding:6px 8px;background:#10151d;border-radius:6px;font-size:12px;line-height:1.35;color:#c9d1d9'>"+
+ a.map(function(t,i){return "<div"+(i===0?" style='font-weight:700;color:#e6edf3'":"")+">"+fvEsc(t)+"</div>";}).join("")+
+ "<div style='color:#9ca7b3;font-size:11px'>Includes propane, oil, wear and tax. Excludes battery charging.</div></div>";
+}
+function pfAddCost(lines,d,running){
+ var p=d&&d.powerflow_gaming;
+ for(var i=lines.length-1;i>=0;i--){
+  var t=lines[i].t||"";
+  if(p&&/covered by the generator/.test(t)){
+   if(!p.active){lines.splice(i,1);}else{lines[i]={t:pfGameLine(d,d.generator&&d.generator.stop_at_pt),c:lines[i].c,s:lines[i].s,w:lines[i].w};}
+  }else if(!pfYurt(d)&&/yurt rig|170hx|yurt stop/i.test(t)){lines.splice(i,1);}
+ }
+ if(p&&p.ended)lines.unshift({t:pfGameLine(d,null),c:"#c9d1d9",s:11,w:700});
+ pfCostLines(d).forEach(function(t){lines.push({t:t,c:"#c9d1d9",s:10.5,w:500});});
+ if(pfCostLines(d).length)lines.push({t:"Full operating cost per kWh; battery charging excluded.",c:"#9ca7b3",s:9.5,w:500});
+}
+function pfNow(d,key){var b=d&&d.power_flow&&d.power_flow.banks&&d.power_flow.banks[key];return b&&pfn(b.soc_pct)!==null?b.soc_pct.toFixed(1)+"%":"n/a";}
 function generatorRunPlanPanel(data, top) {
+pfNormalize(data);
   var g = data.generator || {};
   var lines = [];
   var at = g.stop_at_pt ? String(g.stop_at_pt) : null;
@@ -951,11 +1035,11 @@ function generatorRunPlanPanel(data, top) {
   }
   if (soc != null) head += " \u00b7 target " + (Math.round(soc * 10) / 10) + "%";
   lines.push({t: head, c: "#f2cc60", s: 12.5, w: 700});
-  if (g.stop_reason) oak345Wrap(g.stop_reason, 62).forEach(function(t) { lines.push({t: t, c: "#c9d1d9", s: 10.5, w: 500}); });
-  var game = "Gaming tonight: covered by the generator" + (at ? " until " + at : " while it runs");
+  if (g.stop_reason && pfClean(data,g.stop_reason)) oak345Wrap(g.stop_reason, 62).forEach(function(t) { lines.push({t: t, c: "#c9d1d9", s: 10.5, w: 500}); });
+  var game = pfGameLine(data,at);
   lines.push({t: game, c: "#8fd19e", s: 11, w: 700});
-  if (g.yurt_plan) oak345Wrap("Yurt: " + g.yurt_plan, 62).forEach(function(t) { lines.push({t: t, c: "#ffd8a8", s: 10.5, w: 600}); });
-  var after = "After shut-off: batteries carry the loads with the Yurt rig off";
+  if (g.yurt_plan && pfYurt(data)) oak345Wrap("Yurt: " + g.yurt_plan, 62).forEach(function(t) { lines.push({t: t, c: "#ffd8a8", s: 10.5, w: 600}); });
+  var after = pfAfter(data);
   var sav = oak345Num(g.savings_vs_run_long_usd);
   if (sav != null && sav > 0) after += " \u00b7 saves about $" + Math.round(sav) + " vs running long";
   oak345Wrap(after, 62).forEach(function(t) { lines.push({t: t, c: "#c9d1d9", s: 10.5, w: 500}); });
@@ -965,7 +1049,7 @@ function generatorRunPlanPanel(data, top) {
   var out = "<g class='shed-panel generator-run-plan'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
     "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
     "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Generator run plan</text>" +
-    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>generator running &middot; Pacific time</text>";
+    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>generator running \u0026middot; Pacific time</text>";
   lines.forEach(function(ln, i) {
     out += "<text class='run-plan-line' x='12' y='" + (top + 41 + i * 16) + "' font-size='" + ln.s + "' font-weight='" + ln.w + "' fill='" + ln.c + "'>" + fvEsc(ln.t) + "</text>";
   });
@@ -1019,7 +1103,7 @@ function shedCountdownPanel(data, top) {
   var out = "<g class='shed-panel'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
     "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
     "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Keep off the generator</text>" +
-    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "4 PCs: gaming hours if off now" : "no gaming &middot; Pacific time") + "</text>";
+    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "4 PCs: gaming hours if off now" : "no gaming \u0026middot; Pacific time") + "</text>";
 
   var draw = function(it, y, big) {
     var v = api.describe(it);
@@ -1100,9 +1184,9 @@ function gamingTargetPanel(data, top, wide) {
     out += "<g class='gaming-target-row' data-pc='" + n + "'>";
   }
   var D = day(d.sunset_iso);
-  var title = "Battery needed by " + D + " sunset, " + clock(d.sunset_iso);
+  var title = "Next gaming: " + D + " " + clock(d.gaming_start_iso) + " (" + (num(d.session_hours)||2) + " h)";
   var yurtHeldT = oak345YurtHeld(data);
-  var plan = d.yurt_running === false ? (yurtHeldT ? "current plan, Yurt rig off (planned pause)" : "current plan, Yurt stopped") : "current plan, Yurt running";
+  var plan = "forecast and required charge, not current battery levels";
   var genInc = d.generator_charge_included && typeof d.generator_charge_included === "object" ? d.generator_charge_included : null;
   if (oak345GenRunning(data) && genInc && oak345Num(genInc.kwh) != null) {
     plan += " + generator charge" + (genInc.until_pt ? " to " + String(genInc.until_pt) : "");
@@ -1110,7 +1194,7 @@ function gamingTargetPanel(data, top, wide) {
   var alt = !yurtHeldT && d.if_yurt_stopped && d.if_yurt_stopped.by_pcs ? d.if_yurt_stopped : null;
 
   function forecast(left,width,y,vertical) {
-    T(left,y,"Forecast at " + D + " sunset","#c9d1d9",10.5,700);
+    T(left,y,"Forecast at " + D + " sunset (not now)","#c9d1d9",10.5,700);
     var banks = [["Power Station",f.power_station],["Wildcat",f.wildcat],["Hot Water Shed",f.water_heater_shed]];
     banks.forEach(function(b,i) {
       var pct = num(b[1].pct), kwh = num(b[1].kwh);
@@ -1119,13 +1203,13 @@ function gamingTargetPanel(data, top, wide) {
         out += "<rect x='" + left + "' y='" + (yy-14) + "' width='" + width + "' height='36' rx='6' fill='#161d27'/>";
         T(left+9,yy, b[0], "#c9d1d9",11,600);
         T(left+width-9,yy+6,(pct == null ? "n/a" : pct.toFixed(1)+"%"),WHITE,16,700,"end");
-        T(left+9,yy+14,(kwh == null ? "n/a" : kwh.toFixed(1))+" / "+b[1].capacity_kwh+" kWh",GRAY,10,500);
+        T(left+9,yy+14,(kwh == null ? "n/a" : kwh.toFixed(1))+" / "+b[1].capacity_kwh+" kWh · now "+pfNow(data,["printroom","wildcat","yurt"][i]),GRAY,9.5,500);
       } else {
         var gap=6, bw=(width-2*gap)/3, xx=left+i*(bw+gap);
         out += "<rect x='" + xx + "' y='" + (y+7) + "' width='" + bw + "' height='49' rx='6' fill='#161d27'/>";
         T(xx+bw/2,y+20,b[0],"#c9d1d9",10,600,"middle");
         T(xx+bw/2,y+35,(pct == null ? "n/a" : pct.toFixed(1)+"%"),WHITE,14,700,"middle");
-        T(xx+bw/2,y+49,(kwh == null ? "n/a" : kwh.toFixed(1))+" / "+b[1].capacity_kwh+" kWh",GRAY,9.5,500,"middle");
+        T(xx+bw/2,y+49,(kwh == null ? "n/a" : kwh.toFixed(1))+" / "+b[1].capacity_kwh+" kWh · now "+pfNow(data,["printroom","wildcat","yurt"][i]),GRAY,8.5,500,"middle");
       }
     });
     return vertical ? y+143 : y+56;
@@ -1133,7 +1217,7 @@ function gamingTargetPanel(data, top, wide) {
 
   function table(left,width,y) {
     var c1=left+width*.38, c2=left+width*.62, c3=left+width;
-    T(left,y,"Current plan",WHITE,10.5,700);
+    T(left,y,"Needed for "+(num(d.session_hours)||2)+" h",WHITE,10.5,700);
     T(c1,y,"Power Station","#c9d1d9",10,600,"middle");
     T(c2,y,"Wildcat","#c9d1d9",10,600,"middle");
     T(c3,y,"Forecast gap","#c9d1d9",10,600,"end");
@@ -1199,7 +1283,7 @@ function gamingTargetPanel(data, top, wide) {
   }
 
   T(12,20,title,WHITE,11.5,700);
-  T(12,36,"2 h gaming, "+clock(d.gaming_start_iso)+"–"+clock(d.gaming_end_iso)+" PT  ·  "+plan,"#c9d1d9",10,500);
+  T(12,36,(num(d.session_hours)||2)+" h gaming, "+clock(d.gaming_start_iso)+"–"+clock(d.gaming_end_iso)+" PT  ·  "+plan,"#c9d1d9",10,500);
   var endY;
   if(wide){
     forecast(12,244,58,true);
@@ -1274,6 +1358,7 @@ function rvFridgeIndicator(data, y) {
 }
 
 function buildFlowHtml(data, now) {
+pfNormalize(data);
   let m = flowModel(data);
   if (data && data.generator && data.generator.running === true) {
     // Live feed already models these; keep the display consistent with an older cached feed too.
@@ -1694,13 +1779,13 @@ function buildFlowHtml(data, now) {
 
     out += "<text x='" + c + "' y='" + (y + 16) + "' text-anchor='middle' font-size='" + (key === "wildcat" ? 11.5 : 10.5) + "' font-weight='700' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(title) + "</text>";
     out += "<text x='" + c + "' y='" + (y + 44) + "' text-anchor='middle' font-size='27' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='4' paint-order='stroke'>" + fvEsc(soc == null ? "n/a" : Math.round(soc) + "%") + "</text>";
-    const capacity = ({ wildcat: 60, printroom: 90, yurt: 27.3 })[key];
+    const capacity = pfCap(b,key);
     const energyText = (soc == null ? "n/a" : (capacity * level / 100).toFixed(1)) + " / " + capacity + " kWh";
     out += "<text class='battery-energy' x='" + c + "' y='" + (y + 62) + "' text-anchor='middle' font-size='12' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(energyText) + "</text>";
     const timeSuffix = dir === "charging" ? "charging" : (dir === "discharging" && num(b.hours_to_empty) != null ? "to empty" : "");
-    const measuredV = num(b.voltage_v);
+    const measuredV = pfVolt(b,key);
     const measuredMs = Date.parse(String(b.voltage_iso || ""));
-    let suffix = measuredV != null && measuredV > 0 ? measuredV.toFixed(1) + " V" : "Voltage n/a";
+    let suffix = measuredV != null && measuredV > 0 ? measuredV.toFixed(1) + " V" : timeSuffix;
     let voltageSize = 10;
     if (measuredV != null && measuredV > 0) {
       if (!isFinite(measuredMs)) {
@@ -1842,7 +1927,7 @@ function buildFlowHtml(data, now) {
     budget += txt(129, ROW + 50, "\u{1F3AE} " + (gHours == null ? "n/a" : (num(data.gaming_max_hours) != null && gHours >= num(data.gaming_max_hours) ? String(gHours) + "h+" : (Math.round(gHours * 10) / 10) + " h")), (gHours != null && Math.round(gHours * 10) / 10 <= 0 ? "#ff6b6b" : gCol), 11, 700);
     budget += txt(12, ROW + 88, "gaming reserve" + (gPct == null ? "" : " " + gPct.toFixed(1) + "%"), gDim ? "#6e7681" : "#8fd19e", 10, 600, "start");
     const gpFull = (data && data.gaming_propane_cost && data.gaming_propane_cost.full_generator) ? data.gaming_propane_cost.full_generator : null;
-    const gpCompact = gpFull && num(gpFull.usd_1h) != null ? (" · Gen est ~$" + Number(gpFull.usd_1h).toFixed(2) + "/h") : "";
+    const gpCompact = data.generator && pfn(data.generator.gaming_cost_session_usd) !== null ? (" · PC cost " + pfMoney(data.generator.gaming_cost_session_usd)) : "";
     const gSubBase = outlinedPcs > 0 ? "dashed: if Yurt rig stops" : (currentPcHours ? litPcs + " of 4 PCs available now" : "tonight, 4 PCs");
     budget += txt(12, ROW + 106, gSubBase + gpCompact, "#8b949e", 9.5, 500, "start");
     // Heat pump node (right half)
@@ -1945,12 +2030,13 @@ function buildFlowHtml(data, now) {
           if (lines[li].t.indexOf("covered by the generator") < 0 && !(data.generator && data.generator.yurt_plan && lines[li].t === String(data.generator.yurt_plan))) lines.splice(li, 1);
         }
       }
+pfAddCost(lines,data,genRunU);
       const headH = 22;
       const lineH = 16;
       UNLOCK_H = headH + lines.length * lineH + 10;
       unlock += "<g class='unlock'>";
       unlock += "<rect class='unlock-node' x='2' y='" + (TOP + 4) + "' width='386' height='" + (UNLOCK_H - 6) + "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
-      unlock += txt(12, TOP + 20, "To game tonight", "#e6edf3", 11.5, 700, "start");
+      unlock += txt(12, TOP + 20, ((data.powerflow_gaming && data.powerflow_gaming.ended) ? "Gaming ended · next session" : "To game tonight"), "#e6edf3", 11.5, 700, "start");
       unlock += txt(378, TOP + 20, "kWh saved over cloudy stretch", "#8b949e", 9, 500, "end");
       lines.forEach((ln, i) => {
         const y = TOP + headH + 12 + i * lineH;
@@ -2790,7 +2876,7 @@ function farmGasLayout(svg, area) {
   if (!fuelText) firstY = mid - spacing + 4;
   var art =
     "<g class='farm-gas-plant' data-running='" + running + "' role='img' aria-label='" +
-    fvEsc("GENERATOR, Propane, " + value).replace(/'/g, "&#39;") + "'>" +
+    fvEsc("GENERATOR, Propane, " + value).replace(/'/g, "\u0026#39;") + "'>" +
     "<g class='farm-gas-building' transform='translate(" + artX + "," + artY + ") scale(" + scale + ")'" +
     (running ? "" : " opacity='.48'") + ">" +
     (running ? "<defs><radialGradient id='farm-gas-glow'><stop offset='0' stop-color='#ff9f43' stop-opacity='.55'/><stop offset='.65' stop-color='#ff9f43' stop-opacity='.22'/><stop offset='1' stop-color='#ff9f43' stop-opacity='0'/></radialGradient></defs>" +
@@ -4060,7 +4146,7 @@ function powerTickerItems(d){
   var countdowns=Array.isArray(d.shed_countdowns)?d.shed_countdowns.filter(function(x){return x&&typeof x==="object"&&!(oak345YurtHeld(d)&&oak345InvolvesYurtStop(x));}):[];
   if(oak345GenRunning(d)){
     var gg=d.generator;
-    add("Generator run plan",(gg.stop_at_pt?"Shut off at "+gg.stop_at_pt:"Shut-off time not set")+(gg.stop_target_soc!=null?" · target "+gg.stop_target_soc+"%":"")+" · gaming covered by the generator"+(gg.yurt_plan?" · "+gg.yurt_plan:""));
+    add("Generator run plan",(gg.stop_at_pt?"Shut off at "+gg.stop_at_pt:"Shut-off time not set")+(gg.stop_target_soc!=null?" · target "+gg.stop_target_soc+"%":"")+" · "+pfGameLine(d,gg.stop_at_pt)+" · "+pfAfter(d)+(gg.yurt_plan&&pfYurt(d)?" · "+gg.yurt_plan:""));
     countdowns=[];
   }
   var generator=null;
@@ -4117,7 +4203,7 @@ function powerTickerItems(d){
   if(d.gaming_propane_cost&&d.gaming_propane_cost.full_generator){
     var fg=d.gaming_propane_cost.full_generator;
     var r4=Array.isArray(d.gaming_propane_cost.rows)?d.gaming_propane_cost.rows[d.gaming_propane_cost.rows.length-1]:null;
-    add(Array.isArray(d.gaming_propane_cost.breakdown)?"Full generator operating cost (est.)":"Generator cost (est.)","~$"+Number(fg.usd_1h).toFixed(2)+"/h (2h $"+Number(fg.usd_2h).toFixed(2)+" · 4h $"+Number(fg.usd_4h).toFixed(2)+")"+(r4?" · each of "+Number(r4.pcs)+" players $"+Number(r4.full_usd_per_pc_h).toFixed(2)+"/h":""));
+    add("Gaming cost (PC energy only)",pfCostLines(d).length?pfCostLines(d).join(" · "):"No gaming energy recorded for this generator session");
   }
     if(alert&&!urgent)add(str(d.alert_level)==="none"||alert==="All clear"?"✓ Status":"Alert",alert);
   return items;
@@ -4281,91 +4367,36 @@ function renderExtraPanels(d) {
     depEl.innerHTML = dh;
   }
 
-  // 3b. Gaming PCs full generator operating cost panel
-  var gpEl = document.getElementById("details-gaming-propane");
-  if (gpEl) {
-    var gp = d && d.gaming_propane_cost && typeof d.gaming_propane_cost === "object" ? d.gaming_propane_cost : null;
-    var fg = gp && gp.full_generator ? gp.full_generator : null;
-    var gpBreakdown = gp && Array.isArray(gp.breakdown) ? gp.breakdown : [];
-    var gpHasFull = gpBreakdown.length > 0;
-    var gh = "<div class='det-card'><h3><span>" + (gpHasFull ? "Full Generator Operating Cost for Gaming" : "Generator Propane Cost for Gaming") + "</span><span class='det-badge ord'>Estimates</span></h3>";
-    if (gp && fg && Array.isArray(gp.rows) && gp.rows.length) {
-      // oak345: while the generator runs, use its live burn and cost per hour instead of the full-load estimate.
-      var liveG = oak345GenRunning(d) ? d.generator : null;
-      var liveCost = liveG ? oak345Num(liveG.cost_per_h_usd) : null;
-      var liveBurn = liveG ? oak345Num(liveG.burn_gal_h) : null;
-      var baseCost = num(fg.usd_1h);
-      var liveScale = (liveCost != null && liveCost > 0 && baseCost != null && baseCost > 0) ? liveCost / baseCost : null;
-      var gpNote = gp.generator_model_note || "";
-      if (liveScale != null) {
-        gp = JSON.parse(JSON.stringify(gp));
-        fg = gp.full_generator;
-        var scaleKeys = ["usd_per_h", "full_usd_1h", "full_usd_2h", "full_usd_4h", "full_usd_per_pc_h", "full_usd_per_pc_2h", "full_usd_per_pc_4h", "pc_only_usd_h", "pc_only_usd_2h", "pc_only_usd_4h"];
-        var scaleObj = function(o) { scaleKeys.forEach(function(k) { if (num(o[k]) != null) o[k] = num(o[k]) * liveScale; }); };
-        (Array.isArray(gp.breakdown) ? gp.breakdown : []).forEach(scaleObj);
-        gp.rows.forEach(scaleObj);
-        ["usd_1h", "usd_2h", "usd_4h"].forEach(function(k) { if (num(fg[k]) != null) fg[k] = num(fg[k]) * liveScale; });
-        ["low_usd_per_h", "high_usd_per_h", "total_usd_per_h", "fuel_usd_per_h"].forEach(function(k) { if (num(gp[k]) != null) gp[k] = num(gp[k]) * liveScale; });
-        if (liveBurn != null) {
-          ["gal_1h", "gal_2h", "gal_4h"].forEach(function(k, i) { fg[k] = liveBurn * [1, 2, 4][i]; });
-        }
-        gpBreakdown = Array.isArray(gp.breakdown) ? gp.breakdown : [];
-        gpNote = "Generator running now: about " + (liveBurn != null ? liveBurn.toFixed(2) + " gal/h" : "n/a") + " and $" + liveCost.toFixed(2) + "/h at the current load" + (liveG.output_source === "measured" ? " (measured)" : " (estimated)") + ", including propane, oil, parts, wear and tax. The breakdown and player splits are scaled from the full-load estimate to this live cost.";
-        gh = gh.replace("Full Generator Operating Cost for Gaming", "Generator Operating Cost for Gaming (live)");
-      } else {
-        gpNote = "Full-load estimate" + (liveG ? "" : " (generator not running)") + ". " + gpNote;
-      }
-      gh += "<p class='det-sub'>" + fvEsc(gpNote) + " Propane at $" + Number(gp.propane_usd_per_gal || 3.99).toFixed(2) + "/gal. Total ~$" + Number(fg.usd_1h).toFixed(2) + "/h for the whole generator.</p>";
-      if (gpHasFull) {
-        gh += "<table class='det-table generator-cost-breakdown' style='margin-bottom:8px'><thead><tr><th>Operating cost</th><th style='text-align:right'>Per hour</th></tr></thead><tbody>";
-        gpBreakdown.forEach(function(item) {
-          gh += "<tr><td>" + fvEsc(String(item.label || "")) + "</td><td style='text-align:right'>$" + Number(item.usd_per_h).toFixed(2) + "/h</td></tr>";
-        });
-        gh += "<tr><th style='color:#e6edf3'>Total</th><th style='text-align:right;color:#e6edf3'>$" + Number(fg.usd_1h).toFixed(2) + "/h</th></tr></tbody></table>";
-        gh += "<p class='det-sub'>" +
-          (num(gp.low_usd_per_h) != null && num(gp.high_usd_per_h) != null ? "Estimated range: $" + Number(gp.low_usd_per_h).toFixed(2) + "–$" + Number(gp.high_usd_per_h).toFixed(2) + "/h. " : "") +
-          "Individual items are rounded.</p>";
-      }
-      gh += "<p class='det-sub'>" + fvEsc(gp.pc_only_note || "") + "</p>";
-      if (!gpHasFull) {
-        gh += "<div style='overflow-x:auto'><table class='det-table'><thead><tr><th>PCs</th><th>Per PC / h</th><th>1 h total</th><th>2 h total</th><th>4 h total</th><th style='color:#8b949e'>" + (gpHasFull ? "PC energy share (full cost)" : "PC energy only (fuel)") + "</th></tr></thead><tbody>";
-        gp.rows.forEach(function(r) {
-          var perPc = num(r.full_usd_per_pc_h) != null ? r.full_usd_per_pc_h : (fg.usd_1h / r.pcs);
-          var f1 = num(r.full_usd_1h) != null ? r.full_usd_1h : fg.usd_1h;
-          var f2 = num(r.full_usd_2h) != null ? r.full_usd_2h : fg.usd_2h;
-          var f4 = num(r.full_usd_4h) != null ? r.full_usd_4h : fg.usd_4h;
-          var pcH = num(r.pc_only_usd_h) != null ? r.pc_only_usd_h : r.usd_per_h;
-          var hiCol = r.pcs === 1 ? "#ffb020" : "#e6edf3";
-          gh += "<tr><td><strong>" + fvEsc(String(r.pcs)) + " PC" + (r.pcs === 1 ? "" : "s") + "</strong></td>" +
-            "<td style='color:" + hiCol + "'><strong>$" + Number(perPc).toFixed(2) + "/PC/h</strong></td>" +
-            "<td>$" + Number(f1).toFixed(2) + "</td>" +
-            "<td>$" + Number(f2).toFixed(2) + "</td>" +
-            "<td>$" + Number(f4).toFixed(2) + "</td>" +
-            "<td style='color:#8b949e;font-size:11px'>$" + Number(pcH).toFixed(2) + "/h (" + fvEsc(flowKw(r.kw, true)) + ")</td></tr>";
-        });
-        gh += "</tbody></table></div>";
-      }
-      if (gpHasFull) {
-        gh += "<p class='det-sub' style='margin:10px 0 4px'>Equal split of the whole generator cost: amount each player pays</p>";
-        gh += "<table class='det-table generator-cost-splits'><thead><tr><th>Players</th><th>1 h each</th><th>2 h each</th><th>4 h each</th></tr></thead><tbody>";
-        gp.rows.forEach(function(r) {
-          var two = num(r.full_usd_per_pc_2h) != null ? r.full_usd_per_pc_2h : r.full_usd_2h / r.pcs;
-          var four = num(r.full_usd_per_pc_4h) != null ? r.full_usd_per_pc_4h : r.full_usd_4h / r.pcs;
-          gh += "<tr><td><strong>" + fvEsc(String(r.pcs)) + "</strong></td><td>$" + Number(r.full_usd_per_pc_h).toFixed(2) + "</td><td>$" + Number(two).toFixed(2) + "</td><td>$" + Number(four).toFixed(2) + "</td></tr>";
-        });
-        gh += "</tbody></table>";
-      }
-      if (gpHasFull) {
-        gh += "<table class='det-table generator-cost-pc-share' style='margin-top:10px'><thead><tr><th>PCs</th><th>PC power</th><th>PC energy share / h (full cost)</th></tr></thead><tbody>";
-        gp.rows.forEach(function(r) {
-          gh += "<tr><td><strong>" + fvEsc(String(r.pcs)) + "</strong></td><td>" + fvEsc(flowKw(r.kw, true)) + "</td><td>$" + Number(r.pc_only_usd_h).toFixed(2) + "/h</td></tr>";
-        });
-        gh += "<tr><th colspan='3' style='font-weight:400'>Whole generator: $" + Number(fg.usd_1h).toFixed(2) + " for 1 h · $" + Number(fg.usd_2h).toFixed(2) + " for 2 h · $" + Number(fg.usd_4h).toFixed(2) + " for 4 h</th></tr></tbody></table>";
-      }
-    } else {
-      gh += "<p class='det-sub'>Generator operating cost estimate unavailable.</p>";
-    }
-    gh += "</div>";
+  // 3b. Gaming PCs: only the PCs' share of the generator session cost.
+   var gpEl = document.getElementById("details-gaming-propane");
+   if (gpEl) {
+     var gp = d && d.gaming_propane_cost && typeof d.gaming_propane_cost === "object" ? d.gaming_propane_cost : null;
+     var costG = d && d.generator && typeof d.generator === "object" ? d.generator : {};
+     var gh = "<div class='det-card'><h3><span>Gaming cost: PC energy only</span><span class='det-badge ord'>Estimates</span></h3>";
+     if (pfn(costG.gaming_cost_session_usd) !== null) {
+       gh += "<p class='det-sub'><strong>" + (costG.running === true ? "Current" : "Last") + " generator session: " + pfMoney(costG.gaming_cost_session_usd) + " for gaming</strong> · " +
+         Number(costG.gaming_kwh_session || 0).toFixed(2) + " kWh of " + (pfn(costG.output_kwh_session) !== null ? costG.output_kwh_session.toFixed(2) : "n/a") +
+         " kWh generated. Full generator session cost " + pfMoney(costG.cost_session_usd) +
+         (pfn(costG.usd_per_kwh_session) !== null ? " (" + pfMoney(costG.usd_per_kwh_session) + "/kWh)" : "") + ".</p>";
+       gh += "<table class='det-table generator-cost-splits'><thead><tr><th>PC</th><th>Time</th><th>Energy</th><th>Player pays</th></tr></thead><tbody>";
+       (Array.isArray(costG.gaming_per_pc) ? costG.gaming_per_pc : []).forEach(function(p) {
+         gh += "<tr><td>" + fvEsc(String(p.label || p.id)) + "</td><td>" + Number(p.hours || 0).toFixed(2) + " h</td><td>" + Number(p.kwh || 0).toFixed(2) + " kWh</td><td><strong>" + pfMoney(p.cost_usd) + "</strong></td></tr>";
+       });
+       gh += "<tr><th>Total gaming</th><th></th><th>" + Number(costG.gaming_kwh_session || 0).toFixed(2) + " kWh</th><th>" + pfMoney(costG.gaming_cost_session_usd) + "</th></tr></tbody></table>";
+       gh += "<p class='det-sub'>Each PC and its monitor are charged for their own energy and time. The rate includes propane, oil, parts, wear and tax. Battery charging and other loads are not charged to players.</p>";
+     } else {
+       gh += "<p class='det-sub'>Gaming session cost unavailable.</p>";
+     }
+     if (gp && Array.isArray(gp.rows) && pfn(costG.usd_per_kwh_session) !== null) {
+       gh += "<p class='det-sub' style='margin:10px 0 4px'>Estimated cost of additional gaming at this session's rate</p>";
+       gh += "<table class='det-table generator-cost-pc-share'><thead><tr><th>PCs</th><th>PC power</th><th>1 h total</th><th>2 h total</th><th>4 h total</th></tr></thead><tbody>";
+       gp.rows.forEach(function(r) {
+         var c = Number(r.kw) * costG.usd_per_kwh_session;
+         gh += "<tr><td><strong>" + fvEsc(String(r.pcs)) + "</strong></td><td>" + fvEsc(flowKw(r.kw, true)) + "</td><td>" + pfMoney(c) + "</td><td>" + pfMoney(c*2) + "</td><td>" + pfMoney(c*4) + "</td></tr>";
+       });
+       gh += "</tbody></table>";
+     }
+     gh += "</div>";
     gpEl.innerHTML = gh;
   }
 
@@ -4437,6 +4468,7 @@ if (errPillBtn) {
 }
 
 function render(d) {
+  pfNormalize(d);
   renderGenerator(d);
   renderPowerTicker(d);
   try { renderExtraPanels(d); } catch (e) {}
@@ -4585,7 +4617,7 @@ function gpStop(g) {
   else if(at)title=(status==="soon"?"Shut off soon: ":"Good time to shut off: ")+gpEsc(at)+(mins!==null?" (in "+gpDur(mins/60)+")":"");
   else if(mins!==null)title=(status==="soon"?"Shut off soon":"Good time to shut off")+" in "+gpDur(mins/60);
   else title=status==="soon"?"Shut off soon":status==="keep"?"Keep generator running":"Generator shutoff advice";
-  var detail=(target!==null?"<b class='gp-target'>Target "+gpF(target,0)+"%</b>":"")+(target!==null&&reason?" · ":"")+gpEsc(reason);
+  var detail=(target!==null?"<b class='gp-target'>Target "+gpF(target,0)+"%</b>":"")+(target!==null&&reason?" · ":"")+gpEsc(pfClean(gpData,reason));
   return "<div class='gp-stop gp-"+status+"'><div class='gp-stop-title'><span>"+title+"</span></div>"+
     (detail?"<div class='gp-stop-detail'>"+detail+"</div>":"")+"</div>";
 }
@@ -4594,13 +4626,14 @@ function gpHide() {
   if(gpLayout){gpLayout.className="";gpLayout.scrollTop=0;}
 }
 function renderGenerator(d) {
+  pfNormalize(d);
   if(!gpPanel)return;
   try {
     var g=d&&d.generator;
     if(!g||typeof g!=="object"||Array.isArray(g)){gpData=null;gpHide();return;}
     gpData=d;
     var running=g.running===true;
-    var burn=gpNum(g.burn_gal_h), left=gpNum(g.fuel_left_gal), full=gpNum(g.fuel_full_gal);
+    var burn=gpNum(g.running===true?g.burn_gal_h:g.projection_burn_gal_h), left=gpNum(g.fuel_left_gal), full=gpNum(g.fuel_full_gal);
     var pct=gpNum(g.fuel_pct);
     if(pct===null&&left!==null&&full!==null&&full>0)pct=left/full*100;
     if(pct!==null)pct=Math.max(0,Math.min(100,pct));
@@ -4643,7 +4676,7 @@ function renderGenerator(d) {
     var html;
     if(!running){
       html="<div class='gp-idle-main'><span class='gp-idle-art'>"+gpGeneratorArt()+"</span><div class='gp-idle-name'><span class='gp-title'>Generator</span><div class='gp-idle-status'><span class='gp-badge'>"+(g.running===false?"Idle":"Status unknown")+"</span><span class='gp-note gp-idle-model'>DuroMax XP13000EH</span></div></div>"+
-       "<div class='gp-idle-fuel'>"+tanks+"<div class='gp-idle-fuelinfo'><span class='gp-label'>Propane left</span><span class='gp-value'>"+gpF(left,1)+(left!==null?" gal":"")+(pct!==null?" <small>· "+gpF(pct,0)+"%</small>":"")+"</span></div><div class='gp-idle-runtime'>"+(gpNum(g.empty_runtime_h)!==null?gpF(Math.max(0,gpNum(g.empty_runtime_h)),1):"—")+" h of run time left</div></div></div>"+
+       "<div class='gp-idle-fuel'>"+tanks+"<div class='gp-idle-fuelinfo'><span class='gp-label'>Propane left</span><span class='gp-value'>"+gpF(left,1)+(left!==null?" gal":"")+(pct!==null?" <small>· "+gpF(pct,0)+"%</small>":"")+"</span></div><div class='gp-idle-runtime'>"+(gpNum(g.empty_runtime_h)!==null?gpF(Math.max(0,gpNum(g.empty_runtime_h)),1):"—")+" h of run time left"+(burn!==null?" at "+gpF(burn,2)+" gal/h (next run, 4.25 kW)":"")+"</div></div></div>"+
        "<div class='gp-idle-costs'><span>Session "+(gpNum(g.run_h)!==null?gpDur(g.run_h)+" · ":"")+gpMoney(g.cost_session_usd)+"</span>"+lifeHtml+"</div>"+savedHtml+maint+stale;
     }else{
       var kw=gpNum(g.output_kw), amps=gpNum(g.charge_a), temp=gpNum(g.outdoor_f);
@@ -4684,7 +4717,8 @@ function renderGenerator(d) {
        "<div class='gp-body'><div class='gp-left'>"+flow+fuel+"</div><div class='gp-right'><div id='gp-stop'>"+gpStop(g)+"</div><div class='gp-metrics'>"+session+costs+"</div></div></div>"+
        savedHtml+"<div class='gp-foot'><div class='gp-costlife'>"+lifeHtml+"</div>"+maint+"</div>"+stale+"<div class='gp-scrollhint'>Scroll for full power flow ↓</div>";
     }
-    var oldMode=gpPanel.className;
+    html+=pfCostHtml(d);
+var oldMode=gpPanel.className;
     gpPanel.className=running?"gp-running":"gp-idle";
     gpPanel.hidden=false;
     if(gpPanel.__gpHtml!==html||oldMode!==gpPanel.className){
