@@ -1,14 +1,14 @@
 {
-  "updated_pt": "3:13 PM",
-  "updated_iso": "2026-12-31T15:13:19-08:00",
+  "updated_pt": "3:17 PM",
+  "updated_iso": "2026-12-31T15:17:30-08:00",
   "farm_ph": 1.16,
   "farm_ph_text": "1.16 PH",
   "rigs_online": 1,
   "rigs_status": "1/4",
-  "farm_max_c": null,
-  "yurt_max_c": null,
-  "yurt_intake_c": null,
-  "yurt_temp_text": "n/a",
+  "farm_max_c": 73,
+  "yurt_max_c": 73,
+  "yurt_intake_c": 27,
+  "yurt_temp_text": "73°C (in 27°)",
   "printroom_max_c": null,
   "wildcat1_max_c": null,
   "wildcat2_max_c": null,
@@ -23,9 +23,9 @@
   "printroom_v_iso": "2026-12-31T15:06:38-08:00",
   "printroom_v_source": "shunt",
   "printroom_v_stale": false,
-  "Farm": "1 1.2PH $2 1PRL-\nn/a 41/5 1.41",
-  "summary_line": "1 1.2PH $2 1PRL-\nn/a 41/5 1.41",
-  "temps_line": "Yn/a PRn/a W1:n/a W2:n/a",
+  "Farm": "1 1.2PH $2 1PRL-\nY2:73° 41/5 1.41",
+  "summary_line": "1 1.2PH $2 1PRL-\nY2:73° 41/5 1.41",
+  "temps_line": "Y73° PRn/a W1:n/a W2:n/a",
   "volts_line": "W:40% PR:36% Y:90%",
   "daily_usd": 1.6,
   "prl_24h": 1.2,
@@ -41,19 +41,19 @@
   "wildcat_batt_kw": -3.4,
   "slot_earnings": "$2/d",
   "slot_rigs": "1/4 1.2P",
-  "slot_yurt": "Y n/a",
+  "slot_yurt": "Y73°",
   "slot_solar": "0.4kW",
   "slot_batt": 40,
   "slot_pr_v": 36,
   "slot_prl": "$1.41",
   "solar_line": "PV 0.4kW (16.5kWh) | W40% PR36%",
-  "rigs_line": "1/4 1.2PH | Yn/a Pn/a Wn/a/n/a",
+  "rigs_line": "1/4 1.2PH | Y73° Pn/a Wn/a/n/a",
   "earnings_line": "$2/d (1.2 PRL @ $1.41)",
   "rigs": {
     "yurt": {
-      "max_c": null,
-      "hot_gpu": null,
-      "intake_c": null,
+      "max_c": 73,
+      "hot_gpu": 2,
+      "intake_c": 27,
       "pl_text": "160W",
       "power_limits_w": [
         160,
@@ -346,9 +346,7 @@
   },
   "sats_previous_day": 27845,
   "sats_previous_date": "2026-12-29",
-  "hiveos_issue_rigs": [
-    "yurt"
-  ],
+  "hiveos_issue_rigs": [],
   "intentional_stopped_rigs": [
     "printroom",
     "wildcat1",
@@ -575,8 +573,8 @@
   "miner_update_notes": null,
   "miner_update_url": null,
   "miner_update_checked_iso": "2026-12-31T09:57:41-08:00",
-  "alert_level": "warn",
-  "alert_text": "HiveOS issue: YURT still mining",
+  "alert_level": "none",
+  "alert_text": "All clear",
   "power_save_goal": "weather_14d",
   "power_save_phase": "reduce",
   "power_save_tap_action": "reduce_power",
@@ -1555,21 +1553,7 @@
   "propane_combined_lifetime_gal": 30.238,
   "propane_combined_lifetime_usd": 126.6,
   "h2o_heater_lifetime_since": "2026-12-28",
-  "alerts_detail": [
-    {
-      "level": "warn",
-      "title": "HiveOS issue: Yurt",
-      "wrong": "HiveOS reports Yurt offline, but HeroMiners is still receiving its shares, so the rig is mining.",
-      "readings": [
-        "Yurt 1.156 PH/s · limit 160W"
-      ],
-      "why": "This is a HiveOS reporting problem, not a stopped rig. No restart is needed.",
-      "fixes": [
-        "No miner change needed; watch that HeroMiners keeps receiving shares.",
-        "If HiveOS keeps misreporting, the HiveOS worker agent on the rig may need a restart later."
-      ]
-    }
-  ],
+  "alerts_detail": [],
   "shed_charger_today_kwh": 0.0,
   "shed_charger_today_ac_kwh": 0.0,
   "shed_charger_dc_kw": 0.0,
@@ -2712,31 +2696,31 @@
   "mine_gpu_cards": {
     "yurt": [
       {
-        "temp_c": null,
+        "temp_c": 70,
         "power_w": null
       },
       {
-        "temp_c": null,
+        "temp_c": 63,
         "power_w": null
       },
       {
-        "temp_c": null,
+        "temp_c": 73,
         "power_w": null
       },
       {
-        "temp_c": null,
+        "temp_c": 62,
         "power_w": null
       },
       {
-        "temp_c": null,
+        "temp_c": 67,
         "power_w": null
       },
       {
-        "temp_c": null,
+        "temp_c": 71,
         "power_w": null
       },
       {
-        "temp_c": null,
+        "temp_c": 71,
         "power_w": null
       }
     ],
