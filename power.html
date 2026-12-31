@@ -3097,7 +3097,7 @@ pfNormalize(data);
   try {
     if (farmGas && typeof farmGas.empty_at_pt === 'string') farmGasEmpty = encodeURIComponent(farmGas.empty_at_pt.trim()).replace(/'/g, '%27');
   } catch (e) { farmGasEmpty = ''; }
-  g += "<rect class='solar-panel' data-scene-phase='" + (night ? "night" : "day") + "' data-gas-fuel-pct='" + (farmGasFuelPct == null ? '' : farmGasFuelPct) + "' data-gas-fuel-left='" + (farmGasFuelLeft == null ? '' : farmGasFuelLeft) + "' data-gas-empty='" + farmGasEmpty + "' data-gas-running='" + farmGasRunning + "' data-gas-output='" + (farmGasOutput == null ? '' : farmGasOutput) + "' x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
+  g += "<rect class='solar-panel' data-yurt-heat-pump='" + (!!(data.powerflow_heat_pump && data.powerflow_heat_pump.on === true)) + "' data-scene-phase='" + (night ? "night" : "day") + "' data-gas-fuel-pct='" + (farmGasFuelPct == null ? '' : farmGasFuelPct) + "' data-gas-fuel-left='" + (farmGasFuelLeft == null ? '' : farmGasFuelLeft) + "' data-gas-empty='" + farmGasEmpty + "' data-gas-running='" + farmGasRunning + "' data-gas-output='" + (farmGasOutput == null ? '' : farmGasOutput) + "' x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
   if (night) {
     g += "<path d='M24,5 A9,9 0 1 0 31,20 A8,8 0 0 1 24,5 Z' fill='#c9d5ef'/><circle cx='39' cy='9' r='1' fill='#c9d5ef'/><circle cx='44' cy='18' r='.8' fill='#c9d5ef'/>";
   } else {
@@ -8072,7 +8072,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       // Shed footprints: Print Room and rabbit barn are 10x12; the other two sheds are 8x10.
       var print0=B(printShedArt),power0=B(powerShedArt),inv0=B(inverter);
       var bigW=print0.w,smallW=bigW*.82;
-      var PR=fit(printShedArt,phone?294:290,roadY-(phone?64:88),bigW);
+      var PR=fit(printShedArt,phone?561:545,(phone?881:911),bigW);
       var PS=fit(powerShedArt,348,805,smallW);
       var psScale=PS.w/power0.w;
       var INV=fit(inverter,PS.x+(inv0.cx-power0.x)*psScale,PS.b-(power0.b-inv0.b)*psScale,inv0.w*psScale);
@@ -8203,16 +8203,18 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       hide(one(".property-enclosure-front"));
       hide(svg.querySelector(".scn-footpath"));
       var dirt=night?"#806849":"#ad9168",dirtEdge=night?"#5d4b36":"#8d7350";
-      var driveX=(PR.r+RB.x)/2+8;
-      var driveTop=Math.min(PR.y+10,RB.y+8);
+      var driveX=RB.x-27;
+      var driveY=phone?978:989;
       var roadPath=make(back,"path",{
         d:"M"+A(X(2),Y(roadY))+" C"+A(X(250),Y(roadY-2))+" "+A(X(650),Y(roadY+2))+" "+A(X(998),Y(roadY)),
         fill:"none",stroke:dirtEdge,"stroke-width":n(Y(phone?19:23)),"stroke-linecap":"butt"
       },"property-bottom-road-edge");
       make(back,"path",{d:roadPath.getAttribute("d"),fill:"none",stroke:dirt,"stroke-width":n(Y(phone?15:18))},"property-bottom-road");
-      var driveD="M"+A(X(driveX+13),Y(roadY))+
-          " C"+A(X(driveX-8),Y(roadY-30))+" "+A(X(driveX+12),Y(RB.y+30))+" "+A(X(driveX-3),Y(driveTop))+
-          " C"+A(X(driveX-12),Y(driveTop-35))+" "+A(X(475),Y(900))+" "+A(X(470),Y(875));
+      // The driveway rises left of the rabbit barn, then turns between the barn and Print Room.
+      var driveEnd=PR.r+105;
+      var driveD="M"+A(X(driveX),Y(roadY))+
+          " C"+A(X(driveX-4),Y(roadY-55))+" "+A(X(driveX-4),Y(driveY+22))+" "+A(X(driveX+12),Y(driveY+8))+
+          " C"+A(X(driveX+35),Y(driveY-7))+" "+A(X(driveEnd-35),Y(driveY+2))+" "+A(X(driveEnd),Y(driveY-4));
       make(back,"path",{d:driveD,fill:"none",stroke:dirtEdge,"stroke-width":n(X(34)),"stroke-linecap":"round"},"property-driveway-edge");
       make(back,"path",{d:driveD,fill:"none",stroke:dirt,"stroke-width":n(X(27)),"stroke-linecap":"round"},"property-driveway");
       for(var ri2=0;ri2<2;ri2++){
@@ -8246,7 +8248,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       // Five matching live oaks, all behind the property and its readings.
       liveOak(RV.cx+8,RV.b-2,220,phone?100:150,"rv");
       liveOak(RB.cx+5,RB.b-3,225,phone?105:160,"barn");
-      liveOak((PR.r+driveX)/2-4,PR.b-2,Math.max(55,driveX-PR.r-22),phone?65:100,"print");
+      liveOak(PR.r+(phone?48:47),PR.b-2,phone?100:96,phone?63:100,"print");
       // Chicken-area trees are placed after the enclosure is defined below.
 
       var rvTexts=fridge?Array.prototype.slice.call(fridge.querySelectorAll("text")).filter(function(t){
@@ -8301,19 +8303,25 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       coopEl.innerHTML=coopMarkup;
       coopEl.setAttribute("transform","");
       change(coopEl,"transform","");
-      var chickenTop=844;
-      var chickenBottom=phone?955:964;
-      // Oak canopies shade the coops; the second shades the lower animal enclosure.
-      liveOak(850,chickenBottom-2,285,phone?132:185,"coops");
-      liveOak(865,RB.b-2,230,phone?105:150,"pens");
-      pen("property-chicken-rabbit-pen",animalL,RB.y-8,animalR,RB.b+5);
-      pen("property-chicken-pen",animalL,chickenTop,animalR,chickenBottom);
+      // Chicken runs connect directly to the right side of the rabbit barn.
+      var chickenLeft=RB.r-2;
+      var chickenTop=RB.y+RB.h*.30;
+      var chickenBottom=RB.b;
+      liveOak(785,RB.b-2,245,phone?105:158,"coops");
+      liveOak(920,RB.y+RB.h*.45,145,phone?85:130,"pens");
+      var chickenRun=pen("property-chicken-pen",chickenLeft,chickenTop,animalR,chickenBottom);
+      chickenRun.removeChild(chickenRun.firstChild);
+      make(chickenRun,"path",{
+        d:"M"+A(X(chickenLeft),Y(chickenTop))+" H"+n(X(animalR))+" V"+n(Y(chickenBottom))+" H"+n(X(chickenLeft)),
+        fill:night?"#263126":"#65734b","fill-opacity":".30",stroke:fenceColor,"stroke-width":1.6
+      });
+      chickenRun.insertBefore(chickenRun.lastChild,chickenRun.firstChild);
 
       var cbox=coopEl.getBBox();
-      var availW=animalR-animalL-10;
-      var cs=Math.min(X(availW)/cbox.width,Y(chickenBottom-chickenTop-23)/cbox.height);
-      var csY=Math.min(cs*(phone?1.8:1.65),Y(chickenBottom-chickenTop-23)/cbox.height);
-      coopEl.setAttribute("transform","translate("+n(X(animalL+5)-cbox.x*cs)+","+n(Y(chickenBottom-7)-cbox.y*csY-cbox.height*csY)+") scale("+cs.toFixed(4)+" "+csY.toFixed(4)+")");
+      var availW=animalR-chickenLeft-4;
+      var cs=Math.min(X(availW)/cbox.width,Y(chickenBottom-chickenTop-4)/cbox.height);
+      var csY=Math.min(cs*(phone?1.8:1.65),Y(chickenBottom-chickenTop-4)/cbox.height);
+      coopEl.setAttribute("transform","translate("+n(X(chickenLeft)-cbox.x*cs)+","+n(Y(chickenBottom-1)-cbox.y*csY-cbox.height*csY)+") scale("+cs.toFixed(4)+" "+csY.toFixed(4)+")");
 
       var splitX=animalL+(animalR-animalL)*.59;
       var upperPenTop=684,upperPenBottom=phone?786:792;
@@ -8329,17 +8337,31 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       within(".property-turkeys",(animalL+splitX-5)/2,upperPenBottom-8,splitX-animalL-25,upperPenBottom-upperPenTop-32);
       within(".property-great-pyrenees",(splitX+5+animalR)/2,upperPenBottom-9,animalR-splitX-25,upperPenBottom-upperPenTop-32);
 
-      within(".property-rabbits",animalL+38,RB.b-5,65,Math.max(18,(RB.b-RB.y)*.45));
-      var GE=fit(one(".property-geesen"),animalR-20,RB.y+Math.max(24,(RB.b-RB.y)*.42),22);
+      // Rabbits live inside the barn; one peeks through its open right-hand door.
+      hide(one(".property-rabbits"));
+      var peek=make(rabbitShedArt,"g",{},"property-barn-peeking-rabbit");
+      peek.innerHTML=
+        "<rect x='62' y='40' width='30' height='55' fill='#302a23' stroke='#4a3a2c' stroke-width='2.4'/>"+
+        "<path d='M92 40L101 45V97L92 95Z' fill='#e6dec9' stroke='#4a3a2c' stroke-width='1.8'/>"+
+        "<g fill='#f4efe4' stroke='#51483d' stroke-width='.8'>"+
+        "<ellipse cx='72' cy='72' rx='3.3' ry='9' transform='rotate(-12 72 72)'/>"+
+        "<ellipse cx='81' cy='72' rx='3.3' ry='9' transform='rotate(14 81 72)'/>"+
+        "<ellipse cx='77' cy='89' rx='10' ry='6'/>"+
+        "<ellipse cx='77' cy='82' rx='8.5' ry='7'/></g>"+
+        "<path d='M72 67V74M81 67V74' stroke='#d6a9a0' stroke-width='1.5' stroke-linecap='round'/>"+
+        "<circle cx='74' cy='81' r='1' fill='#211c16'/><circle cx='80' cy='81' r='1' fill='#211c16'/>"+
+        "<path d='M76 84H78L77 85Z' fill='#ad756b'/>";
+
+      var GE=fit(one(".property-geesen"),animalR-20,chickenTop-3,22);
       var bowls=all(".property-heated-bowl");
       var bowlPos=[
-        [animalL+80,RB.b-4],
-        [animalR-48,RB.b-4],
-        [animalL+16,chickenBottom-5],
+        null,
+        null,
+        [animalR-85,chickenTop+18],
         [animalL+30,upperPenBottom-5],
         [animalR-18,upperPenBottom-5]
       ];
-      bowls.forEach(function(b,i){if(bowlPos[i])fit(b,bowlPos[i][0],bowlPos[i][1],13);});
+      bowls.forEach(function(b,i){if(bowlPos[i])fit(b,bowlPos[i][0],bowlPos[i][1],13);else hide(b);});
 
       lab("Print Room",PR.cx,PR.y-(phone?15:19),"center",phone?24:16,phone?140:112);
       lab("Rabbit barn",RB.cx,RB.y-(phone?15:19),"center",phone?23:16,phone?140:120);
@@ -8359,7 +8381,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       if(printLabel2){
         // Use a single line so the rig status remains readable.
         rename(printLabel2,printLabel2.textContent.replace(/\s*·\s*/," · "));
-        lab(printLabel2,RG.r+7,RG.y,"left",phone?21:14,Math.max(65,driveX-22-(RG.r+7)));
+        lab(printLabel2,RG.r+7,RG.y,"left",phone?21:14,Math.max(65,phone?156:110));
       }
       if(printState2)lab(printState2,RG.r+7,RG.y+(phone?13:17),"left",phone?20:13,90);
 
@@ -8513,24 +8535,29 @@ function propertyLayout(svg, L, area, bottomY, wide) {
           if(p.getAttribute("d")===oldD)change(p,"d",newD);
         });
       }
-      // Hot-water pipes descend in the gap beneath the heaters, behind the battery.
-      var yurtHot1=YT.x+YT.w*.36;
-      var yurtHot2=YT.x+YT.w*.57;
+      // Water leaves behind the battery card and goes around the yurt to enter beneath its deck.
+      var waterSide1=YT.r+18,waterSide2=YT.r+(phone?31:29);
+      var waterGround1=YT.y+YT.h*.94,waterGround2=YT.y+YT.h*1.00;
+      var waterEntry1=YT.x+YT.w*.72,waterEntry2=YT.x+YT.w*.79;
       replacePipe("instant",[
         [INS.cx,INS.b-1],
         [INS.cx,213],
         [waterPipeX,213],
         [waterPipeX,SH.y+2],
-        [yurtHot1,SH.y+2],
-        [yurtHot1,YT.y+YT.h*.28]
+        [waterSide1,SH.y+2],
+        [waterSide1,waterGround1],
+        [waterEntry1,waterGround1],
+        [waterEntry1,YT.y+YT.h*.82]
       ]);
       replacePipe("tank",[
         [HW.cx,HW.b-1],
         [HW.cx,217],
         [waterPipeX+waterPipeStep,217],
-        [waterPipeX+waterPipeStep,SH.y+2],
-        [yurtHot2,SH.y+2],
-        [yurtHot2,YT.y+YT.h*.16]
+        [waterPipeX+waterPipeStep,SH.y+8],
+        [waterSide2,SH.y+8],
+        [waterSide2,waterGround2],
+        [waterEntry2,waterGround2],
+        [waterEntry2,YT.y+YT.h*.82]
       ]);
 
       // Cold supply leaves the Hot Water Shed above the heaters and branches down.
@@ -8711,22 +8738,36 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         [SH.r,SH.b-25]
       ],"power-station","hot-water-charger");
 
-      // Power Station battery -> RV, entering its rear.
-      var rvWireX=(RV.r+PR.x)/2;
-      line("p-ps-rv",[
-        [rvWireX,PC.b],
-        [rvWireX,RV.y+RV.h*.48],
-        [RV.r-2,RV.y+RV.h*.48]
-      ],"power-station","rv");
+      // Power Station shed -> behind the battery card -> RV on its pad.
+      var rvWireX=(RV.r+((phone?294:290)-bigW/2))/2;
+      (function(){
+        var oldRVWire=one("#p-ps-rv");
+        hide(one(".rv-power-flow")||oldRVWire);
+        var rvPts=[
+          [PS.x+3,PS.b-8],
+          [PS.x-6,PS.b-8],
+          [PS.x-6,PC.y+12],
+          [rvWireX,PC.y+12],
+          [rvWireX,RV.y+RV.h*.48],
+          [RV.r-2,RV.y+RV.h*.48]
+        ];
+        var base=one(".property-distribution-0");
+        var rvOn=!!fridge&&fridge.getAttribute("data-on")==="1";
+        var rvLine=lineArt(distribution,"property-extra property-distribution-line property-distribution-rv",rvPts,base?base.getAttribute("stroke"):"#929aa3",phone?2.4:1.6,{
+          "data-flow-from":"power-station","data-flow-to":"rv","data-on":rvOn?"1":"0","pointer-events":"none"
+        });
+        if(rvOn){
+          lineArt(distribution,"property-extra property-distribution-flow property-distribution-rv-flow",rvPts,"#fff0bd",phone?3:2,{
+            "stroke-dasharray":"4 12","pointer-events":"none"
+          });
+        }
+      })();
 
-      // Power Station -> Print Room rig, entering the left side of the rig.
-      var rigWireX=(rvWireX+RG.x)/2;
+      // Power Station -> Print Room rig, emerging behind the battery card.
       line("p-ps-pr",[
-        [PS.r-12,PS.b],
-        [PS.r-12,PC.b-5],
-        [rigWireX,PC.b-5],
-        [rigWireX,RG.cy],
-        [RG.x,RG.cy]
+          [PS.r-12,PS.b],
+          [PS.r-12,RG.cy],
+          [RG.x,RG.cy]
       ],"power-station","print-room");
 
       // Solar arrays -> their battery banks.
@@ -8775,30 +8816,31 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       ]);
       putPanel(bp[0],X(PS.x+3),Y(PS.b-8));
 
-      // Left side of Power Station -> down behind the battery card -> Print Room.
+      // Power Station -> behind the battery card -> left side of Print Room.
       line(".property-distribution-0",[
-        [PS.x+3,PS.b-8],
-        [PS.x-6,PS.b-8],
-        [PS.x-6,PC.y+2],
-        [PS.x-6,PC.b],
-        [PS.x-6,PR.y+PR.h*.48],
-        [PR.r-3,PR.y+PR.h*.48]
+          [PS.x+3,PS.b-8],
+          [PS.x-6,PS.b-8],
+          [PS.x-6,PR.y+PR.h*.60],
+          [PR.x+3,PR.y+PR.h*.60]
       ],"power-station","print-room");
 
+      // Print Room -> right side -> below the rig -> left side of the driveway -> rabbit barn.
+      var barnWireX=PR.r+108;
+      var barnWireY=Math.max(RG.b+(phone?20:25),(printState2?B(printState2).b:RG.b)+(phone?6:8));
       line(".property-distribution-1",[
         printPanel,
-        [PR.r+5,printPanel[1]],
-        [PR.r+5,PR.b-3],
-        [driveX-20,PR.b-3],
-        [driveX-20,lowerWireY],
-        [RB.x-7,lowerWireY],
-        [RB.x-7,barnPanel[1]],
+          [barnWireX,printPanel[1]],
+          [barnWireX,barnWireY],
+          [driveX-23,barnWireY],
+          [driveX-23,barnPanel[1]],
         barnPanel
       ],"print-room","rabbit-barn");
       line(".property-distribution-branch",[
-        [RB.r-2,RB.y+RB.h*.65],
-        [GE.cx,RB.y+RB.h*.65],
-        [GE.cx,GE.b]
+        [RB.x+RB.w*.88,RB.y+RB.h*.27],
+        [RB.r+8,chickenTop-8],
+        [GE.x-6,chickenTop-8],
+        [GE.x-6,GE.cy],
+        [GE.x+1,GE.cy]
       ],"rabbit-barn","rabbit-water-heater");
 
       // Remove the long stream that ran up the far left edge.
@@ -8849,9 +8891,197 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         }
       }
 
+      // Keep the driveway visible between the buildings and above background trees.
+      [".property-driveway-edge",".property-driveway"].forEach(function(sel){
+        var d=one(sel);if(d)back.appendChild(d);
+      });
+
+      // ---- Generator and yurt heat pump: state comes from the same feed as their cards ----
+      (function(){
+        var genOn=L.solarRect.getAttribute("data-gas-running")==="true";
+        var hpOn=L.solarRect.getAttribute("data-yurt-heat-pump")==="true";
+        var rawKw=L.solarRect.getAttribute("data-gas-output");
+        var genKw=rawKw!==null&&rawKw!==""&&isFinite(Number(rawKw))?Number(rawKw):null;
+        var css=make(added,"style",{});
+        css.textContent=
+          "@-webkit-keyframes sceneGenShake{0%,100%{-webkit-transform:translate(0,0)}25%{-webkit-transform:translate(-.8px,-.7px)}50%{-webkit-transform:translate(.8px,0)}75%{-webkit-transform:translate(-.5px,.6px)}}"+
+          "@keyframes sceneGenShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-.8px,-.7px)}50%{transform:translate(.8px,0)}75%{transform:translate(-.5px,.6px)}}"+
+          "@-webkit-keyframes sceneExhaust{0%{-webkit-transform:translate(0,0) scale(.55);opacity:0}10%{opacity:.92}100%{-webkit-transform:translate(12px,-46px) scale(1.65);opacity:0}}"+
+          "@keyframes sceneExhaust{0%{transform:translate(0,0) scale(.55);opacity:0}10%{opacity:.92}100%{transform:translate(12px,-46px) scale(1.65);opacity:0}}"+
+          "@-webkit-keyframes sceneGenDash{from{stroke-dashoffset:0}to{stroke-dashoffset:-12}}"+
+          "@keyframes sceneGenDash{from{stroke-dashoffset:0}to{stroke-dashoffset:-12}}"+
+          "@-webkit-keyframes sceneHpSpin{from{-webkit-transform:rotate(0deg)}to{-webkit-transform:rotate(360deg)}}"+
+          "@keyframes sceneHpSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}"+
+          "@-webkit-keyframes sceneHpWarm{from{opacity:.12}to{opacity:.38}}"+
+          "@keyframes sceneHpWarm{from{opacity:.12}to{opacity:.38}}"+
+          ".scene-gen-shake{-webkit-animation:sceneGenShake .48s linear infinite;animation:sceneGenShake .48s linear infinite}"+
+          ".scene-exhaust{-webkit-animation:sceneExhaust 3.6s linear infinite;animation:sceneExhaust 3.6s linear infinite;opacity:.5}"+
+          ".scene-generator-flow{-webkit-animation:sceneGenDash .8s linear infinite;animation:sceneGenDash .8s linear infinite}"+
+          ".scene-hp-fan{-webkit-transform-origin:0px 0px;transform-origin:0px 0px;-webkit-animation:sceneHpSpin 4.5s linear infinite;animation:sceneHpSpin 4.5s linear infinite}"+
+          ".scene-hp-warm{-webkit-animation:sceneHpWarm 3s ease-in-out infinite alternate;animation:sceneHpWarm 3s ease-in-out infinite alternate;opacity:.25}"+
+          "@media(prefers-reduced-motion:reduce){.scene-gen-shake,.scene-exhaust,.scene-generator-flow,.scene-hp-fan,.scene-hp-warm{-webkit-animation:none!important;animation:none!important}}";
+
+        // Keep the yard free of duplicate floating mini-split artwork.
+        all(".hpi-root,.scene-mini-split,.property-mini-split").forEach(function(e){
+          var tile=e.closest&&e.closest(".heat-pump-tile-icon");
+          if(!tile)hide(e);
+        });
+
+        if(genEl){
+          var portable=genEl.querySelector(".portable-generator");
+          change(genEl,"opacity",genOn?"1":".42");
+          all(".farm-gas-puffs,.farm-gas-dots").forEach(hide);
+          if(portable){
+            var muffler=make(portable,"g",{},"scene-generator-muffler");
+            muffler.innerHTML="<path d='M82 38H98V26' fill='none' stroke='#171b20' stroke-width='7' stroke-linejoin='round'/>"+
+              "<path d='M82 38H98V26' fill='none' stroke='#aeb6bc' stroke-width='4' stroke-linejoin='round'/>"+
+              "<ellipse cx='98' cy='25' rx='4' ry='2' fill='#171b20' stroke='#c5c9ce' stroke-width='1'/>";
+            make(portable,"circle",{cx:73.5,cy:62,r:2.8,fill:genOn?"#62f58a":"#4b5358","stroke":"#171b20","stroke-width":.8},"scene-generator-light");
+            if(genOn){
+              make(portable,"circle",{cx:73.5,cy:62,r:6.5,fill:"#62f58a",opacity:.24,style:"pointer-events:none"},"scene-generator-light-glow");
+              make(portable,"circle",{cx:73.5,cy:62,r:2.7,fill:"#8cff9f"});
+              change(portable,"class","portable-generator scene-gen-shake");
+            }
+          }
+        }
+
+        if(genOn&&genEl){
+          var exhaust=make(genEl,"g",{"pointer-events":"none"},"property-extra scene-exhaust-group");
+          for(var ei3=0;ei3<3;ei3++){
+            var anchor=make(exhaust,"g",{transform:"translate(99 23)"});
+            var puff=make(anchor,"g",{style:"animation-delay:"+( -ei3*1.2)+"s;-webkit-animation-delay:"+( -ei3*1.2)+"s"},"scene-exhaust");
+            make(puff,"circle",{cx:0,cy:0,r:11,fill:"#e8e5dc"});
+          }
+        }
+
+        var genPath=one("#farm-gas-path");
+        if(genPath){
+          // Route along the left side so the short connection visibly carries power.
+          var genLeft=Math.min(GEN.x,PS.x)-5;
+          line(genPath,[
+            [GEN.x+3,GEN.b-3],
+            [genLeft,GEN.b-3],
+            [genLeft,PS.y+PS.h*.48],
+            [PS.x+9,PS.y+PS.h*.48]
+          ],"generator","power-station");
+          change(genPath,"stroke",genOn?"#ff9f43":"#6e7681");
+          change(genPath,"stroke-width",genOn?"3":"1.6");
+          change(genPath,"marker-end",genOn?"url(#ah-ff9f43)":null);
+          if(genPath.parentNode)change(genPath.parentNode,"opacity","1");
+          if(genOn){
+            var flowGroup=make(svg,"g",{"pointer-events":"none"},"property-extra scene-generator-flow-group");
+            var flowPath=make(flowGroup,"path",{
+              fill:"none",stroke:"#fff0a8","stroke-width":n(2.2*kx),"stroke-linecap":"round","stroke-linejoin":"round",
+              "stroke-dasharray":"5 7"
+            },"scene-generator-flow");
+            flowPath.setAttribute("d",pathD([
+              [GEN.x+3,GEN.b-3],
+              [genLeft,GEN.b-3],
+              [genLeft,PS.y+PS.h*.48],
+              [PS.x+9,PS.y+PS.h*.48]
+            ],flowPath));
+          }
+        }
+
+        if(gasOut){
+          rename(gasOut,genOn?"Running · "+(genKw===null?"n/a":genKw.toFixed(1)+" kW"):"Off");
+          change(gasOut,"fill",genOn?"#62e392":"#b7bec5");
+          lab(gasOut,gxL,phone?697:703,"left",phone?23:17,phone?198:198);
+          lab(gasFuelType,gxL,phone?715:726,"left",phone?23:16,105);
+          lab(gasFuel,phone?630:618,phone?715:726,"right",phone?23:16,110);
+        }
+
+        // Give the iPhone condenser a little more separation from the rig reading.
+        if(phone&&yurtRigState)mv(yurtRigState,-12,0);
+
+        // Outdoor mini-split condenser on the left edge of the yurt deck.
+        var hpW=phone?32:35;
+        var hpScale=X(hpW)/40;
+        var hpX=YT.x+(phone?18:10);
+        var hpBottom=YT.b-(phone?11:21);
+        var hpTop=Y(hpBottom)-29*hpScale;
+        var hp=make(added,"g",{
+          role:"img","aria-label":"Yurt heat pump "+(hpOn?"on":"off"),
+          "data-running":genOn?"true":"false"
+        },"property-extra scene-yurt-heatpump");
+        hp.setAttribute("data-running",hpOn?"true":"false");
+
+        var hpRight=(X(hpX)+37*hpScale)/kx;
+        var hpPipeY=(hpTop+9*hpScale)/ky;
+        var pipePts=[
+          [hpRight,hpPipeY],
+          [YT.x+YT.w*.28,hpPipeY],
+          [YT.x+YT.w*.28,YT.y+YT.h*.64]
+        ];
+        newLine("property-extra scene-hp-line-set",pipePts,"#302d28",4,added);
+        newLine("property-extra scene-hp-line-set",pipePts,"#e3dac7",2.2,added);
+
+        var hpInner=make(hp,"g",{transform:"translate("+n(X(hpX))+" "+n(hpTop)+") scale("+hpScale.toFixed(4)+")"});
+        hpInner.innerHTML=
+          (hpOn?"<ellipse class='scene-hp-warm' cx='20' cy='15' rx='24' ry='18' fill='#ffad52'/>":"")+
+          "<ellipse cx='20' cy='28.5' rx='20' ry='2' fill='#171b17' opacity='.4'/>"+
+          "<path d='M5 24V28M33 24V28' stroke='#555b5d' stroke-width='3'/>"+
+          "<path d='M1 5L5 1H39L40 5V25H1Z' fill='#c9ccc6' stroke='#545b59' stroke-width='1'/>"+
+          "<rect x='1' y='5' width='36' height='21' rx='2' fill='"+(hpOn?"#f6f5ed":"#d6d8d2")+"' stroke='#555d5b' stroke-width='1.1'/>"+
+          "<circle cx='14.5' cy='15.5' r='8.8' fill='#3e4647' stroke='#727a78' stroke-width='.8'/>"+
+          "<g transform='translate(14.5 15.5)'><g class='"+(hpOn?"scene-hp-fan":"scene-hp-fan-still")+"'>"+
+          "<path d='M0 0C-4-3-3-8 1-7C4-6 3-2 0 0ZM0 0C5-2 8 1 6 4C4 7 1 3 0 0ZM0 0C0 5-5 7-7 4C-8 1-3 0 0 0Z' fill='#cbd0cb'/>"+
+          "</g><circle r='7.7' fill='none' stroke='#9ca4a0' stroke-width='.7'/>"+
+          "<path d='M-8 0H8M0-8V8' stroke='#aab1ad' stroke-width='.65'/><circle r='1.5' fill='#e5e7df'/></g>"+
+          "<path d='M27 10H33M27 14H33M27 18H33' stroke='#8b918d' stroke-width='1'/>"+
+          "<circle cx='30' cy='22' r='1.2' fill='"+(hpOn?"#ef9b3e":"#777d79")+"'/>";
+      })();
+
+      // Scale the climbing wall down around its base, keeping it attached to the rack.
+      (function(){
+        var wall=one(".property-climbing-wall");
+        if(!wall)return;
+        var inner=make(wall,"g",{transform:"translate(212 94) scale(.62) translate(-212 -94)"},"property-climbing-wall-scaled");
+        var children=Array.prototype.slice.call(wall.children);
+        var lastConnector=null;
+        for(var i=0;i<children.length;i++){
+          var el=children[i];
+          if(el===inner)continue;
+          if(el.classList.contains("property-solar-rack"))break;
+          var d=el.getAttribute("d");
+          if(el.tagName.toLowerCase()==="title")continue;
+          if(d==="M237 80 L237 106 M225 85 L225 107"){
+            change(el,"d","M227.5 86 L227.5 106 M220 89 L220 107");
+            lastConnector=el;
+            continue;
+          }
+          if(el.classList.contains("property-scrub"))continue;
+          inner.appendChild(el);
+        }
+        if(lastConnector)wall.insertBefore(inner,lastConnector.nextSibling);
+
+        // A small climber hanging halfway up the wall, one quarter of its height.
+        var kidAnchor=make(inner,"g",{transform:"translate(237 35)"},"scene-climbing-kid");
+        kidAnchor.setAttribute("role","img");
+        kidAnchor.setAttribute("aria-label","Kid climbing the wall");
+        var style=make(kidAnchor,"style",{});
+        style.textContent=
+          "@-webkit-keyframes sceneKidSway{0%,100%{-webkit-transform:rotate(-1.5deg)}50%{-webkit-transform:rotate(1.5deg)}}"+
+          "@keyframes sceneKidSway{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}"+
+          ".scene-kid-sway{-webkit-transform-origin:0px 0px;transform-origin:0px 0px;-webkit-animation:sceneKidSway 4s ease-in-out infinite;animation:sceneKidSway 4s ease-in-out infinite}"+
+          "@media(prefers-reduced-motion:reduce){.scene-kid-sway{-webkit-animation:none!important;animation:none!important}}";
+        var kid=make(kidAnchor,"g",{},"scene-kid-sway");
+        kid.innerHTML=
+          "<circle cx='-6' cy='0' r='1.5' fill='#ef5a45'/><circle cx='6' cy='-.5' r='1.5' fill='#f4d04e'/>"+
+          "<path d='M-3.5 8.5L-6 4.5L-6 0M3.5 8.5L6 4L6-.5' fill='none' stroke='#18212d' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/>"+
+          "<circle cx='-6' cy='0' r='1.1' fill='#e8ba90'/><circle cx='6' cy='-.5' r='1.1' fill='#e8ba90'/>"+
+          "<path d='M-2.2 14L-4.5 18L-2.8 21.5M2.2 14L5 17.5L4 21.5' fill='none' stroke='#596b38' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/>"+
+          "<path d='M-3.7 16.4l1.2.8M-3.5 20l1.1-.5M3.5 16.1l1.1.7M4.5 19.4l-1.2.5' fill='none' stroke='#b0a16a' stroke-width='1.2'/>"+
+          "<path d='M-2.8 21.5h-1.8M4 21.5h1.8' stroke='#211f1e' stroke-width='2' stroke-linecap='round'/>"+
+          "<path d='M-3.8 8Q0 6.5 3.8 8L3.2 15H-3.2Z' fill='#202b3b'/>"+
+          "<circle cx='0' cy='5.2' r='2.8' fill='#e8ba90'/>"+
+          "<path d='M-2.8 5.1Q-2.8 2 0 2Q2.9 2 2.8 5.1Q1 4.1-.3 3.8Q-1.4 4.8-2.8 5.1Z' fill='#493529'/>";
+      })();
+
       // Keep all visible readings above scenery.
       if(foregroundLabels.parentNode===svg)svg.appendChild(foregroundLabels);
     })();
+
   })();
 }
 
