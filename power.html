@@ -1212,14 +1212,14 @@ var ksPct = ksNum(keepSavings.pct_per_day), ksKwh = ksNum(keepSavings.kwh_per_da
 var ksBanks = {power_station:"Power Station", printroom:"Power Station", wildcat:"Wildcat", hot_water_shed:"Hot Water Shed", whs:"Hot Water Shed"};
 var ksBank = ksBanks[keepSavings.bank] || String(keepSavings.bank || "");
 if (ksPct !== null && ksKwh !== null) {
-var ksText = (keepSavings.hypothetical ? "If running: " : "") + "saves ~" + ksPct.toFixed(1) + "% of " + ksBank + " per day (~" + ksKwh.toFixed(1) + " kWh)";
-var ksLines = [(keepSavings.hypothetical ? "If running: " : "") + "saves ~" + ksPct.toFixed(1) + "% of " + ksBank, keepSavings.hypothetical ? "would save ~" + ksKwh.toFixed(1) + " kWh/day" : "~" + ksKwh.toFixed(1) + " kWh per day"];
+var ksText = (keepSavings.hypothetical ? "Kept off: " : "") + "saves ~" + ksPct.toFixed(1) + "% of " + ksBank + " per day (~" + ksKwh.toFixed(1) + " kWh)";
+var ksLines = [(keepSavings.hypothetical ? "Kept off: " : "") + "saves ~" + ksPct.toFixed(1) + "% of " + ksBank, keepSavings.hypothetical ? "saving ~" + ksKwh.toFixed(1) + " kWh/day" : "~" + ksKwh.toFixed(1) + " kWh per day"];
 if (keepSavings.banks && typeof keepSavings.banks === "object") {
  var ksEntries = Object.keys(keepSavings.banks).map(function(k){return keepSavings.banks[k];}).filter(function(e){return e && ksNum(e.kw) !== null && Number(e.kw)>0;});
  if (ksEntries.length > 1) {
   ksLines = ksEntries.map(function(e,i){
    var ep=ksNum(e.pct_per_day), ek=ksNum(e.kwh_per_day), eb=ksBanks[e.bank] || String(e.bank || "");
-   var prefix=i===0 && keepSavings.hypothetical ? "If running: " : "";
+   var prefix=i===0 && keepSavings.hypothetical ? "Kept off: " : "";
    if(ep!==null && ep>100)return prefix+eb+": ~"+(ek===null?"?":ek.toFixed(1))+" kWh (24 h equivalent)";
    return prefix+eb+": ~"+(ep===null?"?":ep.toFixed(1))+"%/day (~"+(ek===null?"?":ek.toFixed(1))+" kWh)";
   });
@@ -1228,7 +1228,8 @@ if (keepSavings.banks && typeof keepSavings.banks === "object") {
 }
 var ksHideGame = keepSavings.show_gaming_hours === false || it.key === "heat_pump_off";
 var ksExtraText = ksExtra === null ? "" : (keepSavings.capped ? "≥ +" : "+") + (Math.round(ksExtra * 10) / 10) + "h";
-var ksGame = ksHideGame ? "" : keepSavings.hypothetical ? "current saving 0" + (ksExtra ? "; " + ksExtraText + " if running" : "") : ksExtra === null ? "" : ksExtraText + " for 4 PCs";
+var ksOff = keepSavings.hypothetical || keepSavings.running === false;
+var ksGame = ksHideGame ? "" : ksOff ? (ksExtra === null ? "already off" : "already off · saved " + ksExtraText + " (4 PCs)") : ksExtra === null ? "" : ksExtraText + " for 4 PCs";
 var ksBasis = keepSavings.basis || "";
 if (ksHideGame) {
  var ksCut = ksBasis.indexOf("Extra four-PC gaming hours:");
@@ -1449,9 +1450,9 @@ let pillLabel = item[1], pillFull = item[2];
 let pillTitle = item[3] + " " + (k == null ? "Unavailable." : value + " versus reserve.");
 if (i === 0) {
   const known = v.kind === "critical_margin" && k != null;
-  pillState = !known ? "unavailable" : (k < 0 || v.status === "deficit" ? "deficit" : "surplus");
-  pillCol = pillState === "deficit" ? "#ff7b72" : pillState === "surplus" ? "#56e08a" : "#c9d1d9";
-  pillBg = pillState === "deficit" ? "#2b171a" : pillState === "surplus" ? "#10291c" : "#161b22";
+  pillState = !known ? "unavailable" : (k < 0 ? "deficit" : (k <= 5 ? "low" : "surplus"));
+  pillCol = pillState === "deficit" ? "#ff7b72" : pillState === "low" ? "#f2cc60" : pillState === "surplus" ? "#56e08a" : "#c9d1d9";
+  pillBg = pillState === "deficit" ? "#2b171a" : pillState === "low" ? "#302714" : pillState === "surplus" ? "#10291c" : "#161b22";
   pillValue = (known ? (k < 0 ? "−" : "+") + Math.abs(k).toFixed(1) + " kWh" : "n/a") + " before critical";
   pillTitle = (v.basis || "") + " " + Object.values(v.banks || {}).map(function(x) {
     return x.label + ": low " + Number(x.lowest_soc_pct).toFixed(1) + "%, floor " + x.floor_pct + "%, margin " + Number(x.margin_kwh).toFixed(1) + " kWh";
@@ -1618,7 +1619,11 @@ function rvFridgeIndicator(data, y) {
   var on = data.rv_fridge_on;
   var label = on ? "RV fridge on" : "RV fridge off";
   if (typeof renderRV !== "function") return "";
-  return "<g class='rv-fridge-indicator' role='img' aria-label='" + label + "'>" +
+  var rvSave = data.keep_off_savings && data.keep_off_savings.rv_fridge_off;
+  var rvRaw = rvSave && rvSave.kw != null ? rvSave.kw :
+    (data.gaming_rv_fridge && data.gaming_rv_fridge.kwh_per_day != null ? Number(data.gaming_rv_fridge.kwh_per_day) / 24 : null);
+  var rvKw = rvRaw != null && rvRaw !== "" && isFinite(Number(rvRaw)) ? Number(rvRaw) : null;
+  return "<g class='rv-fridge-indicator' data-on='" + (on ? "1" : "0") + "' data-kw='" + (rvKw == null ? "" : rvKw) + "' role='img' aria-label='" + label + "'>" +
     renderRV(0, 0, on, 1) +
     "<text x='117' y='28' font-size='12' font-weight='600' fill='" +
     (on ? "#a5d0ff" : "#b1bac5") + "'>" + label + "</text></g>";
@@ -1689,9 +1694,7 @@ function rvFridgeIndicator(data, y) {
     var seed = 1989, out = "", defs = "";
     function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
     function n(v) { return String(Math.round(v * 10) / 10); }
-    /* Hand-drawn geometry uses a 1000 x 310 design space.
-       '+'-free tokenizer: only absolute M, L, Q, C and Z commands are allowed.
-       Trees and boulders are built directly in final coordinates. */
+    /* Geometry uses a 1000 x 310 design space with absolute M, L, Q, C and Z commands. */
     function d(str) {
       var axis = 0;
       return str.replace(/-?\d*\.?\d+/g, function (v) {
@@ -1745,7 +1748,7 @@ function rvFridgeIndicator(data, y) {
     }
     out += "<rect width='" + n(w) + "' height='" + n(h) + "' fill='" + url("sky") + "'/>";
     var ly = night ? 35 : (day ? 30 : 36);
-    ellipse(lightX, ly, night ? 90 : 135, night ? 48 : 65, url("halo"));
+    if (!night) ellipse(lightX, ly, 135, 65, url("halo"));
 
     /* Keep object proportions natural even on phone layouts. */
     var unit = 1;
@@ -1770,8 +1773,7 @@ function rvFridgeIndicator(data, y) {
       raw(stars[0], "none", " stroke='#dce8ff' stroke-width='1.8' stroke-linecap='round' opacity='.8'");
       raw(stars[1], "none", " stroke='#dce8ff' stroke-width='2.3' stroke-linecap='round' class='scn-twinkle' opacity='.8'");
       raw(stars[2], "none", " stroke='#dce8ff' stroke-width='1.5' stroke-linecap='round' class='scn-twinkle scn-late' opacity='.55'");
-      local(lightX, ly, 1, "M5 -13C-15 -16 -21 10 -3 14C5 16 12 11 14 5C0 11 -9 -3 5 -13Z", p.sun);
-      local(lightX - 24, ly + 5, 1, "M0 -4L1 -1L4 0L1 1L0 4L-1 1L-4 0L-1 -1Z", "#dce8ff");
+        local(lightX - 24, ly + 5, 1, "M0 -4L1 -1L4 0L1 1L0 4L-1 1L-4 0L-1 -1Z", "#dce8ff");
     } else {
       local(lightX, ly, day ? 1 : 1.2, "M-12 0C-12 -16 12 -16 12 0C12 16 -12 16 -12 0Z", p.sun);
       var cloud = "M257 32C270 30 278 24 289 26C300 15 316 18 323 25C338 23 348 30 362 32C344 36 278 36 257 32Z" +
@@ -1900,6 +1902,86 @@ function rvFridgeIndicator(data, y) {
     raw(glints2, "none", gs + " class='scn-shimmer scn-late'");
 
     out += "<rect width='" + n(w) + "' height='" + n(h) + "' fill='" + url("scrim") + "'/>";
+
+    /* Small yurt and raised wooden deck on the bank beside the stream. */
+    (function () {
+      var warm = night || phase === "dusk";
+      var c = night ? {
+        wall:"#b9b09a", shade:"#81899a", seam:"#938e80", roof:"#a98e72", roofShade:"#796d68",
+        roofLight:"#c5aa83", wood:"#8d694f", woodLight:"#ae8962", woodDark:"#493c39",
+        door:"#644b40", trim:"#5d8290", window:"#ffd77c"
+      } : phase === "day" ? {
+        wall:"#eee0bd", shade:"#c4b28f", seam:"#d4c29e", roof:"#d5ad7e", roofShade:"#ab805c",
+        roofLight:"#efd1a0", wood:"#a8754c", woodLight:"#c99a66", woodDark:"#654936",
+        door:"#80573c", trim:"#397b83", window:"#365d68"
+      } : phase === "dusk" ? {
+        wall:"#cbb09a", shade:"#947c7d", seam:"#ab9182", roof:"#b98666", roofShade:"#896052",
+        roofLight:"#d6a17b", wood:"#986a4d", woodLight:"#ba895e", woodDark:"#503a38",
+        door:"#70483b", trim:"#496f79", window:"#ffd77c"
+      } : {
+        wall:"#e1cdb5", shade:"#ae9b96", seam:"#c5af9a", roof:"#c49f82", roofShade:"#9c7667",
+        roofLight:"#dfbfa0", wood:"#a37555", woodLight:"#c4946a", woodDark:"#5d463e",
+        door:"#795440", trim:"#436f78", window:"#526573"
+      };
+      var yx = 813, yy = 291;
+      var ys = actualW / actualH < 2.4 ? 1.35 : 1.02;
+      function Y(d, fill, extra) { local(yx, yy, ys, d, fill, extra); }
+      function T(d, color, width, opacity) {
+        Y(d, "none", " stroke='" + color + "' stroke-width='" + n(width * ys * ux) +
+          "' stroke-linecap='round' stroke-linejoin='round' opacity='" + (opacity == null ? 1 : opacity) + "'");
+      }
+      out += "<g class='scn-yurt'>";
+      if (warm) {
+        defs += "<radialGradient id='" + id + "yurtGlow'><stop offset='0' stop-color='#ffc761' stop-opacity='.48'/>" +
+          "<stop offset='1' stop-color='#ffc761' stop-opacity='0'/></radialGradient>";
+      }
+      Y("M-67 1C-42 -6 48 -6 69 1C55 8 -49 9 -67 1Z", p.dark, " opacity='.65'");
+      /* Support posts and cross braces. */
+      Y("M-54 -19L-49 -19L-49 1L-54 1ZM-29 -19L-24 -19L-24 2L-29 2ZM-3 -19L2 -19L2 2L-3 2ZM23 -19L28 -19L28 1L23 1ZM49 -19L54 -19L54 1L49 1Z", c.woodDark);
+      T("M-49 -5L-29 -17M28 -17L49 -5", c.wood, 1.5, .85);
+      Y("M-58 -2L-46 -2L-46 1L-59 1ZM-32 -1L-21 -1L-21 3L-32 3ZM-6 -1L5 -1L5 3L-6 3ZM20 -1L31 -1L31 2L20 2ZM46 -2L57 -2L57 1L46 1Z", p.stoneDark);
+      /* Rear deck and railing. */
+      Y("M-49 -29L49 -29L63 -20L-63 -20Z", c.woodLight);
+      T("M-60 -31L-49 -40L49 -40L60 -31M-49 -40L-49 -28M-34 -40L-34 -29M34 -40L34 -29M49 -40L49 -28", c.woodDark, 1.5);
+      /* Cylindrical canvas wall, shaded toward the right. */
+      Y("M-36 -54L-36 -29C-36 -21 36 -21 36 -29L36 -54Z", c.wall);
+      Y("M16 -54L36 -54L36 -29C36 -26 27 -24 16 -23.5Z", c.shade);
+      T("M-29 -51L-29 -26M-21 -50L-21 -24M-13 -49L-13 -23M8 -49L8 -23M25 -50L25 -25M32 -51L32 -27", c.seam, .8, .8);
+      Y("M-36 -34C-18 -28 18 -28 36 -34L36 -30C18 -24 -18 -24 -36 -30Z", c.trim);
+      Y("M-36 -50C-18 -45 18 -45 36 -50L36 -47C18 -42 -18 -42 -36 -47Z", c.trim);
+      /* Chimney and conical roof. */
+      Y("M17 -71L17 -81L21 -81L21 -68ZM15.5 -82L22.5 -82L22.5 -80L15.5 -80Z", c.woodDark);
+      Y("M-6 -75C-17 -69 -32 -59 -43 -52C-27 -46 27 -46 43 -52C31 -60 15 -70 6 -75Z", c.roof);
+      Y("M2 -75L6 -75C15 -70 31 -60 43 -52C32 -49 23 -48 15 -48Z", c.roofShade);
+      T("M-3 -74L-29 -50M-1 -74L-14 -49M1 -74L1 -48M3 -74L15 -49M-6 -75L-43 -52", c.roofLight, .9, .85);
+      T("M-43 -52C-27 -46 27 -46 43 -52", c.woodDark, 1.8);
+      /* Center crown and rounded dome. */
+      Y("M-10 -75C-9 -81 -5 -84 0 -84C5 -84 9 -81 10 -75C5 -72 -5 -72 -10 -75Z", c.roofLight);
+      T("M0 -84L0 -87M-11 -75C-5 -72 5 -72 11 -75", c.woodDark, 1.5);
+      /* Framed door and windows. */
+      Y("M-8 -23L-8 -43Q-8 -45 -6 -45L6 -45Q8 -45 8 -43L8 -23Z", c.woodDark);
+      Y("M-5.8 -24L-5.8 -42.5L5.8 -42.5L5.8 -24Z", c.door);
+      T("M0 -42L0 -24M-5 -34L5 -34", c.woodDark, .9);
+      Y("M2.8 -33L4.3 -33L4.3 -31.5L2.8 -31.5Z", c.roofLight);
+      if (warm) {
+        Y("M-43 -36C-43 -51 -7 -51 -7 -36C-7 -21 -43 -21 -43 -36Z", "url(#" + id + "yurtGlow)");
+        Y("M9 -36C9 -51 43 -51 43 -36C43 -21 9 -21 9 -36Z", "url(#" + id + "yurtGlow)");
+      }
+      Y("M-30 -43L-15 -43L-15 -32L-30 -32ZM16 -43L30 -43L30 -32L16 -32Z", c.woodDark);
+      Y("M-28.5 -41.5L-16.5 -41.5L-16.5 -33.5L-28.5 -33.5ZM17.5 -41.5L28.5 -41.5L28.5 -33.5L17.5 -33.5Z", c.window);
+      T("M-22.5 -41.5L-22.5 -33.5M-28.5 -37.5L-16.5 -37.5M23 -41.5L23 -33.5M17.5 -37.5L28.5 -37.5", c.woodDark, 1.1);
+      T("M-31 -31L-14 -31M15 -31L31 -31", c.woodLight, 1.3);
+      /* Front deck boards, fascia and opening for the steps. */
+      Y("M-63 -22Q0 -17 63 -22L63 -16Q0 -11 -63 -16Z", c.wood);
+      T("M-63 -22Q0 -17 63 -22", c.woodLight, 2);
+      T("M-51 -20L-51 -15M-34 -19L-34 -14M-17 -18L-17 -14M17 -18L17 -14M34 -19L34 -14M51 -20L51 -15", c.woodDark, 1);
+      T("M-61 -34Q-35 -29.5 -13 -30.5M13 -30.5Q35 -29.5 61 -34M-61 -27Q-36 -23 -13 -24M13 -24Q36 -23 61 -27", c.woodLight, 1.8);
+      T("M-61 -35L-61 -20M-49 -33L-49 -19M-37 -32L-37 -18M-25 -31L-25 -18M-13 -31L-13 -17M13 -31L13 -17M25 -31L25 -18M37 -32L37 -18M49 -33L49 -19M61 -35L61 -20", c.woodLight, 1.7);
+      /* Steps down toward the stream, on the left of the deck. */
+      Y("M-12 -16L12 -16L14 -11L-14 -11ZM-15 -9L15 -9L17 -4L-18 -4ZM-19 -2L18 -2L21 3L-22 3Z", c.wood);
+      T("M-12 -16L12 -16M-15 -9L15 -9M-19 -2L18 -2", c.woodLight, 1.6);
+      out += "</g>";
+    })();
 
     /* One small water glint above the scrim keeps the stream alive. */
     local(710, 301, .8, "M0 -5L1.2 -1.2L6 0L1.2 1.2L0 5L-1.2 1.2L-6 0L-1.2 -1.2Z", p.glint, " opacity='.8'");
@@ -3827,7 +3909,8 @@ function prepareLargeDiagram(svg) {
   L.solar = laGroup(svg,"large-solar",solarEls);
   L.solarRect = solar;
   L.solarHeader = solarEls.filter(function(e) {
-    return e !== solar && !e.classList.contains("solar-array") && !e.classList.contains("solar-harvest");
+    return e !== solar && !e.classList.contains("solar-array") && !e.classList.contains("solar-harvest") &&
+      !e.classList.contains("scn-scene") && !e.classList.contains("solar-scene-background");
   });
   L.dividers = [makeGroup("tmp"),makeGroup("tmp")].map(function() {
     var p=document.createElementNS(NS,"path");
@@ -4715,6 +4798,40 @@ function layoutLargeDiagram(svg, area) {
     H+=iconExtra;fullH+=iconExtra;phoneExtra+=iconExtra;
     bottomY=loadY+loadH+bottomGap+fridgeSpace;
   }
+  if(!phoneBreakdown&&L.loads.some(function(l){return !!l.el.querySelector(".custom-load-icon");})){
+    var unitsToPx=W/Math.max(1,area.width);
+    var nodeColumn=(mainW+16)/(6);
+    var targetLoad=wide?
+      Math.max(loadH,Math.min(loadH*1.35,loadH+18)):
+      Math.min(70*1.8*unitsToPx,70*(nodeColumn-18)/88);
+    var wantedLoad=Math.max(0,targetLoad-loadH);
+    var oldRvSpace=fridgeSpace;
+    var wantedRv=oldRvSpace;
+    if(svg.querySelector(".rv-fridge-indicator")){
+      wantedRv=(50*fridgeScaleFinal*1.2)+(fridgeSpace-50*fridgeScaleFinal);
+    }
+    if(bigPortrait){
+      var neededNodes=wantedLoad+wantedRv-oldRvSpace;
+      var fromWires=Math.min(neededNodes,Math.max(0,wireGap-82));
+      wireGap-=fromWires;
+      var remainingNodes=neededNodes-fromWires;
+      var fromBanks=Math.min(remainingNodes,Math.max(0,bankH-245));
+      bankH-=fromBanks;
+      remainingNodes-=fromBanks;
+      if(remainingNodes>0){
+        // Shorter portrait tablets can scroll rather than shrink the illustrated nodes.
+        H+=remainingNodes;fullH+=remainingNodes;
+        svg.style.height=(area.height+remainingNodes*area.width/W)+"px";
+      }
+      loadH+=wantedLoad;
+      fridgeSpace=wantedRv;
+      if(svg.querySelector(".rv-fridge-indicator"))fridgeScaleFinal*=1.2;
+      bankBottom=bankBody+bankH;
+      pillY=bankBottom+7;
+      loadY=bankBottom+wireGap;
+      bottomY=loadY+loadH+bottomGap+fridgeSpace;
+    }
+  }
   laSet(L.solarRect,{height:solarH});
   svg.setAttribute("viewBox","0 0 "+W+" "+fullH);
   if ((area.width < 600 && (window.innerHeight >= window.innerWidth || area.height >= area.width / 1.05)) ||
@@ -5039,27 +5156,6 @@ function layoutLargeDiagram(svg, area) {
         var hasGame=!!(game&&game.textContent.trim());
         var separateGame=false;
         var splitGame=null;
-        if(game&&hasGame&&elements.length===2&&game.textContent.indexOf("current saving 0; ")===0){
-          var gameParts=game.textContent.split("; ");
-          var currentEl=saving.cloneNode(false);
-          currentEl.setAttribute("class","shed-saving-more");
-          currentEl.removeAttribute("data-lines");
-          currentEl.textContent=gameParts[0];
-          r.appendChild(currentEl);
-          laText(currentEl,right,0,size,"end","#c9d1d9");
-          var remainder=gameParts.slice(1).join("; ");
-          laText(game,right,0,size,"end","#8fd19e");
-          var originalGame=game.textContent;
-          game.textContent=remainder;
-          if(elements[0].getComputedTextLength()+currentEl.getComputedTextLength()+gapText<=width &&
-             elements[1].getComputedTextLength()+game.getComputedTextLength()+gapText<=width){
-            splitGame=currentEl;
-            game.__originalGame=originalGame;
-          }else{
-            game.textContent=originalGame;
-            currentEl.remove();
-          }
-        }
         if(game){
           laText(game,right,0,size,"end","#8fd19e");
           if(hasGame){
@@ -5476,6 +5572,58 @@ function layoutLargeDiagram(svg, area) {
     });
   }
 
+  Array.prototype.slice.call(svg.querySelectorAll(".rv-power-flow")).forEach(function(e){e.remove();});
+  if(fridge&&L.banks[1]&&loadBoxes.pr&&loadBoxes.ho){
+    var rvOn=fridge.getAttribute("data-on")==="1";
+    var rvValue=fridge.getAttribute("data-kw");
+    var rvPower=rvValue!==""&&rvValue!=null&&isFinite(Number(rvValue))?Number(rvValue):null;
+    var rvActive=rvOn&&(rvPower==null||rvPower>0);
+    var rvColor=rvActive?"#58a6ff":"#3a414b";
+    var rvTransform=(fridge.getAttribute("transform")||"").match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi)||[];
+    var rvX=Number(rvTransform[0]),rvY=Number(rvTransform[1]),rvS=Number(rvTransform[2]||1);
+    var rvBank=L.banks[1].box;
+    var rvBranch=pillY+pillH+(wide?64:(bigPortrait?Math.max(12,Math.min(40,loadY-pillY-pillH-18)):66));
+    var rvMid=(loadBoxes.pr.cx+loadBoxes.ho.cx)/2;
+    // Follow the clear corridor between PRINT and Yurt loads, then enter the RV's front.
+    var rvEndX=rvX+103*rvS,rvEndY=rvY+27*rvS;
+    var rvUpper=Math.max(rvBranch,loadY-5);
+    var rvRoute="M"+rvBank.cx+","+rvBranch+
+      " L"+rvBank.cx+","+(rvBranch+(rvUpper-rvBranch)*.25)+
+      " C"+rvBank.cx+","+rvUpper+" "+rvMid+","+rvBranch+" "+rvMid+","+rvUpper+
+      " L"+rvMid+","+(loadY+loadH-16);
+    // Turn toward the roof of the RV; the corridor passes beside its front upper edge.
+    rvEndX=rvX+91*rvS;rvEndY=rvY+1*rvS;
+    rvRoute+=" C"+rvMid+","+(loadY+loadH+1)+" "+rvEndX+","+(rvY-7)+" "+rvEndX+","+rvEndY;
+    var rvFlow=document.createElementNS(NS,"g");
+    rvFlow.setAttribute("class","rv-power-flow");
+    rvFlow.setAttribute("data-on",rvActive?"1":"0");
+    rvFlow.setAttribute("pointer-events","none");
+    var rvMarkup="<path id='p-ps-rv' d='"+rvRoute+"' fill='none' stroke='"+rvColor+"' stroke-opacity='"+(rvActive?".55":".9")+"' stroke-width='"+(rvActive?"1.7":"1.4")+"' stroke-linecap='round'"+(rvActive?" marker-end='url(#ah-58a6ff)'":"")+"/>";
+    if(rvActive){
+      var rvDur=Math.max(.7,Math.min(3.2,2.6/Math.sqrt(Math.max(rvPower||.125,.05))));
+      rvMarkup+="<circle r='2.7' fill='"+rvColor+"'><animateMotion dur='"+rvDur.toFixed(2)+"s' begin='0s' repeatCount='indefinite'><mpath href='#p-ps-rv' xlink:href='#p-ps-rv'/></animateMotion></circle>";
+      rvMarkup+="<circle cx='"+rvBank.cx+"' cy='"+rvBranch+"' r='2.5' fill='"+rvColor+"'/>";
+    }
+    rvFlow.innerHTML=rvMarkup;
+    var rvWireLayer=svg.querySelector(".wire-layer");
+    if(rvWireLayer)rvWireLayer.appendChild(rvFlow);else svg.insertBefore(rvFlow,fridge);
+    var rvLabel=document.createElementNS(NS,"text");
+    rvLabel.setAttribute("class","rv-power-label");
+    rvLabel.textContent=!rvOn?"0.00 kW":rvPower==null?"n/a":"≈"+rvPower.toFixed(2)+" kW";
+    rvLabel.setAttribute("fill",rvActive?"#58a6ff":"#8b949e");
+    rvLabel.setAttribute("font-size",String(12*(area.width<600?1:1.15)));
+    rvLabel.setAttribute("font-weight","600");
+    rvLabel.setAttribute("stroke","#0d1117");
+    rvLabel.setAttribute("stroke-width","3");
+    rvLabel.setAttribute("paint-order","stroke");
+    rvLabel.setAttribute("x","-10");
+    rvLabel.setAttribute("y","28");
+    rvLabel.setAttribute("text-anchor","end");
+    var previousRvLabel=fridge.querySelector(".rv-power-label");
+    if(previousRvLabel)previousRvLabel.remove();
+    fridge.appendChild(rvLabel);
+  }
+
   // Keep reserve connections out of the dense main diagram; route along the lower edge area.
   ["reserve-main","reserve-gaming","reserve-heating"].forEach(function(id){
     var p=svg.querySelector("#"+id);if(p)p.setAttribute("display","none");
@@ -5494,19 +5642,13 @@ function layoutLargeDiagram(svg, area) {
   try { oak345LayoutRunPlan(svg); } catch (e) {}
   farmGasLayout(svg, area);
   if(typeof renderSolarScene==="function"&&L.solarRect){
-    var oldScene=svg.querySelector(".solar-scene-background");
-    if(oldScene)oldScene.remove();
-    var scene=document.createElementNS(NS,"g");
-    scene.setAttribute("class","solar-scene-background");
-    scene.setAttribute("pointer-events","none");
-    scene.setAttribute("aria-hidden","true");
-    scene.setAttribute("transform","translate("+L.solarRect.getAttribute("x")+" "+L.solarRect.getAttribute("y")+")");
+    Array.prototype.slice.call(L.solarRect.ownerSVGElement?L.solarRect.ownerSVGElement.querySelectorAll(".solar-scene-background,.scn-scene"):svg.querySelectorAll(".solar-scene-background,.scn-scene")).forEach(function(oldScene){oldScene.remove();});
     var sceneW=parseFloat(L.solarRect.getAttribute("width")),sceneH=parseFloat(L.solarRect.getAttribute("height"));
     var scenePhase=L.solarRect.getAttribute("data-scene-phase")||
       (L.solarHeader.some(function(z){return (z.textContent||"").trim()==="night";})?"night":"day");
-    var sceneDoc=new DOMParser().parseFromString("<svg xmlns='http://www.w3.org/2000/svg'>"+renderSolarScene(sceneW,sceneH,scenePhase)+"</svg>","image/svg+xml");
-    Array.prototype.slice.call(sceneDoc.documentElement.childNodes).forEach(function(n){scene.appendChild(document.importNode(n,true));});
-    L.solarRect.parentNode.insertBefore(scene,L.solarRect.nextSibling);
+    var sceneX=Number(L.solarRect.getAttribute("x"))||0,sceneY=Number(L.solarRect.getAttribute("y"))||0;
+    var sceneDoc=new DOMParser().parseFromString("<svg xmlns='http://www.w3.org/2000/svg'>"+renderSolarScene(sceneW,sceneH,scenePhase,sceneX,sceneY)+"</svg>","image/svg+xml");
+    L.solarRect.parentNode.insertBefore(document.importNode(sceneDoc.documentElement.firstElementChild,true),L.solarRect.nextSibling);
   }
 }
 
