@@ -1618,7 +1618,553 @@ function rvFridgeIndicator(data, y) {
     (on ? "#a5d0ff" : "#b1bac5") + "'>" + label + "</text></g>";
 }
 
+// BEGIN optional solar farm scenic background
+// END optional solar farm scenic background
+
 // BEGIN optional load-node icon renderers
+function renderOcto(x, y, label, state, scale) {
+  var px = (typeof x === "number" && isFinite(x)) ? x : (parseFloat(x) || 0);
+  var py = (typeof y === "number" && isFinite(y)) ? y : (parseFloat(y) || 0);
+  var s = (scale === undefined || scale === null) ? 1 : Number(scale);
+  if (!isFinite(s) || s <= 0) { s = 1; }
+  var st = state === undefined || state === null ? "" : String(state).toLowerCase();
+  if (st !== "mining" && st !== "hold" && st !== "stopped" && st !== "offline") { st = "stopped"; }
+  var name = label === undefined || label === null ? "" : String(label);
+  function esc(v) {
+    return v.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">")
+      .replace(/"/g, """).replace(/'/g, "&#39;");
+  }
+  function n(v) { return Math.round(v * 100) / 100; }
+
+  var off = st === "stopped" || st === "offline";
+  var mining = st === "mining";
+  var accent = mining ? "#3fb950" : (st === "hold" ? "#d29922" : "#9da3ab");
+  var led = mining ? "#3fb950" : (st === "hold" ? "#f0b72f" : (st === "stopped" ? "#f85149" : "#4a1717"));
+  var c = off ? {
+    rim: "#777d84", edge: "#92979d", front: "#777c82", top: "#32363b",
+    side: "#505459", back: "#5d6268", hole: "#303438", fan: "#202327",
+    blade: "#92979d", ring: "#4c5157", hub: "#c0c3c6", handle: "#686d73",
+    frame: "#494e53", gpu: "#3c4247", gpuTop: "#686e74", cable: "#777c82"
+  } : {
+    rim: "#e0e4e8", edge: "#c9d1d9", front: "#adb4bc", top: "#171c22",
+    side: "#737c86", back: "#939ba4", hole: "#30363d", fan: "#11161c",
+    blade: "#a8b2bd", ring: "#59616b", hub: "#e3e7eb", handle: "#e5534b",
+    frame: "#626a73", gpu: "#24313b", gpuTop: "#4b5966", cable: "#d8b94e"
+  };
+
+  var out = [];
+  function add(v) { out.push(v); }
+  add('<g class="octi-root octi-' + st + '" transform="translate(' + px + ' ' + py + ') scale(' + s + ')" role="img" aria-label="' + esc(name + " " + st) + '">');
+
+  if (mining) {
+    add('<style type="text/css">' +
+      '@-webkit-keyframes octi-spin{from{-webkit-transform:rotate(0deg);transform:rotate(0deg)}to{-webkit-transform:rotate(360deg);transform:rotate(360deg)}}' +
+      '@keyframes octi-spin{from{-webkit-transform:rotate(0deg);transform:rotate(0deg)}to{-webkit-transform:rotate(360deg);transform:rotate(360deg)}}' +
+      '.octi-mining .octi-rotor{-webkit-transform-origin:0px 0px;transform-origin:0px 0px;-webkit-transform-box:view-box;transform-box:view-box;-webkit-animation:octi-spin 1s linear infinite;animation:octi-spin 1s linear infinite}' +
+      '@media (prefers-reduced-motion:reduce){.octi-mining .octi-rotor{-webkit-animation:none;animation:none}}' +
+      '</style>');
+  }
+
+  add('<g class="octi-chassis"' + (st === "hold" ? ' opacity=".78"' : (off ? ' opacity=".9"' : '')) + '>');
+  add('<ellipse cx="28" cy="37.4" rx="25.5" ry="1.2" fill="#010409" opacity=".7"/>');
+  add('<path d="M6 36h5v1.6H6zM41 36h5v1.6H41zM50 30h3v1.5h-3z" fill="#30363d"/>');
+
+  /* Open steel chassis: perforated rear grille and rows of graphics cards. */
+  add('<path d="M2.5 14L9 2.5H55L48.5 14Z" fill="' + c.top + '" stroke="' + c.edge + '" stroke-width=".8" stroke-linejoin="round"/>');
+  add('<path d="M9 2.5H55L53.5 6.2H7.2Z" fill="' + c.back + '"/>');
+  var rear = "", i, j;
+  for (i = 0; i < 17; i++) {
+    rear += "M" + n(10.2 + i * 2.55) + " 3.5h.9M" + n(9.3 + i * 2.55) + " 5h.9";
+  }
+  add('<path d="' + rear + '" stroke="' + c.hole + '" stroke-width=".85" stroke-linecap="round"/>');
+
+  var cards = "", tops = "", fins = "";
+  for (i = 0; i < 5; i++) {
+    var gx = 10.5 + i * 6.5;
+    cards += "M" + n(gx+1.2) + " 6.6h4l-3.3 6.6h-4Z";
+    tops += "M" + n(gx+1.7) + " 7.2h2.8l-3 5.4";
+    fins += "M" + n(gx+.1) + " 12.5l2.7-4.8";
+  }
+  add('<path d="' + cards + '" fill="' + c.gpu + '" stroke="' + c.gpuTop + '" stroke-width=".6" stroke-linejoin="round"/>');
+  add('<path d="' + tops + '" fill="none" stroke="' + c.rim + '" stroke-width=".8" stroke-linecap="round"/>');
+  add('<path d="' + fins + '" fill="none" stroke="' + c.gpuTop + '" stroke-width=".8"/>');
+  add('<path d="M46 7l-3.5 6.2h5.5l3.5-6.2Z" fill="' + c.side + '" stroke="' + c.frame + '" stroke-width=".5"/>');
+
+  add('<path d="M2.5 14L9 2.5M48.5 14L55 2.5M39.5 14L45 3" fill="none" stroke="' + c.rim + '" stroke-width="1.05" stroke-linejoin="round"/>');
+
+  /* Right side panel with ventilation slots. */
+  add('<path d="M48.5 14L55 2.5V25.5L48.5 36.5Z" fill="' + c.side + '" stroke="' + c.edge + '" stroke-width=".75" stroke-linejoin="round"/>');
+  var side = "";
+  for (i = 0; i < 5; i++) {
+    side += "M50.3 " + n(15.2 + i * 3.2) + "l2.9-5.1";
+  }
+  add('<path d="' + side + '" stroke="' + c.hole + '" stroke-width="1.15" stroke-linecap="round"/>');
+
+  /* Brushed grey front with perforations. */
+  add('<rect x="2.5" y="13.5" width="46" height="23" rx="1.1" fill="' + c.front + '" stroke="' + c.edge + '" stroke-width=".8"/>');
+  var holes = "";
+  for (j = 0; j < 8; j++) {
+    for (i = 0; i < 18; i++) {
+      var hx = 4 + i * 2.5 + (j % 2 ? 1.2 : 0);
+      var hy = 15.1 + j * 2.25;
+      if (hx > 47.5) { continue; }
+      var clear = true;
+      for (var f = 0; f < 3; f++) {
+        var dx = hx - (10.15 + f * 15.35), dy = hy - 22.15;
+        if (dx * dx + dy * dy < 55) { clear = false; }
+      }
+      if (clear) { holes += "M" + n(hx) + " " + n(hy) + "h.2"; }
+    }
+  }
+  for (i = 0; i < 15; i++) { holes += "M" + n(27 + i * 1.35) + " 33.1h.2M" + n(27.6 + i * 1.35) + " 34.7h.2"; }
+  add('<path d="' + holes + '" stroke="' + c.hole + '" stroke-width=".85" stroke-linecap="round"/>');
+  add('<path d="M3.5 14H47.5" stroke="' + c.rim + '" stroke-width=".8"/>');
+
+  /* Six swept blades, combined into one path per rotating group. */
+  var blade = "";
+  function rot(vx, vy, a) {
+    var cs = Math.cos(a), sn = Math.sin(a);
+    return n(vx * cs - vy * sn) + " " + n(vx * sn + vy * cs);
+  }
+  for (i = 0; i < 6; i++) {
+    var a = i * Math.PI * 2 / 6;
+    var p = [[-1,-1.1],[-1.8,-3.3],[.2,-5.6],[3.3,-5.2],[4.1,-4.5],[2.2,-2.3],[1.2,-1.1]];
+    blade += "M" + rot(p[0][0],p[0][1],a) +
+      "C" + rot(p[1][0],p[1][1],a) + " " + rot(p[2][0],p[2][1],a) + " " + rot(p[3][0],p[3][1],a) +
+      "C" + rot(p[4][0],p[4][1],a) + " " + rot(p[5][0],p[5][1],a) + " " + rot(p[6][0],p[6][1],a) + "Z";
+  }
+
+  for (i = 0; i < 3; i++) {
+    var fx = 10.15 + i * 15.35;
+    var fy = 22.15;
+    add('<g class="octi-fan" transform="translate(' + n(fx) + ' ' + n(fy) + ')">');
+    add('<rect x="-7.15" y="-7.35" width="14.3" height="14.7" rx="2.1" fill="' + c.frame + '"/>');
+    add('<circle r="6.75" fill="' + c.fan + '" stroke="' + c.ring + '" stroke-width=".55"/>');
+    add('<g class="' + (mining ? 'octi-rotor' : 'octi-still') + '"><path d="' + blade + '" fill="' + c.blade + '"/></g>');
+    add('<g class="octi-guard" fill="none" stroke="' + c.fan + '" stroke-width=".38" opacity=".8"><circle r="4.15"/><path d="M-6.5 0H-2M2 0H6.5M0-6.5V-2M0 2V6.5"/></g>');
+    add('<circle r="2.05" fill="' + c.hub + '" stroke="' + c.fan + '" stroke-width=".55"/><circle r=".65" fill="' + c.frame + '"/>');
+    add('<path d="M-6.5-6.5h.05M6.5-6.5h.05M-6.5 6.5h.05M6.5 6.5h.05" stroke="' + c.fan + '" stroke-width=".9" stroke-linecap="round"/>');
+    add('</g>');
+  }
+
+  /* Small LCD, status LED and lower drive slot. */
+  add('<rect x="5" y="32.2" width="10.5" height="3.3" rx=".6" fill="' + c.fan + '" stroke="' + c.frame + '" stroke-width=".45"/>');
+  add('<path d="M6.3 33.8h2.1M9.4 33.8h1.5M11.9 33.8h2.2" stroke="' + (off ? '#555a60' : '#58a6ff') + '" stroke-width="1.05"/>');
+  add('<rect x="21" y="32.4" width="3.5" height="2.8" rx=".4" fill="' + c.hole + '"/>');
+  add('<path d="M3.3 35.9H47.7" stroke="' + c.frame + '" stroke-width=".55"/>');
+
+  /* Signature red Octominer carrying handles at both front ends. */
+  add('<path d="M3.3 15.2H1.9Q1.1 15.2 1.1 16.2V33.1Q1.1 34.2 2 34.2H3.3" fill="none" stroke="' + c.handle + '" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>');
+  add('<path d="M47.5 15.2H49.2Q50 15.2 50 16.2V33.1Q50 34.2 49.1 34.2H47.5" fill="none" stroke="' + c.handle + '" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>');
+  add('</g>');
+
+  /* Keep the status indicator bright even when the chassis is dimmed. */
+  if (st !== "offline") {
+    add('<circle cx="18.1" cy="33.85" r="2.05" fill="' + led + '" opacity=".28"/>');
+  }
+  add('<circle class="octi-led" cx="18.1" cy="33.85" r="1.35" fill="' + led + '" stroke="#21262d" stroke-width=".4"/>');
+
+  /* Fit unusually long labels without changing the footprint. */
+  function text(cls, yy, value, size, weight, fill) {
+    var width = 0;
+    for (var k = 0; k < value.length; k++) {
+      var ch = value.charAt(k);
+      width += ch === " " ? .32 : (ch === "I" || ch === "1" || ch === "i" || ch === "l" || ch === ".") ? .32 :
+        (ch === "M" || ch === "W" || ch === "m" || ch === "w") ? .9 :
+        (ch >= "A" && ch <= "Z") ? .72 : .56;
+    }
+    width *= size;
+    var fit = width > 54 ? ' textLength="54" lengthAdjust="spacingAndGlyphs"' : '';
+    return '<text class="' + cls + '" x="28" y="' + yy + '" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="' + size + '" font-weight="' + weight + '" fill="' + fill + '"' + fit + '>' + esc(value) + '</text>';
+  }
+  add(text("octi-label", 48, name, name.length > 5 ? 9.5 : 10.5, 700, "#f0f3f6"));
+  add(text("octi-state", 58.2, st, 8.7, 600, accent));
+  add('</g>');
+  return out.join("");
+}
+
+function renderYurt(x, y, kw, sub, scale) {
+  function num(v, fallback) {
+    if (v === undefined || v === null || v === "") { return fallback; }
+    var n = Number(v);
+    return isFinite(n) ? n : fallback;
+  }
+  function round(v) { return Math.round(v * 100) / 100; }
+  function esc(v) {
+    return String(v).replace(/&/g, "&").replace(/</g, "<")
+      .replace(/>/g, ">").replace(/"/g, """).replace(/'/g, "&#39;");
+  }
+  var px = num(x, 0), py = num(y, 0), s = num(scale, 1);
+  if (s <= 0) { s = 1; }
+  var value = num(kw, null);
+  if (typeof kw === "string" && value === null) {
+    var match = /^\s*[≈~]?\s*(-?(?:\d+\.?\d*|\.\d+))\s*(kw|w)?\s*$/i.exec(kw);
+    if (match) {
+      value = Number(match[1]);
+      if (match[2] && match[2].toLowerCase() === "w") { value = value / 1000; }
+    }
+  }
+  var on = value !== null && value > 0.05;
+  var power = value === null ? "n/a" :
+    (value === 0 ? "0 kW" : "≈" + value.toFixed(2) + " kW");
+  var sublabel = (sub === undefined || sub === null) ? "heat·PC·well" : String(sub);
+  var out = [];
+  function add(v) { out.push(v); }
+
+  var c = on ? {
+    roof: "#58a6ff", roofLight: "#8cc5ff", roofDark: "#2877c7",
+    roofEdge: "#a5d0ff",
+    wall: "#f0e2c2", wallLight: "#fff1d4", wallDark: "#c7b28f",
+    lattice: "#a07848", band: "#397fae", outline: "#263443",
+    wood: "#a85f32", woodLight: "#d58a4c", door: "#d99443",
+    glass: "#ffd166", glow: "#ffca64", dome: "#ffe29a"
+  } : {
+    roof: "#455363", roofLight: "#536273", roofDark: "#354150",
+    roofEdge: "#596777",
+    wall: "#59606a", wallLight: "#626a74", wallDark: "#474e58",
+    lattice: "#3b424c", band: "#3e4c5c", outline: "#1d232b",
+    wood: "#3c3f46", woodLight: "#55575d", door: "#30343b",
+    glass: "#171c23", glow: "#171c23", dome: "#303b48"
+  };
+
+  add('<g class="yrti-root ' + (on ? 'yrti-on' : 'yrti-off') +
+    '" transform="translate(' + px + ' ' + py + ') scale(' + s +
+    ')" role="img" aria-label="' + esc("Yurt loads " + power + (sublabel ? ", " + sublabel : "")) + '">');
+
+  if (on) {
+    add('<style type="text/css">' +
+      '@-webkit-keyframes yrti-pulse{0%,100%{opacity:1}50%{opacity:.7}}' +
+      '@keyframes yrti-pulse{0%,100%{opacity:1}50%{opacity:.7}}' +
+      '.yrti-on .yrti-glow{-webkit-animation:yrti-pulse 3.2s ease-in-out infinite;animation:yrti-pulse 3.2s ease-in-out infinite}' +
+      '@media (prefers-reduced-motion:reduce){.yrti-on .yrti-glow{-webkit-animation:none;animation:none}}' +
+      '</style>');
+    add('<g class="yrti-glow">' +
+      '<ellipse cx="30" cy="21" rx="29.5" ry="15.5" fill="#ffca64" opacity=".045"/>' +
+      '<ellipse cx="30" cy="23" rx="27" ry="13" fill="#ffca64" opacity=".065"/>' +
+      '<ellipse cx="30" cy="35.6" rx="17" ry="1.8" fill="#ffca64" opacity=".2"/>' +
+      '</g>');
+  }
+
+  /* Wooden platform and ground shadow. */
+  add('<ellipse cx="30" cy="35.8" rx="26.5" ry="1.6" fill="#010409" opacity=".6"/>');
+  add('<path d="M4.5 31.6 Q30 39.6 55.5 31.6 V33.5 Q30 40.7 4.5 33.5 Z" fill="' +
+    (on ? '#8b6240' : '#3b3e44') + '" stroke="' + c.outline + '" stroke-width=".5" stroke-linejoin="round"/>');
+
+  /* Short cylindrical canvas wall. */
+  add('<path d="M5.5 17.5 Q30 24.5 54.5 17.5 V31.5 Q30 39.3 5.5 31.5 Z" fill="' + c.wall +
+    '" stroke="' + c.outline + '" stroke-width=".65" stroke-linejoin="round"/>');
+
+  /* Curvature: curved lines need a profile matching the quadratic edges. */
+  function bend(xx) {
+    var t = (xx - 5.5) / 49;
+    return 4 * t * (1 - t);
+  }
+  function topAt(xx) { return 17.3 + 4.0 * bend(xx); }
+  function bottomAt(xx) { return 31.5 + 3.9 * bend(xx); }
+
+  add('<path d="M5.9 18 Q9 18.8 12.5 19.5 V33.4 Q8.8 32.7 5.9 31.6 Z" fill="' + c.wallDark + '" opacity=".48"/>');
+  add('<path d="M45.5 19.8 Q50.5 18.7 54.1 17.7 V31.4 Q50.2 32.8 45.5 33.8 Z" fill="' + c.wallDark + '"/>');
+  add('<path d="M13 19.6 Q30 23 38 20.8 V35.2 Q24 36.2 13 33.5 Z" fill="' + c.wallLight + '" opacity=".65"/>');
+
+  /* Diamond lattice, clipped geometrically to the curved wall without clip-path ids. */
+  var lattice = "";
+  for (var dir = -1; dir <= 1; dir += 2) {
+    for (var b = -30; b <= 100; b += 5.2) {
+      var started = false, firstX = 0, firstY = 0, lastX = 0, lastY = 0;
+      for (var step = 0; step <= 236; step++) {
+        var xx = 6.4 + step * .2;
+        var yy = dir * .95 * (xx - 6.4) + b;
+        var inside = yy >= topAt(xx) + .5 && yy <= bottomAt(xx) - .8;
+        if (inside) {
+          if (!started) { firstX = xx; firstY = yy; started = true; }
+          lastX = xx; lastY = yy;
+        } else if (started) {
+          if (lastX - firstX > .7) {
+            lattice += "M" + round(firstX) + " " + round(firstY) + "L" + round(lastX) + " " + round(lastY);
+          }
+          started = false;
+        }
+      }
+      if (started && lastX - firstX > .7) {
+        lattice += "M" + round(firstX) + " " + round(firstY) + "L" + round(lastX) + " " + round(lastY);
+      }
+    }
+  }
+  add('<path class="yrti-lattice" d="' + lattice + '" fill="none" stroke="' + c.lattice +
+    '" stroke-width=".85" opacity=".88" stroke-linecap="round"/>');
+
+  /* Tension bands around the wall. */
+  add('<path d="M5.7 21.1 Q30 28.6 54.3 21.1" fill="none" stroke="' + c.band + '" stroke-width="1.6"/>');
+  add('<path d="M5.7 31 Q30 38.6 54.3 31" fill="none" stroke="' + c.band + '" stroke-width="1.5"/>');
+
+  /* One window on the right leaves the left side's lattice visible. */
+  if (on) {
+    add('<g class="yrti-glow">' +
+      '<path d="M37.7 23.5 L51.7 21.7 V32.5 L37.7 34.2 Z" fill="#ffbf47" opacity=".17"/>' +
+      '<path d="M38.5 24.4 L50.9 22.9 V31.7 L38.5 33.3 Z" fill="#ffbf47" opacity=".35"/>' +
+      '</g>');
+  }
+  add('<g class="yrti-windows" stroke-linejoin="round">' +
+    '<path d="M39.8 25.4 L49.7 23.9 V30.7 L39.8 32.3 Z" fill="' + c.glass + '" stroke="' + c.wood + '" stroke-width="1.3"/>' +
+    '<path d="M44.8 24.7 V31.5 M40 28.8 L49.6 27.3" fill="none" stroke="' +
+    (on ? '#a96b32' : '#555b64') + '" stroke-width=".8"/>' +
+    '</g>');
+  if (on) {
+    add('<path d="M40.7 26.2 L43.8 25.7 V28 L40.7 28.4 Z" fill="#fff3c4"/>');
+  }
+
+  /* Central wooden door with a small warm inset window. */
+  add('<path d="M24 35.5 V24.8 Q24 23.8 25 23.8 H35 Q36 23.8 36 24.8 V35.5 Q30 36 24 35.5 Z" fill="' +
+    c.woodLight + '" stroke="' + c.outline + '" stroke-width=".65" stroke-linejoin="round"/>');
+  add('<path d="M25.3 35.2 V25.1 H34.7 V35.2 Q30 35.6 25.3 35.2 Z" fill="' + c.wood + '"/>');
+  add('<path d="M26.6 26.1 H33.4 V29.7 H26.6 Z" fill="' + c.glass + '"/>');
+  add('<path d="M30 26.1 V29.7 M26.6 31.1 H31.8 V34 H26.6 Z" fill="none" stroke="' +
+    (on ? '#80502e' : '#4c5058') + '" stroke-width=".7"/>');
+  add('<circle cx="33.3" cy="31.2" r=".65" fill="' + (on ? '#fff0c2' : '#777c83') + '"/>');
+  add('<path d="M22.8 35.6 Q30 36.5 37.2 35.6 L38.1 36.8 Q30 37.7 21.9 36.8 Z" fill="' +
+    (on ? '#c39868' : '#484b51') + '"/>');
+
+  /* Wide conical roof with a curved eave. */
+  add('<path d="M22.5 5 H37.5 L58 17.3 Q30 26.3 2 17.3 Z" fill="' + c.roof +
+    '" stroke="' + c.outline + '" stroke-width=".7" stroke-linejoin="round"/>');
+  add('<path d="M22.5 5 H29 L29.2 21.9 Q14.8 21.7 2.2 17.3 Z" fill="' + c.roofLight + '" opacity=".55"/>');
+  add('<path d="M33.6 5 H37.5 L57.8 17.3 Q49.5 20.1 42.5 21.1 Z" fill="' + c.roofDark + '"/>');
+
+  /* Roof seams radiating from the central ring. */
+  add('<path d="M25.5 6 L10.6 19.1 M28.2 6.3 L20.5 21.2 M31.3 6.3 L31.5 21.7 M34.5 6 L42 21.1 M36 5.8 L50.3 19.1" fill="none" stroke="' +
+    (on ? '#367fc6' : '#3c4857') + '" stroke-width=".55" opacity=".7"/>');
+
+  /* Thick overhanging eave. */
+  add('<path d="M2.2 17.5 Q30 26.4 57.8 17.5 L57.6 18.8 Q30 28 2.4 18.8 Z" fill="' +
+    (on ? '#dcecff' : '#596270') + '" stroke="' + c.outline + '" stroke-width=".45" stroke-linejoin="round"/>');
+
+  /* Center skylight dome and compression ring. */
+  add('<path d="M22.1 5 Q30 8.2 37.9 5 L37.4 7 Q30 10 22.6 7 Z" fill="' +
+    (on ? '#285f96' : '#303a46') + '"/>');
+  add('<path d="M23 5.1 C23.4 -.9 36.6 -.9 37 5.1 Q30 7.5 23 5.1 Z" fill="' + c.dome +
+    '" stroke="' + c.outline + '" stroke-width=".6" stroke-linejoin="round"/>');
+  add('<path d="M27 5.7 Q26.4 1.6 30 1.1 Q33.6 1.6 33 5.7 M30 1.1 V6.1" fill="none" stroke="' +
+    (on ? '#bd914b' : '#596474') + '" stroke-width=".55"/>');
+  add('<path d="M22.2 5.1 Q30 8.4 37.8 5.1" fill="none" stroke="' +
+    (on ? '#fff1d4' : '#7a8490') + '" stroke-width="1.35" stroke-linecap="round"/>');
+
+  function text(cls, baseline, content, size, weight, fill) {
+    if (content === "") { return; }
+    /* Estimate width and fit unusually long labels into the native bounds. */
+    var estimated = 0;
+    for (var i = 0; i < content.length; i++) {
+      var ch = content.charAt(i);
+      if (ch === "·" || ch === "." || ch === " " || ch === "i" || ch === "l" || ch === "I" || ch === "!") {
+        estimated += .29;
+      } else if (ch === "W" || ch === "M" || ch === "m" || ch === "w") {
+        estimated += .86;
+      } else if (ch >= "A" && ch <= "Z") {
+        estimated += .69;
+      } else {
+        estimated += .56;
+      }
+    }
+    var width = estimated * size;
+    var fit = width > 58 ? ' textLength="58" lengthAdjust="spacingAndGlyphs"' : "";
+    add('<text class="' + cls + '" x="30" y="' + baseline +
+      '" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="' +
+      size + '" font-weight="' + weight + '" fill="' + fill + '"' + fit + '>' + esc(content) + '</text>');
+  }
+
+  text("yrti-label", 45.5, "Yurt loads", 8.7, 700, on ? "#e6edf3" : "#a0a7b0");
+  text("yrti-power", 54.6, power, 9.4, 700, on ? "#58a6ff" : "#8b949e");
+  text("yrti-sub", 62.3, sublabel, 7.2, 500, on ? "#a9b3bf" : "#7d8590");
+  add('</g>');
+  return out.join("");
+}
+
+function renderWH(x, y, state, scale) {
+  var px = (typeof x === "number" && isFinite(x)) ? x : (parseFloat(x) || 0);
+  var py = (typeof y === "number" && isFinite(y)) ? y : (parseFloat(y) || 0);
+  var s = (scale === undefined || scale === null) ? 1 : Number(scale);
+  if (!isFinite(s) || s <= 0) { s = 1; }
+  var st = (state === "idle" || state === "heating") ? state : "off";
+  var off = st === "off";
+  var heating = st === "heating";
+  var out = [];
+  function add(v) { out.push(v); }
+  function n(v) { return String(Math.round(v * 100) / 100); }
+
+  var c = off ? {
+    left: "#353a41", light: "#626872", mid: "#4b515a", right: "#2d3137",
+    top: "#555b63", topLight: "#737983", seam: "#33383f", outline: "#747b84",
+    metal: "#50565e", metalLight: "#777e87", cold: "#4d6177", hot: "#785653",
+    brass: "#66645c", brassLight: "#827e70", panel: "#30343a", panelLine: "#777e87",
+    base: "#333840", label: "#9ba3ad", stateText: "#8b949e"
+  } : {
+    left: "#a99e87", light: "#fffaf0", mid: "#eee5d2", right: "#8f846e",
+    top: "#f5eddd", topLight: "#ffffff", seam: "#bfb29a", outline: "#f4ecd9",
+    metal: "#88939e", metalLight: "#d5dce2", cold: "#3d9bff", hot: "#ff5a4f",
+    brass: "#c99b42", brassLight: "#f0cd7b", panel: "#4a5058", panelLine: "#393c40",
+    base: "#555d66", label: "#e6edf3", stateText: heating ? "#ffad52" : "#b1bac5"
+  };
+
+  function mix(a, b, t) {
+    var r = "";
+    for (var i = 1; i < 6; i += 2) {
+      var av = parseInt(a.substr(i, 2), 16);
+      var bv = parseInt(b.substr(i, 2), 16);
+      var v = Math.round(av + (bv - av) * t);
+      r += (v < 16 ? "0" : "") + v.toString(16);
+    }
+    return "#" + r;
+  }
+
+  var L = 7.5, R = 38.5, cx = 23, rx = 15.5;
+  var shoulder = 14.5, dome = 7.2, bottom = 48.3, curve = 3.2;
+  function arc(u) {
+    var q = 1 - u * u;
+    return q > 0 ? Math.sqrt(q) : 0;
+  }
+  function topAt(u) { return shoulder - dome * arc(u); }
+  function bottomAt(u) { return bottom + curve * arc(u); }
+
+  add('<g class="whi-root whi-' + st + '" transform="translate(' + px + ' ' + py + ') scale(' + s + ')" role="img" aria-label="H2O heater ' + st + '">');
+  add('<title>H2O heater ' + st + '</title>');
+
+  if (heating) {
+    add('<style type="text/css">' +
+      '@-webkit-keyframes whi-pulse{0%,100%{opacity:1}50%{opacity:.48}}' +
+      '@keyframes whi-pulse{0%,100%{opacity:1}50%{opacity:.48}}' +
+      '.whi-heating .whi-glow{-webkit-animation:whi-pulse 2s ease-in-out infinite;animation:whi-pulse 2s ease-in-out infinite}' +
+      '@media (prefers-reduced-motion:reduce){.whi-heating .whi-glow{-webkit-animation:none;animation:none}}' +
+      '</style>');
+  }
+
+  /* Ground shadow and short feet. */
+  add('<ellipse cx="23" cy="52.2" rx="18.5" ry="1.2" fill="#010409" opacity=".75"/>');
+  add('<path d="M10 49.5 H14 V52 H10 Z M32 49.5 H36 V52 H32 Z" fill="' + (off ? '#3b4047' : '#6e7681') + '"/>');
+
+  /* Cold inlet and hot outlet, with colored elbow tips. */
+  var coldPipe = 'M16 12 V6.2 Q16 3.6 13.4 3.6 H10.5';
+  var hotPipe = 'M30 12 V6.2 Q30 3.6 32.6 3.6 H35.5';
+  add('<path d="' + coldPipe + ' ' + hotPipe + '" fill="none" stroke="' + c.metal + '" stroke-width="3.4" stroke-linecap="butt" stroke-linejoin="round"/>');
+  add('<path d="' + coldPipe + ' ' + hotPipe + '" fill="none" stroke="' + c.metalLight + '" stroke-width="1.1" stroke-linejoin="round"/>');
+  add('<rect x="9.2" y="1.2" width="4.1" height="4.8" rx=".8" fill="' + c.cold + '"/>');
+  add('<rect x="32.7" y="1.2" width="4.1" height="4.8" rx=".8" fill="' + c.hot + '"/>');
+  add('<path d="M10.2 2.3 H12.3 M33.7 2.3 H35.8" stroke="' + (off ? '#626970' : '#ffffff') + '" stroke-width=".65" opacity=".45" stroke-linecap="round"/>');
+
+  /* Cylindrical body; static bands avoid gradient ids. */
+  var body = 'M' + L + ' ' + shoulder;
+  var i, u, xx;
+  for (i = 1; i <= 30; i++) {
+    u = -1 + 2 * i / 30;
+    body += ' L' + n(cx + rx * u) + ' ' + n(topAt(u));
+  }
+  body += ' L' + R + ' ' + bottom;
+  for (i = 29; i >= 0; i--) {
+    u = -1 + 2 * i / 30;
+    body += ' L' + n(cx + rx * u) + ' ' + n(bottomAt(u));
+  }
+  body += ' Z';
+  add('<path class="whi-tank" d="' + body + '" fill="' + c.mid + '"/>');
+
+  var stops = [[0, c.left], [.12, c.mid], [.32, c.light], [.58, c.mid], [1, c.right]];
+  function shade(t) {
+    for (var k = 1; k < stops.length; k++) {
+      if (t <= stops[k][0]) {
+        return mix(stops[k - 1][1], stops[k][1], (t - stops[k - 1][0]) / (stops[k][0] - stops[k - 1][0]));
+      }
+    }
+    return c.right;
+  }
+  var bands = 30;
+  for (i = 0; i < bands; i++) {
+    var u0 = -1 + 2 * i / bands;
+    var u1 = -1 + 2 * (i + 1) / bands;
+    var col = shade((i + .5) / bands);
+    var x0 = cx + rx * u0;
+    var x1 = cx + rx * u1;
+    /* Inset the first and last bands slightly so they stay inside the silhouette. */
+    add('<path d="M' + n(x0) + ' ' + n(Math.max(topAt(u0), topAt(u1))) +
+      ' L' + n(Math.min(x1 + .12, R)) + ' ' + n(Math.max(topAt(u0), topAt(u1))) +
+      ' L' + n(Math.min(x1 + .12, R)) + ' ' + n(Math.min(bottomAt(u0), bottomAt(u1))) +
+      ' L' + n(x0) + ' ' + n(Math.min(bottomAt(u0), bottomAt(u1))) + ' Z" fill="' + col + '"/>');
+  }
+
+  /* Domed top and the curved seam where the cap meets the cylinder. */
+  var cap = 'M' + L + ' ' + shoulder;
+  for (i = 1; i <= 30; i++) {
+    u = -1 + 2 * i / 30;
+    cap += ' L' + n(cx + rx * u) + ' ' + n(topAt(u));
+  }
+  cap += ' C38.5 19.3 7.5 19.3 7.5 14.5 Z';
+  add('<path d="' + cap + '" fill="' + c.top + '"/>');
+  add('<path d="M10.4 12.5 C12 8.6 17.5 8.1 23 8.1 C27 8.1 30.5 8.5 33 9.5" fill="none" stroke="' + c.topLight + '" stroke-width="1.15" stroke-linecap="round"/>');
+  add('<path d="M7.7 14.5 C7.5 19.3 38.5 19.3 38.3 14.5" fill="none" stroke="' + c.seam + '" stroke-width=".85"/>');
+
+  /* Pipe collars on the dome. */
+  add('<ellipse cx="16" cy="9.3" rx="3.1" ry="1.25" fill="' + c.seam + '"/>');
+  add('<ellipse cx="30" cy="9.3" rx="3.1" ry="1.25" fill="' + c.seam + '"/>');
+  add('<rect x="14.1" y="7.6" width="3.8" height="1.8" rx=".6" fill="' + c.metalLight + '"/>');
+  add('<rect x="28.1" y="7.6" width="3.8" height="1.8" rx=".6" fill="' + c.metalLight + '"/>');
+
+  /* Lower skirt following the cylinder's curved bottom. */
+  add('<path d="M7.5 46.6 C7.5 50.8 38.5 50.8 38.5 46.6 V48.3 C38.5 52.6 7.5 52.6 7.5 48.3 Z" fill="' + c.base + '"/>');
+  add('<path d="' + body + '" fill="none" stroke="' + c.outline + '" stroke-width=".8" stroke-linejoin="round"/>');
+
+  /* Small rating plate between the two element covers. */
+  add('<rect x="12" y="29" width="8" height="4.4" rx=".7" fill="' + (off ? '#454b53' : '#d8cbb1') + '" stroke="' + c.seam + '" stroke-width=".4"/>');
+  add('<path d="M13.3 30.4 H18.7 M13.3 32 H17.2" stroke="' + (off ? '#686e76' : '#8e8067') + '" stroke-width=".65" stroke-linecap="round"/>');
+
+  /* T&P relief valve on the upper right, with discharge pipe running down. */
+  add('<path d="M43.3 22.5 V46.2" fill="none" stroke="' + c.metal + '" stroke-width="2.7"/>');
+  add('<path d="M42.9 22.5 V46.2" fill="none" stroke="' + c.metalLight + '" stroke-width=".9"/>');
+  add('<path d="M41.7 45.8 H44.9" stroke="' + c.metalLight + '" stroke-width="1.2"/>');
+  add('<path d="M37.4 22 H43.3" stroke="' + c.brass + '" stroke-width="3.2"/>');
+  add('<path d="M38.5 20.1 V23.9" stroke="' + c.brassLight + '" stroke-width="1.5"/>');
+  add('<path d="M41.1 19.8 H45.5 L46.1 22 L45.2 25 H41.4 L40.7 22 Z" fill="' + c.brass + '" stroke="' + (off ? '#30343a' : '#6f5425') + '" stroke-width=".45" stroke-linejoin="round"/>');
+  add('<path d="M42.1 20.7 V23.8" stroke="' + c.brassLight + '" stroke-width="1"/>');
+  add('<path d="M43.3 19.8 V17.6 H46.5" fill="none" stroke="' + c.metalLight + '" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>');
+
+  /* Two access covers, one for each DC heating element. */
+  var panels = [22.6, 38.2];
+  for (i = 0; i < panels.length; i++) {
+    var yy = panels[i];
+    if (heating) {
+      add('<rect class="whi-panel" x="16.5" y="' + n(yy - 3.7) + '" width="13" height="7.4" rx="1.8" fill="#b85a20" stroke="#8e4820" stroke-width=".65"/>');
+      add('<g class="whi-glow">' +
+        '<ellipse cx="23" cy="' + yy + '" rx="13.5" ry="8.1" fill="#ff8c1a" opacity=".16"/>' +
+        '<ellipse cx="23" cy="' + yy + '" rx="11" ry="6.6" fill="#ff8c1a" opacity=".24"/>' +
+        '<ellipse cx="23" cy="' + yy + '" rx="8.7" ry="5.2" fill="#ff9b2f" opacity=".42"/>' +
+        '<rect x="16.5" y="' + n(yy - 3.7) + '" width="13" height="7.4" rx="1.8" fill="#ff7b18" stroke="#ffbe62" stroke-width=".8"/>' +
+        '<path d="M19.1 ' + n(yy + .6) + ' H20.2 L21 ' + n(yy - 1.7) + ' L22.3 ' + n(yy + 1.7) + ' L23.6 ' + n(yy - 1.7) + ' L24.9 ' + n(yy + 1.7) + ' L25.7 ' + n(yy - .3) + ' H27" fill="none" stroke="#fff1b8" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '</g>');
+
+    }
+  }
+
+  /* Panel covers for off and idle. */
+  for (i = 0; i < panels.length; i++) {
+    var pyy = panels[i];
+    if (!heating) {
+      add('<g class="whi-panel">' +
+        '<rect x="16.5" y="' + n(pyy - 3.7) + '" width="13" height="7.4" rx="1.8" fill="' + c.panel + '" stroke="' + c.panelLine + '" stroke-width=".65"/>' +
+        '<path d="M18 ' + n(pyy - 2.4) + ' H28" stroke="' + (off ? '#484e56' : '#737b84') + '" stroke-width=".65" stroke-linecap="round"/>' +
+        '<circle cx="18.4" cy="' + pyy + '" r=".65" fill="' + (off ? '#777e87' : '#c1c7cd') + '"/>' +
+        '<circle cx="27.6" cy="' + pyy + '" r=".65" fill="' + (off ? '#777e87' : '#c1c7cd') + '"/>' +
+        '<path d="M21 ' + pyy + ' H25" stroke="' + (off ? '#5c636c' : '#9aa3ad') + '" stroke-width=".9" stroke-linecap="round"/>' +
+        '</g>');
+    }
+  }
+
+  /* Drain valve low on the left side: brass spigot and handle. */
+  add('<path d="M10.8 45.1 H4.8 V47.5" fill="none" stroke="' + (off ? '#777e87' : '#e0b75e') + '" stroke-width="2.5" stroke-linejoin="round"/>');
+  add('<rect x="9.4" y="43.3" width="2.2" height="3.7" rx=".5" fill="' + c.brassLight + '"/>');
+  add('<path d="M6.2 44.7 V42.1" stroke="' + c.brassLight + '" stroke-width="1.4"/>');
+  add('<path d="M3.8 41.9 H8.6" stroke="' + c.brassLight + '" stroke-width="1.7" stroke-linecap="round"/>');
+  add('<path d="M3.2 47.6 H6.4" stroke="' + c.brassLight + '" stroke-width="1.3" stroke-linecap="round"/>');
+
+  add('<text class="whi-label" x="25" y="60.6" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="8.2" font-weight="700" fill="' + c.label + '">H2O heater</text>');
+  add('<text class="whi-state" x="25" y="68" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="8" font-weight="600" fill="' + c.stateText + '">' + st + '</text>');
+  add('</g>');
+  return out.join('');
+}
 // END optional load-node icon renderers
 
 function buildFlowHtml(data, now) {
@@ -2151,13 +2697,24 @@ pfNormalize(data);
     return loadNode(n, title, val, col, sub);
   };
   // Optional node artwork. Follow-up integration only needs to embed the renderer functions.
+  var nativeLoadSizes={octo:[56,60],yurt:[60,64],"water-heater":[50,70]};
   function customLoadNode(n, original, kind, state, draw, title, detail, color) {
     var end=original.indexOf("/>");
     if(end<0)return original;
-    return original.slice(0,end+2)+
-      "<g class='custom-load-icon' data-icon='"+kind+"' data-state='"+fvEsc(String(state))+"'>"+draw()+"</g>"+
-      txt(cx(n),n.y+11,title,"#c9d1d9",9.5,700)+
-      txt(cx(n),n.y+54,detail,color,9.5,700);
+    var size=nativeLoadSizes[kind];
+    var iconX=cx(n)-size[0]/2;
+    var iconY=n.y+70-size[1];
+    var box=original.slice(0,end+2);
+    box=box.replace(/ x='[^']*'/, " x='"+iconX+"'")
+           .replace(/ y='[^']*'/, " y='"+iconY+"'")
+           .replace(/ width='[^']*'/, " width='"+size[0]+"'")
+           .replace(/ height='[^']*'/, " height='"+size[1]+"'");
+    box=box.replace(/ fill='[^']*'/, " fill='none'").replace(/ stroke='[^']*'/, " stroke='none'");
+    return box+
+      "<g class='custom-load-icon' data-icon='"+kind+"' data-state='"+fvEsc(String(state))+
+      "' data-width='"+size[0]+"' data-height='"+size[1]+"' role='img' aria-label='"+fvEsc(title+": "+detail)+"'>"+
+      "<title>"+fvEsc(title+": "+detail)+"</title>"+
+      "<g transform='translate("+iconX+" "+iconY+")'>"+draw()+"</g></g>";
   }
 
   function rigNodeWithIcon(n, title, rig) {
@@ -2170,7 +2727,7 @@ pfNormalize(data);
       String(r.state||"").toLowerCase()==="hold"||String(r.state||"").toLowerCase()==="standby" ? "hold" :
       power!==null&&power>0.02 ? "mining" : String(r.state||"").toLowerCase()==="off" ? "stopped" : "stopped";
     var detail=state==="mining" ? flowKw(power,r.approx===true) : state;
-    return customLoadNode(n,original,"octo",state,function(){return renderOcto(n.x,n.y,title,state,1);},
+    return customLoadNode(n,original,"octo",state,function(){return renderOcto(0,0,title,state,1);},
       title,detail,state==="mining"?MINE:"#b1bac5");
   }
   lower += rigNodeWithIcon(nodes.w1,"W1",m.rigs.wildcat1);
@@ -2179,7 +2736,7 @@ pfNormalize(data);
   var yurtLoadsOriginal=loadNode(nodes.ho,"YURT LOADS",house==null?"n/a":flowKw(house,true),house!=null&&house>0.02?HOUSE:"#6e7681","heat\u00b7PC\u00b7well");
   var yurtLoadsDetail=(house==null?"n/a":flowKw(house,true));
   lower += typeof renderYurt==="function" ?
-    customLoadNode(nodes.ho,yurtLoadsOriginal,"yurt","",function(){return renderYurt(nodes.ho.x,nodes.ho.y,house,"heat\u00b7PC\u00b7well",1);},
+    customLoadNode(nodes.ho,yurtLoadsOriginal,"yurt","",function(){return renderYurt(0,0,house,"heat\u00b7PC\u00b7well",1);},
       "YURT LOADS",yurtLoadsDetail,house!=null&&house>0.02?HOUSE:"#b1bac5") : yurtLoadsOriginal;
   lower += rigNodeWithIcon(nodes.yr,"YURT RIG",m.rigs.yurt);
   var whDetail=hOn?flowKw(num(m.heater.kw)??2.25,true):"off";
@@ -2187,7 +2744,7 @@ pfNormalize(data);
   var whPower=num(m.heater&&m.heater.kw);
   var whState=!hOn?"off":(whPower!==null&&whPower<=0.05?"idle":"heating");
   lower += typeof renderWH==="function" ?
-    customLoadNode(nodes.hw,whOriginal,"water-heater",whState,function(){return renderWH(nodes.hw.x,nodes.hw.y,whState,1);},
+    customLoadNode(nodes.hw,whOriginal,"water-heater",whState,function(){return renderWH(0,0,whState,1);},
       "H2O HEATER",whDetail,hOn?HEAT:"#b1bac5") : whOriginal;
 
   // Gaming time by PC count and heat pump time, fed from the Power Station.
@@ -2502,7 +3059,7 @@ function prepareDiagram(svg) {
     lower.insertBefore(group, box);
     group.appendChild(box);
     var next = group.nextElementSibling;
-    while (next && next.tagName.toLowerCase() === "text") {
+    while (next && (next.tagName.toLowerCase() === "text" || (next.classList && next.classList.contains("custom-load-icon")))) {
       var following = next.nextElementSibling;
       // Stop before labels that belong to the transfer wiring.
       var txt = next.textContent || "";
@@ -3276,7 +3833,7 @@ function layoutLargeDiagram(svg, area) {
     loadY+=spare;
   }
   var fridgeShown=!!svg.querySelector(".rv-fridge-indicator, .rabbit-heater-indicator");
-  var fridgeScaleFinal=wide?.9:(area.width<500?2.4:1.35);
+  var fridgeScaleFinal=wide?1:(area.width<500?2.4:1);
   var fridgeSpace=fridgeShown?(svg.querySelector('.rv-fridge-indicator')?50:26)*fridgeScaleFinal+10:0;
   if(wide && fridgeSpace){
     // Reserve a small strip below the loads using the landscape spare space.
@@ -3562,9 +4119,9 @@ function layoutLargeDiagram(svg, area) {
     bankBody=bankTop+10;
     pillH=36;
     wireGap=96;
-    loadH=62;
+    loadH=70;
     bottomGap=8;
-    fridgeScaleFinal=.9;
+    fridgeScaleFinal=1;
     fridgeSpace=fridgeShown?(svg.querySelector('.rv-fridge-indicator')?50:26)*fridgeScaleFinal+6:0;
     desiredCard=46;
     desiredReserve=80;
@@ -3606,6 +4163,22 @@ function layoutLargeDiagram(svg, area) {
     bankBottom=bankBody+bankH;
     pillY=bankBottom+7;
     loadY=bankBottom+wireGap;
+    bottomY=loadY+loadH+bottomGap+fridgeSpace;
+  }
+  if(phoneBreakdown&&!wide&&L.loads.some(function(l){return !!l.el.querySelector(".custom-load-icon");})){
+    // Portrait phones scroll, so give the illustrated nodes their native CSS pixel size.
+    var phoneUnits=W/area.width;
+    var phoneLoadScale=Math.min(phoneUnits,((mainW+18)/6-5)/60);
+    var nativeRow=70*phoneLoadScale;
+    var loadExtra=Math.max(0,nativeRow-loadH);
+    var oldFridgeSpace=fridgeSpace;
+    if(svg.querySelector(".rv-fridge-indicator")){
+      fridgeScaleFinal=Math.min(phoneUnits,(mainW-20)/195);
+      fridgeSpace=50*fridgeScaleFinal+10+5*phoneUnits;
+    }
+    var iconExtra=loadExtra+Math.max(0,fridgeSpace-oldFridgeSpace);
+    loadH+=loadExtra;
+    H+=iconExtra;fullH+=iconExtra;phoneExtra+=iconExtra;
     bottomY=loadY+loadH+bottomGap+fridgeSpace;
   }
   laSet(L.solarRect,{height:solarH});
@@ -3735,15 +4308,21 @@ function layoutLargeDiagram(svg, area) {
   // Loads
   var loadGap=wide?16:18;
   var lwdt=(mainW-5*loadGap)/6;
-  var loadScale=Math.min(lwdt/57,loadH/62);
+  var hasNativeLoads=!!L.loads.some(function(l){return !!l.el.querySelector(".custom-load-icon");});
+  var loadScale=hasNativeLoads?Math.min(lwdt/60,loadH/70):Math.min(lwdt/57,loadH/62);
   var loadBoxes={};
   L.loads.forEach(function(l,i){
     var cx=lwdt*i+loadGap*i+lwdt/2;
-    var x=cx-l.x*loadScale-57*loadScale/2;
-    // Uniform scaling keeps the small load symbols readable.
+    var icon=l.el.querySelector(".custom-load-icon");
+    var box=l.el.querySelector(".load-box");
+    var nativeW=icon?parseFloat(icon.getAttribute("data-width")):57;
+    var nativeH=icon?parseFloat(icon.getAttribute("data-height")):62;
+    var nativeTop=icon?372+70-nativeH:372;
+    // Each drawing keeps its native geometry; only the complete responsive row is scaled.
     var ox=l.x+28.5;
     l.el.setAttribute("transform","translate("+cx+","+loadY+") scale("+loadScale+") translate("+(-ox)+",-372)");
-    loadBoxes[l.key]={x:cx-28.5*loadScale,right:cx+28.5*loadScale,cx:cx,y:loadY,bottom:loadY+62*loadScale};
+    loadBoxes[l.key]={x:cx-nativeW*loadScale/2,right:cx+nativeW*loadScale/2,cx:cx,
+      y:loadY+(nativeTop-372)*loadScale,bottom:loadY+(nativeTop-372+nativeH)*loadScale};
   });
 
   function wire(id,d){
@@ -3766,7 +4345,7 @@ function layoutLargeDiagram(svg, area) {
     var b=L.banks[p[1]].box,l=loadBoxes[p[2]];
     var branch=pillY+pillH+(wide?64:(bigPortrait?Math.max(12,Math.min(40,loadY-pillY-pillH-18)):66));
     wire(p[0],"M"+b.cx+","+bankBottom+" L"+b.cx+","+branch+
-      " C"+b.cx+","+(branch+(loadY-branch)*.5)+" "+l.cx+","+(loadY-(loadY-branch)*.45)+" "+l.cx+","+loadY);
+      " C"+b.cx+","+(branch+(l.y-branch)*.5)+" "+l.cx+","+(l.y-(l.y-branch)*.45)+" "+l.cx+","+l.y);
   });
 
   var chargerCount=0;
@@ -4346,6 +4925,20 @@ function layoutLargeDiagram(svg, area) {
   oak293PlaceStormPropane(svg, area, fullH, stormReserve, stormRowPx, stormGapPx);
   try { oak345LayoutRunPlan(svg); } catch (e) {}
   farmGasLayout(svg, area);
+  if(typeof renderSolarScene==="function"&&L.solarRect){
+    var oldScene=svg.querySelector(".solar-scene-background");
+    if(oldScene)oldScene.remove();
+    var scene=document.createElementNS(NS,"g");
+    scene.setAttribute("class","solar-scene-background");
+    scene.setAttribute("pointer-events","none");
+    scene.setAttribute("aria-hidden","true");
+    scene.setAttribute("transform","translate("+L.solarRect.getAttribute("x")+" "+L.solarRect.getAttribute("y")+")");
+    var sceneW=parseFloat(L.solarRect.getAttribute("width")),sceneH=parseFloat(L.solarRect.getAttribute("height"));
+    var scenePhase=L.solarHeader.some(function(z){return (z.textContent||"").trim()==="night";})?"night":"day";
+    var sceneDoc=new DOMParser().parseFromString("<svg xmlns='http://www.w3.org/2000/svg'>"+renderSolarScene(sceneW,sceneH,scenePhase)+"</svg>","image/svg+xml");
+    Array.prototype.slice.call(sceneDoc.documentElement.childNodes).forEach(function(n){scene.appendChild(document.importNode(n,true));});
+    L.solarRect.parentNode.insertBefore(scene,L.solarRect.nextSibling);
+  }
 }
 
 function oak345ShiftDown(el, dy) {
@@ -4454,7 +5047,7 @@ function layoutDiagram() {
     diagram.style.overflowY="auto";
     diagram.style.overflowX="hidden";
     diagram.style.alignItems="flex-start";
-    var savingsExtra=svg.querySelector(".shed-saving")?Math.ceil(area.width*.15):0;
+    var savingsExtra=svg.querySelector(".shed-saving")?Math.ceil(area.width*.165):0;
     layoutLargeDiagram(svg,{width:area.width,height:Math.max(area.height,Math.ceil(area.width*1.005))+savingsExtra});
     return;
   }else{
