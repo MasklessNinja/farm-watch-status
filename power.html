@@ -1171,7 +1171,13 @@ function shedCountdownPanel(data, top) {
     var label = labelFor(it, big);
     var compact = {key:it.key, status:it.status, deadline_iso:it.deadline_iso || null, past_point:!!it.past_point, heat_pump_on:it.heat_pump_on};
     var ok = it.needs_ok && it.status !== "on_already_off" && it.status !== "not_needed";
-    var r = "<g class='shed-row' data-primary='" + (big ? "1" : "0") + "' data-shed='" + api.esc(JSON.stringify(compact)) + "'>";
+    var hpStateAttr="";
+    if(it.key==="heat_pump_off"){
+      var hpFeed=data.powerflow_heat_pump||{};
+      var hpState=hpFeed.on===true?"heating":"off";
+      hpStateAttr=" data-hp-state='"+hpState+"'";
+    }
+    var r = "<g class='shed-row' data-primary='" + (big ? "1" : "0") + "' data-shed='" + api.esc(JSON.stringify(compact)) + "'" + hpStateAttr + ">";
     r += "<title>" + api.esc(flowShedName((it.text || label) + (it.savings ? " " + it.savings.text + "; " + (it.savings.gaming_text || "") + ". " + (it.savings.basis || "") : ""), "Hot Water Shed")) + "</title>";
     var ly = big ? y + 19 : y;
     var iconSize = big ? 17 : 12;
@@ -1619,10 +1625,325 @@ function rvFridgeIndicator(data, y) {
 }
 
 // BEGIN optional solar farm scenic background
+(function (window) {
+  "use strict";
+  var serial = 0;
+
+  /* Local coordinates start at (0,0), the panel's top-left corner.
+     Optional x,y place the group directly at the panel's coordinates.
+     See demo.html for integration notes. */
+  function renderSolarScene(w, h, phase) {
+    w = Number(w); h = Number(h);
+    if (!isFinite(w) || w <= 0) w = 998;
+    if (!isFinite(h) || h <= 0) h = 308;
+    phase = String(phase || "night").toLowerCase();
+    var palettes = {
+      night: {
+        sky: ["#050c23", "#0c1c43", "#1c3c68", "#365d83"],
+        far: "#52769b", far2: "#3d6088", mid: "#294b6c", midShade: "#1d3858",
+        rock: "#6685a5", near: "#1d3b50", hill: "#183744", hill2: "#112b38",
+        ground: "#0d2330", dark: "#081a26", tree: "#102e3b", treeLit: "#2c5964",
+        trunk: "#091a23", stone: "#40596c", stoneLit: "#7893a8", stoneDark: "#1c3447",
+        water: "#285e80", water2: "#347796", glint: "#b9e5ed",
+        scrim: "#061321", halo: "#a7c8f3", sun: "#e8effa"
+      },
+      dawn: {
+        sky: ["#192d55", "#4c527f", "#cc9290", "#ffd0a3"],
+        far: "#b69aab", far2: "#887d9e", mid: "#625f82", midShade: "#4c4b70",
+        rock: "#c2a0a6", near: "#494e68", hill: "#354b52", hill2: "#293f43",
+        ground: "#1d3336", dark: "#13262d", tree: "#1c3438", treeLit: "#4c5d54",
+        trunk: "#17282b", stone: "#62616e", stoneLit: "#a79598", stoneDark: "#353d50",
+        water: "#4d7186", water2: "#547d8c", glint: "#f6d4b6",
+        scrim: "#0c1825", halo: "#ffe0b0", sun: "#fff0ce"
+      },
+      dusk: {
+        sky: ["#192247", "#503b63", "#c56b5c", "#ffbb78"],
+        far: "#b9817e", far2: "#8b657b", mid: "#5d4b68", midShade: "#443b59",
+        rock: "#c78b76", near: "#443e55", hill: "#354442", hill2: "#293a38",
+        ground: "#1c2f30", dark: "#12252a", tree: "#1b3030", treeLit: "#505a45",
+        trunk: "#172524", stone: "#665963", stoneLit: "#b28b79", stoneDark: "#393646",
+        water: "#526c7b", water2: "#4f7580", glint: "#ffd3a0",
+        scrim: "#0d1722", halo: "#ffd099", sun: "#ffe6b4"
+      },
+      day: {
+        sky: ["#123f70", "#1d619d", "#438fbc", "#a1cbd0"],
+        far: "#86afc3", far2: "#6397b4", mid: "#638c88", midShade: "#456f78",
+        rock: "#b5b99d", near: "#4d7764", hill: "#3d6c51", hill2: "#2f5944",
+        ground: "#294d35", dark: "#1a392e", tree: "#204b37", treeLit: "#68934d",
+        trunk: "#263c2d", stone: "#777f72", stoneLit: "#b0ad91", stoneDark: "#3e554d",
+        water: "#357f91", water2: "#3b8a9b", glint: "#c4edf0",
+        scrim: "#071c20", halo: "#fff3be", sun: "#fff4ce"
+      }
+    };
+    if (!Object.prototype.hasOwnProperty.call(palettes, phase)) {
+      if (phase === "sunset") phase = "dusk";
+      else if (phase === "sunrise") phase = "dawn";
+      else phase = "night";
+    }
+    var p = palettes[phase], night = phase === "night", day = phase === "day";
+    var id = "scn-" + (++serial) + "-";
+    var actualW = w, actualH = h;
+    var ax = w / 1000, ay = h / 310;
+    w = 1000; h = 310;
+    var sx = 1, sy = 1;
+    var seed = 1989, out = "", defs = "";
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    function n(v) { return String(Math.round(v * 10) / 10); }
+    /* Hand-drawn geometry uses a 1000 x 310 design space.
+       '+'-free tokenizer: only absolute M, L, Q, C and Z commands are allowed.
+       Trees and boulders are built directly in final coordinates. */
+    function d(str) {
+      var axis = 0;
+      return str.replace(/-?\d*\.?\d+/g, function (v) {
+        var r = n(Number(v) * (axis ? sy : sx));
+        axis = 1 - axis;
+        return r;
+      }).replace(/\s+/g, " ");
+    }
+    function path(str, fill, extra) {
+      out += "<path d='" + d(str) + "' fill='" + fill + "'" + (extra || "") + "/>";
+    }
+    function raw(str, fill, extra) {
+      out += "<path d='" + str + "' fill='" + fill + "'" + (extra || "") + "/>";
+    }
+    function url(name) { return "url(#" + id + name + ")"; }
+    function grad(name, colors, offsets, alphas) {
+      defs += "<linearGradient id='" + id + name + "' x1='0' y1='0' x2='0' y2='1'>";
+      for (var i = 0; i < colors.length; i++) {
+        defs += "<stop offset='" + (offsets ? offsets[i] : i / (colors.length - 1)) +
+          "' stop-color='" + colors[i] + "'" + (alphas ? " stop-opacity='" + alphas[i] + "'" : "") + "/>";
+      }
+      defs += "</linearGradient>";
+    }
+    function line(str, color, width, opacity, extra) {
+      path(str, "none", " stroke='" + color + "' stroke-width='" + n(width * Math.min(sx, sy * 1.15)) +
+        "' stroke-linecap='round' stroke-linejoin='round' opacity='" + opacity + "'" + (extra || ""));
+    }
+
+    grad("sky", p.sky, [0, .12, .23, .38]);
+    grad("far", [p.far, p.far2]);
+    grad("mid", [p.mid, p.near]);
+    grad("hill", [p.hill, p.hill2]);
+    grad("ground", [p.hill2, p.ground, p.dark]);
+    grad("water", [p.water2, p.water, p.water2]);
+    grad("scrim", [p.scrim, p.scrim, p.scrim, p.scrim, p.scrim, p.scrim],
+      [0, .15, .29, .40, .64, 1],
+      day ? [.44, .24, .22, .40, .40, .25] :
+      night ? [.08, 0, .04, .20, .24, .12] : [.46, .22, .20, .40, .40, .25]);
+    var lightX = phase === "dawn" ? 640 : 654;
+    defs += "<radialGradient id='" + id + "halo'><stop offset='0' stop-color='" + p.halo +
+      "' stop-opacity='.48'/><stop offset='.35' stop-color='" + p.halo +
+      "' stop-opacity='.18'/><stop offset='1' stop-color='" + p.halo + "' stop-opacity='0'/></radialGradient>";
+    var radiusX = (actualW >= 600 ? 14 : 12) / ax;
+    var radiusY = (actualH >= 200 ? 14 : 12) / ay;
+    defs += "<clipPath id='" + id + "clip'><rect width='1000' height='310' rx='" + n(radiusX) +
+      "' ry='" + n(radiusY) + "'/></clipPath>";
+
+    function ellipse(x, y, rx, ry, fill, extra) {
+      out += "<ellipse cx='" + n(x * sx) + "' cy='" + n(y * sy) + "' rx='" + n(rx * sx) +
+        "' ry='" + n(ry * sy) + "' fill='" + fill + "'" + (extra || "") + "/>";
+    }
+    out += "<rect width='" + n(w) + "' height='" + n(h) + "' fill='" + url("sky") + "'/>";
+    var ly = night ? 35 : (day ? 30 : 36);
+    ellipse(lightX, ly, night ? 90 : 135, night ? 48 : 65, url("halo"));
+
+    /* Keep object proportions natural even on phone layouts. */
+    var unit = 1;
+    var natural = Math.min(ax, ay), ux = natural / ax, uy = natural / ay;
+    function shape(x, y, size, str) {
+      var axis = 0;
+      return str.replace(/-?\d*\.?\d+/g, function (v) {
+        var r = n(axis ? y * sy + Number(v) * size * uy : x * sx + Number(v) * size * ux);
+        axis = 1 - axis;
+        return r;
+      }).replace(/\s+/g, " ");
+    }
+    function local(x, y, size, str, fill, extra) {
+      raw(shape(x, y, size, str), fill, extra);
+    }
+
+    if (night) {
+      var stars = ["", "", ""], i;
+      for (i = 0; i < 54; i++) {
+        stars[i % 3] += "M" + Math.round(8 + rnd() * 984) + "," + Math.round(5 + rnd() * 65) + "h0";
+      }
+      raw(stars[0], "none", " stroke='#dce8ff' stroke-width='1.8' stroke-linecap='round' opacity='.8'");
+      raw(stars[1], "none", " stroke='#dce8ff' stroke-width='2.3' stroke-linecap='round' class='scn-twinkle' opacity='.8'");
+      raw(stars[2], "none", " stroke='#dce8ff' stroke-width='1.5' stroke-linecap='round' class='scn-twinkle scn-late' opacity='.55'");
+      local(lightX, ly, 1, "M5 -13C-15 -16 -21 10 -3 14C5 16 12 11 14 5C0 11 -9 -3 5 -13Z", p.sun);
+      local(lightX - 24, ly + 5, 1, "M0 -4L1 -1L4 0L1 1L0 4L-1 1L-4 0L-1 -1Z", "#dce8ff");
+    } else {
+      local(lightX, ly, day ? 1 : 1.2, "M-12 0C-12 -16 12 -16 12 0C12 16 -12 16 -12 0Z", p.sun);
+      var cloud = "M257 32C270 30 278 24 289 26C300 15 316 18 323 25C338 23 348 30 362 32C344 36 278 36 257 32Z" +
+        "M432 20C447 18 454 11 467 13C480 3 497 8 503 15C518 13 530 19 542 21C518 25 454 25 432 20Z" +
+        "M573 56C588 52 602 52 613 48C627 41 638 44 646 49C665 48 680 53 691 56C663 59 601 60 573 56Z" +
+        "M35 44C51 40 64 36 76 38C88 29 104 32 111 39C126 38 137 42 145 45C111 48 66 48 35 44Z" +
+        "M740 39C757 35 772 31 785 32C798 23 815 26 823 33C843 32 854 37 866 40C831 43 774 43 740 39Z";
+      path(cloud, day ? "#dcecf0" : "#ffd4b0", " opacity='" + (day ? ".45" : ".55") + "'");
+      line("M570 20Q574 17 578 21Q582 16 586 18 M590 27Q593 24 596 27Q599 23 602 25", day ? "#234d70" : "#553e56", 1.2, .65);
+    }
+
+    /* Distant blue ranges and nearer rocky granite ridges. */
+    path("M0 61L42 48L68 52L112 29L133 36L153 24L181 39L205 34L249 57L282 46L310 51L352 31L378 38L407 27L437 43L461 40L500 61L539 48L566 52L609 32L630 37L671 55L704 43L733 47L779 22L800 29L821 18L849 35L873 31L914 49L951 35L1000 48L1000 130L0 130Z", url("far"));
+    path("M153 24L162 43L153 42L174 60L163 60L185 78L207 57L181 39Z M407 27L412 43L403 43L427 62L420 64L438 78L461 40L437 43Z M821 18L817 36L806 40L832 42L827 48L856 64L873 31L849 35Z", p.far2, " opacity='.65'");
+    path("M0 77L35 65L59 71L87 48L104 51L126 39L146 48L158 46L190 70L219 63L253 81L290 72L319 80L353 57L369 59L386 43L402 47L414 38L433 47L449 45L480 69L510 75L545 62L571 68L607 53L626 58L649 76L685 70L716 57L740 60L760 43L779 46L797 33L815 41L830 38L855 55L876 52L905 72L936 60L961 65L1000 51L1000 160L0 160Z", url("mid"));
+    path("M126 39L116 57L124 55L104 79L119 72L115 91L143 77L151 91L169 76L190 70L158 46L146 48Z " +
+      "M414 38L402 56L410 55L390 78L406 72L397 96L425 82L438 94L455 76L480 69L449 45L433 47Z " +
+      "M797 33L783 53L793 51L772 73L790 65L783 88L812 74L824 86L839 69L855 55L830 38L815 41Z", p.midShade, " opacity='.88'");
+    line("M87 48L104 51L126 39L146 48 M386 43L402 47L414 38L433 47 M760 43L779 46L797 33L815 41L830 38", p.rock, 1.25, .8);
+    line("M126 43L137 57L133 62L147 73 M119 51L112 63 M414 43L420 57L432 61L438 75 M407 49L404 62 M797 38L805 51L801 57L817 69 M787 48L781 57", p.rock, 1, .48);
+
+    path("M0 86L55 72L98 77L143 66L185 80L226 75L270 88L314 72L346 74L381 65L420 78L465 73L505 86L548 78L584 82L625 70L658 78L697 77L738 65L772 70L810 62L850 73L891 68L939 79L1000 68L1000 150L0 150Z", p.far2, " opacity='.38'");
+    path("M0 91C64 76 104 83 159 96C221 111 265 83 318 80C375 77 406 99 460 103C520 109 555 82 612 83C667 84 697 104 751 98C823 89 853 72 916 79C951 82 974 75 1000 80L1000 190L0 190Z", p.near);
+    path("M0 111C80 94 149 112 218 116C288 121 305 101 365 101C430 101 478 126 540 119C607 111 638 99 694 104C760 111 805 124 864 108C922 93 963 99 1000 96L1000 230L0 230Z", url("hill"));
+
+    /* Reusable drawings keep repeated landscape details lightweight. */
+    function P(d0, fill, opacity) {
+      return "<path d='" + d0 + "' fill='" + fill + "'" + (opacity ? " opacity='" + opacity + "'" : "") + "/>";
+    }
+    defs += "<g id='" + id + "oak'>" + P("M-3 1L-2 -16L-12 -27L-9 -28L0 -20L1 -35L4 -35L3 -21L13 -30L15 -28L4 -16L4 1Z", p.trunk) + P("M-27 -22C-34 -26 -31 -35 -24 -36C-26 -44 -16 -49 -10 -45C-5 -53 7 -52 11 -45C21 -49 28 -42 27 -36C36 -34 36 -24 28 -21C27 -14 17 -13 12 -17C5 -11 -4 -13 -8 -17C-16 -12 -26 -15 -27 -22Z", p.tree) + P("M-27 -32C-23 -37 -23 -43 -15 -43C-9 -43 -9 -48 -2 -48C5 -49 8 -43 13 -43C21 -45 25 -39 25 -36C17 -39 13 -34 7 -36C0 -41 -5 -35 -11 -35C-17 -37 -20 -30 -27 -29Z M-28 -24C-23 -30 -17 -31 -11 -26C-5 -32 3 -31 7 -26C14 -32 23 -31 29 -26C24 -20 16 -20 10 -22C3 -17 -4 -19 -9 -20C-16 -17 -23 -19 -28 -24Z", p.treeLit, ".85") + "</g>";
+    defs += "<g id='" + id + "pine'>" + P("M-1.5 1L-1.5 -14L1.5 -14L2 1Z", p.trunk) + P("M0 -62L-7 -47L-4 -47L-12 -34L-7 -35L-16 -21L-10 -22L-20 -8L-6 -10L-3 -7L3 -8L19 -8L10 -22L15 -21L7 -34L12 -33L4 -47L7 -47Z", p.tree) + P("M0 -62L-7 -47L-4 -47L-12 -34L-7 -35L-16 -21L-10 -22L-20 -8L-3 -12L-1 -38Z", p.treeLit, ".8") + "</g>";
+    defs += "<g id='" + id + "distant'>" + P("M-27 -22C-34 -26 -31 -35 -24 -36C-26 -44 -16 -49 -10 -45C-5 -53 7 -52 11 -45C21 -49 28 -42 27 -36C36 -34 36 -24 28 -21C27 -14 17 -13 12 -17C5 -11 -4 -13 -8 -17C-16 -12 -26 -15 -27 -22Z", p.hill2) + "</g>";
+    defs += "<g id='" + id + "farpine'>" + P("M0 -62L-7 -47L-4 -47L-12 -34L-7 -35L-16 -21L-10 -22L-20 -8L-6 -10L-3 -7L3 -8L19 -8L10 -22L15 -21L7 -34L12 -33L4 -47L7 -47Z", p.hill2) + "</g>";
+    defs += "<g id='" + id + "rock'>" + P("M-25 1Q-10 -4 14 -2Q31 -1 35 3Q14 8 -25 3Z", p.dark, ".7") + P("M-22 0Q-21 -8 -16 -12L-10 -18Q-4 -23 2 -21L10 -18Q17 -15 18 -10L24 -6Q27 0 25 2L12 4L-12 3Z", p.stone) + P("M-18 -10L-10 -18Q-4 -23 2 -21L10 -18Q17 -15 16 -11L3 -12L-5 -7L-16 -5Z", p.stoneLit, ".85") + P("M3 -12L16 -11L24 -6Q27 0 25 2L12 4L0 3L5 -3Z", p.stoneDark, ".8") + "</g>";
+    defs += "<g id='" + id + "bush'>" + P("M-15 0C-20 -4 -16 -8 -11 -8C-13 -14 -6 -16 -3 -12C0 -21 6 -18 7 -12C13 -16 17 -10 15 -7C23 -6 22 0 16 1Z", p.tree) + P("M-13 -7C-10 -12 -6 -13 -4 -9C-1 -17 4 -16 5 -10C9 -12 13 -10 14 -6C7 -8 3 -5 -1 -7C-5 -4 -9 -4 -13 -7Z", p.treeLit, ".8") + P("M22 3L18 -5L24 0L27 -9L27 0L34 -5L29 4Z", p.treeLit, ".7") + "</g>";
+    function ratio(v) { return String(Math.round(v * 100) / 100).replace(/^0\./, "."); }
+    function use(kind, x0, y0, size) {
+      var u = ratio(size * ux), v = ratio(size * uy);
+      return "<use href='#" + id + kind + "' transform='translate(" + x0 + " " + y0 + ") scale(" +
+        (u === v ? u : u + " " + v) + ")'/>";
+    }
+    var distantMode = false;
+    function oak(x0, y0, size) { out += use(distantMode ? "distant" : "oak", x0, y0, size); }
+    function conifer(x0, y0, size) { out += use(distantMode ? "farpine" : "pine", x0, y0, size); }
+
+    /* Small distant trees follow the rolling hillside. */
+    var distant = [[48,108,.35],[66,107,.28],[83,109,.4],[213,116,.32],[232,114,.4],
+      [315,104,.46],[326,102,.62],[341,102,.43],[407,108,.3],[472,119,.35],
+      [570,114,.32],[651,103,.48],[662,102,.65],[675,103,.42],[735,110,.3],
+      [805,115,.36],[880,105,.32],[958,98,.46],[972,98,.34]];
+    distantMode = true;
+    out += "<g opacity='.72'>";
+    for (var j = 0; j < distant.length; j++) {
+      var t = distant[j];
+      if (j % 4 === 1) conifer(t[0], t[1], t[2] * .8);
+      else oak(t[0], t[1], t[2]);
+    }
+    out += "</g>";
+    distantMode = false;
+
+    path("M0 153C77 136 146 145 218 153C294 162 337 137 405 139C477 141 515 163 580 153C650 142 687 132 755 140C830 149 905 126 1000 137L1000 310L0 310Z", p.hill2);
+    path("M0 190C100 174 173 190 261 187C355 183 404 165 485 174C568 184 631 190 710 172C800 151 905 164 1000 154L1000 310L0 310Z", url("ground"));
+    path("M0 251C92 230 190 244 284 239C390 233 449 215 530 225C627 237 690 253 780 231C870 208 944 215 1000 207L1000 310L0 310Z", p.ground);
+    path("M530 310C612 283 665 276 744 278C834 281 905 249 1000 244L1000 310Z", p.hill2, " opacity='.65'");
+
+    line("M5 189C99 175 175 189 260 186C354 182 407 165 484 173 M735 166C817 151 910 162 995 154 M540 307C625 279 680 276 744 277C834 280 908 249 996 244", p.treeLit, 1, .4);
+
+    /* A narrow spring widens into a winding valley stream. */
+    var stream = "M666 107C649 119 624 123 640 132C658 142 694 143 678 154C658 167 607 165 613 180C620 197 702 194 711 211C722 230 642 240 627 257C610 277 665 290 704 310L796 310C749 289 674 279 681 263C689 246 767 233 751 211C737 192 642 190 632 179C625 170 690 168 691 153C693 140 649 135 645 129C641 123 666 116 669 107Z";
+    path(stream, p.stoneDark, " stroke='" + p.stoneDark + "' stroke-width='" + n(5 * unit) + "' stroke-linejoin='round'");
+    path(stream, url("water"));
+    line("M653 119C636 127 641 132 663 139 M679 157C661 168 619 169 619 180 M624 184C644 195 711 197 722 211 M699 239C665 250 638 257 638 268C638 283 684 297 716 310", p.glint, 1, .32);
+
+    /* Groves stand mainly in the gaps between the solar arrays. */
+    conifer(327, 158, .94);
+    conifer(346, 153, .65);
+    oak(309, 166, .76);
+    oak(356, 165, .48);
+    conifer(978, 151, 1.07);
+    conifer(957, 145, .71);
+    oak(996, 166, .94);
+    conifer(13, 139, .88);
+    oak(31, 157, .64);
+    conifer(704, 143, .48);
+    oak(723, 147, .42);
+
+    /* Larger foreground trees frame the open lower-right valley. */
+    oak(927, 269, 1.32);
+    conifer(981, 278, 1.39);
+    conifer(884, 253, .79);
+    oak(516, 223, .48);
+    oak(87, 242, .63);
+    oak(350, 269, .76);
+    conifer(371, 263, .7);
+
+    oak(804, 231, .53);
+
+    /* Chaparral and weathered granite boulders. */
+    var rocks = [[598,174,.30],[604,187,.45],[696,190,.38],[756,220,.63],[778,227,.34],
+      [617,252,.65],[594,259,.37],[681,244,.35],[698,283,.46],[798,291,.94],
+      [824,301,.56],[848,286,.67],[650,307,.75],[27,207,.76],[53,213,.43],
+      [12,220,.4],[326,211,.59],[350,215,.32],[270,298,.85],[296,303,.44],
+      [440,280,.56],[132,292,.54],[972,306,1.1],[948,309,.5],[456,154,.3]];
+    var bush = [[15,181,.6],[104,184,.45],[151,173,.35],[247,177,.5],[288,193,.6],
+      [382,187,.5],[426,169,.4],[475,190,.6],[535,177,.4],[582,207,.7],
+      [565,215,.4],[721,177,.6],[777,165,.5],[836,177,.7],[907,171,.45],
+      [974,194,.8],[65,270,.7],[151,250,.5],[216,224,.5],[225,282,.8],
+      [404,246,.55],[470,303,.8],[553,282,.7],[576,239,.55],[818,259,.7],
+      [851,306,.8],[899,289,.65],[991,239,.6],[36,305,.9],[325,290,.4]];
+    for (var b = 0; b < bush.length; b++) out += use("bush", bush[b][0], bush[b][1], bush[b][2]);
+    for (var k = 0; k < rocks.length; k++) out += use("rock", rocks[k][0], rocks[k][1], rocks[k][2]);
+    path("M858 273L851 258L861 268L862 250L866 267L875 255L869 271L880 266L866 277L859 277Z M113 290L108 279L115 285L117 272L119 285L127 277L122 290Z", p.treeLit, " opacity='.8'");
+
+    var glints1 = "", glints2 = "";
+    var glints = [[641,128,5],[649,136,12],[675,146,9],[666,159,9],[632,172,12],
+      [616,181,10],[645,190,18],[686,199,20],[722,210,16],[720,223,17],
+      [677,239,22],[645,253,20],[636,264,22],[649,276,25],[678,289,30],
+      [710,302,36]];
+    for (var g = 0; g < glints.length; g++) {
+      var v = glints[g];
+      var seg = "M" + n(v[0] * sx) + "," + n(v[1] * sy) + "h" + n(v[2] * sx);
+      if (g % 2) glints2 += seg; else glints1 += seg;
+    }
+    var gs = " stroke='" + p.glint + "' stroke-width='" + n(Math.max(.6, 1.5 * unit)) + "' stroke-linecap='round' opacity='.72'";
+    raw(glints1, "none", gs + " class='scn-shimmer'");
+    raw(glints2, "none", gs + " class='scn-shimmer scn-late'");
+
+    out += "<rect width='" + n(w) + "' height='" + n(h) + "' fill='" + url("scrim") + "'/>";
+
+    /* One small water glint above the scrim keeps the stream alive. */
+    local(710, 301, .8, "M0 -5L1.2 -1.2L6 0L1.2 1.2L0 5L-1.2 1.2L-6 0L-1.2 -1.2Z", p.glint, " opacity='.8'");
+
+    var css = "@keyframes scn-fade{0%,100%{opacity:.85}50%{opacity:.4}}" +
+      "@-webkit-keyframes scn-fade{0%,100%{opacity:.85}50%{opacity:.4}}" +
+      ".scn-twinkle,.scn-shimmer{-webkit-animation:scn-fade 6s ease-in-out infinite;animation:scn-fade 6s ease-in-out infinite}" +
+      ".scn-shimmer{-webkit-animation-duration:5s;animation-duration:5s}" +
+      ".scn-late{-webkit-animation-delay:-3s;animation-delay:-3s}" +
+      "@media(prefers-reduced-motion:reduce){.scn-twinkle,.scn-shimmer{-webkit-animation:none;animation:none}}";
+    var x = Number(arguments[3]) || 0, y = Number(arguments[4]) || 0;
+    return "<g class='scn-scene' aria-hidden='true' pointer-events='none' transform='" +
+      (x || y ? "translate(" + n(x) + " " + n(y) + ") " : "") +
+      "scale(" + Math.round(ax * 100000) / 100000 + " " + Math.round(ay * 100000) / 100000 + ")'>" +
+      "<defs>" + defs + "</defs><style>" + css + "</style>" +
+      "<g clip-path='" + url("clip") + "'>" + out + "</g></g>";
+  }
+  window.renderSolarScene = renderSolarScene;
+}(typeof window !== "undefined" ? window : this));
 // END optional solar farm scenic background
 
 // BEGIN optional load-node icon renderers
-function renderOcto(x, y, label, state, scale) {
+function renderOcto(x, y, label, state, scale, cards, temps, eco) {
+  var known = (typeof cards === "number" || (typeof cards === "string" && /^\s*\d+\s*$/.test(cards))) &&
+    isFinite(Number(cards)) && Number(cards) >= 0;
+  var count = known ? Math.min(32, Math.floor(Number(cards))) : 0;
+  var tempList = Object.prototype.toString.call(temps) === "[object Array]" ? temps : [];
+  var isEco = eco === true;
+  function cardColor(t) {
+    if (t === null || t === undefined || t === "" || (typeof t !== "number" && typeof t !== "string") || !isFinite(Number(t))) { return "#a0a7af"; }
+    var temp = Number(t);
+    var stops = [[45,47,129,247],[55,39,211,219],[60,222,239,233],[65,242,211,59],[72,255,153,51],[78,248,65,65]];
+    if (temp <= stops[0][0]) { temp = stops[0][0]; }
+    var idx = 0;
+    while (idx < stops.length - 2 && temp > stops[idx + 1][0]) { idx++; }
+    var lo = stops[idx], hi = stops[idx + 1];
+    var f = Math.max(0, Math.min(1, (temp - lo[0]) / (hi[0] - lo[0])));
+    var result = "#";
+    for (var q = 1; q <= 3; q++) {
+      var hex = Math.round(lo[q] + (hi[q] - lo[q]) * f).toString(16);
+      result += hex.length < 2 ? "0" + hex : hex;
+    }
+    return result;
+  }
   var px = (typeof x === "number" && isFinite(x)) ? x : (parseFloat(x) || 0);
   var py = (typeof y === "number" && isFinite(y)) ? y : (parseFloat(y) || 0);
   var s = (scale === undefined || scale === null) ? 1 : Number(scale);
@@ -1631,7 +1952,7 @@ function renderOcto(x, y, label, state, scale) {
   if (st !== "mining" && st !== "hold" && st !== "stopped" && st !== "offline") { st = "stopped"; }
   var name = label === undefined || label === null ? "" : String(label);
   function esc(v) {
-    return v.replace(/\u0026/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;")
+    return v.replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;")
       .replace(/"/g, "\u0026quot;").replace(/'/g, "\u0026#39;");
   }
   function n(v) { return Math.round(v * 100) / 100; }
@@ -1654,7 +1975,7 @@ function renderOcto(x, y, label, state, scale) {
 
   var out = [];
   function add(v) { out.push(v); }
-  add('<g class="octi-root octi-' + st + '" transform="translate(' + px + ' ' + py + ') scale(' + s + ')" role="img" aria-label="' + esc(name + " " + st) + '">');
+  add('<g class="octi-root octi-' + st + '" transform="translate(' + px + ' ' + py + ') scale(' + s + ')" role="img" aria-label="' + esc(name + " " + st + (known ? ", " + count + (count === 1 ? " card" : " cards") + (isEco && !off ? ", eco" : "") : "")) + '">');
 
   if (mining) {
     add('<style type="text/css">' +
@@ -1666,39 +1987,71 @@ function renderOcto(x, y, label, state, scale) {
   }
 
   add('<g class="octi-chassis"' + (st === "hold" ? ' opacity=".78"' : (off ? ' opacity=".9"' : '')) + '>');
-  add('<ellipse cx="28" cy="37.4" rx="25.5" ry="1.2" fill="#010409" opacity=".7"/>');
-  add('<path d="M6 36h5v1.6H6zM41 36h5v1.6H41zM50 30h3v1.5h-3z" fill="#30363d"/>');
+  add('<ellipse cx="28" cy="38.9" rx="25.5" ry="1.2" fill="#010409" opacity=".7"/>');
+  add('<path d="M6 37.5h5v1.5H6zM41 37.5h5v1.5H41zM51 30h3v1.5h-3z" fill="#30363d"/>');
 
-  /* Open steel chassis: perforated rear grille and rows of graphics cards. */
-  add('<path d="M2.5 14L9 2.5H55L48.5 14Z" fill="' + c.top + '" stroke="' + c.edge + '" stroke-width=".8" stroke-linejoin="round"/>');
-  add('<path d="M9 2.5H55L53.5 6.2H7.2Z" fill="' + c.back + '"/>');
-  var rear = "", i, j;
+  /* Enlarged open top with eight slots; additional slots are drawn if needed. */
+  var i, j;
+  function pt(u, t) {
+    return n(9 + 46 * u - 6.5 * t) + " " + n(1.2 + 16.8 * t);
+  }
+  function poly(u0, u1, t0, t1) {
+    return "M" + pt(u0,t0) + "L" + pt(u1,t0) + "L" + pt(u1,t1) + "L" + pt(u0,t1) + "Z";
+  }
+  add('<path d="M2.5 18L9 1.2H55L48.5 18Z" fill="' + (off ? '#292c30' : '#111820') + '" stroke="' + c.edge + '" stroke-width=".8" stroke-linejoin="round"/>');
+  add('<path d="' + poly(0,1,0,.14) + '" fill="' + c.back + '"/>');
+  var rear = "";
   for (i = 0; i < 17; i++) {
-    rear += "M" + n(10.2 + i * 2.55) + " 3.5h.9M" + n(9.3 + i * 2.55) + " 5h.9";
+    rear += "M" + n(9.9 + i * 2.55) + " 2.4h1.1";
   }
   add('<path d="' + rear + '" stroke="' + c.hole + '" stroke-width=".85" stroke-linecap="round"/>');
 
-  var cards = "", tops = "", fins = "";
-  for (i = 0; i < 5; i++) {
-    var gx = 10.5 + i * 6.5;
-    cards += "M" + n(gx+1.2) + " 6.6h4l-3.3 6.6h-4Z";
-    tops += "M" + n(gx+1.7) + " 7.2h2.8l-3 5.4";
-    fins += "M" + n(gx+.1) + " 12.5l2.7-4.8";
+  var slots = Math.max(8, count);
+  var pitch = .96 / slots;
+  for (i = 0; i < slots; i++) {
+    var u = .02 + i * pitch;
+    var left = u + pitch * .10;
+    var right = u + pitch * .86;
+    if (i < count) {
+      var color = off ? "#777d84" : (isEco ? "#3fb950" : cardColor(tempList[i]));
+      var edgeColor = off ? "#a3a8ad" : (mining && !isEco ? "#7ee787" : (isEco ? "#a5e8af" : "#e6edf3"));
+      add('<g class="octi-card" data-card="' + (i + 1) + '">');
+      if (mining) {
+        add('<path d="' + poly(left-pitch*.045,right+pitch*.06,.17,.96) + '" fill="#3fb950" opacity=".38"/>');
+      }
+      add('<path d="' + poly(left,right,.20,.94) + '" fill="' + color + '" stroke="#10151b" stroke-width=".45" stroke-linejoin="round"/>');
+      /* Dark side strip gives each upright card thickness. */
+      add('<path d="' + poly(right-pitch*.13,right,.20,.94) + '" fill="#10151b" opacity=".28"/>');
+      var center = (left + right) / 2 - pitch * .035;
+      var cardWidth = 46 * (right-left);
+      for (j = 0; j < 2; j++) {
+        var tt = j === 0 ? .43 : .75;
+        var cp = pt(center,tt).split(" ");
+        add('<ellipse cx="' + cp[0] + '" cy="' + cp[1] + '" rx="' + n(cardWidth*.32) + '" ry="2.05" fill="#17202a"/>');
+        add('<path d="M' + n(Number(cp[0])-.7) + ' ' + n(Number(cp[1])-1.1) + 'l1.4 2.2M' + n(Number(cp[0])+1) + ' ' + n(Number(cp[1])-.8) + 'l-2 1.6" stroke="' + color + '" stroke-width=".45"/>');
+        add('<circle cx="' + cp[0] + '" cy="' + cp[1] + '" r=".45" fill="' + color + '"/>');
+      }
+      add('<path d="M' + pt(left+.002,.88) + 'L' + pt(left+.002,.23) + 'L' + pt(right-.003,.23) + '" fill="none" stroke="' + edgeColor + '" stroke-width=".65" stroke-linejoin="round"/>');
+      add('</g>');
+    } else {
+      add('<g class="octi-empty">');
+      add('<path d="' + poly(left,right,.22,.92) + '" fill="' + (off ? '#212427' : '#0d1117') + '" stroke="' + (off ? '#45494e' : '#343d47') + '" stroke-width=".45" stroke-dasharray="1.3 1"/>');
+      add('<path d="M' + pt((left+right)/2,.40) + 'L' + pt((left+right)/2,.73) + '" fill="none" stroke="' + (off ? '#45494e' : '#39434e') + '" stroke-width=".65" stroke-linecap="round"/>');
+      add('</g>');
+    }
   }
-  add('<path d="' + cards + '" fill="' + c.gpu + '" stroke="' + c.gpuTop + '" stroke-width=".6" stroke-linejoin="round"/>');
-  add('<path d="' + tops + '" fill="none" stroke="' + c.rim + '" stroke-width=".8" stroke-linecap="round"/>');
-  add('<path d="' + fins + '" fill="none" stroke="' + c.gpuTop + '" stroke-width=".8"/>');
-  add('<path d="M46 7l-3.5 6.2h5.5l3.5-6.2Z" fill="' + c.side + '" stroke="' + c.frame + '" stroke-width=".5"/>');
-
-  add('<path d="M2.5 14L9 2.5M48.5 14L55 2.5M39.5 14L45 3" fill="none" stroke="' + c.rim + '" stroke-width="1.05" stroke-linejoin="round"/>');
+  add('<path d="M2.5 18L9 1.2M48.5 18L55 1.2" fill="none" stroke="' + c.rim + '" stroke-width="1.05" stroke-linejoin="round"/>');
 
   /* Right side panel with ventilation slots. */
-  add('<path d="M48.5 14L55 2.5V25.5L48.5 36.5Z" fill="' + c.side + '" stroke="' + c.edge + '" stroke-width=".75" stroke-linejoin="round"/>');
+  add('<path d="M48.5 18L55 1.2V21.2L48.5 38Z" fill="' + c.side + '" stroke="' + c.edge + '" stroke-width=".75" stroke-linejoin="round"/>');
   var side = "";
   for (i = 0; i < 5; i++) {
-    side += "M50.3 " + n(15.2 + i * 3.2) + "l2.9-5.1";
+    side += "M50.3 " + n(19 + i * 2.8) + "l2.9-7.5";
   }
   add('<path d="' + side + '" stroke="' + c.hole + '" stroke-width="1.15" stroke-linecap="round"/>');
+
+  /* Preserve the original perforated front and three cooling fans. */
+  add('<g class="octi-front" transform="translate(0 ' + n(18 - 13.5 * 20 / 23) + ') scale(1 ' + (20 / 23) + ')">');
 
   /* Brushed grey front with perforations. */
   add('<rect x="2.5" y="13.5" width="46" height="23" rx="1.1" fill="' + c.front + '" stroke="' + c.edge + '" stroke-width=".8"/>');
@@ -1757,15 +2110,19 @@ function renderOcto(x, y, label, state, scale) {
   add('<path d="M3.3 15.2H1.9Q1.1 15.2 1.1 16.2V33.1Q1.1 34.2 2 34.2H3.3" fill="none" stroke="' + c.handle + '" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>');
   add('<path d="M47.5 15.2H49.2Q50 15.2 50 16.2V33.1Q50 34.2 49.1 34.2H47.5" fill="none" stroke="' + c.handle + '" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>');
   add('</g>');
+  add('</g>');
 
   /* Keep the status indicator bright even when the chassis is dimmed. */
+  add('<g class="octi-indicator" transform="translate(0 ' + n(18 - 13.5 * 20 / 23) + ') scale(1 ' + (20 / 23) + ')">');
   if (st !== "offline") {
     add('<circle cx="18.1" cy="33.85" r="2.05" fill="' + led + '" opacity=".28"/>');
   }
   add('<circle class="octi-led" cx="18.1" cy="33.85" r="1.35" fill="' + led + '" stroke="#21262d" stroke-width=".4"/>');
 
+  add('</g>');
+
   /* Fit unusually long labels without changing the footprint. */
-  function text(cls, yy, value, size, weight, fill) {
+  function labelWidth(value, size) {
     var width = 0;
     for (var k = 0; k < value.length; k++) {
       var ch = value.charAt(k);
@@ -1773,14 +2130,41 @@ function renderOcto(x, y, label, state, scale) {
         (ch === "M" || ch === "W" || ch === "m" || ch === "w") ? .9 :
         (ch >= "A" && ch <= "Z") ? .72 : .56;
     }
-    width *= size;
-    var fit = width > 54 ? ' textLength="54" lengthAdjust="spacingAndGlyphs"' : '';
+    return width * size;
+  }
+  function text(cls, yy, value, size, weight, fill) {
+    var width = labelWidth(value, size);
+    var limit = cls === "octi-label" ? 64 : 54;
+    var fit = width > limit ? ' textLength="' + limit + '" lengthAdjust="spacingAndGlyphs"' : '';
     return '<text class="' + cls + '" x="28" y="' + yy + '" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="' + size + '" font-weight="' + weight + '" fill="' + fill + '"' + fit + '>' + esc(value) + '</text>';
   }
-  add(text("octi-label", 48, name, name.length > 5 ? 9.5 : 10.5, 700, "#f0f3f6"));
+  var labelText = name;
+  var labelSize = name.length > 5 ? 9.5 : 10.5;
+  if (known) {
+    labelText = name + " · " + count + (count === 1 ? " card" : " cards");
+    labelSize = 8.5;
+  }
+  add(text("octi-label", 48.5, labelText, labelSize, 700, "#f0f3f6"));
   add(text("octi-state", 58.2, st, 8.7, 600, accent));
   add('</g>');
   return out.join("");
+}
+
+/* Per-rig eco: every configured card limit is above 0 and at most 160 W.
+ * This covers the reduced Cloudy profile and Yurt heat mode capped at 160 W.
+ */
+function octoEco(rig, key, feed) {
+  var r = rig || {};
+  var limits = r.power_limits_w;
+  var positive = function (v) { return typeof v === "number" && isFinite(v) && v > 0; };
+  if (Object.prototype.toString.call(limits) === "[object Array]" && limits.length) {
+    for (var k = 0; k < limits.length; k++) {
+      if (!positive(limits[k]) || limits[k] > 160) { return false; }
+    }
+    return true;
+  }
+  return key === "yurt" && !!feed && feed.yurt_heat_mode === true &&
+    positive(feed.yurt_heat_cap_w) && feed.yurt_heat_cap_w <= 160;
 }
 
 function renderYurt(x, y, kw, sub, scale) {
@@ -2165,6 +2549,146 @@ function renderWH(x, y, state, scale) {
   add('</g>');
   return out.join('');
 }
+// BEGIN mini split heat pump icon
+function renderHP(x, y, state, scale) {
+  var px = (typeof x === "number" && isFinite(x)) ? x : (parseFloat(x) || 0);
+  var py = (typeof y === "number" && isFinite(y)) ? y : (parseFloat(y) || 0);
+  var s = (scale === undefined || scale === null) ? 1 : Number(scale);
+  if (!isFinite(s) || s <= 0) { s = 1; }
+  var st = (state === "heating" || state === "cooling" || state === "idle") ? state : "off";
+  var off = st === "off";
+  var active = st === "heating" || st === "cooling";
+  var out = [];
+  function add(v) { out.push(v); }
+
+  var c = off ? {
+    white: "#565d66", light: "#626a73", shade: "#454c54", seam: "#363c44",
+    outline: "#707781", vent: "#22262c", grille: "#33383f",
+    box: "#474e56", boxTop: "#575e66", boxSide: "#383e45", boxOutline: "#666e77",
+    blade: "#626a73", guard: "#777e86", pipe: "#4b525b", pipeLight: "#5d646d",
+    copper: "#554b45", screen: "#25292e", display: "#454c54",
+    foot: "#3b4148", metal: "#555c64"
+  } : {
+    white: "#f3ebd8", light: "#fffaf0", shade: "#cbbfa7", seam: "#b4a78e",
+    outline: "#fff8e8", vent: "#292e35", grille: "#171c22",
+    box: "#a7b0b9", boxTop: "#d0d6dc", boxSide: "#737e89", boxOutline: "#d8dee4",
+    blade: "#b8c2cc", guard: "#7d8995", pipe: "#d8d0bd", pipeLight: "#fff8e8",
+    copper: "#c98e55", screen: "#20262d",
+    display: st === "heating" ? "#ffad52" : (st === "cooling" ? "#79c0ff" : "#9ee6b0"),
+    foot: "#6e7681", metal: "#d5dce2"
+  };
+
+  add('<g class="hpi-root hpi-' + st + '" transform="translate(' + px + ' ' + py + ') scale(' + s + ')" role="img" aria-label="Heat pump ' + st + '">');
+  add('<title>Heat pump ' + st + '</title>');
+
+  if (active) {
+    add('<style type="text/css">' +
+      '@-webkit-keyframes hpi-spin{from{-webkit-transform:rotate(0deg);transform:rotate(0deg)}to{-webkit-transform:rotate(360deg);transform:rotate(360deg)}}' +
+      '@keyframes hpi-spin{from{-webkit-transform:rotate(0deg);transform:rotate(0deg)}to{-webkit-transform:rotate(360deg);transform:rotate(360deg)}}' +
+      '@-webkit-keyframes hpi-pulse{0%,100%{opacity:1}50%{opacity:.48}}' +
+      '@keyframes hpi-pulse{0%,100%{opacity:1}50%{opacity:.48}}' +
+      '.hpi-fan{-webkit-transform-origin:0px 0px;transform-origin:0px 0px;-webkit-transform-box:view-box;transform-box:view-box;-webkit-animation:hpi-spin 1.8s linear infinite;animation:hpi-spin 1.8s linear infinite}' +
+      '.hpi-air{-webkit-animation:hpi-pulse 2s ease-in-out infinite;animation:hpi-pulse 2s ease-in-out infinite}' +
+      '.hpi-air.hpi-alt{-webkit-animation-delay:-1s;animation-delay:-1s}' +
+      '@media (prefers-reduced-motion:reduce){.hpi-fan,.hpi-air{-webkit-animation:none!important;animation:none!important}}' +
+      '</style>');
+  }
+
+  /* Insulated pair of refrigerant pipes from the indoor head to the condenser. */
+  var pipeA = 'M50 6 H62.8 Q67 6 67 10.2 V32';
+  var pipeB = 'M50 10.8 H59.8 Q63.2 10.8 63.2 14.2 V29';
+  add('<path d="' + pipeA + ' ' + pipeB + '" fill="none" stroke="#0d1117" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>');
+  add('<path d="' + pipeA + '" fill="none" stroke="' + c.pipe + '" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>');
+  add('<path d="' + pipeB + '" fill="none" stroke="' + c.copper + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>');
+  add('<path d="M52 5.5 H62.7 Q66.4 5.5 66.4 9.8" fill="none" stroke="' + c.pipeLight + '" stroke-width=".55" stroke-linecap="round"/>');
+
+  /* Airflow below the indoor louver. Only opacity animates. */
+  if (active) {
+    var air = st === "heating" ? ["#ffad52", "#ff6b3d", "#ff5146", "#ff9a40"] : ["#79c0ff", "#3d9bff", "#58a6ff", "#79c0ff"];
+    var wisps = [
+      'M6 21.4 C3.2 26.5 8.6 29.4 5.8 34 C3.2 38.2 7 41.4 4.4 45.5',
+      'M15.5 21.4 C12.7 27.2 18.7 30.6 15.6 35.8 C12.9 40.4 17 43.5 14.3 47.5',
+      'M25 21.4 C22.2 26.8 27.8 29.8 25 34.6 C22.5 38.6 26.4 41.8 23.8 45.5'
+    ];
+    for (var i = 0; i < wisps.length; i++) {
+      add('<g class="hpi-air' + (i % 2 ? ' hpi-alt' : '') + '"><path d="' + wisps[i] + '" fill="none" stroke="' + air[i] + '" stroke-width="1.8" stroke-linecap="round"/></g>');
+    }
+  }
+
+  /* Outdoor condenser: pad, feet and a shallow three-dimensional cabinet. */
+  add('<ellipse cx="50.5" cy="48.4" rx="18.7" ry="1.1" fill="#010409" opacity=".7"/>');
+  add('<path d="M33 45.5 H40 V48 H32 Z M59.5 45.5 H67 L68.5 48 H59.5 Z" fill="' + c.foot + '"/>');
+  add('<path d="M32.5 25 L36.5 21.8 H65.5 Q66.7 21.8 67.5 22.6 L69 25 V43.8 L65 46.5 Z" fill="' + c.boxSide + '" stroke="' + c.boxOutline + '" stroke-width=".65" stroke-linejoin="round"/>');
+  add('<path d="M32.8 25 L36.6 22 H65.4 L68.6 25 Z" fill="' + c.boxTop + '"/>');
+  add('<rect x="32.5" y="25" width="33" height="21.5" rx="1.8" fill="' + c.box + '" stroke="' + c.boxOutline + '" stroke-width=".65"/>');
+  add('<path d="M67.2 29 V41 M65.6 30.5 H68.7 M65.6 33.5 H68.7 M65.6 36.5 H68.7 M65.6 39.5 H68.7" fill="none" stroke="' + (off ? '#30353c' : '#535e69') + '" stroke-width=".65"/>');
+
+  /* Large circular fan and static protective grille. */
+  add('<g class="hpi-condenser" transform="translate(44.4 35.75)">');
+  add('<circle r="9.45" fill="' + c.grille + '" stroke="' + (off ? '#30353c' : '#586370') + '" stroke-width=".9"/>');
+  var blade = '';
+  var pts = [
+    [0, -1.4],
+    [-1.2, -5.2], [1.1, -8.5], [4.5, -7.6],
+    [7.4, -6.2], [6.7, -3.3], [4.3, -1.8],
+    [2.6, -.8], [1.4, .1], [.4, 1.1]
+  ];
+  var kinds = ['M', 'C', '', '', 'C', '', '', 'C', '', ''];
+  for (var k = 0; k < 3; k++) {
+    var ang = (k * 120 - 15) * Math.PI / 180;
+    var co = Math.cos(ang), si = Math.sin(ang);
+    for (var j = 0; j < pts.length; j++) {
+      var X = pts[j][0] * co - pts[j][1] * si;
+      var Y = pts[j][0] * si + pts[j][1] * co;
+      blade += kinds[j] + (Math.round(X * 100) / 100) + ' ' + (Math.round(Y * 100) / 100) + ' ';
+    }
+    blade += 'Z ';
+  }
+  add('<g class="' + (active ? 'hpi-fan' : 'hpi-still') + '"><path d="' + blade + '" fill="' + c.blade + '"/></g>');
+  add('<g class="hpi-guard" fill="none" stroke="' + c.guard + '" stroke-width=".42" opacity=".75"><circle r="6.1"/><circle r="3.4"/><path d="M-9.2 0 H9.2 M0 -9.2 V9.2 M-6.5 -6.5 L6.5 6.5 M-6.5 6.5 L6.5 -6.5"/></g>');
+  add('<circle r="1.85" fill="' + c.metal + '" stroke="' + c.grille + '" stroke-width=".55"/>');
+  add('</g>');
+
+  /* Service panel and small status light on the condenser. */
+  add('<path d="M55.5 26.2 V45.3" stroke="' + (off ? '#393f47' : '#7c8792') + '" stroke-width=".75"/>');
+  add('<path d="M57.8 28.5 H63 M57.8 31 H63 M57.8 33.5 H63 M57.8 36 H63" stroke="' + (off ? '#353b43' : '#697582') + '" stroke-width="1.05" stroke-linecap="round"/>');
+  add('<rect x="57.7" y="40" width="5.4" height="3.5" rx=".7" fill="' + c.screen + '"/>');
+  add('<circle cx="60.4" cy="41.75" r=".85" fill="' + c.display + '"/>');
+
+  add('<g class="hpi-indoor" transform="translate(0 -0.1) scale(1 0.9)">');
+  /* White wall-mounted indoor head with a curved bottom. */
+  add('<path d="M5.5 1.5 H47.5 Q53 1.5 53 7 V12.5 Q53 16.3 49.8 18.5 L47.8 20.4 H5.5 L3.5 18.5 Q1 16.3 1 12.5 V7 Q1 1.5 5.5 1.5 Z" fill="' + c.shade + '" stroke="' + c.outline + '" stroke-width=".7" stroke-linejoin="round"/>');
+  add('<path d="M5.5 1.9 H47.5 Q52.6 1.9 52.6 7 V11.8 Q52.6 14.6 49.4 15.6 H4.3 Q1.4 14.7 1.4 11.8 V7 Q1.4 1.9 5.5 1.9 Z" fill="' + c.white + '"/>');
+  add('<path d="M5.8 2.8 H47.3" stroke="' + c.light + '" stroke-width=".9" stroke-linecap="round"/>');
+  add('<path d="M6 4.5 H31" stroke="' + c.shade + '" stroke-width=".65" stroke-linecap="round"/>');
+  add('<path d="M3.6 13.8 H35" stroke="' + c.seam + '" stroke-width=".5"/>');
+
+  /* Dark horizontal outlet and downward-tilted louver. */
+  add('<path d="M3.6 15.5 H50 Q51.2 15.5 50.3 16.8 L48.8 18.7 H5 L3.4 16.8 Q2.7 15.5 3.6 15.5 Z" fill="' + c.vent + '"/>');
+  if (active) {
+    add('<path d="M4.4 17 L49.6 17 L47.8 21.3 H6.1 Z" fill="' + c.light + '" stroke="' + c.shade + '" stroke-width=".5" stroke-linejoin="round"/>');
+    add('<path d="M6.5 20.6 H47.5" stroke="' + c.shade + '" stroke-width=".5"/>');
+  } else {
+    add('<path d="M4.3 16.7 H49.7 L48.6 19 H5.2 Z" fill="' + c.light + '"/>');
+  }
+
+  add('</g>');
+
+  /* Small temperature display, drawn as segments so it stays sharp. */
+  add('<rect x="35.8" y="3.5" width="15" height="9.4" rx="1.3" fill="' + c.screen + '"/>');
+  if (!off) {
+    add('<g class="hpi-display" transform="translate(38.3 5.1)" fill="none" stroke="' + c.display + '" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round">');
+    add('<path d="M3.8 0 H1 Q0 0 0 1 V5 Q0 6.1 1 6.1 H3 Q4 6.1 4 5 V4 Q4 3 3 3 H0"/>');
+    add('<path d="M7.4 0 H9.6 Q10.6 0 10.6 1 V2 Q10.6 3 9.6 3 H7.4 Q6.4 3 6.4 2 V1 Q6.4 0 7.4 0 Z M7.4 3 H9.6 Q10.6 3 10.6 4 V5.1 Q10.6 6.1 9.6 6.1 H7.4 Q6.4 6.1 6.4 5.1 V4 Q6.4 3 7.4 3 Z"/>');
+    add('</g>');
+  } else {
+    add('<path d="M41.5 8.6 H45.4" stroke="' + c.display + '" stroke-width="1" stroke-linecap="round"/>');
+  }
+
+  add('</g>');
+  return out.join('');
+}
+// END mini split heat pump icon
 // END optional load-node icon renderers
 
 function buildFlowHtml(data, now) {
@@ -2367,7 +2891,7 @@ pfNormalize(data);
   try {
     if (farmGas && typeof farmGas.empty_at_pt === 'string') farmGasEmpty = encodeURIComponent(farmGas.empty_at_pt.trim()).replace(/'/g, '%27');
   } catch (e) { farmGasEmpty = ''; }
-  g += "<rect class='solar-panel' data-gas-fuel-pct='" + (farmGasFuelPct == null ? '' : farmGasFuelPct) + "' data-gas-fuel-left='" + (farmGasFuelLeft == null ? '' : farmGasFuelLeft) + "' data-gas-empty='" + farmGasEmpty + "' data-gas-running='" + farmGasRunning + "' data-gas-output='" + (farmGasOutput == null ? '' : farmGasOutput) + "' x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
+  g += "<rect class='solar-panel' data-scene-phase='" + (night ? "night" : "day") + "' data-gas-fuel-pct='" + (farmGasFuelPct == null ? '' : farmGasFuelPct) + "' data-gas-fuel-left='" + (farmGasFuelLeft == null ? '' : farmGasFuelLeft) + "' data-gas-empty='" + farmGasEmpty + "' data-gas-running='" + farmGasRunning + "' data-gas-output='" + (farmGasOutput == null ? '' : farmGasOutput) + "' x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
   if (night) {
     g += "<path d='M24,5 A9,9 0 1 0 31,20 A8,8 0 0 1 24,5 Z' fill='#c9d5ef'/><circle cx='39' cy='9' r='1' fill='#c9d5ef'/><circle cx='44' cy='18' r='.8' fill='#c9d5ef'/>";
   } else {
@@ -2717,7 +3241,7 @@ pfNormalize(data);
       "<g transform='translate("+iconX+" "+iconY+")'>"+draw()+"</g></g>";
   }
 
-  function rigNodeWithIcon(n, title, rig) {
+  function rigNodeWithIcon(n, title, rig, key) {
     var original=rigNode(n,title,rig);
     if(typeof renderOcto!=="function")return original;
     var r=rig||{};
@@ -2727,18 +3251,28 @@ pfNormalize(data);
       String(r.state||"").toLowerCase()==="hold"||String(r.state||"").toLowerCase()==="standby" ? "hold" :
       power!==null&&power>0.02 ? "mining" : String(r.state||"").toLowerCase()==="off" ? "stopped" : "stopped";
     var detail=state==="mining" ? flowKw(power,r.approx===true) : state;
-    return customLoadNode(n,original,"octo",state,function(){return renderOcto(0,0,title,state,1);},
+    var feedRig=data.rigs&&data.rigs[key]||{};
+    var cards=feedRig.gpus;
+    var cardData=data.mine_gpu_cards&&data.mine_gpu_cards[key];
+    var temps=Array.isArray(cardData)?cardData.map(function(card){
+      return card&&card.temp_c!==undefined?card.temp_c:null;
+    }):[];
+    var eco=typeof octoEco==="function"&&octoEco(feedRig,key,data);
+    if(typeof cards==="number"&&isFinite(cards)&&cards>=0){
+      detail=cards+(cards===1?" card · ":" cards · ")+detail+(eco?" · eco":"");
+    }
+    return customLoadNode(n,original,"octo",state,function(){return renderOcto(0,0,title,state,1,cards,temps,eco);},
       title,detail,state==="mining"?MINE:"#b1bac5");
   }
-  lower += rigNodeWithIcon(nodes.w1,"W1",m.rigs.wildcat1);
-  lower += rigNodeWithIcon(nodes.w2,"W2",m.rigs.wildcat2);
-  lower += rigNodeWithIcon(nodes.pr,"PRINT",m.rigs.printroom);
+  lower += rigNodeWithIcon(nodes.w1,"W1",m.rigs.wildcat1,"wildcat1");
+  lower += rigNodeWithIcon(nodes.w2,"W2",m.rigs.wildcat2,"wildcat2");
+  lower += rigNodeWithIcon(nodes.pr,"PRINT",m.rigs.printroom,"printroom");
   var yurtLoadsOriginal=loadNode(nodes.ho,"YURT LOADS",house==null?"n/a":flowKw(house,true),house!=null&&house>0.02?HOUSE:"#6e7681","heat\u00b7PC\u00b7well");
   var yurtLoadsDetail=(house==null?"n/a":flowKw(house,true));
   lower += typeof renderYurt==="function" ?
     customLoadNode(nodes.ho,yurtLoadsOriginal,"yurt","",function(){return renderYurt(0,0,house,"heat\u00b7PC\u00b7well",1);},
       "YURT LOADS",yurtLoadsDetail,house!=null&&house>0.02?HOUSE:"#b1bac5") : yurtLoadsOriginal;
-  lower += rigNodeWithIcon(nodes.yr,"YURT RIG",m.rigs.yurt);
+  lower += rigNodeWithIcon(nodes.yr,"YURT RIG",m.rigs.yurt,"yurt");
   var whDetail=hOn?flowKw(num(m.heater.kw)??2.25,true):"off";
   var whOriginal=loadNode(nodes.hw,"H2O HEATER",whDetail,hOn?HEAT:"#6e7681",hOn?"on":"switch off");
   var whPower=num(m.heater&&m.heater.kw);
@@ -4323,6 +4857,27 @@ function layoutLargeDiagram(svg, area) {
     l.el.setAttribute("transform","translate("+cx+","+loadY+") scale("+loadScale+") translate("+(-ox)+",-372)");
     loadBoxes[l.key]={x:cx-nativeW*loadScale/2,right:cx+nativeW*loadScale/2,cx:cx,
       y:loadY+(nativeTop-372)*loadScale,bottom:loadY+(nativeTop-372+nativeH)*loadScale};
+    var octoLabel=icon&&icon.querySelector(".octi-label");
+    if(octoLabel){
+      octoLabel.removeAttribute("textLength");
+      octoLabel.removeAttribute("lengthAdjust");
+      octoLabel.setAttribute("font-size","8.5");
+      var available=(lwdt+loadGap-6)/loadScale;
+      if(i===0||i===L.loads.length-1)available=Math.min(available,2*(Math.min(cx,mainW-cx)-2)/loadScale);
+      try{
+        var measured=octoLabel.getComputedTextLength();
+        if(measured>available){
+          // Long rig names use the available column width with consistent wording.
+          var fitted=Math.max(7,8.5*available/measured);
+          octoLabel.setAttribute("font-size",String(fitted));
+          measured=octoLabel.getComputedTextLength();
+          if(measured>available+.1){
+            octoLabel.setAttribute("textLength",String(available));
+            octoLabel.setAttribute("lengthAdjust","spacingAndGlyphs");
+          }
+        }
+      }catch(e){}
+    }
   });
 
   function wire(id,d){
@@ -4433,6 +4988,19 @@ function layoutLargeDiagram(svg, area) {
         var pad=phone?9*unit:12;
         var left=x+pad,right=x+w-pad,width=right-left;
         if(icon)icon.setAttribute("display","none");
+        var previousHP=r.querySelector(".heat-pump-tile-icon");
+        if(previousHP)previousHP.remove();
+        if(r.hasAttribute("data-hp-state")&&typeof renderHP==="function"){
+          var hpScale=Math.min(phone?unit:1,(h-8*unit)/50,w*.24/70);
+          if(!wide&&area.width>=600&&!phone)hpScale=Math.min(W/area.width,(h-8*unit)/50,w*.24/70);
+          var hpHolder=document.createElementNS(NS,"g");
+          hpHolder.setAttribute("class","heat-pump-tile-icon");
+          hpHolder.setAttribute("transform","translate("+left+","+(y+(h-50*hpScale)/2)+")");
+          hpHolder.innerHTML=renderHP(0,0,r.getAttribute("data-hp-state"),hpScale);
+          r.appendChild(hpHolder);
+          left+=70*hpScale+(phone?8*unit:12);
+          width=right-left;
+        }
         var baseSize=phone?13.5*unit:(wide?15:17);
         var size=baseSize;
         var lines=[];
@@ -4934,7 +5502,8 @@ function layoutLargeDiagram(svg, area) {
     scene.setAttribute("aria-hidden","true");
     scene.setAttribute("transform","translate("+L.solarRect.getAttribute("x")+" "+L.solarRect.getAttribute("y")+")");
     var sceneW=parseFloat(L.solarRect.getAttribute("width")),sceneH=parseFloat(L.solarRect.getAttribute("height"));
-    var scenePhase=L.solarHeader.some(function(z){return (z.textContent||"").trim()==="night";})?"night":"day";
+    var scenePhase=L.solarRect.getAttribute("data-scene-phase")||
+      (L.solarHeader.some(function(z){return (z.textContent||"").trim()==="night";})?"night":"day");
     var sceneDoc=new DOMParser().parseFromString("<svg xmlns='http://www.w3.org/2000/svg'>"+renderSolarScene(sceneW,sceneH,scenePhase)+"</svg>","image/svg+xml");
     Array.prototype.slice.call(sceneDoc.documentElement.childNodes).forEach(function(n){scene.appendChild(document.importNode(n,true));});
     L.solarRect.parentNode.insertBefore(scene,L.solarRect.nextSibling);
