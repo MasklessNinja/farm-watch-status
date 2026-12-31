@@ -536,6 +536,12 @@ body{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:calc(2px + 
  #generator-panel.gp-running .gp-scrollhint{display:block;text-align:center;color:#9da7b3;font-size:11px;line-height:1;margin:4px 0 -1px}
 }
 </style>
+<style id="farm-gas-style">
+@media(prefers-reduced-motion:reduce){
+ .farm-gas-puffs,.farm-gas-dots,.farm-gas-plant animate,.farm-gas-dots animateMotion{display:none!important}
+ .farm-gas-plant,.farm-gas-feed{animation:none!important}
+}
+</style>
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="errpill nodata" id="pred-err-pill" type="button" title="Prediction error vs measured shunts (tap for details)">Err <span class="err-val">…</span></button><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
@@ -1453,7 +1459,10 @@ function buildFlowHtml(data, now) {
   let g = "";
   // Solar farm with one array group for each battery bank.
   const sunKw = num(s.total_kw);
-  g += "<rect class='solar-panel' x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
+  const farmGas = data && data.generator && typeof data.generator === 'object' ? data.generator : null;
+  const farmGasRunning = !!farmGas && farmGas.running === true;
+  const farmGasOutput = farmGas && (typeof farmGas.output_kw === 'number' || typeof farmGas.output_kw === 'string') ? num(farmGas.output_kw) : null;
+  g += "<rect class='solar-panel' data-gas-running='" + farmGasRunning + "' data-gas-output='" + (farmGasOutput == null ? '' : farmGasOutput) + "' x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
   if (night) {
     g += "<path d='M24,5 A9,9 0 1 0 31,20 A8,8 0 0 1 24,5 Z' fill='#c9d5ef'/><circle cx='39' cy='9' r='1' fill='#c9d5ef'/><circle cx='44' cy='18' r='.8' fill='#c9d5ef'/>";
   } else {
@@ -2593,8 +2602,153 @@ function oak293PlaceStormPropane(svg, area, fullH, reserve, rowPx, gapPx) {
   } catch (e) {}
 }
 
+// Propane generator shown as a small power plant inside the Solar farm.
+function farmGasRestore(svg) {
+  var L = svg.__large;
+  if (!L || !L.farmGas) return;
+  var s = L.farmGas;
+  s.added.forEach(function(el) { if (el.parentNode) el.parentNode.removeChild(el); });
+  for (var i = s.changes.length - 1; i >= 0; i--) {
+    var c = s.changes[i];
+    if (c.old == null) c.el.removeAttribute(c.attr);
+    else c.el.setAttribute(c.attr, c.old);
+  }
+  L.farmGas = null;
+}
+
+function farmGasLayout(svg, area) {
+  var L = svg.__large;
+  if (!L || !L.solarRect || !L.banks || !L.banks[1]) return;
+  var old = L.farmGas;
+  if (old) return;
+  var state = {changes: [], added: []};
+  L.farmGas = state;
+  var panel = L.solarRect;
+  var running = panel.getAttribute("data-gas-running") === "true";
+  var raw = panel.getAttribute("data-gas-output");
+  var kw = raw !== null && raw !== "" && isFinite(Number(raw)) ? Number(raw) : null;
+  var value = running ? (kw == null ? "n/a" : "+" + kw.toFixed(1) + " kW") : "Off";
+  var orange = "#ff9f43";
+  var phone = area.width < 600;
+  var mainW = parseFloat(panel.getAttribute("width")) + 2;
+  var colW = mainW / 3;
+  var dy = L.farmGasDy;
+  var solarH = parseFloat(panel.getAttribute("height"));
+
+  function add(markup, parent, before) {
+    var doc = new DOMParser().parseFromString(
+      "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>" + markup + "</svg>",
+      "text/html");
+    var root = doc.querySelector("svg");
+    var nodes = Array.prototype.slice.call(root.childNodes);
+    var result = [];
+    nodes.forEach(function(node) {
+      var imported = document.importNode(node, true);
+      parent.insertBefore(imported, before || null);
+      state.added.push(imported);
+      result.push(imported);
+    });
+    return result;
+  }
+
+  var blockW = Math.min(mainW - 24, colW * 1.12);
+  var left = (mainW - blockW) / 2;
+  var top = solarH - dy;
+  var artH = dy - 10;
+  var scale = Math.min(artH / 86, blockW * .49 / 120);
+  var drawnW = 120 * scale, drawnH = 86 * scale;
+  var artX = left + 4;
+  var artY = top + (dy - drawnH) / 2;
+
+  var stroke = running ? "#d8c3a8" : "#8b949e";
+  var puffs = "";
+  if (running) {
+    for (var i = 0; i < 3; i++) {
+      var px = i === 1 ? 55 : 32;
+      var py = i === 1 ? 25 : 17;
+      puffs += "<circle class='farm-gas-puff' cx='" + px + "' cy='" + py + "' r='3' fill='#e8dfd2' opacity='.6'>" +
+        "<animate attributeName='cy' values='" + py + ";" + (py - 14) + "' dur='3.6s' begin='-" + (i * 1.2) + "s' repeatCount='indefinite'/>" +
+        "<animate attributeName='cx' values='" + px + ";" + (px + 7) + "' dur='3.6s' begin='-" + (i * 1.2) + "s' repeatCount='indefinite'/>" +
+        "<animate attributeName='r' values='2.5;5.8' dur='3.6s' begin='-" + (i * 1.2) + "s' repeatCount='indefinite'/>" +
+        "<animate attributeName='opacity' values='0;.75;0' dur='3.6s' begin='-" + (i * 1.2) + "s' repeatCount='indefinite'/>" +
+        "</circle>";
+    }
+  }
+  var tx = artX + drawnW + 12;
+  var textW = left + blockW - 4 - tx;
+  var mid = top + dy / 2;
+  var f1 = phone ? 26 : 23, f2 = phone ? 23 : 19, f3 = phone ? 28 : 25;
+  var spacing = phone ? 32 : 28;
+  var art =
+    "<g class='farm-gas-plant' data-running='" + running + "' role='img' aria-label='GENERATOR, Propane, " + value + "'" +
+    (running ? "" : " opacity='.48'") + ">" +
+    "<g transform='translate(" + artX + "," + artY + ") scale(" + scale + ")'>" +
+    (running ? "<defs><radialGradient id='farm-gas-glow'><stop offset='0' stop-color='#ff9f43' stop-opacity='.55'/><stop offset='.65' stop-color='#ff9f43' stop-opacity='.22'/><stop offset='1' stop-color='#ff9f43' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='farm-gas-glow' cx='59' cy='51' rx='64' ry='37' fill='url(#farm-gas-glow)'/>" : "") +
+    "<g class='farm-gas-puffs'>" + puffs + "</g>" +
+    "<g stroke='" + stroke + "' stroke-width='1.3' stroke-linejoin='round'>" +
+    "<path d='M26,53 L28,17 H37 L39,53 Z M49,53 L50,25 H60 L61,53 Z' fill='" + (running ? "#98745a" : "#59616b") + "'/>" +
+    "<path d='M26,16 H39 V21 H26 Z M48,24 H62 V29 H48 Z' fill='" + (running ? "#d39156" : "#6e7681") + "'/>" +
+    "<path d='M27,31 H38 M49,36 H61' fill='none' stroke='" + (running ? "#e0b58b" : "#8b949e") + "' stroke-width='2'/>" +
+    "<path d='M77,67 H88 V59' fill='none' stroke-width='3'/>" +
+    "<path d='M7,78 V48 L30,35 V48 L53,35 V48 L77,35 V78 Z' fill='" + (running ? "#806047" : "#4b5159") + "'/>" +
+    "<path d='M7,48 L30,35 L30,40 L12,51 Z M30,48 L53,35 L53,40 L35,51 Z M53,48 L77,35 L77,40 L58,51 Z' fill='" + (running ? "#b98c63" : "#6e7681") + "' stroke='none'/>" +
+    "<g stroke='none' fill='" + (running ? "#ffd27f" : "#30363d") + "'>" +
+      "<rect x='14' y='55' width='12' height='10' rx='1'/><rect x='33' y='55' width='12' height='10' rx='1'/><rect x='52' y='55' width='12' height='10' rx='1'/>" +
+    "</g>" +
+    "<path d='M65,62 H74 V78 H65 Z' fill='" + (running ? "#49382d" : "#30363d") + "' stroke='none'/>" +
+    "<path d='M89,70 V79 M110,70 V79 M99,47 V42 M94,42 H104' fill='none' stroke-width='2'/>" +
+    "<rect x='84' y='47' width='32' height='25' rx='11' fill='" + (running ? "#d5c8b2" : "#8b949e") + "'/>" +
+    "<path d='M93,48 V71 M108,48 V71' fill='none' stroke='" + (running ? "#94785d" : "#59616b") + "' stroke-width='1.5'/>" +
+    "</g>" +
+    "<path d='M2,79 H118' stroke='" + (running ? "#a8825e" : "#59616b") + "' stroke-width='2' stroke-linecap='round'/>" +
+    "</g>" +
+    "<text class='farm-gas-label' x='" + tx + "' y='" + (mid - spacing + 4) + "' font-size='" + f1 + "' font-weight='700' fill='" + (running ? "#ffffff" : "#a0a6ad") + "'>GENERATOR</text>" +
+    "<text class='farm-gas-label' x='" + tx + "' y='" + (mid + 3) + "' font-size='" + f2 + "' font-weight='500' fill='#b1bac5'>Propane</text>" +
+    "<text class='farm-gas-label farm-gas-output' x='" + tx + "' y='" + (mid + spacing + 5) + "' font-size='" + f3 + "' font-weight='800' fill='" + (running ? orange : "#a0a6ad") + "'>" + value + "</text>" +
+    "</g>";
+  var artNodes = add(art, L.solar);
+  Array.prototype.forEach.call(artNodes[0].querySelectorAll("text"), function(t) { laFit(t, textW); });
+
+  var bank = L.banks[1].box;
+  // Drop straight from the building into the battery, between its left edge
+  // and the solar terminal.
+  var targetX = bank.x + (bank.cx - bank.x) * .40;
+  var startX = targetX;
+  var buildingRight = artX + 73 * scale;
+  var buildingLeft = artX + 14 * scale;
+  startX = Math.max(buildingLeft, Math.min(buildingRight, targetX));
+  var startY = artY + 80 * scale;
+  var targetY = bank.y;
+  var d = "M" + n(startX) + "," + n(startY) + " V" + n(targetY);
+  if (Math.abs(targetX - startX) > .5 && !(bank.x + 18 <= startX && startX <= bank.cx - 45)) {
+    d = "M" + n(startX) + "," + n(startY) + " V" + n(solarH + 6) +
+        " L" + n(targetX) + "," + n(solarH + 20) + " V" + n(targetY);
+  }
+
+  // The existing flow lines use a translucent stroke, an arrow and moving dots.
+  var width = running ? Math.min(7, 1.6 + Math.max(0, kw || 0) * .75) : 1.4;
+  var count = (kw || 0) >= 3 ? 3 : ((kw || 0) >= .8 ? 2 : 1);
+  var dur = Math.max(.7, Math.min(3.2, 2.6 / Math.sqrt(Math.max(kw || 0, .05))));
+  var feed = "<g class='farm-gas-feed' pointer-events='none'" + (running ? "" : " opacity='.32'") + ">" +
+    "<path id='farm-gas-path' d='" + d + "' fill='none' stroke='" + (running ? orange : "#6e7681") +
+    "' stroke-opacity='" + (running ? ".65" : ".9") + "' stroke-width='" + width.toFixed(1) +
+    "' stroke-linecap='round' stroke-linejoin='round'" + (running ? " marker-end='url(#ah-ff9f43)'" : "") + "/></g>";
+  add(feed, svg);
+  if (running) {
+    var dots = "";
+    for (var j = 0; j < count; j++) {
+      dots += "<circle class='farm-gas-dot' r='" + Math.min(4.2, 2.2 + width * .28).toFixed(1) + "' fill='" + orange + "'>" +
+        "<animateMotion dur='" + dur.toFixed(2) + "s' begin='-" + (dur * j / count).toFixed(2) +
+        "s' repeatCount='indefinite'><mpath href='#farm-gas-path' xlink:href='#farm-gas-path'/></animateMotion></circle>";
+    }
+    add("<g class='farm-gas-dots' pointer-events='none'>" + dots + "</g>", svg);
+  }
+}
+
 function layoutLargeDiagram(svg, area) {
   var L=prepareLargeDiagram(svg);
+  farmGasRestore(svg);
   var wide=area.width > area.height*1.05;
   var gpArea=document.getElementById("generator-layout"),gpShown=document.getElementById("generator-panel");
   if(gpArea&&gpShown&&!gpShown.hidden){var gpRect=gpArea.getBoundingClientRect();wide=gpRect.width>gpRect.height*1.05;}
@@ -2897,6 +3051,20 @@ function layoutLargeDiagram(svg, area) {
       }catch(e){}
     }
   });
+
+  // Reserve an area at the bottom of the Solar farm for the propane generator.
+  var gasDy = wide ? 112 : (area.width < 600 ? 142 : 124);
+  L.farmGasDy = gasDy;
+  solarH += gasDy;
+  bankTop += gasDy; bankBody += gasDy; bankBottom += gasDy;
+  pillY += gasDy; loadY += gasDy; bottomY += gasDy;
+  H += gasDy; fullH += gasDy;
+  laSet(L.solarRect,{height:solarH});
+  svg.setAttribute("viewBox","0 0 "+W+" "+fullH);
+  if ((area.width < 600 && (window.innerHeight >= window.innerWidth || area.height >= area.width / 1.05)) ||
+      (area.height < 500 && area.width > area.height * 1.05)) {
+    svg.style.height = (area.height + gasDy * area.width / W) + "px";
+  }
 
   // Batteries: wide casings with undistorted text.
   var bw=colW-(wide?44:60);
@@ -3425,6 +3593,7 @@ function layoutLargeDiagram(svg, area) {
   shedCountdownTick(svg);
   oak293PlaceStormPropane(svg, area, fullH, stormReserve, stormRowPx, stormGapPx);
   try { oak345LayoutRunPlan(svg); } catch (e) {}
+  farmGasLayout(svg, area);
 }
 
 function oak345ShiftDown(el, dy) {
