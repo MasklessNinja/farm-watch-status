@@ -1631,8 +1631,8 @@ function renderOcto(x, y, label, state, scale) {
   if (st !== "mining" && st !== "hold" && st !== "stopped" && st !== "offline") { st = "stopped"; }
   var name = label === undefined || label === null ? "" : String(label);
   function esc(v) {
-    return v.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">")
-      .replace(/"/g, """).replace(/'/g, "&#39;");
+    return v.replace(/\u0026/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;")
+      .replace(/"/g, "\u0026quot;").replace(/'/g, "\u0026#39;");
   }
   function n(v) { return Math.round(v * 100) / 100; }
 
@@ -1791,8 +1791,8 @@ function renderYurt(x, y, kw, sub, scale) {
   }
   function round(v) { return Math.round(v * 100) / 100; }
   function esc(v) {
-    return String(v).replace(/&/g, "&").replace(/</g, "<")
-      .replace(/>/g, ">").replace(/"/g, """).replace(/'/g, "&#39;");
+    return String(v).replace(/\u0026/g, "\u0026amp;").replace(/</g, "\u0026lt;")
+      .replace(/>/g, "\u0026gt;").replace(/"/g, "\u0026quot;").replace(/'/g, "\u0026#39;");
   }
   var px = num(x, 0), py = num(y, 0), s = num(scale, 1);
   if (s <= 0) { s = 1; }
