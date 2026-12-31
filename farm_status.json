@@ -1,6 +1,16 @@
 {
   "updated_pt": "8:51 AM",
   "updated_iso": "2026-12-31T08:51:52-08:00",
+  "grok_usage_pct": 12.9,
+  "grok_usage_observed_iso": "2026-12-31T08:49:21-08:00",
+  "grok_usage_reset_iso": "2027-01-06T22:57:00-08:00",
+  "grok_usage_runout": {
+    "basis": "included",
+    "observed_iso": "2026-12-31T08:49:21-08:00",
+    "reset_iso": "2027-01-06T22:57:00-08:00",
+    "state": "depletes",
+    "at_iso": "2027-01-03T06:37:24-08:00"
+  },
   "farm_ph": 0,
   "farm_ph_text": "0.00 PH",
   "rigs_online": 0,
@@ -28,9 +38,9 @@
   "temps_line": "Yn/a PRn/a W1:n/a W2:n/a",
   "volts_line": "W:38% PR:27% Y:40%",
   "daily_usd": 4.7,
-  "prl_24h": 3.4,
-  "prl_24h_exact": 3.35256347,
-  "prl_24h_basis": "herominers_rolling_24h_balance_plus_payments",
+  "prl_24h": 3.3,
+  "prl_24h_exact": 3.33088033,
+  "prl_24h_basis": "herominers_actual_payouts_24h",
   "prl_price": 1.43,
   "prl_price_num": 1.43,
   "prl_sell_signal": false,
@@ -48,7 +58,7 @@
   "slot_prl": "$1.43",
   "solar_line": "PV 0.0kW (0.0kWh) | W38% PR27%",
   "rigs_line": "0/4 0.0PH | Yn/a Pn/a Wn/a/n/a",
-  "earnings_line": "$5/d (3.4 PRL @ $1.43)",
+  "earnings_line": "$5/d (3.3 PRL @ $1.43)",
   "rigs": {
     "yurt": {
       "max_c": null,
@@ -83,7 +93,7 @@
       "earnings_share": 1.0,
       "earnings_basis": "hiveos_24h_avg_x_uptime",
       "daily_usd": 4.7,
-      "prl_24h": 3.4,
+      "prl_24h": 3.3,
       "sdge_daily_cost_usd": 4.9,
       "stop_kind": "intentional",
       "stop_reason": "generator_economics",
@@ -100,7 +110,13 @@
       "lost_24h_cause": "hold",
       "hashrate_high_ph": 1.408,
       "hashrate_high_at_pt": "2026-12-25 12:10 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_max_c": 76,
+      "last_intake_c": 27,
+      "last_temperature_iso": "2026-12-30T16:52:24-08:00",
+      "temperature_stale": true,
+      "hiveos_stale": false,
+      "hiveos_last_read_iso": "2026-12-31T08:48-08:00"
     },
     "printroom": {
       "max_c": null,
@@ -163,7 +179,13 @@
       "lost_24h_cause": "storm",
       "hashrate_high_ph": 0.8243,
       "hashrate_high_at_pt": "2026-12-27 08:37 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_max_c": 65,
+      "last_intake_c": 19,
+      "last_temperature_iso": "2026-12-28T14:53:00-08:00",
+      "temperature_stale": true,
+      "hiveos_stale": false,
+      "hiveos_last_read_iso": "2026-12-31T08:48-08:00"
     },
     "wildcat1": {
       "max_c": null,
@@ -218,7 +240,12 @@
       "lost_24h_cause": "hold",
       "hashrate_high_ph": 1.231,
       "hashrate_high_at_pt": "2026-12-28 08:33 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_max_c": 53,
+      "last_temperature_iso": "2026-12-28T16:22:00-08:00",
+      "temperature_stale": true,
+      "hiveos_stale": false,
+      "hiveos_last_read_iso": "2026-12-31T08:48-08:00"
     },
     "wildcat2": {
       "max_c": null,
@@ -274,7 +301,13 @@
       "lost_24h_cause": "hold",
       "hashrate_high_ph": 1.431,
       "hashrate_high_at_pt": "2026-12-25 16:46 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_max_c": 71,
+      "last_intake_c": 5,
+      "last_temperature_iso": "2026-12-28T16:22:00-08:00",
+      "temperature_stale": true,
+      "hiveos_stale": false,
+      "hiveos_last_read_iso": "2026-12-31T08:48-08:00"
     }
   },
   "prl_sell_target": 1.47,
@@ -1226,16 +1259,6 @@
   "never_stop_rig_ids": [
     10972418
   ],
-  "grok_usage_pct": 12.9,
-  "grok_usage_observed_iso": "2026-12-31T08:49:21-08:00",
-  "grok_usage_reset_iso": "2027-01-06T22:57:00-08:00",
-  "grok_usage_runout": {
-    "basis": "included",
-    "observed_iso": "2026-12-31T08:49:21-08:00",
-    "reset_iso": "2027-01-06T22:57:00-08:00",
-    "state": "depletes",
-    "at_iso": "2027-01-03T06:37:24-08:00"
-  },
   "power_transfer": {
     "state": "red",
     "short_label": "XFER",
@@ -1365,7 +1388,8 @@
       "battery_charge_w": 0,
       "battery_discharge_w": 68,
       "eps_load_w": 57,
-      "pv_today_kwh": 0
+      "pv_today_kwh": 0,
+      "stale": true
     },
     "wildcat2": {
       "read_iso": "2026-12-31T00:23-08:00",
@@ -1374,7 +1398,8 @@
       "battery_charge_w": 0,
       "battery_discharge_w": 0,
       "eps_load_w": 0,
-      "pv_today_kwh": 0
+      "pv_today_kwh": 0,
+      "stale": true
     }
   },
   "prl_volume_24h_usd": 9329994.2,
@@ -1399,7 +1424,7 @@
     "from_pt": "8:52 AM",
     "mining": {
       "avg_ph": 0.417,
-      "prl": 3.4,
+      "prl": 3.3,
       "usd": 4.7,
       "price": 1.43,
       "kwh": 12.0,
@@ -1417,7 +1442,7 @@
           "up_pct": 38.6,
           "mode": "160W heat",
           "kwh": 11.9,
-          "prl": 3.4,
+          "prl": 3.3,
           "usd": 4.7,
           "lost_usd": 10.76,
           "cause": "hold + eco",
@@ -4706,6 +4731,37 @@
     "ok": true,
     "fails": 0,
     "warns": 1,
-    "checked_iso": "2026-12-31T08:52:13-08:00"
+    "checked_iso": "2026-12-31T08:53:14-08:00"
+  },
+  "refresh_sources": {
+    "eg4": {
+      "status": "failed",
+      "checked_iso": "2026-12-31T08:48:00-08:00",
+      "reason": "signed_out",
+      "stale": true
+    },
+    "hiveos": {
+      "status": "ok",
+      "checked_iso": "2026-12-31T08:48:00-08:00",
+      "stale": false,
+      "last_read_iso": "2026-12-31T08:48:00-08:00"
+    },
+    "printroom_psu": {
+      "status": "failed",
+      "checked_iso": "2026-12-31T07:17:51-08:00",
+      "reason": "consumption_popup_unavailable",
+      "stale": true,
+      "last_read_iso": "2026-12-27T13:31:40-08:00",
+      "last_v": 52.6
+    },
+    "safetrade_balances": {
+      "status": "ok",
+      "checked_iso": "2026-12-31T08:46:00-08:00"
+    },
+    "safetrade_trade_history": {
+      "status": "unavailable",
+      "reason": "http_401",
+      "stale": true
+    }
   }
 }
