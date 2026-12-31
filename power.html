@@ -6855,19 +6855,52 @@ function propertyLayout(svg, L, area, bottomY, wide) {
     var g=document.createElementNS(NS,"g");
     g.setAttribute("class","property-shed property-"+kind+"-shed");
     var w=natW,mid=w/2;
+    var sage="#8f9a78",side="#788565",brown="#4a3a2c",seam="#7d8969";
+    var barn=kind==="rabbits";
+    var siding="",upper="";
+    for(var sx=18;sx<w-12;sx+=8){
+      siding+="M"+sx+" 39V94";
+      var dx=Math.abs(sx-mid),top;
+      if(barn){
+        var breakX=mid-28;
+        top=dx<=breakX?9+(20-9)*dx/breakX:20+(40-20)*(dx-breakX)/(mid-10-breakX);
+      }else{
+        top=13+(42-13)*dx/(mid-10);
+      }
+      if(top<33)upper+="M"+sx+" "+n(top)+"V33";
+    }
+    var front=barn?
+      "M10 39L28 17L"+mid+" 6L"+(w-28)+" 17L"+(w-10)+" 39V96H10Z":
+      "M10 40L"+mid+" 10L"+(w-10)+" 40V96H10Z";
+    var roof=barn?
+      "M4 39L26 16L"+mid+" 2L"+(w-26)+" 16L"+(w-4)+" 39L"+(w-10)+" 43L"+(w-30)+" 20L"+mid+" 9L30 20L10 43Z":
+      "M4 39L26 16L"+mid+" 2L"+(w-26)+" 16L"+(w-4)+" 39L"+(w-10)+" 43L"+mid+" 11L10 43Z";
+    var doorHalf=barn?30:27;
+    var doors=kind==="print"?
+        "<rect class='property-shed-door property-print-door' x='"+(mid-14)+"' y='40' width='36' height='55' fill='#eee5cf' stroke='"+brown+"' stroke-width='2.4'/>"+
+        "<rect class='property-print-door-glass' x='"+(mid-8)+"' y='48' width='24' height='39' fill='#303e46' stroke='#8f826b' stroke-width='.8'/>"+
+        "<path d='M"+(mid-5)+" 65L"+(mid+11)+" 51M"+(mid-4)+" 73L"+(mid+13)+" 57M"+(mid+4)+" 83L"+(mid+13)+" 75' fill='none' stroke='#71838b' stroke-width='2' opacity='.75'/>"+
+        "<circle cx='"+(mid+19)+"' cy='69' r='1.3' fill='"+brown+"'/>"+
+        "<rect class='property-print-window' x='20' y='47' width='22' height='29' fill='#303e46' stroke='"+brown+"' stroke-width='2.4'/>"+
+        "<path d='M23 61L35 50M24 68L39 54' fill='none' stroke='#71838b' stroke-width='2' opacity='.75'/>"+
+        "<path d='M18 77H44' fill='none' stroke='"+brown+"' stroke-width='2'/>"+"":
+      "<rect class='property-shed-door' x='"+(mid-doorHalf)+"' y='40' width='"+doorHalf+"' height='55' fill='#f0e9d8' stroke='"+brown+"' stroke-width='2.4'/>"+
+      "<rect class='property-shed-door' x='"+mid+"' y='40' width='"+doorHalf+"' height='55' fill='#e6dec9' stroke='"+brown+"' stroke-width='2.4'/>"+
+      "<path d='M"+(mid-doorHalf+4)+" 44H"+(mid-4)+"V90H"+(mid-doorHalf+4)+"Z M"+(mid+4)+" 44H"+(mid+doorHalf-4)+"V90H"+(mid+4)+"Z M"+(mid-doorHalf+4)+" 66H"+(mid-4)+"M"+(mid+4)+" 66H"+(mid+doorHalf-4)+"' fill='none' stroke='#d2c8b0' stroke-width='1'/>"+
+      "<path d='M"+(mid-3)+" 67H"+(mid-1.5)+"M"+(mid+1.5)+" 67H"+(mid+3)+"' fill='none' stroke='"+brown+"' stroke-width='2.2'/>"+"";
     g.innerHTML=
       "<ellipse cx='"+mid+"' cy='97' rx='"+(mid-2)+"' ry='3' fill='#101713' opacity='.45'/>"+
-      "<path d='M"+(w-20)+" 36L"+(w-3)+" 43V94L"+(w-20)+" 97Z' fill='"+shedSide+"' stroke='#28251f' stroke-width='1.5'/>"+
-      "<path d='M10 36L30 17L"+(w-30)+" 17L"+(w-10)+" 36V96H10Z' fill='"+shedWall+"' stroke='#28251f' stroke-width='1.5'/>"+
-      "<path d='M4 39L26 16L"+mid+" 2L"+(w-26)+" 16L"+(w-4)+" 39L"+(w-10)+" 43L"+mid+" 11L10 43Z' fill='"+shedRoof+"' stroke='#24231f' stroke-width='1.5' stroke-linejoin='round'/>"+
-      "<path d='M"+mid+" 2H"+(mid+9)+"L"+(w-1)+" 39L"+(w-4)+" 44L"+(w-10)+" 39Z' fill='"+shedRoof+"' stroke='#24231f' stroke-width='1'/>"+
-      "<path d='M10 40V95H"+(w-10)+"V40M30 17H"+(w-30)+"' fill='none' stroke='"+shedTrim+"' stroke-width='3'/>"+
-      "<path d='M18 43V93M"+(w-18)+" 43V93M25 41V94M"+(w-25)+" 41V94' stroke='"+shedSide+"' stroke-width='1.4'/>"+
-      "<rect x='"+(mid-4)+"' y='20' width='8' height='11' rx='1' fill='#3d403b' stroke='"+shedTrim+"' stroke-width='1.5'/>"+
-      "<rect x='"+(mid-27)+"' y='39' width='27' height='56' fill='"+shedDoor+"' stroke='"+shedTrim+"' stroke-width='2'/>"+
-      "<rect x='"+mid+"' y='39' width='27' height='56' fill='"+shedDoor2+"' stroke='"+shedTrim+"' stroke-width='2'/>"+
-      "<path d='M"+(mid-24)+" 92L"+(mid-3)+" 43M"+(mid-24)+" 43L"+(mid-3)+" 92M"+(mid+3)+" 92L"+(mid+24)+" 43M"+(mid+3)+" 43L"+(mid+24)+" 92' fill='none' stroke='"+shedTrim+"' stroke-width='2' opacity='.85'/>"+
-      "<path d='M6 96H"+(w-3)+"' stroke='#d0c3a8' stroke-width='3'/>";
+      "<path d='M"+(w-20)+" 36L"+(w-3)+" 43V94L"+(w-20)+" 97Z' fill='"+side+"' stroke='"+brown+"' stroke-width='1.5'/>"+
+      "<path d='M"+(w-11)+" 42V95M"+(w-3.5)+" 43V94M"+(w-20)+" 96L"+(w-3)+" 93' fill='none' stroke='"+brown+"' stroke-width='2.4'/>"+
+      "<path d='"+front+"' fill='"+sage+"' stroke='"+brown+"' stroke-width='1.5'/>"+
+      "<path d='"+siding+upper+"' fill='none' stroke='"+seam+"' stroke-width='1.1'/>"+
+      "<path d='"+roof+"' fill='"+brown+"' stroke='"+brown+"' stroke-width='1.5' stroke-linejoin='round'/>"+
+      "<path d='M"+mid+" 2H"+(mid+9)+"L"+(w-1)+" 39L"+(w-4)+" 44L"+(w-10)+" 39Z' fill='#5b4635' stroke='"+brown+"' stroke-width='1'/>"+
+      "<path d='M10 41V95H"+(w-10)+"V41M10 36H"+(w-10)+"' fill='none' stroke='"+brown+"' stroke-width='3.6' stroke-linejoin='round'/>"+
+      "<rect class='property-shed-vent' x='"+(mid-7)+"' y='17' width='14' height='13' rx='.5' fill='#fffdf5' stroke='#fffdf5' stroke-width='1'/>"+
+      "<path d='M"+(mid-4.5)+" 20H"+(mid+4.5)+"M"+(mid-4.5)+" 22.3H"+(mid+4.5)+"M"+(mid-4.5)+" 24.6H"+(mid+4.5)+"M"+(mid-4.5)+" 27H"+(mid+4.5)+"' fill='none' stroke='#77766b' stroke-width='1.1'/>"+
+      doors+
+      "<path d='M6 96H"+(w-3)+"' stroke='"+brown+"' stroke-width='3'/>";
     placeArt(g,cx,bottom,width,w,100);
     buildings.appendChild(g);
     return g;
