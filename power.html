@@ -587,6 +587,152 @@ body{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:calc(2px + 
  .farm-gas-plant,.farm-gas-feed{animation:none!important}
 }
 </style>
+<style id="tablet-viewport-fix">
+body.tablet-view{overflow:hidden;min-height:0;max-height:none;box-sizing:border-box}
+body.tablet-view .hd{padding-bottom:1px;margin-bottom:1px;gap:6px}
+body.tablet-view .hd>div{gap:8px}
+body.tablet-view .hd h1{font-size:20px;white-space:nowrap}
+body.tablet-view .hd .t{font-size:12px;gap:2px 6px;margin:0}
+body.tablet-view .refreshbtn{height:30px}
+body.tablet-view .tipbtn{width:32px;height:30px}
+body.tablet-view .reloadbtn{min-height:26px;padding:0 3px;font-size:12px;white-space:nowrap}
+body.tablet-view #generator-layout{flex:1 1 0;min-height:0;min-width:0;position:relative}
+body.tablet-view #power-bottom{flex:none;position:relative;z-index:3;background:#0d1117}
+
+body.tablet-view #generator-layout{
+ display:flex;flex-direction:column;align-items:stretch;
+ overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
+ overscroll-behavior-y:contain;
+}
+body.tablet-view #generator-layout>#diagram{
+ flex:0 0 auto;height:auto;min-height:0;width:100%;
+ display:flex;align-items:flex-start;justify-content:center;
+ overflow:hidden;
+}
+body.tablet-view.tablet-unused-landscape #generator-layout{
+ flex-direction:row;align-items:stretch;gap:10px;overflow:hidden;
+}
+body.tablet-view.tablet-unused-landscape #generator-layout>#generator-panel{
+ flex:0 0 27%;width:27%;min-width:0;max-height:100%;
+ margin:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch;
+ align-self:flex-start;
+}
+body.tablet-view.tablet-unused-landscape #generator-layout>#diagram{
+ flex:1 1 0;width:auto;min-width:0;min-height:0;height:auto;
+ align-items:flex-start;justify-content:center;
+ overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
+}
+body.tablet-view #diagram svg.upper{flex:none}
+
+body.tablet-view #generator-panel{padding:5px 9px;margin:1px 0 5px;font-size:13px;border-radius:10px;line-height:1.15}
+body.tablet-view #generator-panel{flex:none}
+body.tablet-view #generator-panel.gp-idle:not([data-collapsed="true"]):not([hidden]){
+ display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;
+}
+body.tablet-view #generator-panel .gp-idle-main{gap:5px}
+body.tablet-view #generator-panel .gp-title{font-size:16px}
+body.tablet-view #generator-panel .gp-badge{font-size:12px;padding:1px 6px}
+body.tablet-view #generator-panel .gp-idle-art svg{width:40px;height:26px}
+body.tablet-view #generator-panel .gp-idle-status{margin-top:0;gap:2px 5px}
+body.tablet-view #generator-panel.gp-idle .gp-idle-main{width:100%;flex-wrap:nowrap}
+body.tablet-view #generator-panel.gp-idle .gp-idle-fuel{font-size:14px}
+body.tablet-view #generator-panel.gp-idle .gp-idle-fuel .gp-value{font-size:16px}
+body.tablet-view #generator-panel.gp-idle .gp-idle-runtime{font-size:13px;white-space:normal;max-width:none}
+body.tablet-view #generator-panel.gp-idle .gp-tank{width:13px;height:23px}
+body.tablet-view #generator-panel .gp-idle-costs{margin:0;font-size:12px}
+body.tablet-view #generator-panel .gp-saved{text-align:left;font-size:12px;margin:0}
+body.tablet-view #generator-panel.gp-idle .gp-maint{margin:0;padding:0;border:0;gap:10px;font-size:12px;justify-content:flex-start;flex-wrap:wrap}
+body.tablet-view #generator-panel .gp-stale{font-size:11px;margin:0}
+body.tablet-view #generator-panel .pf-gaming-cost{
+ margin:0!important;padding:3px 64px 3px 7px!important;gap:1px 10px!important;
+ font-size:11px!important;line-height:1.2!important;
+}
+body.tablet-view #generator-panel .gp-collapse-button.gp-collapse-floating{
+ position:absolute;right:4px;top:50%;bottom:auto;transform:translateY(-50%);
+ margin:0;padding:4px 7px;font-size:12px;
+}
+body.tablet-view #generator-panel[data-collapsed="true"]:not([hidden]){
+ padding:0!important;
+}
+body.tablet-view #generator-panel[data-collapsed="true"]:not([hidden]){margin:1px 0 5px!important}
+body.tablet-view.tablet-unused-landscape #generator-panel[data-collapsed="true"]:not([hidden]){max-height:100%!important;overflow-y:auto!important}
+body.tablet-view #generator-panel .gp-summary{height:auto;min-height:36px;padding:5px 10px;font-size:14px}
+body.tablet-view #generator-panel .gp-scrollhint{display:none!important}
+
+/* Running generator: retain every reading while using the available width. */
+body.tablet-view #generator-panel.gp-running .gp-head{margin-bottom:3px}
+body.tablet-view #generator-panel.gp-running .gp-body{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:4px 6px;
+}
+body.tablet-view #generator-panel.gp-running .gp-left,
+body.tablet-view #generator-panel.gp-running .gp-right{display:contents}
+body.tablet-view #generator-panel.gp-running .gp-flow{grid-area:1/1/2/2}
+body.tablet-view #generator-panel.gp-running .gp-fuelbox{grid-area:1/2/2/3}
+body.tablet-view #generator-panel.gp-running #gp-stop{grid-area:2/1/3/3}
+body.tablet-view #generator-panel.gp-running .gp-metrics{grid-area:3/1/4/3}
+body.tablet-view #generator-panel.gp-running .gp-flow{min-height:48px;padding:3px 6px}
+body.tablet-view #generator-panel.gp-running .gp-genart{width:48px;height:32px}
+body.tablet-view #generator-panel.gp-running .gp-battart{width:42px;height:30px}
+body.tablet-view #generator-panel.gp-running .gp-caption{font-size:11px}
+body.tablet-view #generator-panel.gp-running .gp-wire{height:43px}
+body.tablet-view #generator-panel.gp-running .gp-kw{font-size:22px}
+body.tablet-view #generator-panel.gp-running .gp-wire svg{top:24px;height:10px}
+body.tablet-view #generator-panel.gp-running .gp-subwire{top:33px;font-size:11px}
+body.tablet-view #generator-panel.gp-running .gp-box{padding:3px 6px}
+body.tablet-view #generator-panel.gp-running .gp-stop{padding:4px 7px}
+body.tablet-view #generator-panel.gp-running .gp-fuelbox{padding:3px 6px;gap:5px}
+body.tablet-view #generator-panel.gp-running .gp-fuelamount{font-size:19px}
+body.tablet-view #generator-panel.gp-running .gp-label{font-size:11px}
+body.tablet-view #generator-panel.gp-running .gp-value{font-size:15px;margin-top:0}
+body.tablet-view #generator-panel.gp-running .gp-stop-title{font-size:14px}
+body.tablet-view #generator-panel.gp-running .gp-stop.gp-now .gp-stop-title{font-size:16px}
+body.tablet-view #generator-panel.gp-running .gp-stop-detail{font-size:12px}
+body.tablet-view #generator-panel.gp-running>.gp-saved,
+body.tablet-view #generator-panel.gp-running>.gp-stale{margin:2px 0}
+body.tablet-view #generator-panel.gp-running .gp-maint{font-size:12px;padding:2px 0;margin:0}
+body.tablet-view #generator-panel .gp-costlife{margin:2px 0;font-size:12px}
+body.tablet-view #generator-panel.gp-running .gp-metrics{margin:0}
+body.tablet-view #generator-panel.gp-running .gp-metrics .gp-box{padding:3px 6px}
+body.tablet-view #generator-panel.gp-running>.pf-gaming-cost{margin-top:3px!important}
+
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-idle-main{display:flex;flex-wrap:wrap;gap:4px}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-idle-fuel{width:100%;flex-wrap:wrap;text-align:left;margin-left:0;justify-content:flex-start}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-idle-runtime{border-left:0;margin-left:0;padding-left:0;width:100%}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-idle-costs{display:flex;flex-direction:column;gap:2px}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-body{display:flex;flex-direction:column;gap:5px}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-left,
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-right{display:flex;gap:5px}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-fuelbox{display:flex;flex-wrap:wrap}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-exhaust{padding-left:0}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-exhaust-time{font-size:14px}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-exhaust-hours{font-size:13px}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-summary{flex-direction:column;align-items:flex-start;gap:3px}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-summary-text{width:100%;white-space:normal}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-summary-line{display:flex;flex-wrap:wrap;gap:2px 0}
+body.tablet-view.tablet-unused-landscape #generator-panel .pf-gaming-cost{
+ display:flex!important;flex-direction:column;align-items:flex-start;padding:4px 6px 34px!important;
+}
+body.tablet-view.tablet-unused-landscape #generator-panel .gp-collapse-button.gp-collapse-floating{top:auto;bottom:4px;transform:none}
+body.tablet-view.tablet-narrow #generator-panel .gp-idle-name .gp-idle-model{display:none}
+@media(min-width:650px) and (max-width:790px){
+ body.tablet-view .hd .t{font-size:11px;gap:2px 4px}
+ body.tablet-view .hd h1{font-size:19px}
+}
+
+body.tablet-view #generator-layout{
+ display:flex;flex-direction:column;align-items:stretch;gap:0;
+ overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
+ overscroll-behavior-y:contain;
+}
+body.tablet-view #generator-layout>#diagram{
+ flex:0 0 auto;height:auto;min-height:0;width:100%;
+ display:flex;align-items:flex-start;justify-content:center;overflow:hidden;
+}
+body.tablet-view #generator-layout>#generator-panel{flex:none}
+body.tablet-view #generator-panel.gp-idle .gp-maint{flex:1 0 100%;justify-content:space-between}
+body.tablet-view #generator-panel.gp-idle:not([data-collapsed="true"]) .gp-maint{display:flex;width:100%}
+</style>
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="errpill nodata" id="pred-err-pill" type="button" title="Prediction error vs measured shunts (tap for details)">Err <span class="err-val">…</span></button><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
@@ -8083,7 +8229,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
 
       // Give tablet battery cards room for larger headings.
       if(!phone){
-        var expansions={wildcat:[22,12],yurt:[32,0],printroom:[0,24]};
+        var expansions={wildcat:[22,12],yurt:[10,22],printroom:[0,24]};
         var frames={wildcat:fWC,yurt:fSH,printroom:fPS};
         L.banks.forEach(function(b){
           var key=b.el.getAttribute("data-bank"),ex=expansions[key];
@@ -8110,14 +8256,14 @@ function propertyLayout(svg, L, area, bottomY, wide) {
             var ts=Array.prototype.slice.call(arr.children).filter(function(e){return e.tagName.toLowerCase()==="text";});
             var peak=arr.querySelector(".solar-today-peak"),record=arr.querySelector(".solar-peak");
             // Keep the reading font sizes and tighten the gaps between rows.
-            var positions=[43,66,98];
+            var positions=item[0]==='yurt'?[36,58,88]:[43,66,98];
             var oldBoxes=ts.map(B);
             ts.slice(0,3).forEach(function(t,i){mv(t,0,positions[i]-oldBoxes[i].y);});
             [peak,record].forEach(function(g){
               if(!g)return;
               var text=g.querySelector("text")||g;
               var gb=B(text);
-              mv(g,0,128-gb.y);
+              mv(g,0,(item[0]==='yurt'?119:128)-gb.y);
             });
         });
       }
@@ -8491,7 +8637,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       // Place the rig below the Print Room, toward the road only as a small equipment pad.
       var rig0=B(loadByKey.pr.querySelector(".custom-load-icon")||loadByKey.pr);
       var rigTargetY=PR.b+7;
-      mv(loadByKey.pr,(PR.x+20)-rig0.cx,rigTargetY-rig0.y);
+      transform(loadByKey.pr,1.8,1.8,X(PR.x+34)-1.8*X(rig0.cx),Y(rigTargetY)-1.8*Y(rig0.y));
       var RG=B(loadByKey.pr.querySelector(".custom-load-icon")||loadByKey.pr);
       if(printLabel2){
         // Use a single line so the rig status remains readable.
@@ -8597,42 +8743,150 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         [heaterPowerX,heaterPowerY],
         [inverterX+inverterW/2,heaterPowerY]
       ],"hot-water-battery","36v-inverter");
-      caption("36V inverter",inverterX+inverterW/2+(phone?13:12),inverterTop+(phone?9:9),150,phone?24:14,"left");
+      // Two 36V inverters sit side by side: water heater and yurt rig.
+      var inverter2X=inverterX+inverterW+(phone?10:9);
+      var yurtStateForInverter=all(".octi-label").filter(function(t){return t.textContent.indexOf("YURT RIG")>=0;})[0];
+      var yurtRigOn=!!(loadByKey.yr.querySelector(".octi-mining,.octi-online,.octi-active")||loadByKey.yr.classList.contains("octi-mining"));
+      if(!yurtRigOn&&yurtStateForInverter){
+        var nearState=null,nearDist=1e9,yl=B(yurtStateForInverter);
+        all(".octi-state").forEach(function(t){
+          var b=B(t),d=Math.abs(b.cx-yl.cx)+Math.abs(b.y-yl.b);
+          if(d<nearDist){nearDist=d;nearState=t;}
+        });
+        if(nearState)yurtRigOn=/^(online|mining|on|running|active)\b/i.test(nearState.textContent.trim());
+      }
+      var inv2Color=yurtRigOn?"#62e392":"#8b949e";
+      var inverter2=make(powerGroup,"g",{"data-running":yurtRigOn?"true":"false",opacity:yurtRigOn?"1":".65"},"property-yurt-inverter");
+      inverter2.innerHTML="<title>36V inverter for the Yurt rig</title>"+
+        "<rect x='"+n(X(inverter2X-inverterW/2))+"' y='"+n(Y(inverterTop))+"' width='"+n(X(inverterW))+"' height='"+n(Y(inverterBottom-inverterTop))+"' rx='2' fill='#30383d' stroke='"+inv2Color+"' stroke-width='1.6'/>"+
+        "<path d='M"+A(X(inverter2X-8),Y((inverterTop+inverterBottom)/2))+
+        " q"+n(X(4))+","+n(-Y(7))+" "+n(X(8))+",0 t"+n(X(8))+",0' fill='none' stroke='#f0f3f6' stroke-width='1.5'/>"+
+        "<circle cx='"+n(X(inverter2X))+"' cy='"+n(Y(inverterBottom-5))+"' r='1.6' fill='"+inv2Color+"'/>";
 
-      // Thin direct DC feeds from the Hot Water Shed solar panels to the tank.
+      // Feed both inverters from the battery, approaching each from above.
+      // The battery-side vertical run stays at the right edge of the card.
+      var pairFeedX=phone?487:487;
+      var upperFeed=inverterTop-(phone?4:3);
+      line("p-ys-hw",[
+        [pairFeedX,fSH.y/ky],
+        [pairFeedX,inverterBottom+(phone?3:2)],
+        [inverterX+inverterW/2+(phone?5:4.5),inverterBottom+(phone?3:2)],
+        [inverterX+inverterW/2+(phone?5:4.5),heaterPowerY],
+        [inverterX+inverterW/2,heaterPowerY]
+      ],"hot-water-battery","36v-inverter");
+
+      var inv2Feed=newLine("property-extra property-yurt-inverter-feed",[
+        [inverter2X,inverterBottom],
+        [inverter2X,inverterBottom+(phone?3:2)]
+      ],yurtRigOn?"#62e392":"#7d858c",1.5,powerGroup);
+      newLine("property-extra property-yurt-inverter-feed",[
+        [inverterX+inverterW/2+(phone?5:4.5),inverterBottom+(phone?3:2)],
+        [inverter2X,inverterBottom+(phone?3:2)]
+      ],yurtRigOn?"#62e392":"#7d858c",1.5,powerGroup);
+
+      // Six separate DC solar panels close to the Hot Water Shed.
       var hsArray=L.solar.querySelector(".solar-array[data-bank='yurt']");
       var hsPanels=hsArray&&hsArray.querySelector(".solar-panels");
       var HSP=hsPanels?B(hsPanels):B(hsArray);
       var dcColor=night?"#c9b77e":"#e1cc8e";
-      var peakText=hsArray&&hsArray.querySelector(".solar-today-peak");
-      var recordText=hsArray&&hsArray.querySelector(".solar-peak");
-      [-3,3].forEach(function(dx,i){
-        var offset=i?3:-3;
-        var pts;
-        if(!phone&&peakText&&recordText){
-          var gapX=(B(peakText).r+B(recordText).x)/2+offset;
-          pts=[[HSP.r,HSP.b-12+offset],[gapX,HSP.b-12+offset],
-               [gapX,153+offset*.4],[HWT.cx+dx,153+offset*.4],[HWT.cx+dx,HWT.y]];
-        }else if(phone&&peakText&&recordText){
-          var solarTexts=hsArray?[].slice.call(hsArray.children).filter(function(e){return e.tagName.toLowerCase()==="text";}):[];
-          var dailyText=solarTexts[2];
-          var rightText=solarTexts[1];
-          var heading=solarTexts[0];
-          var upperCorridor=299+offset;
-          if(heading&&rightText){
-            upperCorridor=(B(heading).r+B(rightText).x)/2+offset;
-          }
-          var lowerCorridor=(B(peakText).r+B(recordText).x)/2+offset;
-          var betweenY=(B(peakText).y+B(recordText).y)/2-5+offset*.4;
-          pts=[[upperCorridor,HSP.b],[upperCorridor,betweenY],
-               [lowerCorridor,betweenY],[lowerCorridor,170+offset*.5],
-               [HWT.cx+dx,170+offset*.5],[HWT.cx+dx,HWT.y]];
-        }else{
-          pts=[[HWT.cx+dx,150],[HWT.cx+dx,HWT.y]];
+
+      var dcLeft=inverter2X+inverterW/2+(phone?18:16);
+      var dcRight=phone?477:476;
+      var dcTop=inverterTop+(phone?1:1);
+      var dcBottom=inverterBottom+(phone?0:0);
+      // Keep the small array compact even when there is more horizontal room.
+      if(dcRight-dcLeft>112)dcLeft=dcRight-112;
+
+      var dcGroup=make(back,"g",{"pointer-events":"none","aria-hidden":"true"},"property-whs-dc-array");
+      var dcW=(dcRight-dcLeft)/3;
+      var dcH=(dcBottom-dcTop)/2;
+      for(var dr=0;dr<2;dr++){
+        for(var dc=0;dc<3;dc++){
+          var dx0=dcLeft+dc*dcW,dy0=dcTop+dr*dcH;
+          make(dcGroup,"polygon",{points:[
+            A(X(dx0+3),Y(dy0)),A(X(dx0+dcW),Y(dy0)),
+            A(X(dx0+dcW-3),Y(dy0+dcH-1.5)),A(X(dx0),Y(dy0+dcH-1.5))
+          ].join(" "),fill:night?"#365d83":"#2c689f",stroke:"#a9c2d5","stroke-width":1},
+          "property-whs-dc-panel");
         }
-        newLine("property-dc-solar-direct",pts,dcColor,1,powerGroup);
-      });
-      caption("DC elements (solar direct)",inverterX-12,phone?153:156,phone?220:175,phone?20:13,"left");
+      }
+      newLine("property-extra property-whs-dc-legs",[
+        [dcLeft+8,dcBottom+3],[dcLeft+12,dcBottom-1],
+        [dcRight-12,dcBottom-1],[dcRight-8,dcBottom+3]
+      ],"#a99d86",1.3,dcGroup);
+
+      var dcWireY=inverterTop-(phone?3:3);
+      var dcPts=[
+        [dcLeft+dcW*.5,dcTop],
+        [dcLeft+dcW*.5,dcWireY],
+        [HWT.cx+3,dcWireY],
+        [HWT.cx+3,HWT.y]
+      ];
+      newLine("property-extra property-dc-solar-direct",dcPts,dcColor,1.4,back);
+
+      // Lay out the equipment labels using their measured text boxes.
+      (function(){
+        function cap(txt){
+          caption(txt,0,inverterTop-17,1000,phone?21:13,"left");
+          return Array.prototype.slice.call(foregroundLabels.querySelectorAll("text.property-combined-caption")).filter(function(t){
+            return t.textContent===txt;
+          }).pop();
+        }
+        var dc=cap("DC elements (solar direct)");
+        var first=cap("36V inverter");
+        var second=cap("36V inverter · Yurt rig");
+        var batteryTop=fSH.y/ky;
+        var upper=0;
+        if(hsArray){
+          Array.prototype.forEach.call(hsArray.querySelectorAll("text"),function(t){
+            var r=t.getBoundingClientRect();
+            if(r.width>0&&getComputedStyle(t).display!=="none")upper=Math.max(upper,B(t).b);
+          });
+        }
+        // Fit the two labels that share the space above the equipment.
+        function pairAbove(l,r,y,start){
+          var available=480-start-12;
+          var lw=B(l).w,rw=B(r).w;
+          if(lw+rw>available){
+            var factor=available/(lw+rw);
+            [l,r].forEach(function(t){
+              change(t,"font-size",String(parseFloat(t.getAttribute("font-size"))*factor));
+            });
+          }
+          lab(l,start,y,"left");
+          lab(r,480,y,"right");
+        }
+
+        if(phone){
+          // Above the shed roof, both labels fit across the available width.
+          var h=Math.max(B(dc).h,B(first).h);
+          pairAbove(first,dc,Math.max(upper+2,WS.y-h-3),32);
+          lab(second,waterLabelX,row2,"left",null,480-waterLabelX);
+        }else{
+          // The tablet now has two rows beneath the Hot Water Shed equipment.
+          var lower1=inverterBottom+6;
+          var lower2=(lower1+batteryTop)/2+1;
+          lab(shedLabel&&textAll("Hot Water Shed"),32,lower1,"left");
+          lab(instantCaption,32,lower1+(batteryTop-lower1)/2,"left",13,150);
+          var leftEnd=Math.max(shedLabel?shedLabel.r:140,B(instantCaption).r);
+          // Keep the plumbing column already chosen above.
+          if(leftEnd>waterPipeX-8){
+            lab(instantCaption,32,lower1+(batteryTop-lower1)/2,"left",13,waterPipeX-40);
+          }
+
+          // Put the inverter identifiers directly above their equipment.
+          var ht=Math.max(B(first).h,B(second).h);
+          lab(first,inverterX-inverterW/2,inverterTop-6-ht,"left");
+          // DC label belongs directly beside the dedicated panels.
+          var secondRow=lower1+(batteryTop-lower1)/2;
+          lab(hwLabel,waterLabelX,lower1,"left");
+          if(hwLabel&&hwState)lab(hwState,B(hwLabel).r+10,lower1,"left");
+
+          // Upper row: water-heater inverter on the left, DC label on the right.
+          pairAbove(first,dc,Math.max(upper+1,inverterTop-8-ht),WS.r+5);
+          lab(second,waterLabelX,secondRow,"left",null,480-waterLabelX);
+        }
+      })();
 
       // Hot plumbing takes a short route behind the Hot Water Shed battery,
       // emerging below it to reach the yurt. The open hillside remains clear.
@@ -8706,8 +8960,9 @@ function propertyLayout(svg, L, area, bottomY, wide) {
           if(rig.contains(t))saved.push({el:t,b:B(t)});
         });
         var rb=B(ri);
-        var rigScale=phone?1.15:1.1;
-        var targetCx=left+newW*.86;
+        var rigScale=(phone?1.15:1.1)*1.8;
+        // Use the open ground below the yurt, freed by moving the solar readings.
+        var targetCx=left+newW*.83;
         var targetBottom=top+newH*.79;
         transform(rig,rigScale,rigScale,
           X(targetCx)-rigScale*X(rb.cx),
@@ -8808,6 +9063,28 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       var fifthScale=1.9;
       // Battery card and balance pills bound the available vertical space.
       var pills=one(".battery-balance");
+      if(!phone&&pills){
+        mv(pills,0,48);
+        var waterLegend=one(".water-legend-compact");
+        if(waterLegend)mv(waterLegend,0,48);
+        if(psArray){
+          var middle=B(psArray.querySelector("[data-field='station-ground']"));
+          var climb=one(".property-climbing-wall");
+          var mt=middle.y,mb=middle.b;
+          if(climb){var cb=B(climb);mt=Math.min(mt,cb.y);mb=Math.max(mb,cb.b);}
+          if(mb>mt){
+            var ratio=(mb-mt-24)/(mb-mt);
+            // Compress artwork only; the array's readings move later.
+            Array.prototype.slice.call(psArray.children).forEach(function(c){
+              if(c.tagName.toLowerCase()==="text"||c.classList.contains("solar-today-peak")||c.classList.contains("solar-peak"))return;
+              transform(c,1,ratio,0,Y(mb)-ratio*Y(mb));
+            });
+            var wallNow=one(".property-climbing-wall");
+            if(wallNow&&!psArray.contains(wallNow))
+              transform(wallNow,1,ratio,0,Y(mb)-ratio*Y(mb));
+          }
+        }
+      }
       var pillTop=420;
       if(pills){
         var pillBoxes=Array.prototype.slice.call(pills.querySelectorAll(".battery-balance-box")).map(B).filter(function(b){return b.h>0;});
@@ -8817,9 +9094,20 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       if(fifthTop+fifth0.h*fifthScale>pillTop-5){
         fifthScale=(pillTop-5-fifthTop)/fifth0.h;
       }
+      if(!phone)fifthScale=Math.min(fifthScale,135/fifth0.w);
+      else fifthScale=Math.min(fifthScale,130/fifth0.w);
       var fifthW=fifth0.w*fifthScale;
-      var FIFTH=fit(fifthEl,(phone?538:520)+fifthW/2,fifthTop+fifth0.h*fifthScale,fifthW);
+      var FIFTH=fit(fifthEl,(phone?516:520)+fifthW/2,fifthTop+fifth0.h*fifthScale,fifthW);
       change(fifthEl,"opacity","1");
+      make(back,"path",{
+        d:"M"+A(X(FIFTH.x-7),Y(FIFTH.b-5))+
+          " L"+A(X(FIFTH.x+3),Y(FIFTH.b-12))+
+          " L"+A(X(FIFTH.r+2),Y(FIFTH.b-12))+
+          " L"+A(X(FIFTH.r+9),Y(FIFTH.b-3))+
+          " L"+A(X(FIFTH.r+5),Y(FIFTH.b+5))+
+          " L"+A(X(FIFTH.x-7),Y(FIFTH.b+5))+" Z",
+        fill:night?"#777166":"#aaa08a",stroke:night?"#514e45":"#8c826d","stroke-width":1.2
+      },"property-wildcat-parking-pad");
       // Mirror Wildcat in place; its utility connections remain at the same edges.
       if(fifthEl)transform(fifthEl,-1,1,X(FIFTH.x+FIFTH.r),0);
 
@@ -8858,13 +9146,14 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         var icon=loadByKey[k].querySelector(".custom-load-icon")||loadByKey[k];
         var ib=B(icon);
         var target=phone?(i===0?790:914):(i===0?807:917);
-        var top=WC.b+12;
-        mv(loadByKey[k],target-ib.cx,top-ib.y);
+        var top=WC.b+5;
+        var rs=phone?1.8:1.65;
+        transform(loadByKey[k],rs,rs,X(target)-rs*X(ib.cx),Y(top)-rs*Y(ib.y));
         ib=B(icon);
         var en=rigEntries[k];
         if(en.label){
-          var ll=lab(en.label,target,ib.b+2,"center");
-          if(en.state)lab(en.state,target,ll.b+1,"center");
+          var ll=lab(en.label,target,ib.b+2,"center",null,wide?100:(phone?null:104));
+          if(en.state)lab(en.state,target,ll.b+(phone?0:2),"center");
         }
         line("p-wc-"+k,[[ib.cx,WC.b],[ib.cx,ib.y]],"wildcat-battery",k);
       });
@@ -9325,11 +9614,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         var bottom=pillTop-4;
         var left=phone?518:FIFTH.x;
         var right=977;
-        var top=phone?FIFTH.b+14:363;
-        if(futureRect){
-          var tankB=B(futureRect);
-          if(!phone)top=Math.max(top,tankB.b+4);
-        }
+        var top=FIFTH.b+10;
         var defs=make(wg,"defs",{});
         var mask=make(defs,"mask",{id:"wildcat-ground-scenery-mask",maskUnits:"userSpaceOnUse",x:0,y:0,width:n(X(1000)),height:n(Y(1200)),style:"mask-type:luminance"});
         make(mask,"rect",{x:0,y:0,width:n(X(1000)),height:n(Y(1200)),fill:"#ffffff"});
@@ -9346,16 +9631,6 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         var art=make(wg,"g",{mask:"url(#wildcat-ground-scenery-mask)"});
         function P(x,y){return A(X(x),Y(y));}
         var ground=night?"#75634b":"#b99d72";
-        make(art,"path",{
-          d:"M"+P(left+8,top+2)+" Q"+P(left+80,top-3)+" "+P((left+right)/2,top-1)+
-            " Q"+P(right-25,top-3)+" "+P(right,top+5)+
-            " L"+P(right-2,bottom-2)+" Q"+P((left+right)/2,bottom+2)+" "+P(left,bottom-1)+
-            " Q"+P(left-5,(top+bottom)/2)+" "+P(left+8,top+2)+" Z",
-          fill:ground,opacity:night?".55":".65"
-        });
-
-        var rows=phone?3:3;
-        var rowStep=(bottom-top)/rows;
         function drawRows(parent,x1,x2,y1,y2,countRows,splits){
           var stepY=(y2-y1)/countRows;
           for(var ri=0;ri<countRows;ri++){
@@ -9387,7 +9662,80 @@ function propertyLayout(svg, L, area, bottomY, wide) {
             }
           }
         }
-        drawRows(art,left,right,top,bottom,rows);
+        function field(x1,x2,y1,y2,count){
+          if(x2-x1<30||y2-y1<6)return;
+          make(art,"path",{
+            d:"M"+P(x1+5,y1+1)+" Q"+P((x1+x2)/2,y1-1)+" "+P(x2-5,y1+1)+
+              " Q"+P(x2,y1+2)+" "+P(x2,y1+5)+
+              " L"+P(x2-2,y2-3)+" Q"+P(x2-5,y2)+" "+P(x2-10,y2)+
+              " L"+P(x1+5,y2)+" Q"+P(x1,y2-2)+" "+P(x1,y2-5)+" Z",
+            fill:ground,opacity:night?".55":".65"
+          });
+          drawRows(art,x1,x2,y1,y2,count);
+        }
+
+        // Separate ground arrays beside and below the trailer's parking pad.
+        var w1icon=loadByKey.w1.querySelector(".custom-load-icon")||loadByKey.w1;
+        var rigLeft=B(w1icon).x;
+        var rigEnd=FIFTH.b+8;
+        ["w1","w2"].forEach(function(k){
+          var en=rigEntries[k];
+          [en.label,en.state].forEach(function(t){
+            if(!t)return;
+            var tb=B(t);
+            rigLeft=Math.min(rigLeft,tb.x);
+            rigEnd=Math.max(rigEnd,tb.b+3);
+          });
+        });
+
+        var sideLeft=FIFTH.r+14;
+        var sideTop=WC.b+6;
+        var sideRight=rigLeft-10;
+        var sideBottom=FIFTH.b+5;
+        field(sideLeft,sideRight,sideTop,sideBottom,sideBottom-sideTop>28?2:1);
+
+        var noteLeft=right;
+        if(futureEl&&futureWater&&futureRect){
+          // A single line beneath the rigs keeps the future site clear of the arrays.
+          var maxNote=right-(phone?505:520);
+          var a=B(futureEl),c=B(futureWater);
+          var gap=phone?7:6;
+          var limit=phone?235:175;
+          var total=a.w+c.w+gap+12;
+          if(total>limit){
+            [futureEl,futureWater].forEach(function(t){
+              var fs=parseFloat(t.getAttribute("font-size"))||parseFloat(getComputedStyle(t).fontSize);
+              change(t,"font-size",String(fs*(limit-gap-12)/(total-gap-12)));
+            });
+            a=B(futureEl);c=B(futureWater);
+            total=a.w+c.w+gap+12;
+          }
+          var noteH=Math.max(a.h,c.h)+5;
+          var noteX=right-5-total;
+          var noteB=bottom-1;
+          var noteY=noteB-noteH;
+          lab(futureEl,noteX+6,noteY+2.5+(noteH-5-a.h)/2,"left");
+          lab(futureWater,noteX+6+a.w+gap,noteY+2.5+(noteH-5-c.h)/2,"left");
+          fit(futureRect,noteX+total/2,noteB,total,noteH);
+          noteLeft=noteX;
+        }
+
+        var belowTop=FIFTH.b+10;
+        // The field directly beneath the trailer ends before the rig readings.
+        var split=Math.min(rigLeft-9,noteLeft-10);
+        if(bottom-belowTop>=6){
+          if(phone){
+            // On phones, use the wider area below the rig readings for a continuous row.
+            var lower=Math.max(belowTop,WC.b+6);
+            field(left,split,lower,bottom,Math.max(1,Math.min(2,Math.floor((bottom-lower)/10))));
+          }else{
+            field(left,split,belowTop,bottom,Math.max(1,Math.min(3,Math.floor((bottom-belowTop)/10))));
+          }
+        }
+        var rightStart=split+8;
+        var rightEnd=noteLeft-10;
+        if(rightEnd-rightStart>=30&&bottom-rigEnd>=6)
+          field(rightStart,rightEnd,rigEnd,bottom,Math.max(1,Math.min(2,Math.floor((bottom-rigEnd)/10))));
       })();
 
 
@@ -9693,6 +10041,181 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         if(conduit&&active)conduit.classList.add("property-transfer-pulse");
       })();
 
+      // Move the Power Station solar readings and their legends below the battery card,
+      // into the open ground left of the rabbit barn and driveway.
+      (function(){
+        if(!psArray)return;
+        var texts=Array.prototype.slice.call(psArray.querySelectorAll("text")).filter(function(t){
+          return t.getBoundingClientRect().width>0&&getComputedStyle(t).display!=="none";
+        });
+        if(texts.length<5)return;
+        var peak=psArray.querySelector(".solar-today-peak"),record=psArray.querySelector(".solar-peak");
+        var peakText=peak&&peak.querySelector("text"),recordText=record&&record.querySelector("text");
+        var main=texts.filter(function(t){return t!==peakText&&t!==recordText;});
+        var name=main.filter(function(t){return t.textContent.trim()==="POWER STATION";})[0]||main[0];
+        var daily=main.filter(function(t){return /today/i.test(t.textContent);})[0];
+        var live=main.filter(function(t){return t!==name&&t!==daily;})[0];
+
+        var bank=L.banks.filter(function(b){return b.el.getAttribute("data-bank")==="printroom";})[0];
+        var card=B(bank.el.querySelectorAll(".battery-casing > rect")[1]);
+        var left=Math.max(rvWireX+22,240);
+        var right=driveX-38;
+        var cx=(left+right)/2;
+        var width=right-left;
+
+        // The enlarged yurt rig stands on the ground below the deck.
+        (function(){
+          var yload=loadByKey.yr,yi=yload.querySelector(".custom-load-icon")||yload;
+          var yb=B(yi);
+          var ylabel=all(".octi-label").filter(function(t){return t.textContent.indexOf("YURT RIG")>=0;})[0];
+          var ystate=null;
+          if(ylabel){
+            var ylb=B(ylabel),best=1e9;
+            all(".octi-state").forEach(function(t){
+              var tb=B(t),d=Math.abs(tb.cx-ylb.cx)+Math.abs(tb.y-ylb.b);
+              if(d<best){best=d;ystate=t;}
+            });
+          }
+          var gx=phone?40:48;
+          var gy=YT.b-(phone?12:18);
+          mv(yload,gx-yb.x,gy-yb.y);
+          yb=B(yi);
+          if(ylabel){
+            var lx=gx;
+            var top=Math.max(yb.b,YT.b)+9;
+            var placed=lab(ylabel,lx,top,"left");
+            if(ystate)lab(ystate,lx,placed.b+1,"left");
+          }
+          var hot=B(L.banks.filter(function(q){return q.el.getAttribute("data-bank")==="yurt";})[0].el.querySelectorAll(".battery-casing > rect")[1]);
+          line("p-ys-yr",[
+            [24,hot.b-3],
+            [24,yb.cy],
+            [yb.x,yb.cy]
+          ],"hot-water-battery","yurt-rig");
+        })();
+
+        function put(t,x,y){
+          if(!t)return 0;
+          var group=t.closest(".solar-today-peak,.solar-peak");
+          var el=group||t;
+          var b=B(t);
+          mv(el,x-b.cx,y-b.y);
+          return b.h;
+        }
+
+        var rows=[];
+        function row(items){rows.push(items.filter(Boolean));}
+        var nB=B(name),lB=B(live);
+        var pB=peakText?B(peakText):null,rB=recordText?B(recordText):null;
+
+        // Use two columns on the wider tablet area, and stack the phone readings.
+        if(!phone && width>330){
+          // Handled below by measuring the actual widths.
+        }
+        var lineGap=phone?2:4;
+        var ordered=[name,live,daily,peakText,recordText].filter(Boolean);
+        var paired=[];
+        function addPair(a,b){
+          if(a&&b&&B(a).w+B(b).w+18<=width)paired.push([a,b]);
+          else{if(a)paired.push([a]);if(b)paired.push([b]);}
+        }
+        addPair(name,live);
+        if(daily)paired.push([daily]);
+        addPair(peakText,recordText);
+
+        var legend=one(".property-trench-legend");
+        var lb=null;
+        if(legend){
+          var boxes=Array.prototype.slice.call(legend.children).filter(function(e){
+            var r=e.getBoundingClientRect();
+            return r.width>0&&r.height>0&&getComputedStyle(e).display!=="none";
+          }).map(B);
+          if(boxes.length){
+            lb={x:Math.min.apply(null,boxes.map(function(b){return b.x;})),
+                y:Math.min.apply(null,boxes.map(function(b){return b.y;})),
+                r:Math.max.apply(null,boxes.map(function(b){return b.r;})),
+                b:Math.max.apply(null,boxes.map(function(b){return b.b;}))};
+            lb.w=lb.r-lb.x;lb.h=lb.b-lb.y;
+          }
+        }
+        var statuses=all(".xfer-wire-label,.xfer-split-label,.charger-wire-label").filter(function(t){
+          return getComputedStyle(t).display!=="none"&&t.getBoundingClientRect().width>0;
+        });
+        // Phone charger status is split into separate caption lines.
+        if(phone){
+          all(".property-combined-caption").forEach(function(t){
+            var txt=t.textContent.trim();
+            if(/^(Hot Water Shed|charger off|Hot Water Shed charger.*)$/i.test(txt)){
+              var b=B(t);
+              if(b.x<300&&b.y>YT.y&&b.y<card.y&&statuses.indexOf(t)<0)statuses.push(t);
+            }
+          });
+          statuses.sort(function(a,b){return B(a).y-B(b).y;});
+        }
+
+        function heights(list){
+          return list.reduce(function(sum,r){
+            return sum+Math.max.apply(null,r.map(function(t){return B(t).h;}))+lineGap;
+          },0);
+        }
+        var top=card.b+10;
+        var bottom=roadY-(phone?15:20);
+        var available=bottom-top;
+        var total=heights(paired);
+
+        // Prefer the open area directly below the card. If necessary, use the
+        // entire remaining width without shrinking any reading.
+        var statusRow="none";
+        if(statuses.length){
+          var sw=statuses.reduce(function(sum,t){return sum+B(t).w;},0)+(statuses.length-1)*14;
+          if(sw<=width)statusRow="horizontal";
+          else statusRow="vertical";
+        }
+
+        if(paired.length>3 && !phone){
+          // Not enough horizontal room: extend the block slightly to the right
+          // only if the driveway allows it.
+        }
+
+        var y=top;
+        paired.forEach(function(r){
+          var h=Math.max.apply(null,r.map(function(t){return B(t).h;}));
+          if(r.length===1)put(r[0],cx,y);
+          else{
+            var gap=18,w=B(r[0]).w+B(r[1]).w+gap;
+            var start=cx-w/2;
+            put(r[0],start+B(r[0]).w/2,y+(h-B(r[0]).h)/2);
+            put(r[1],start+B(r[0]).w+gap+B(r[1]).w/2,y+(h-B(r[1]).h)/2);
+          }
+          y+=h+lineGap;
+        });
+
+        y+=phone?2:4;
+        if(lb&&lb.w<=width&&y+lb.h<=bottom){
+          mv(legend,cx-(lb.x+lb.r)/2,y-lb.y);
+          y+=lb.h+lineGap+2;
+        }else if(lb&&phone){
+          // Still move the legend if it can fit between the RV and the driveway.
+          var widerL=225,widerR=driveX-16;
+          if(lb.w<=widerR-widerL&&y+lb.h<=roadY-10){
+            mv(legend,(widerL+widerR)/2-(lb.x+lb.r)/2,y-lb.y);
+            y+=lb.h+lineGap+2;
+          }
+        }
+
+        if(statusRow==="horizontal"){
+          var sw2=statuses.reduce(function(sum,t){return sum+B(t).w;},0)+(statuses.length-1)*14;
+          var sx=cx-sw2/2;
+          statuses.forEach(function(t){
+            var b=B(t);mv(t,sx-b.x,y-b.y);sx+=b.w+14;
+          });
+        }else if(statusRow==="vertical"){
+          statuses.forEach(function(t){
+            var b=B(t);mv(t,cx-b.cx,y-b.y);y+=b.h+1;
+          });
+        }
+      })();
+
       // Place the sun or moon in the clearest gap between the header readings.
       (function(){
         var celestial=one(".scene-weather-celestial");
@@ -9795,6 +10318,857 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         }
       })();
 
+
+      // Connected utility branches, outdoor sink, and the Power Station's south-facing side wall.
+      (function(){
+        var yr=loadByKey.yr,yi=yr.querySelector(".custom-load-icon")||yr,yb=B(yi);
+        var ys=null;
+        var yl=all(".octi-label").filter(function(t){return t.textContent.indexOf("YURT RIG")>=0;})[0];
+        if(yl){
+          var best=1e9,lb=B(yl);
+          all(".octi-state").forEach(function(t){
+            var b=B(t),d=Math.abs(b.cx-lb.cx)+Math.abs(b.y-lb.b);
+            if(d<best){best=d;ys=t;}
+          });
+        }
+        if(ys)yurtRigOn=/^(online|mining|on|running|active)\b/i.test(ys.textContent.trim());
+        var rc=yurtRigOn?"#62e392":"#77818a";
+        inverter2.setAttribute("data-running",String(!!yurtRigOn));
+        inverter2.setAttribute("opacity",yurtRigOn?"1":".65");
+        inverter2.querySelector("rect").setAttribute("stroke",rc);
+        inverter2.querySelector("circle").setAttribute("fill",rc);
+        all(".property-yurt-inverter-feed").forEach(function(e){e.setAttribute("stroke",rc);});
+
+        // Leave the second inverter between it and the DC array, then pass behind the battery.
+        var gap=inverter2X+inverterW/2+8;
+        var mid=(inverterTop+inverterBottom)/2;
+        var outY=inverterBottom+1;
+        var rigRoute=[
+          [inverter2X+inverterW/2,mid],
+          [gap,mid],
+          [gap,outY],
+          [494,outY],
+          [494,SH.y+8],
+          [24,SH.y+8],
+          [24,yb.cy],
+          [yb.x,yb.cy]
+        ];
+        var oldRig=one("#p-ys-yr");
+        if(oldRig){
+          line(oldRig,rigRoute,"36v-inverter","yurt-rig");
+          if(yurtRigOn){
+            change(oldRig,"stroke",rc);
+          }else{
+            change(oldRig,"stroke",rc);
+            change(oldRig,"marker-end",null);
+            change(oldRig,"opacity",".65");
+          }
+          change(oldRig,"data-running",String(!!yurtRigOn));
+        }else{
+          oldRig=newLine("property-extra property-yurt-inverter-output",rigRoute,rc,2,distribution);
+        }
+        // Remove any motion belonging to the former battery-to-rig connection when idle.
+        all("mpath").forEach(function(mp){
+          if((mp.getAttribute("href")||mp.getAttribute("xlink:href"))==="#p-ys-yr"&&!yurtRigOn){
+            var motion=mp.parentNode&&mp.parentNode.parentNode;
+            if(motion)change(motion,"display","none");
+          }
+        });
+
+        function utilityPipe(source,original,pts,from,to){
+          var base=plumbing.querySelector("[data-source='"+original+"']");
+          var color=original==="tank"?"#ff5a36":"#58a6ff";
+          var d=pts.map(function(q,i){return (i?"L":"M")+A(X(q[0]),Y(q[1]));}).join(" ");
+          var pm=plumbing.getCTM();
+          if(pm){
+            var inv=pm.inverse().multiply(svg.getCTM());
+            d=pts.map(function(q,i){
+              var p=svg.createSVGPoint();p.x=X(q[0]);p.y=Y(q[1]);p=p.matrixTransform(inv);
+              return (i?"L":"M")+A(p.x,p.y);
+            }).join(" ");
+          }
+          make(plumbing,"path",{d:d,fill:"none",stroke:"#101713","stroke-width":phone?8:6,
+            "stroke-linecap":"round","stroke-linejoin":"round",opacity:".75"},
+            "property-extra property-utility-outline");
+          var p=make(plumbing,"path",{d:d,fill:"none",stroke:color,"stroke-width":base?(base.getAttribute("stroke-width")||(phone?4.5:3.2)):(phone?4.5:3.2),
+            "stroke-linecap":"round","stroke-linejoin":"round","data-source":source,
+            "data-flow-from":from,"data-flow-to":to},
+            "property-extra water-pipe property-"+source);
+          return p;
+        }
+
+        // The yurt's cold supply comes directly from the well beside the Power Wagon.
+        // Follow the far-left edge and enter the underside of the deck.
+        var wellEntry=YT.x+YT.w*.62;
+var coldGround=Math.max(YT.b+12,yb.b+12);
+        ["YURT RIG"].forEach(function(){
+          var rigLabel=all(".octi-label").filter(function(q){return q.textContent.indexOf("YURT RIG")>=0;})[0];
+          if(rigLabel){
+            var rb=B(rigLabel);
+            coldGround=Math.max(coldGround,rb.b+8);
+            all(".octi-state").forEach(function(t){
+              var tb=B(t);
+              if(Math.abs(tb.x-rb.x)<20&&tb.y>=rb.y&&tb.y<rb.b+12)
+                coldGround=Math.max(coldGround,tb.b+8);
+            });
+          }
+        });
+        utilityPipe("well-yurt","cold-tank",[
+          [WELL.x+2,WELL.cy],
+          [10,WELL.cy],
+          [10,coldGround],
+          [wellEntry,coldGround],
+          [wellEntry,YT.y+YT.h*.80]
+        ],"well","yurt");
+
+        // Outdoor utility sink outside the yard, on the driveway side of the rabbit barn.
+        var sinkBottom=RB.b-1;
+        var sinkX=yardL-17;
+        var sinkW=phone?30:31;
+        var sink=make(added,"g",{"pointer-events":"none","aria-label":"Outdoor sink beside rabbit barn"},"property-extra property-barn-sink");
+        sink.innerHTML=
+          "<title>Outdoor sink supplied by the Hot Water Shed water heater</title>"+
+          "<ellipse cx='15' cy='40' rx='14' ry='2.5' fill='#101713' opacity='.35'/>"+
+          "<path d='M6 20L4 39M24 20L26 39M5 33H25' fill='none' stroke='#4a3a2c' stroke-width='2.4'/>"+
+          "<path d='M15 17V6Q15 1 21 2Q25 3 25 8' fill='none' stroke='#343b3b' stroke-width='4' stroke-linecap='round'/>"+
+          "<path d='M15 17V6Q15 1 21 2Q25 3 25 8' fill='none' stroke='#dce1dc' stroke-width='2' stroke-linecap='round'/>"+
+          "<path d='M10 5H20' stroke='#d56b49' stroke-width='2.5' stroke-linecap='round'/>"+
+          "<path d='M1 15H29L26 25Q15 29 4 25Z' fill='#d8d5c8' stroke='#454944' stroke-width='1.4' stroke-linejoin='round'/>"+
+          "<ellipse cx='15' cy='15.5' rx='12' ry='3.2' fill='#77888b' stroke='#f0eee4' stroke-width='1.2'/>";
+        var ss=X(sinkW)/30;
+        sink.setAttribute("transform","translate("+n(X(sinkX)-15*ss)+","+n(Y(sinkBottom)-41*ss)+") scale("+ss.toFixed(4)+")");
+        var sinkB=B(sink);
+
+        // Branch from the same water-heater outlet as the yurt line.
+        // Follow the battery cards and the eastern perimeter to the sink.
+        var branch=[waterPipeX+waterPipeStep,SH.y+8];
+        var crossY=Math.max(SH.y+8,WC.y+8);
+        crossY=Math.min(crossY,Math.min(SH.b,WC.b)-8);
+        var baseY=roadY-10;
+        // Approach the sink from below, along the ground just above the road.
+        var sinkRoute=[
+          branch,
+          [SH.r-5,SH.y+8],
+          [SH.r-5,crossY],
+          [WC.r-5,crossY],
+          [994,crossY],
+          [994,baseY],
+          [sinkB.cx,baseY],
+          [sinkB.cx,sinkB.b-2]
+        ];
+        utilityPipe("tank-barn-sink","tank",sinkRoute,"240v-water-heater","rabbit-barn-sink");
+
+        // Looking north: the Power Station door is on its west wall, out of view.
+        var south=powerShedArt;
+        south.setAttribute("data-view","south-side");
+        while(south.firstChild)south.removeChild(south.firstChild);
+        var w=110,siding="";
+        for(var x=18;x<101;x+=8)siding+="M"+x+" 40V94";
+        south.innerHTML=
+          "<ellipse cx='55' cy='97' rx='53' ry='3' fill='#101713' opacity='.45'/>"+
+          "<path d='M10 36H100V96H10Z' fill='#8f9a78' stroke='#4a3a2c' stroke-width='1.5'/>"+
+          "<path d='"+siding+"' fill='none' stroke='#7d8969' stroke-width='1.1'/>"+
+          "<path d='M17 4H94L106 36V43H4V36Z' fill='#5b4635' stroke='#4a3a2c' stroke-width='1.5' stroke-linejoin='round'/>"+
+          "<path d='M12 17H98M8 28H103' fill='none' stroke='#4a3a2c' stroke-width='1.1' opacity='.75'/>"+
+          "<path d='M4 36H106V43H4Z' fill='#4a3a2c' stroke='#4a3a2c' stroke-width='1.5'/>"+
+          "<path d='M10 43V95H100V43' fill='none' stroke='#4a3a2c' stroke-width='3.6' stroke-linejoin='round'/>"+
+          "<path d='M6 96H104' stroke='#4a3a2c' stroke-width='3'/>";
+        // Preserve clearance: the sink stands beside the barn, and the driveway passes on its left.
+      })();
+
+
+      // Continuous sky based on the local solar elevation; only coarse regional coordinates.
+      (function(){
+        var rad=Math.PI/180;
+        function clamp(v,a,b){return Math.max(a==null?0:a,Math.min(b==null?1:b,v));}
+        function smooth(a,b,v){var t=clamp((v-a)/(b-a));return t*t*(3-2*t);}
+        function rgb(c){return [1,3,5].map(function(i){return parseInt(c.slice(i,i+2),16);});}
+        function mix(a,b,t){
+          var x=rgb(a),y=rgb(b);
+          return "#"+x.map(function(v,i){return ("0"+Math.round(v+(y[i]-v)*t).toString(16)).slice(-2);}).join("");
+        }
+        function horizontal(date,offset){
+          var d=date.getTime()/86400000+2440587.5-2451545+offset;
+          return d;
+        }
+        function position(ms,isMoon){
+          var d=ms/86400000+2440587.5-2451545;
+          var lon,latBody=0,dist=0;
+          if(!isMoon){
+            var L=(280.460+0.9856474*d)%360;
+            var g=(357.528+0.9856003*d)*rad;
+            lon=(L+1.915*Math.sin(g)+.020*Math.sin(2*g))*rad;
+          }else{
+            // Low-precision lunar position, sufficient to follow the moon across the sky.
+            var lp=(218.316+13.176396*d)*rad;
+            var mp=(134.963+13.064993*d)*rad;
+            var fp=(93.272+13.229350*d)*rad;
+            lon=lp+6.289*rad*Math.sin(mp);
+            latBody=5.128*rad*Math.sin(fp);
+          }
+          var eps=(23.439-.0000004*d)*rad;
+          var ra=Math.atan2(Math.sin(lon)*Math.cos(eps)-Math.tan(latBody)*Math.sin(eps),Math.cos(lon));
+          var dec=Math.asin(Math.sin(latBody)*Math.cos(eps)+Math.cos(latBody)*Math.sin(eps)*Math.sin(lon));
+          var gmst=280.46061837+360.98564736629*d;
+          var ha=(gmst-116.7)*rad-ra;
+          var lat=33.4*rad;
+          var el=Math.asin(clamp(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(ha),-1,1));
+          return {elevation:el/rad,hour:Math.atan2(Math.sin(ha),Math.cos(ha))/rad};
+        }
+
+        var scene=state.background.querySelector(".scn-scene");
+        if(!scene)return;
+        var skyPath=null,skyGrad=null;
+        Array.prototype.forEach.call(scene.querySelectorAll("linearGradient"),function(g){
+          if(/-drySky$/.test(g.id))skyGrad=g;
+        });
+        if(!skyGrad)return;
+        var defs=scene.querySelector("defs");
+        var clipGroup=null;
+        Array.prototype.forEach.call(scene.children,function(c){
+          if(c.hasAttribute("clip-path"))clipGroup=c;
+        });
+        if(!clipGroup||!defs)return;
+        skyPath=clipGroup.firstElementChild;
+
+        var glow=make(defs,"radialGradient",{id:"scene-solar-horizon",cx:".5",cy:".5",r:".5"});
+        var gs=make(glow,"stop",{offset:"0","stop-color":"#ffb27e","stop-opacity":".85"});
+        make(glow,"stop",{offset:".5","stop-color":"#d98b91","stop-opacity":".38"});
+        make(glow,"stop",{offset:"1","stop-color":"#d98b91","stop-opacity":"0"});
+        var glowShape=make(null||clipGroup,"ellipse",{cx:850,cy:65,rx:430,ry:66,fill:"url(#scene-solar-horizon)","pointer-events":"none"},"scene-solar-horizon");
+        if(skyPath)clipGroup.insertBefore(glowShape,skyPath.nextSibling);
+
+        var stars=make(clipGroup,"path",{}, "scene-solar-stars");
+        var starPath="";
+        for(var i=0;i<48;i++){
+          var sx=15+(i*173.7)%970,sy=2+(i*37.3)%48;
+          starPath+="M"+sx.toFixed(1)+","+sy.toFixed(1)+"h.5";
+        }
+        laSet(stars,{d:starPath,stroke:"#e0e9ff","stroke-width":1.5,"stroke-linecap":"round",fill:"none","pointer-events":"none"});
+        clipGroup.insertBefore(stars,glowShape.nextSibling);
+        scene.querySelectorAll(".scn-celestial").forEach(function(e){e.setAttribute("display","none");});
+        Array.prototype.forEach.call(scene.querySelectorAll(".scn-twinkle"),function(e){
+          // The persistent star layer below fades continuously with twilight.
+          e.setAttribute("display","none");
+        });
+
+        var tintDefs=make(svg,"defs",{},"property-extra scene-solar-defs");
+        var tint=make(svg,"rect",{x:1,y:0,width:n(X(1000)-2),height:n(Y(1000+extraBottom)),
+          rx:12,fill:"#071226",opacity:0,"pointer-events":"none","aria-hidden":"true"},"property-extra scene-solar-land");
+        svg.insertBefore(tint,back.nextSibling);
+
+        var old=one(".scene-weather-celestial");
+        var weather=one(".scene-live-weather");
+        var celestialParent;
+        if(weather){
+          celestialParent=Array.prototype.slice.call(weather.children).filter(function(c){return c.hasAttribute("clip-path");})[0]||weather;
+        }else{
+          celestialParent=makeGroup("property-extra scene-solar-fallback");
+          celestialParent.setAttribute("pointer-events","none");
+          celestialParent.setAttribute("aria-hidden","true");
+          svg.insertBefore(celestialParent,state.background.nextSibling);
+        }
+        var body=make(celestialParent,"g",{"pointer-events":"none","aria-hidden":"true"},"scene-solar-body");
+        if(old){
+          old.setAttribute("display","none");
+          if(old.parentNode===celestialParent)celestialParent.insertBefore(body,old);
+        }
+        body.innerHTML=
+          "<g class='scene-solar-sun'><circle r='34' fill='#ffe6a3' opacity='.10'/><circle class='scene-solar-disc' r='16' fill='#fff1bd'/></g>"+
+          "<g class='scene-solar-moon'><path d='M7 -16C-9 -15 -18 -4 -14 9C-11 20 5 22 15 12C2 16 -7 6 -4 -4C-2 -10 1 -14 7 -16Z' fill='#dce5f2'/></g>";
+
+        var clouds=0;
+        if(weather){
+          clouds=Number(weather.getAttribute("data-cloud")||0)/100;
+          // Keep the sun and moon behind drifting clouds.
+          var firstCloud=weather.querySelector(".scene-weather-clouds-a");
+          if(firstCloud&&firstCloud.parentNode===body.parentNode)body.parentNode.insertBefore(body,firstCloud);
+        }
+
+        // Record text obstacles once; minute updates only change a few SVG attributes.
+        var obstacles=all("text").filter(function(t){
+          if(t.closest("defs,clipPath,mask,pattern"))return false;
+          var r=t.getBoundingClientRect();
+          if(!r.width||!r.height||getComputedStyle(t).display==="none")return false;
+          return B(t).y<210;
+        }).map(B);
+        L.banks.forEach(function(b){
+          var c=b.el.querySelectorAll(".battery-casing > rect")[1];
+          if(c)obstacles.push(B(c));
+        });
+
+        var nightSky=["#050c23","#18335e","#294d70"];
+        var astro=["#0b1534","#26365f","#414d78"];
+        var nautical=["#17294f","#404d7d","#826d91"];
+        var civil=["#234271","#786b91","#d69891"];
+        var stops=[
+          [-18,nightSky],[-12,astro],[-6,nautical],[-2,civil]
+        ];
+
+        function palette(el,morning){
+          var rise=morning?
+            ["#2b527f","#a17f91","#edaa91"]:
+            ["#2b426f","#a26578","#e99561"];
+          var morningSky=morning?
+            ["#20558d","#548eb5","#91b6c1"]:
+            ["#3d527e","#8b7891","#cf966f"];
+          var day=["#164b80","#347eaf","#83b5c3"];
+          var list=stops.concat([[1,rise],[7,morningSky],[18,day]]);
+          if(el<=list[0][0])return list[0][1].slice();
+          for(var i=1;i<list.length;i++){
+            if(el<=list[i][0]){
+              var a=list[i-1],b=list[i],t=smooth(a[0],b[0],el);
+              return a[1].map(function(c,j){return mix(c,b[1][j],t);});
+            }
+          }
+          return day.slice();
+        }
+
+        function update(){
+          var now=Date.now();
+          var sun=position(now,false),moon=position(now,true);
+          var el=sun.elevation,morning=sun.hour<0;
+          var daylight=smooth(-10,12,el);
+          var phase=el< -18?"night":el< -12?"astronomical twilight":el< -6?"nautical twilight":
+            el< -.8?"civil twilight":el<5?(morning?"sunrise":"sunset"):
+            el<12?(morning?"morning":"golden hour"):
+            morning?(el>45?"midday":"morning"):(el>45?"midday":"afternoon");
+          var colors=palette(el,morning);
+          colors=colors.map(function(c,i){
+            var gray=mix("#202937","#71808a",daylight);
+            return mix(c,gray,clouds*(i===0?.35:.48));
+          });
+          Array.prototype.forEach.call(skyGrad.querySelectorAll("stop"),function(s,i){
+            s.setAttribute("stop-color",colors[Math.min(i,2)]);
+          });
+
+          var horizon=smooth(-12,-2,el)*(1-smooth(2,13,el));
+          laSet(glowShape,{cx:morning?850:150,cy:48,opacity:n(horizon*(1-clouds*.65))});
+          gs.setAttribute("stop-color",morning?"#ffba9d":"#ff9d61");
+          stars.setAttribute("opacity",n((1-smooth(-18,-5,el))*(1-clouds)*.8));
+
+          // Match the underlying landscape when the minute timer crosses a lighting boundary.
+          // A subtle continuous overlay avoids a sudden change in the land itself.
+          var baseLight=night?0:1;
+          var diff;
+          if(daylight<baseLight){
+            diff=(baseLight-daylight)*.34;
+            tint.setAttribute("fill","#071226");
+          }else{
+            diff=(daylight-baseLight)*.20;
+            tint.setAttribute("fill","#c6b58d");
+          }
+          if(horizon>.05){
+            var warm=horizon*.08*(1-clouds*.6);
+            if(warm>diff){
+              diff=warm;
+              tint.setAttribute("fill",morning?"#e9a28b":"#c98562");
+            }
+          }
+          tint.setAttribute("opacity",diff.toFixed(3));
+
+          var useSun=el>=-1;
+          var obj=useSun?sun:moon;
+          // The view faces north: east is on the right and west is on the left.
+          var progress=clamp(.5-obj.hour/180);
+          var x=950-progress*900;
+          var altitude=clamp(obj.elevation/80);
+          var y=91-Math.sin(altitude*Math.PI/2)*65;
+          if(!useSun&&moon.elevation<0){
+            // During a moonless interval, keep the following crescent low and faint.
+            y=91;
+          }
+          var w=42,h=42*kx/ky;
+          function overlap(cx,cy){
+            var area=0;
+            obstacles.forEach(function(o){
+              area+=Math.max(0,Math.min(cx+w/2,o.r+5)-Math.max(cx-w/2,o.x-5))*
+                Math.max(0,Math.min(cy+h/2,o.b+3)-Math.max(cy-h/2,o.y-3));
+            });
+            return area;
+          }
+          // Stay close to the calculated arc while choosing a clear patch of scenery.
+          var best=null;
+          for(var dx=-120;dx<=120;dx+=20){
+            for(var dy=-24;dy<=36;dy+=12){
+              var xx=clamp(x+dx,30,970),yy=clamp(y+dy,18,145);
+              var score=overlap(xx,yy)*1000+Math.abs(dx)*.35+Math.abs(dy)*1.2;
+              if(!best||score<best.score)best={x:xx,y:yy,score:score};
+            }
+          }
+          body.setAttribute("transform","translate("+n(X(best.x))+","+n(Y(best.y))+") scale("+n(kx*.78)+")");
+          var moonVisibility=smooth(-2,3,moon.elevation);
+          var visibility=useSun?smooth(-1,2,el):moonVisibility*(1-smooth(-8,3,el));
+          body.setAttribute("opacity",n((.92-clouds*.72)*visibility));
+          body.setAttribute("data-body",useSun?"sun":"moon");
+          body.querySelector(".scene-solar-sun").setAttribute("display",useSun?"inline":"none");
+          body.querySelector(".scene-solar-moon").setAttribute("display",useSun?"none":"inline");
+          body.querySelector(".scene-solar-disc").setAttribute("fill",mix(morning?"#ffbd83":"#ffa66c","#fff3c4",smooth(0,18,el)));
+
+          if(weather){
+            var cloudColor=mix("#77839d",mix("#dce4e8",morning?"#f1b5a5":"#e9a080",horizon*.75),daylight);
+            weather.querySelectorAll(".scene-weather-clouds-a > g > path,.scene-weather-clouds-b > g > path").forEach(function(c){
+              c.setAttribute("fill",cloudColor);
+            });
+            weather.setAttribute("data-phase",phase);
+          }
+          body.setAttribute("data-phase",phase);
+          body.setAttribute("data-elevation",el.toFixed(2));
+          state.solarElevation=el;
+          state.solarMorning=morning;
+        }
+        update();
+
+        if(window.__homesteadSkyTimer)clearInterval(window.__homesteadSkyTimer);
+        if(window.__homesteadSkyVisibility)document.removeEventListener("visibilitychange",window.__homesteadSkyVisibility);
+        function tick(){
+          if(!body.isConnected){
+            clearInterval(window.__homesteadSkyTimer);
+            document.removeEventListener("visibilitychange",window.__homesteadSkyVisibility);
+            return;
+          }
+          if(!document.hidden)update();
+        }
+        window.__homesteadSkyTimer=setInterval(tick,60000);
+        window.__homesteadSkyVisibility=function(){if(!document.hidden)tick();};
+        document.addEventListener("visibilitychange",window.__homesteadSkyVisibility);
+      })();
+
+
+// Dirt driveway: main road, left toward the RV, uphill to the yurt,
+      // then above the Power Station arrays and on to Wildcat.
+      (function(){
+        var main=one(".property-driveway"),edge=one(".property-driveway-edge");
+        if(!main)return;
+        function p(x,y){return A(X(x),Y(y));}
+        var limits=[stationGround.y];
+        all(".property-climbing-wall,.property-climbing-panels,.solar-array[data-bank='printroom']").forEach(function(e){
+          var b=B(e);
+          if(b.w>100&&b.h>10&&b.x>450)limits.push(b.y);
+        });
+        if(!phone){
+          var tabletLegend=one(".water-legend-compact");
+          if(tabletLegend){
+            var tl=B(tabletLegend);
+            // Place the line legend in the open ground to the right of the Print Room.
+            var legendGen=one(".farm-gas-label");
+            var legendY=legendGen?B(legendGen).y:stationGround.b+10;
+            mv(tabletLegend,970-tl.r,legendY-tl.y);
+          }
+        }
+        var upY=Math.min.apply(null,limits)-19;
+        var low=roadY-10;
+        var rig=B(loadByKey.yr.querySelector(".custom-load-icon")||loadByKey.yr);
+        var bendY=Math.max(rig.b+45,upY+65);
+
+        // The lower run stays between the readings and the main road.
+        // It turns left at the RV, then switches back up the western side.
+        var d=
+          "M"+p(driveX,roadY)+
+          " C"+p(driveX,low+2)+" "+p(driveX-15,low)+" "+p(driveX-45,low)+
+          " L"+p(RV.r+28,low)+
+          " C"+p(RV.r-5,low)+" "+p(RV.r+5,RV.b-12)+" "+p(RV.r+25,RV.b-20)+
+          " C"+p(RV.r+43,RV.b-28)+" "+p(RV.r+30,PC.b-8)+" "+p(PC.x+160,PC.b-12)+
+          " C"+p(PC.x+60,PC.b-18)+" "+p(45,PC.b-15)+" "+p(35,PC.y+20)+
+          " C"+p(25,PC.y-65)+" "+p(40,bendY+45)+" "+p(100,bendY+15)+
+          " C"+p(180,bendY-20)+" "+p(330,bendY+5)+" "+p(410,bendY-20)+
+          " C"+p(465,bendY-35)+" "+p(465,upY)+" "+p(525,upY)+
+          " C"+p(700,upY-2)+" "+p(875,upY-3)+" "+p(945,upY-12)+
+          " C"+p(976,upY-20)+" "+p(976,WC.b+30)+" "+p(976,WC.b-15)+
+          " C"+p(976,WC.b-30)+" "+p(WC.r-10,WC.b-12)+" "+p(WC.r-40,WC.b-12)+
+          " L"+p(FIFTH.cx,WC.b-12)+
+          " L"+p(FIFTH.cx,FIFTH.y+8);
+
+        // A spur serves the space between the Print Room and rabbit barn.
+        var spur=
+          "M"+p(driveX,roadY)+
+          " C"+p(driveX-18,roadY-18)+" "+p(driveX-18,RB.y+30)+" "+p(driveX-12,RB.y+5)+
+          " C"+p(driveX-8,driveY+35)+" "+p(driveX-8,driveY+18)+" "+p(driveX+12,driveY+8)+
+          " C"+p(driveX+35,driveY-7)+" "+p(driveEnd-35,driveY+2)+" "+p(driveEnd,driveY-4);
+
+        var group=make(back,"g",{"pointer-events":"none","aria-hidden":"true",opacity:".76"},"property-extra property-dirt-driveway");
+        var groundEl=one(".property-extra-ground");
+        if(groundEl)back.insertBefore(group,groundEl.nextSibling);
+        var defs=make(group,"defs",{});
+        var mask=make(defs,"mask",{id:"property-driveway-mask",maskUnits:"userSpaceOnUse",x:0,y:0,width:n(X(1000)),height:n(Y(1000+extraBottom))});
+        make(mask,"rect",{x:0,y:0,width:n(X(1000)),height:n(Y(1000+extraBottom)),fill:"#fff"});
+        function cut(q,pad,fill){
+          make(mask,"rect",{x:n(X(q.x-pad)),y:n(Y(q.y-pad)),width:n(X(q.w+pad*2)),height:n(Y(q.h+pad*2)),rx:5,fill:fill||"#000"});
+        }
+        L.banks.forEach(function(b){
+          var c=b.el.querySelectorAll(".battery-casing > rect")[1];
+          if(c)cut(B(c),4,"#333");
+        });
+        all("text").forEach(function(t){
+          if(t.closest("defs,clipPath,mask,pattern"))return;
+          var r=t.getBoundingClientRect();
+          if(r.width>0&&r.height>0&&getComputedStyle(t).display!=="none")cut(B(t),3,"#000");
+        });
+        group.setAttribute("mask","url(#property-driveway-mask)");
+
+        var muted=night?"#806b50":"#a08b68",border=night?"#5d4e3b":"#887558";
+        laSet(edge,{d:d,stroke:border,"stroke-width":n(X(24)),"stroke-linejoin":"round"});
+        laSet(main,{d:d,stroke:muted,"stroke-width":n(X(19)),"stroke-linejoin":"round"});
+        var se=make(group,"path",{d:spur,fill:"none",stroke:border,"stroke-width":n(X(22)),"stroke-linecap":"round","stroke-linejoin":"round"},"property-driveway-spur-edge");
+        group.appendChild(edge);
+        make(group,"path",{d:spur,fill:"none",stroke:muted,"stroke-width":n(X(17)),"stroke-linecap":"round","stroke-linejoin":"round"},"property-driveway-spur");
+        group.appendChild(main);
+        var drivewayBefore=svg.querySelector(":scope > .battery-bank");
+        drivewayBefore=distribution&&distribution.parentNode===svg?distribution:drivewayBefore;
+        if(drivewayBefore)svg.insertBefore(group,drivewayBefore);
+      })();
+
+      // Small roaming wildlife, restricted to open scenery.
+      (function(){
+        if(window.__homesteadWildlifeStop){window.__homesteadWildlifeStop();}
+        var layer=make(svg,"g",{"pointer-events":"none","aria-hidden":"true"},"property-extra scene-roaming-wildlife");
+        var before=svg.querySelector(":scope > .battery-bank");
+        if(before)svg.insertBefore(layer,before);
+        else svg.insertBefore(layer,foregroundLabels);
+
+        function rand(a,b){return a+Math.random()*(b-a);}
+        function path(d,c,extra){return "<path d='"+d+"' fill='"+c+"' "+(extra||"")+"/>";}
+        function ell(x,y,rx,ry,c){return "<ellipse cx='"+x+"' cy='"+y+"' rx='"+rx+"' ry='"+ry+"' fill='"+c+"'/>";}
+        function stroke(d,c,w){return "<path d='"+d+"' fill='none' stroke='"+c+"' stroke-width='"+w+"' stroke-linecap='round' stroke-linejoin='round'/>";}
+        function dog(c,tail, ears, scale){
+          return path(tail||"M-10 -14Q-21 -17 -22 -9Q-16 -8 -9 -10Z",c)+
+            path("M-12 -15Q-5 -19 7 -16L10 -23L12 -29L16 -24L19 -28L20 -20L26 -17L25 -14L16 -13L12 -10L12 0H8L7 -9H-5L-7 0H-11L-10 -10Q-14 -10 -12 -15Z",c)+
+            ell(17,-19,.8,.8,"#171613");
+        }
+        function cat(c){
+          return stroke("M-11 -12Q-23 -13 -20 -25","#000",0)+
+            stroke("M-11 -12Q-23 -13 -20 -25",c,3.5)+
+            ell(-2,-11,13,6.5,c)+
+            path("M-12 -12L-13 0H-8L-6 -9H6L8 0H12L12 -15Z",c)+
+            path("M7 -14L8 -24L12 -20L18 -24L20 -16L23 -13L18 -9L10 -10Z",c)+
+            ell(17,-16,.8,.8,"#e4d6a3");
+        }
+        function rabbit(c,long){
+          return ell(-13,-7,4,4,"#eee5d5")+ell(-3,-8,11,8,c)+ell(-6,-3,9,3,c)+
+            ell(7,-15,6,6,c)+
+            (long?
+              path("M4 -18Q-2 -34 2 -34Q7 -33 8 -20M9 -20Q12 -35 16 -33Q18 -29 12 -17Z",c)+
+              path("M0 -31Q2 -35 4 -32M14 -33Q17 -33 15 -29Z","#302c27"):
+              ell(4,-23,2.8,7,c)+ell(9,-23,2.8,6.5,c))+
+            ell(10,-16,1,1,"#211e19");
+        }
+        function bird(c,belly){
+          return path("M-6 -10L-17 -13L-15 -6L-4 -5Z",c)+
+            stroke("M-2 -5L-3 0M3 -5L4 0","#c4ad83",1.4)+
+            ell(0,-10,8,6,c)+ell(3,-8,4.5,4,belly||c)+
+            ell(6,-17,5,5,c)+path("M10 -18L16 -16L10 -14Z","#d6b36b")+
+            ell(7.5,-18,1,1,"#191916");
+        }
+        var quail=bird("#a99b7d","#c9b48e")+path("M3 -20Q6 -25 10 -21L11 -16L5 -16Z","#493e32")+
+          stroke("M10 -17L5 -17L3 -13","#eee3c8",1.2)+stroke("M6 -21Q4 -28 10 -27","#30291f",1.4);
+        var squirrel=path("M-5 -3Q-19 -3 -17 -15Q-22 -25 -13 -28Q-4 -27 -7 -19Q-12 -17 -9 -8Z","#9b7650")+
+          ell(1,-8,6,9,"#b28b5e")+ell(5,-17,5,5,"#b28b5e")+
+          path("M2 -19L3 -25L7 -20Z","#9b7650")+ell(4,-7,2.5,5,"#dfc8a1")+
+          ell(7,-1,6,1.8,"#9b7650")+ell(7,-18,.9,.9,"#211e19");
+
+        var art={
+          coyote:dog("#b59a70","M-9 -15Q-18 -17 -23 -6Q-17 -4 -8 -10Z")+path("M-20 -10L-23 -6Q-19 -5 -17 -6Z","#554735"),
+          quail:"<g transform='translate(-13 0) scale(.72)'>"+quail+"</g><g transform='translate(0 -3) scale(.72)'>"+quail+"</g><g transform='translate(13 0) scale(.72)'>"+quail+"</g>",
+          mountainlion:stroke("M-14 -13Q-27 -12 -25 -3","#c5a16e",3.5)+ell(-3,-13,15,6,"#c5a16e")+
+            path("M-15 -15L-15 0H-10L-8 -10H7L10 0H15L14 -17Z","#b89160")+
+            ell(13,-18,6.5,6,"#c5a16e")+ell(10,-23,2.4,2.5,"#a98050")+ell(17,-23,2.3,2.4,"#a98050")+
+            ell(19,-16,3.5,2.5,"#e4d0aa"),
+          cat:cat("#d1a276")+stroke("M-8 -16L-7 -12M-2 -17L-1 -12M4 -16L5 -12","#805e43",2),
+          dog:dog("#c9b397","M-10 -14L-19 -23L-16 -25L-6 -16Z")+ell(-2,-13,5,4,"#79604a")+path("M11 -22Q9 -13 14 -14L16 -23Z","#79604a"),
+          squirrel:squirrel,
+          skunk:path("M-8 -5Q-23 -8 -20 -24Q-16 -33 -10 -28Q-5 -22 -5 -12Z","#29282b")+
+            stroke("M-13 -10Q-17 -22 -12 -28","#f0eadc",3)+ell(0,-8,11,7,"#2b2a2c")+
+            path("M-10 -7V0H-5L-4 -5H5L6 0H11V-9Z","#2b2a2c")+
+            path("M5 -12L11 -15L18 -9L12 -5L5 -6Z","#2b2a2c")+
+            stroke("M-7 -10Q-2 -16 9 -13","#f0eadc",3),
+          ferret:"<g>"+ell(-3,-7,15,4.5,"#d8c5a0")+stroke("M-15 -8Q-23 -10 -24 -5","#d8c5a0",4)+
+            path("M5 -9L9 -16L16 -16L21 -11L15 -7L10 -3Z","#e5d5b5")+
+            stroke("M-12 -4V0M8 -4V0","#85715b",3)+stroke("M12 -14L17 -12","#655442",2.5)+"</g>",
+          raccoon:path("M-8 -12Q-24 -16 -24 -7Q-18 -3 -7 -5Z","#a49d90")+
+            stroke("M-14 -13L-13 -5M-20 -13L-19 -5","#3e3b37",3)+
+            ell(-2,-9,11,8,"#aaa397")+path("M-10 -6V0H-5L-4 -5H5L6 0H11L10 -8Z","#514c45")+
+            path("M5 -12L6 -24L12 -19L18 -23L20 -13L24 -10L17 -5L8 -6Z","#b5afa3")+
+            path("M8 -14H20L21 -10H8Z","#373632")+ell(21,-9,3,2.5,"#ded7c9"),
+          woodpecker:path("M-3 -5L-6 2L0 -4Z","#302d29")+ell(1,-12,5,10,"#3c3934")+
+            path("M0 -2Q7 -6 6 -19L2 -22L-1 -12Z","#e6dfcc")+
+            ell(3,-23,5,5,"#35312d")+path("M-1 -25Q3 -31 7 -26L7 -24Z","#c95743")+
+            path("M7 -24L16 -22L7 -21Z","#d0b994")+stroke("M-2 -16L1 -11M-3 -11L0 -7","#eee7d8",2),
+          roadrunner:stroke("M-4 -12L-22 -25","#655b48",4)+stroke("M-3 -9L-21 -19","#a18c67",3)+
+            stroke("M-1 -7L-4 0H2M4 -7L5 0H11","#c6ae88",1.6)+
+            ell(0,-12,10,5.5,"#9b8462")+path("M4 -12L5 -22L0 -27L8 -25L11 -29L13 -22L24 -20L13 -16L9 -8Z","#826f53")+
+            ell(11,-21,1.2,1.2,"#eee0bc"),
+          bobcat:cat("#b69a74")+path("M-11 -13L-18 -17L-20 -12L-12 -7Z","#b69a74")+
+            ell(-8,-12,1.8,1.8,"#554638")+ell(-2,-14,1.8,1.8,"#554638")+ell(3,-10,1.8,1.8,"#554638"),
+          fox:dog("#aaa398","M-8 -15Q-22 -20 -26 -10Q-19 -3 -7 -9Z")+
+            stroke("M-24 -12Q-20 -5 -9 -8","#d0c3a9",2.5)+path("M9 -16L16 -13L13 -7L8 -10Z","#c58b5e"),
+          jackrabbit:rabbit("#bda47e",true),
+          cottontail:rabbit("#b7ad98",false),
+          deer:path("M-12 -19L-12 0H-8L-6 -13H7L10 0H14L13 -21L18 -25L19 -32L12 -31L6 -21Z","#b08e65")+
+            path("M12 -29L6 -33L7 -27L13 -25L17 -26L24 -25L24 -29L18 -32Z","#b7966d")+
+            stroke("M13 -31L10 -40M11 -36L6 -38M17 -31L20 -40M19 -36L24 -38","#d2bd99",1.5)+
+            path("M-13 -20L-17 -16L-12 -14Z","#eee4ce")+ell(19,-29,.9,.9,"#241e18"),
+          raven:bird("#343944","#414754")+path("M10 -19L19 -16L10 -14Z","#292d35")+
+            path("M-6 -12L-20 -10L-17 -3L-4 -6Z","#30343e"),
+          hawk:path("M-25 -18Q-17 -24 -8 -18L-3 -15L0 -22L4 -21L4 -14Q13 -20 25 -20L19 -12L5 -7L4 0L-4 0L-4 -7L-17 -10Z","#8d6547")+
+            path("M-17 -18L-7 -15L-2 -10L-13 -12Z M3 -10L17 -17L13 -11L4 -7Z","#d6c4a3")+
+            path("M-4 -5H4L5 1H-5Z","#b76846"),
+          owl:path("M-9 -8L-10 -25L-3 -21Q0 -23 4 -21L10 -26L10 -9Q9 0 0 0Q-9 0 -9 -8Z","#9a8060")+
+            ell(-4,-16,5,5,"#cbb38d")+ell(4,-16,5,5,"#cbb38d")+
+            ell(-4,-16,2,2,"#f0cf6b")+ell(4,-16,2,2,"#f0cf6b")+
+            path("M-2 -12H2L0 -8Z","#493b2d")+stroke("M-5 -6H5M-4 -2H4","#66523d",1.4),
+          wolf:dog("#b0afa5")+path("M-12 -15Q-3 -21 9 -19L13 -25L15 -18L9 -13L-8 -12Z","#696b66")+
+            path("M-10 -15Q-21 -18 -23 -8Q-17 -5 -8 -10Z","#777870"),
+          panther:cat("#25252d")
+        };
+        var common=["coyote","quail","mountainlion","cat","dog","squirrel","skunk","ferret","raccoon","woodpecker",
+          "roadrunner","bobcat","fox","jackrabbit","cottontail","deer","raven","hawk","owl"];
+        var nocturnal=["coyote","skunk","raccoon","owl","fox","mountainlion"];
+        var diurnal=["quail","roadrunner","squirrel","woodpecker","hawk"];
+        var active=[],H=1000+extraBottom,obstacles=[];
+
+        function visible(e){
+          if(!e||e.closest("defs,clipPath,mask,pattern"))return false;
+          var r=e.getBoundingClientRect();
+          if(!r.width&&!r.height)return false;
+          var cs=getComputedStyle(e);
+          return cs.display!=="none"&&cs.visibility!=="hidden";
+        }
+        function exclude(e,pad){
+          if(!visible(e))return;
+          var b=B(e);
+          if(b.w<=0&&b.h<=0)return;
+          pad=pad||4;
+          obstacles.push({x:b.x-pad,y:b.y-pad,r:b.r+pad,b:b.b+pad});
+        }
+        all("text").forEach(function(t){exclude(t,5);});
+        all(".battery-bank,.property-shed,.scn-yurt,.property-wildcat-fifthwheel,.property-power-wagon,.property-well,.farm-gas-building,.farm-gas-tanks,.custom-load-icon,.scene-yurt-heatpump,.property-barn-sink,.property-power-panel,.property-breaker-panel,[role='button']").forEach(function(e){
+          exclude(e,4);
+        });
+        obstacles.push({x:yardL-12,y:yardT-8,r:yardR+8,b:yardB+8});
+        obstacles.push({x:RV.x-5,y:RV.y-5,r:RV.r+5,b:RV.b+5});
+        obstacles.push({x:0,y:0,r:1000,b:130});
+
+        // Exclude pill backgrounds and other small card-like shapes around readings.
+        all("rect").forEach(function(e){
+          if(!visible(e)||e===L.solarRect)return;
+          var b=B(e);
+          if(b.w<12||b.h<7||b.w>700||b.h>180)return;
+          var cls=(e.getAttribute("class")||"")+" "+((e.parentNode.getAttribute&&e.parentNode.getAttribute("class"))||"");
+          var fill=e.getAttribute("fill")||"";
+          if(/card|pill|balance|badge|legend|background|battery|panel|label/i.test(cls)){
+            exclude(e,3);return;
+          }
+          if(fill!=="none"&&(e.hasAttribute("rx")||e.hasAttribute("ry"))){
+            var siblings=e.parentNode.children;
+            for(var i=0;i<siblings.length;i++){
+              if(siblings[i].tagName.toLowerCase()==="text"){
+                var t=B(siblings[i]);
+                if(t.cx>=b.x&&t.cx<=b.r&&t.cy>=b.y&&t.cy<=b.b){exclude(e,3);break;}
+              }
+            }
+          }
+        });
+
+        var unit=phone?1.05:.85;
+        function hit(a,b){return a.x<b.r&&a.r>b.x&&a.y<b.b&&a.b>b.y;}
+        function safe(a,x,y){
+          var hw=a.w/2, top=a.h;
+          var rect={x:Math.min(a.x,x)-hw,y:Math.min(a.y,y)-top,r:Math.max(a.x,x)+hw,b:Math.max(a.y,y)+3};
+          if(rect.x<12||rect.r>988||rect.y<8||rect.b>H-20)return false;
+          for(var i=0;i<obstacles.length;i++)if(hit(rect,obstacles[i]))return false;
+          for(var j=0;j<active.length;j++){
+            var o=active[j];if(o===a)continue;
+            var ob={x:Math.min(o.x,o.tx==null?o.x:o.tx)-o.w/2-5,
+              y:Math.min(o.y,o.ty==null?o.y:o.ty)-o.h-3,
+              r:Math.max(o.x,o.tx==null?o.x:o.tx)+o.w/2+5,
+              b:Math.max(o.y,o.ty==null?o.y:o.ty)+4};
+            if(hit(rect,ob))return false;
+          }
+          return true;
+        }
+        function isNight(){return typeof state.solarElevation==="number"?state.solarElevation< -3:night;}
+        function choose(){
+          var used=active.map(function(a){return a.kind;});
+          var list=common.filter(function(k){return used.indexOf(k)<0;});
+          var weights=list.map(function(k){
+            if(nocturnal.indexOf(k)>=0)return isNight()?3:.35;
+            if(diurnal.indexOf(k)>=0)return isNight()?.25:3;
+            return 1;
+          });
+          var total=weights.reduce(function(a,b){return a+b;},0),v=Math.random()*total;
+          for(var i=0;i<list.length;i++){v-=weights[i];if(v<=0)return list[i];}
+          return list[list.length-1];
+        }
+        var oaks=all(".property-live-oak").map(B);
+        function treeSpot(kind){
+          if(!oaks.length)return null;
+          var o=oaks[Math.floor(Math.random()*oaks.length)];
+          if(kind==="woodpecker")return {x:o.cx+rand(-2,2),y:o.b-o.h*rand(.18,.38)};
+          if(kind==="owl")return {x:o.cx+rand(-15,15),y:o.b-o.h*rand(.35,.55)};
+          return {x:o.cx+rand(-o.w*.22,o.w*.22),y:o.b-o.h*rand(.2,.65)};
+        }
+        function spot(kind){
+          if(kind==="squirrel"||kind==="woodpecker"||(kind==="owl"&&Math.random()<.65))return treeSpot(kind);
+          if(kind==="hawk")return {x:rand(60,940),y:rand(470,850)};
+          var v=Math.random();
+          if(v<.25)return {x:rand(30,970),y:roadY+rand(-5,8)};
+          if(v<.45&&oaks.length){
+            var o=oaks[Math.floor(Math.random()*oaks.length)];
+            return {x:o.cx+rand(-o.w*.6,o.w*.6),y:o.b+rand(-3,12)};
+          }
+          if(v<.65)return {x:rand(500,980),y:rand(530,900)};
+          return {x:rand(30,970),y:rand(490,H-25)};
+        }
+        function draw(a){
+          var dir=a.dir||1;
+          a.g.setAttribute("transform","translate("+n(X(a.x))+","+n(Y(a.y))+")");
+          a.inner.setAttribute("transform","scale("+(dir*a.scale).toFixed(4)+","+a.scale.toFixed(4)+")");
+        }
+        function remove(a){
+          a.g.remove();
+          var i=active.indexOf(a);if(i>=0)active.splice(i,1);
+        }
+        function spawn(kind){
+          kind=kind||choose();
+          var tries=0;
+          while(tries++<5){
+            var scale=kx*unit;
+            if(kind==="deer"||kind==="mountainlion"||kind==="wolf"||kind==="panther")scale*=1.15;
+            if(kind==="squirrel"||kind==="woodpecker"||kind==="cottontail")scale*=.8;
+            var a={kind:kind,x:0,y:0,tx:null,ty:null,w:58*scale/kx,h:43*scale/ky,
+              scale:scale,dir:Math.random()<.5?-1:1,wait:rand(1,5),moves:0,life:0};
+            for(var i=0;i<100;i++){
+              var p=spot(kind);if(!p)continue;
+              a.x=p.x;a.y=p.y;
+              if(safe(a,p.x,p.y)){
+                a.g=make(layer,"g",{"data-species":kind},"scene-wildlife");
+                a.inner=make(a.g,"g",{});
+                a.inner.innerHTML=art[kind];
+                a.tx=a.x;a.ty=a.y;
+                active.push(a);draw(a);return a;
+              }
+            }
+            if(kind==="wolf"||kind==="panther"){
+              // Search the open landscape for a valid location for a rare visitor.
+              for(var yy=480;yy<H-25;yy+=15)for(var xx=45;xx<955;xx+=30){
+                a.x=xx;a.y=yy;
+                if(safe(a,xx,yy)){
+                  a.g=make(layer,"g",{"data-species":kind},"scene-wildlife");
+                  a.inner=make(a.g,"g",{});a.inner.innerHTML=art[kind];
+                  a.tx=a.x;a.ty=a.y;active.push(a);draw(a);return a;
+                }
+              }
+              return null;
+            }
+            kind=choose();
+          }
+          return null;
+        }
+
+        // Rarity is rolled once per page load, not on every feed refresh.
+        if(!window.__homesteadWildlifeRarity){
+          window.__homesteadWildlifeRarity={
+            wolf:Math.random()<1/30,
+            panther:Math.random()<1/200,
+            count:3+Math.floor(Math.random()*4)
+          };
+        }
+        var rarity=window.__homesteadWildlifeRarity;
+        if(rarity.panther)spawn("panther");
+        if(rarity.wolf)spawn("wolf");
+        for(var i=active.length;i<rarity.count;i++)spawn();
+
+        var media=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):null;
+        var timer=null,last=Date.now();
+        function destination(a){
+          for(var i=0;i<20;i++){
+            var tx=a.x+rand(-75,75),ty=a.y+rand(-18,18);
+            if(a.kind==="woodpecker"){tx=a.x+rand(-2,2);ty=a.y+rand(-12,12);}
+            if(a.kind==="squirrel"){
+              var nearest=null,nd=1e9;
+              oaks.forEach(function(o){var d=Math.abs(o.cx-a.x)+Math.abs(o.cy-a.y);if(d<nd){nd=d;nearest=o;}});
+              if(nearest){
+                tx=nearest.cx+rand(-nearest.w*.2,nearest.w*.2);
+                ty=nearest.b-nearest.h*rand(.2,.65);
+              }
+            }
+            if(a.kind==="owl"){tx=a.x;ty=a.y;}
+            if(safe(a,tx,ty)){
+              a.sx=a.x;a.sy=a.y;a.tx=tx;a.ty=ty;a.progress=0;
+              a.duration=Math.max(2,Math.sqrt(Math.pow(tx-a.x,2)+Math.pow((ty-a.y)*ky/kx,2))/(a.kind==="hawk"?15:10));
+              if(tx!==a.x)a.dir=tx>a.x?1:-1;
+              return true;
+            }
+          }
+          return false;
+        }
+        function tick(){
+          var now=Date.now(),dt=Math.min(.5,(now-last)/1000);last=now;
+          if(!layer.isConnected){stop();return;}
+          if(document.hidden||(media&&media.matches))return;
+          active.slice().forEach(function(a){
+            a.life+=dt;
+            if(a.progress!=null){
+              a.progress=Math.min(1,a.progress+dt/a.duration);
+              a.x=a.sx+(a.tx-a.sx)*a.progress;
+              a.y=a.sy+(a.ty-a.sy)*a.progress;
+              draw(a);
+              if(a.progress>=1){
+                a.progress=null;a.wait=rand(2,6);a.moves++;
+              }
+            }else{
+              a.wait-=dt;
+              if(a.wait<=0){
+                if((a.moves>=3&&a.kind!=="wolf"&&a.kind!=="panther")||a.life>100){
+                  a.leaving=true;
+                }
+                if(a.leaving){
+                  remove(a);
+                  spawn();
+                }else if(!destination(a)){
+                  a.wait=3;
+                }
+              }
+            }
+          });
+        }
+        function sync(){
+          if(timer){clearInterval(timer);timer=null;}
+          if(!document.hidden&&!(media&&media.matches)&&layer.isConnected){
+            last=Date.now();timer=setInterval(tick,125);
+          }
+        }
+        function stop(){
+          if(timer)clearInterval(timer);
+          timer=null;
+          document.removeEventListener("visibilitychange",sync);
+          if(media){
+            if(media.removeEventListener)media.removeEventListener("change",sync);
+            else if(media.removeListener)media.removeListener(sync);
+          }
+        }
+        document.addEventListener("visibilitychange",sync);
+        if(media){
+          if(media.addEventListener)media.addEventListener("change",sync);
+          else if(media.addListener)media.addListener(sync);
+        }
+        window.__homesteadWildlifeStop=stop;
+        sync();
+      })();
+
+      if(!phone){
+        var ylGroup=one(".yurt-merged-labels");
+        if(ylGroup){
+          var ylItems=[".yrti-label",".yrti-power",".yrti-sub"].map(function(q){return ylGroup.querySelector(q);}).filter(Boolean);
+          var cursor=SH.b+5;
+          ylItems.forEach(function(t){
+            var bb=B(t);
+            if(bb.y<cursor){mv(t,0,cursor-bb.y);bb=B(t);}
+            cursor=bb.b+1;
+          });
+        }
+      }
+
       // Keep all visible readings above scenery.
       if(foregroundLabels.parentNode===svg)svg.appendChild(foregroundLabels);
     })();
@@ -9885,7 +11259,112 @@ function drawLargeInternal(svg,L){
 }
 
 
+
+function tabletSetupViewport(){
+ var body=document.body,gl=document.getElementById("generator-layout");
+ var w=window.innerWidth,h=window.innerHeight;
+ var vv=window.visualViewport;
+ if(vv&&vv.height>0&&Math.abs((vv.scale||1)-1)<.02)h=Math.min(h||vv.height,vv.height);
+ var shortSide=Math.min(w,h),longSide=Math.max(w,h);
+ // iPads are at least 650 CSS pixels across; exclude landscape phones.
+ var tablet=w>=650&&shortSide>=550&&shortSide<=1100&&longSide<=1400;
+ if(!body.tabletPrevious&&!tablet)return false;
+ if(!tablet){
+   body.classList.remove("tablet-view","tablet-portrait","tablet-landscape","tablet-narrow");
+   body.style.height="";body.style.minHeight="";body.style.maxHeight="";
+   body.tabletPrevious=false;
+   if(gl)gl.scrollTop=0;
+   return false;
+ }
+ if(!body.tabletPrevious||body.classList.contains("tablet-landscape")!==(w>h)){
+   if(gl)gl.scrollTop=0;
+   diagram.scrollTop=0;
+ }
+ body.tabletPrevious=true;
+ body.classList.add("tablet-view");
+ body.classList.toggle("tablet-portrait",h>=w);
+ body.classList.toggle("tablet-landscape",w>h);
+ body.classList.toggle("tablet-narrow",w<800);
+ if(vv&&Math.abs((vv.scale||1)-1)>=.02&&body.style.height)return true;
+ var height=Math.floor(h);
+ if(height>0){
+   body.style.height=height+"px";
+   body.style.minHeight="0";
+   body.style.maxHeight=height+"px";
+ }
+ return true;
+}
+function layoutTabletDiagram(svg){
+ var gl=document.getElementById("generator-layout");
+ var bar=document.getElementById("power-bottom");
+ var area=diagram.getBoundingClientRect();
+ var width=area.width;
+ if(width<=0)return;
+ var landscape=document.body.classList.contains("tablet-landscape");
+
+ // Constrain the shared scrolling region to the space above the information bar.
+ var limit=parseFloat(document.body.style.height)||window.innerHeight;
+ if(gl&&bar){
+   var br=bar.getBoundingClientRect();
+   limit=Math.min(limit,br.top-3);
+   var gr=gl.getBoundingClientRect();
+   if(gr.bottom>limit+.5){
+     var reduced=Math.max(100,Math.floor(limit-gr.top));
+     gl.style.flex="0 0 "+reduced+"px";
+     gl.style.height=reduced+"px";
+   }
+ }
+ var gp=document.getElementById("generator-panel");
+ var used=0;
+ if(gp&&!gp.hidden){
+   var gs=getComputedStyle(gp);
+   used=gp.getBoundingClientRect().height+(parseFloat(gs.marginTop)||0)+(parseFloat(gs.marginBottom)||0);
+ }
+ var height=Math.max(100,(gl?gl.clientHeight:area.height)-used);
+
+ diagram.style.alignItems="flex-start";
+ diagram.style.overflowX="hidden";
+ diagram.style.webkitOverflowScrolling="touch";
+ var savingsExtra=svg.querySelector(".shed-saving")?Math.ceil(width*.165):0;
+ if(landscape){
+   layoutLargeDiagram(svg,{width:width,height:height});
+ }else{
+   layoutLargeDiagram(svg,{width:width,height:Math.max(height,Math.ceil(width*1.005))+savingsExtra});
+ }
+ var vb=(svg.getAttribute("viewBox")||"0 0 1000 1000").trim().split(/[\s,]+/).map(Number);
+ var naturalHeight=width*vb[3]/vb[2];
+ var fullScale=Math.min(width/vb[2],height/vb[3]);
+ // Fit the complete diagram whenever this preserves the size of the readings.
+ // Otherwise scroll above the information bar without shrinking battery values.
+ if(naturalHeight<=height+1||fullScale*vb[2]/width>=.92){
+   svg.style.width=(vb[2]*fullScale)+"px";
+   svg.style.height=(vb[3]*fullScale)+"px";
+   diagram.setAttribute("data-tablet-fit","fit");
+ }else if(landscape){
+   // Preserve the previous landscape reading size while keeping the bar separate.
+   var shortHeight=Math.max(height,width*.62);
+   layoutLargeDiagram(svg,{width:width,height:shortHeight});
+   vb=(svg.getAttribute("viewBox")||"0 0 1340 1000").trim().split(/[\s,]+/).map(Number);
+   svg.style.width=width+"px";
+   svg.style.height=(width*vb[3]/vb[2])+"px";
+   diagram.setAttribute("data-tablet-fit","scroll");
+ }else{
+   svg.style.width=width+"px";
+   svg.style.height=naturalHeight+"px";
+   diagram.setAttribute("data-tablet-fit","scroll");
+ }
+ diagram.style.overflowY="hidden";
+}
+
 function layoutDiagram() {
+  var tabletLayout=document.getElementById("generator-layout");
+  if(tabletLayout){tabletLayout.style.flex="";tabletLayout.style.height="";}
+  if(tabletSetupViewport()){
+    var tabletSvg=diagram.querySelector("svg.upper");
+    if(tabletSvg&&diagramFullView)layoutTabletDiagram(tabletSvg);
+    return;
+  }
+
   var vv = window.visualViewport;
   if (vv && vv.height > 0 && Math.abs((vv.scale || 1) - 1) < .01) {
     var layoutHeight = document.documentElement.clientHeight || window.innerHeight;
@@ -11122,6 +12601,19 @@ document.addEventListener("click", function(e) {
 });
 window.addEventListener("resize", scheduleLayout);
 window.addEventListener("load", scheduleLayout);
+window.addEventListener("pageshow",scheduleLayout);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)scheduleLayout();});
+if(window.ResizeObserver){
+ var tabletGenerator=document.getElementById("generator-panel");
+ var tabletLastSize="";
+ if(tabletGenerator)new ResizeObserver(function(){
+   if(!document.body.classList.contains("tablet-view"))return;
+   var r=tabletGenerator.getBoundingClientRect();
+   var key=Math.round(r.width)+"x"+Math.round(r.height);
+   if(key!==tabletLastSize){tabletLastSize=key;scheduleLayout();}
+ }).observe(tabletGenerator);
+}
+
 window.addEventListener("orientationchange", function() {
   scheduleLayout();
   setTimeout(layoutDiagram, 150);
