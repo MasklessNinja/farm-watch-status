@@ -1031,14 +1031,17 @@ function pfGameLine(d,at){
  if(p)return "Gaming PCs off";
  return "Gaming tonight: covered by the generator"+(at?" until "+at:"");
 }
+function pfPlayerName(v){v=String(v||"Player");return /3080|2080|3070|3008wfp|dell|rtx/i.test(v)?"Player":v;}
 function pfCostLines(d){
  var g=d&&d.generator,a=[];
  if(!g||pfn(g.gaming_cost_session_usd)===null)return a;
  if(!(pfn(g.gaming_kwh_session)>0))return a;
  a.push("Gaming cost "+pfMoney(g.gaming_cost_session_usd)+": "+g.gaming_kwh_session.toFixed(2)+(pfn(g.output_kwh_session)!==null?" of "+g.output_kwh_session.toFixed(2):"")+" kWh (PC energy only)");
+ if(typeof g.gaming_players_text==="string"&&g.gaming_players_text){a.push(g.gaming_players_text);}else{
  (Array.isArray(g.gaming_per_pc)?g.gaming_per_pc:[]).forEach(function(p){
-  a.push(String(p.label||p.id)+": "+pfMoney(p.cost_usd)+(pfn(p.kwh)!==null?" ("+p.kwh.toFixed(2)+" kWh, "+Number(p.hours||0).toFixed(2)+" h)":""));
+  a.push(pfPlayerName(p.label)+": "+pfMoney(p.cost_usd)+(pfn(p.kwh)!==null?" ("+p.kwh.toFixed(2)+" kWh, "+Number(p.hours||0).toFixed(2)+" h)":""));
  });
+ }
  return a;
 }
 function pfCostHtml(d){
@@ -1145,7 +1148,7 @@ function shedCountdownPanel(data, top) {
   var out = "<g class='shed-panel'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
     "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
     "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Keep off the generator</text>" +
-    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "Planned gaming hours for 4 PCs" : "no gaming \u0026middot; Pacific time") + "</text>";
+    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "Current gaming time for all 4 PCs" : "no gaming \u0026middot; Pacific time") + "</text>";
 
   var draw = function(it, y, big) {
     var v = api.describe(it);
@@ -1173,13 +1176,19 @@ function shedCountdownPanel(data, top) {
       r += "<text class='shed-value' data-size='" + vs + "' x='" + (big ? 35 : 30) + "' y='" + detailY +
         "' text-anchor='start' font-size='" + vs + "' font-weight='700' fill='" + v.color + "'>" +
         api.esc(v.text) + "</text>";
-      var gh = it.gaming_4pc_hours;
-      var known = typeof gh === "number" && isFinite(gh);
-      var gameText = known ? "4 PCs " + String(Math.round(gh * 10) / 10) + "h" + (gh >= 48 ? "+" : "") : "4 PCs n/a";
-      var gameColor = known && Math.round(gh * 10) / 10 <= 0 ? "#ff6b6b" : (known ? "#8fd19e" : "#8b949e");
-      r += "<text class='shed-game' data-size='" + (big ? 13 : 10.5) + "' x='" + (big ? 373 : 378) + "' y='" + detailY +
+var gh = typeof data.gaming_hours_tonight === "number" ? data.gaming_hours_tonight : null;
+var known = gh !== null && isFinite(gh);
+var gameCap = typeof data.gaming_max_hours === "number" ? data.gaming_max_hours : 48;
+var gameText = known ? "4 PCs " + String(Math.round(gh * 10) / 10) + "h" + (gh >= gameCap ? "+" : "") : "4 PCs n/a";
+var gameColor = known && Math.round(gh * 10) / 10 <= 0 ? "#ff6b6b" : (known ? "#8fd19e" : "#8b949e");
+if (it.key === "heat_pump_off") {
+r += "</g>";
+} else {
+r += "<text class='shed-game' data-size='" + (big ? 13 : 10.5) + "' x='" + (big ? 373 : 378) + "' y='" + detailY +
         "' text-anchor='end' font-size='" + (big ? 13 : 10.5) + "' font-weight='700' fill='" + gameColor + "'>" +
         api.esc(gameText) + "</text></g>";
+}
+
     } else {
       r += "<text class='shed-value' data-size='" + vs + "' x='" + (big ? 35 : 378) + "' y='" + (big ? y + 42 : y) +
         "' text-anchor='" + (big ? "start" : "end") + "' font-size='" + vs + "' font-weight='700' fill='" + v.color + "'>" +
@@ -1354,7 +1363,7 @@ function batteryBalancePanel(data) {
   const b = data && data.battery_balance;
   if (!b || typeof b !== "object") return "";
   const items = [
-    ["cloudy", "Cloudy", "Cloudy stretch", "No gaming. Power Station and Wildcat through the cloudy forecast on the current plan."],
+    ["cloudy", "", "", ""],
     ["gaming_4pc", "4 PCs·2h", "4 PCs · 2 h", "Tonight's 2-hour session on all 4 PCs, plus getting through the cloudy forecast."]
   ];
   let out = "<g class='battery-balance'>";
@@ -1369,6 +1378,16 @@ function batteryBalancePanel(data) {
     let pillState = state, pillCol = col, pillBg = bg, pillValue = value;
 let pillLabel = item[1], pillFull = item[2];
 let pillTitle = item[3] + " " + (k == null ? "Unavailable." : value + " versus reserve.");
+if (i === 0) {
+  const known = v.kind === "critical_margin" && k != null;
+  pillState = !known ? "unavailable" : (k < 0 || v.status === "deficit" ? "deficit" : "surplus");
+  pillCol = pillState === "deficit" ? "#ff7b72" : pillState === "surplus" ? "#56e08a" : "#c9d1d9";
+  pillBg = pillState === "deficit" ? "#2b171a" : pillState === "surplus" ? "#10291c" : "#161b22";
+  pillValue = (known ? (k < 0 ? "−" : "+") + Math.abs(k).toFixed(1) + " kWh" : "n/a") + " before critical";
+  pillTitle = (v.basis || "") + " " + Object.values(v.banks || {}).map(function(x) {
+    return x.label + ": low " + Number(x.lowest_soc_pct).toFixed(1) + "%, floor " + x.floor_pct + "%, margin " + Number(x.margin_kwh).toFixed(1) + " kWh";
+  }).join("; ");
+}
 if (i === 1) {
   const gh = num(data.gaming_hours_tonight), cap = num(data.gaming_max_hours);
   pillState = gh == null ? "unavailable" : (Math.round(gh * 10) / 10 <= 0 ? "deficit" : "surplus");
@@ -1805,7 +1824,7 @@ pfNormalize(data);
          dir === "charging" && num(b.hours_to_full) != null ? " · " + flowHours(num(b.hours_to_full)) : "");
     }
     if (staleGenCharging) {
-      rt = "was " + flowKw(rate) + " · " + String(b.voltage_time_pt || "") + " (gen on)";
+      rt = "Reading at " + String(b.voltage_time_pt || "") + " · gen off";
       rc = "#f2cc60";
     }
 
@@ -1879,7 +1898,7 @@ pfNormalize(data);
         suffix += " · " + timeSuffix;
       }
       if (oldGenReading) {
-        suffix = measuredV.toFixed(1) + " V · " + String(b.voltage_time_pt || "") + " (gen on)";
+        suffix = measuredV.toFixed(1) + " V · " + String(b.voltage_time_pt || "");
       }
       // Keep the voltage readable inside the phone battery card.
       voltageSize = Math.min(10.5, (w - 16) / (suffix.length * 0.54));
@@ -1893,18 +1912,19 @@ pfNormalize(data);
         const ms = Date.parse(dep.empty_iso);
         const remH = isFinite(ms) ? Math.max(0, (ms - Date.now()) / 3600000) : num(dep.empty_hours);
         if (remH != null) {
-          depText = "forecast empty " + fmtDepleteDur(remH);
+          depText = "with solar: empty " + fmtDepleteDur(remH);
           depCol = remH <= 6 ? "#ff6b6b" : (remH <= 24 ? "#ffb020" : "#79c0ff");
           depAttr = " data-deplete-iso='" + fvEsc(dep.empty_iso) + "'";
         }
       } else {
-        depText = "forecast >" + hDays + "d to empty";
+        depText = "with solar: no empty in " + hDays + "d";
         depCol = "#52d681";
       }
     }
     out += "<rect x='" + (x + 6) + "' y='" + (y + 70) + "' width='" + (w - 12) + "' height='42' rx='4' fill='#0d1117' fill-opacity='.80'/>";
     out += txt(c, y + 81, rt, rc === "#6e7681" ? "#b1bac5" : rc, 11, 700);
     out += "<text class='battery-voltage' x='" + c + "' y='" + (y + 93) + "' text-anchor='middle' font-size='" + voltageSize.toFixed(2) + "' font-weight='700' fill='#ffffff'>" + fvEsc(suffix) + "</text>";
+    out += "<title>Current-drain estimate excludes future solar. Forecast includes solar and planned Power Transfer.</title>";
     out += "<text class='battery-depletion'" + depAttr + " x='" + c + "' y='" + (y + 106) + "' text-anchor='middle' font-size='9.5' font-weight='700' fill='" + depCol + "'>" + fvEsc(depText) + "</text>";
     return out + "</g>";
   };
@@ -1999,7 +2019,7 @@ pfNormalize(data);
     budget += "<path d='M56," + (ROW + 34) + " H70 V" + (ROW + 58) + " H56 M70," + (ROW + 46) + " H104' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6' fill='none'/>";
     budget += "<path d='M56," + (ROW + 58) + " H70' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6'/>";
     budget += smallBatt(104, ROW + 34, gPct, gDim);
-    budget += txt(129, ROW + 50, "\u{1F3AE} " + (gHours == null ? "n/a" : (num(data.gaming_max_hours) != null && gHours >= num(data.gaming_max_hours) ? String(gHours) + "h+" : (Math.round(gHours * 10) / 10) + " h")), (gHours != null && Math.round(gHours * 10) / 10 <= 0 ? "#ff6b6b" : gCol), 11, 700);
+    budget += txt(129, ROW + 50, "4 PCs: " + (gHours == null ? "n/a" : (num(data.gaming_max_hours) != null && gHours >= num(data.gaming_max_hours) ? String(gHours) + "h+" : (Math.round(gHours * 10) / 10) + " h")), (gHours != null && Math.round(gHours * 10) / 10 <= 0 ? "#ff6b6b" : gCol), 11, 700);
     budget += txt(12, ROW + 88, "gaming reserve" + (gPct == null ? "" : " " + gPct.toFixed(1) + "%"), gDim ? "#6e7681" : "#8fd19e", 10, 600, "start");
     const gpFull = (data && data.gaming_propane_cost && data.gaming_propane_cost.full_generator) ? data.gaming_propane_cost.full_generator : null;
     const gpCompact = data.generator && pfn(data.generator.gaming_cost_session_usd) !== null ? (" · PC cost " + pfMoney(data.generator.gaming_cost_session_usd)) : "";
@@ -3475,8 +3495,12 @@ function layoutLargeDiagram(svg, area) {
       badge.querySelector(".battery-balance-icon").setAttribute("transform","translate("+(x+9)+","+(y+(h-26*iconScale)/2)+") scale("+iconScale+")");
       var label=badge.querySelector(".battery-balance-label");
       var value=badge.querySelector(".battery-balance-value");
-      label.textContent=i===0?"Cloudy":"4 PCs ·";
-      var lsize=wide?15:17, vsize=wide?26:30;
+      label.textContent=i===0?"":"4 PCs ·";
+      if(i===0){pw=Math.min(colW-24,340);x=center-pw/2;
+        laSet(badge.querySelector(".battery-balance-box"),{x:x,y:y,width:pw,height:h,rx:h/2});
+        badge.querySelector(".battery-balance-icon").setAttribute("transform","translate("+(x+9)+","+(y+(h-26*iconScale)/2)+") scale("+iconScale+")");}
+      var criticalSize=wide?20:23;
+      var lsize=wide?15:17, vsize=i===0?criticalSize:(wide?26:30);
       if(i===1){pw=Math.min(colW-24,340);x=center-pw/2;
         laSet(badge.querySelector(".battery-balance-box"),{x:x,y:y,width:pw,height:h,rx:h/2});
         badge.querySelector(".battery-balance-icon").setAttribute("transform","translate("+(x+9)+","+(y+(h-26*iconScale)/2)+") scale("+iconScale+")");
@@ -4570,9 +4594,12 @@ function renderExtraPanels(d) {
          Number(costG.gaming_kwh_session || 0).toFixed(2) + " kWh of " + (pfn(costG.output_kwh_session) !== null ? costG.output_kwh_session.toFixed(2) : "n/a") +
          " kWh generated. Full generator session cost " + pfMoney(costG.cost_session_usd) +
          (pfn(costG.usd_per_kwh_session) !== null ? " (" + pfMoney(costG.usd_per_kwh_session) + "/kWh)" : "") + ".</p>";
-       gh += "<table class='det-table generator-cost-splits'><thead><tr><th>PC</th><th>Time</th><th>Energy</th><th>Player pays</th></tr></thead><tbody>";
+       gh += "<table class='det-table generator-cost-splits'><thead><tr><th>Player</th><th>Time</th><th>Energy</th><th>Player pays</th></tr></thead><tbody>";
        (Array.isArray(costG.gaming_per_pc) ? costG.gaming_per_pc : []).forEach(function(p) {
-         gh += "<tr><td>" + fvEsc(String(p.label || p.id)) + "</td><td>" + Number(p.hours || 0).toFixed(2) + " h</td><td>" + Number(p.kwh || 0).toFixed(2) + " kWh</td><td><strong>" + pfMoney(p.cost_usd) + "</strong></td></tr>";
+         gh += "<tr><td>" + fvEsc(pfPlayerName(p.label)) + "</td><td>" + Number(p.hours || 0).toFixed(2) + " h</td><td>" + Number(p.kwh || 0).toFixed(2) + " kWh</td><td><strong>" + pfMoney(p.cost_usd) + "</strong></td></tr>";
+       });
+       (Array.isArray(costG.gaming_absent_players) ? costG.gaming_absent_players : []).forEach(function(name) {
+         gh += "<tr><td>" + fvEsc(pfPlayerName(name)) + "</td><td colspan='3'>Didn't play</td></tr>";
        });
        gh += "<tr><th>Total gaming</th><th></th><th>" + Number(costG.gaming_kwh_session || 0).toFixed(2) + " kWh</th><th>" + pfMoney(costG.gaming_cost_session_usd) + "</th></tr></tbody></table>";
        gh += "<p class='det-sub'>Each PC and its monitor are charged for their own energy and time. The rate includes propane, oil, parts, wear and tax. Battery charging and other loads are not charged to players.</p>";
@@ -5082,7 +5109,7 @@ function tickShedCountdowns() {
       var ms = Date.parse(el.getAttribute("data-deplete-iso") || "");
       if (!isFinite(ms)) return;
       var remH = Math.max(0, (ms - nowMs) / 3600000);
-      el.textContent = "forecast empty " + fmtDepleteDur(remH);
+      el.textContent = "with solar: empty " + fmtDepleteDur(remH);
       var depBank = el.closest(".battery-bank");
       var depBg = depBank && Array.prototype.slice.call(depBank.children).find(function(e) { return e.tagName.toLowerCase() === "rect"; });
       if (depBg && el.ownerSVGElement && el.ownerSVGElement.__large) laFit(el, parseFloat(depBg.getAttribute("width")) - 4);

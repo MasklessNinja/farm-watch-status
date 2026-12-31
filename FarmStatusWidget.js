@@ -1507,7 +1507,6 @@ x += w;
 return { image: dc.getImage(), width: width, height: height };
 }
 function addPropaneEquivalentStrip(w, data) {
-// Combined propane saved by Power Transfer and solar water heating.
 const hasCombinedToday = data.propane_combined_today_usd !== undefined;
 const todayKwh = hasCombinedToday
 ? (num(data.power_transfer_today_kwh) || 0) + (num(data.h2o_heater_today_kwh) || 0)
@@ -1519,54 +1518,81 @@ const lifeKwh = hasCombinedLife
 : num(data.power_transfer_lifetime_kwh);
 const lifeUsd = num(hasCombinedLife ? data.propane_combined_lifetime_usd : data.propane_equiv_lifetime_usd);
 const lifeH = num(data.power_transfer_lifetime_generator_h);
-const currentDay = !data.power_transfer_today_date || data.power_transfer_today_date === ptYmd(new Date());
+const day = ptYmd(new Date());
+const currentDay = !data.power_transfer_today_date || data.power_transfer_today_date === day;
 const showToday = currentDay && todayKwh != null && todayKwh > 0 && todayUsd != null;
 const showLife = lifeKwh != null && lifeKwh > 0 && lifeUsd != null && lifeH != null;
-if (!showToday && !showLife) return;
-const strip = w.addStack();
-strip.layoutHorizontally();
-strip.centerAlignContent();
-strip.setPadding(1, 5, 1, 5);
-strip.backgroundColor = new Color(C.card);
-strip.cornerRadius = 6;
-strip.url = farmViewUrl(FARM_VIEW_SUMMARY);
-try {
-const icon = strip.addImage(propaneGeneratorIcon());
-icon.imageSize = new Size(23, 17.25);
-icon.imageOpacity = 1;
-} catch (e) {
-const fallback = strip.addText("Gen");
-fallback.font = Font.semiboldSystemFont(9);
-fallback.textColor = C.amber;
-}
-strip.addSpacer(3);
+const g = data.generator && typeof data.generator === "object" ? data.generator : {};
+const gt = g.today && typeof g.today === "object" ? g.today : null;
+if (!gt && !showToday && !showLife) return;
+const card = w.addStack();
+card.layoutVertically();
+card.setPadding(1, 5, 1, 5);
+card.backgroundColor = new Color(C.card);
+card.cornerRadius = 6;
+card.url = farmViewUrl(FARM_VIEW_SUMMARY);
+const row = () => {
+const r = card.addStack();
+r.layoutHorizontally();
+r.centerAlignContent();
+return r;
+};
 const text = (parent, value, size, color, bold = false) => {
 const t = parent.addText(value);
 t.font = bold ? Font.boldSystemFont(size) : Font.mediumSystemFont(size);
 t.textColor = color;
 t.lineLimit = 1;
-t.minimumScaleFactor = 0.75;
+t.minimumScaleFactor = 0.5;
 return t;
 };
-if (showToday) {
-text(strip, "$" + (todayUsd < 1000 ? todayUsd.toFixed(2) : propaneCompactNumber(todayUsd, 1)), 11, C.amber, true);
-text(strip, " propane today", 9.5, C.muted);
-} else {
-text(strip, "Propane", 9.5, C.muted);
-}
-strip.addSpacer();
-if (showLife) {
-text(strip, "\u03A3 ", 10, C.muted, true);
-const money = "$" + (lifeUsd < 1000 ? lifeUsd.toFixed(2) : (lifeUsd < 10000 ? String(Math.round(lifeUsd)) : propaneCompactNumber(lifeUsd, 0, 10000)));
+const money = v => "$" + (v < 1000 ? v.toFixed(2) : propaneCompactNumber(v, 1));
+const sep = " \u00B7 ";
+if (gt) {
+const actual = row();
 try {
-const odo = propaneOdometerIcon(money, 9.5);
-const im = strip.addImage(odo.image);
+const icon = actual.addImage(propaneGeneratorIcon());
+icon.imageSize = new Size(20, 15);
+} catch (e) {}
+actual.addSpacer(3);
+const h = num(gt.run_h), cost = num(gt.cost_usd), gal = num(gt.gal);
+if (gt.date !== day) {
+if (gt.date && gt.date < day && !g.running) text(actual, "Generator today: off" + sep + "$0", 10, C.bright, true);
+else text(actual, "Generator today: waiting for update", 9.5, C.muted);
+} else if (h != null && cost != null) {
+if (h <= 0 && cost <= 0 && !g.running) text(actual, "Generator today: off" + sep + "$0", 10, C.bright, true);
+else {
+text(actual, "Generator today " + h.toFixed(1) + " h" + sep + money(cost), 10.5, C.bright, true);
+if (gal != null && typeof config !== "undefined" && config.widgetFamily !== "small") {
+actual.addSpacer();
+text(actual, gal.toFixed(2) + " gal", 9.5, C.muted);
+}
+}
+} else text(actual, "Generator today: waiting for update", 9.5, C.muted);
+}
+if (showToday || showLife || !gt) {
+const savings = (hasCombinedToday ? data.h2o_heater_today_kwh : 0);
+const water = num(savings) > 0 || (num(data.h2o_heater_lifetime_kwh) || 0) > 0;
+const suffix = water && showToday && (num(savings) || 0) > 0 ? " + solar" : "";
+const label = showToday ? "Transfer savings" + suffix + " " + money(todayUsd) + " today" : "Transfer savings";
+const small = typeof config !== "undefined" && config.widgetFamily === "small";
+const strip = row();
+text(strip, label, 9.5, C.amber, true);
+if (showLife) {
+const life = small ? row() : strip;
+if (!small) life.addSpacer();
+const lifetimeLabel = "lifetime saved ";
+const m = "$" + (lifeUsd < 10000 ? lifeUsd.toFixed(2) : propaneCompactNumber(lifeUsd, 0, 10000));
+text(life, (small ? "" : sep) + lifetimeLabel, 9, C.muted);
+try {
+const odo = propaneOdometerIcon(m, 9.5);
+const im = life.addImage(odo.image);
 im.imageSize = new Size(odo.width, odo.height);
 im.imageOpacity = 1;
 } catch (e) {
-text(strip, money, 10, C.bright, true);
+text(life, m, 10, C.bright, true);
 }
-text(strip, " \u00B7 " + propaneCompactNumber(lifeH, lifeH < 100 ? 1 : 0) + "h gen", 9.5, C.text);
+text(life, sep + propaneCompactNumber(lifeH, lifeH < 100 ? 1 : 0) + "h avoided", 9, C.text);
+}
 }
 w.addSpacer(3);
 }
@@ -3669,14 +3695,17 @@ function pfGameLine(d,at){
  if(p)return "Gaming PCs off";
  return "Gaming tonight: covered by the generator"+(at?" until "+at:"");
 }
+function pfPlayerName(v){v=String(v||"Player");return /3080|2080|3070|3008wfp|dell|rtx/i.test(v)?"Player":v;}
 function pfCostLines(d){
  var g=d&&d.generator,a=[];
  if(!g||pfn(g.gaming_cost_session_usd)===null)return a;
  if(!(pfn(g.gaming_kwh_session)>0))return a;
  a.push("Gaming cost "+pfMoney(g.gaming_cost_session_usd)+": "+g.gaming_kwh_session.toFixed(2)+(pfn(g.output_kwh_session)!==null?" of "+g.output_kwh_session.toFixed(2):"")+" kWh (PC energy only)");
+ if(typeof g.gaming_players_text==="string"&&g.gaming_players_text){a.push(g.gaming_players_text);}else{
  (Array.isArray(g.gaming_per_pc)?g.gaming_per_pc:[]).forEach(function(p){
-  a.push(String(p.label||p.id)+": "+pfMoney(p.cost_usd)+(pfn(p.kwh)!==null?" ("+p.kwh.toFixed(2)+" kWh, "+Number(p.hours||0).toFixed(2)+" h)":""));
+  a.push(pfPlayerName(p.label)+": "+pfMoney(p.cost_usd)+(pfn(p.kwh)!==null?" ("+p.kwh.toFixed(2)+" kWh, "+Number(p.hours||0).toFixed(2)+" h)":""));
  });
+ }
  return a;
 }
 function pfCostHtml(d){
@@ -4513,7 +4542,7 @@ var height = 25 + (primary ? 57 : 0) + items.length * (expanded ? 32 : 21) + 5;
 var out = "<g class='shed-panel'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
 "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
 "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Keep off the generator</text>" +
-"<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "4 PCs: gaming hours if off now" : "no gaming \u0026middot; Pacific time") + "</text>";
+"<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "Current gaming time for all 4 PCs" : "no gaming \u0026middot; Pacific time") + "</text>";
 var draw = function(it, y, big) {
 var v = api.describe(it);
 var label = labelFor(it, big);
@@ -4540,13 +4569,19 @@ var detailY = big ? y + 42 : y + 15;
 r += "<text class='shed-value' data-size='" + vs + "' x='" + (big ? 35 : 30) + "' y='" + detailY +
 "' text-anchor='start' font-size='" + vs + "' font-weight='700' fill='" + v.color + "'>" +
 api.esc(v.text) + "</text>";
-var gh = it.gaming_4pc_hours;
-var known = typeof gh === "number" && isFinite(gh);
-var gameText = known ? "4 PCs " + String(Math.round(gh * 10) / 10) + "h" + (gh >= 48 ? "+" : "") : "4 PCs n/a";
+var gh = typeof data.gaming_hours_tonight === "number" ? data.gaming_hours_tonight : null;
+var known = gh !== null && isFinite(gh);
+var gameCap = typeof data.gaming_max_hours === "number" ? data.gaming_max_hours : 48;
+var gameText = known ? "4 PCs " + String(Math.round(gh * 10) / 10) + "h" + (gh >= gameCap ? "+" : "") : "4 PCs n/a";
 var gameColor = known && Math.round(gh * 10) / 10 <= 0 ? "#ff6b6b" : (known ? "#8fd19e" : "#8b949e");
+if (it.key === "heat_pump_off") {
+r += "</g>";
+} else {
 r += "<text class='shed-game' data-size='" + (big ? 13 : 10.5) + "' x='" + (big ? 373 : 378) + "' y='" + detailY +
 "' text-anchor='end' font-size='" + (big ? 13 : 10.5) + "' font-weight='700' fill='" + gameColor + "'>" +
 api.esc(gameText) + "</text></g>";
+}
+
 } else {
 r += "<text class='shed-value' data-size='" + vs + "' x='" + (big ? 35 : 378) + "' y='" + (big ? y + 42 : y) +
 "' text-anchor='" + (big ? "start" : "end") + "' font-size='" + vs + "' font-weight='700' fill='" + v.color + "'>" +
@@ -4710,7 +4745,7 @@ function batteryBalancePanel(data) {
 const b = data && data.battery_balance;
 if (!b || typeof b !== "object") return "";
 const items = [
-["cloudy", "Cloudy", "Cloudy stretch", "No gaming. Power Station and Wildcat through the cloudy forecast on the current plan."],
+["cloudy", "", "", ""],
 ["gaming_4pc", "4 PCs·2h", "4 PCs · 2 h", "Tonight's 2-hour session on all 4 PCs, plus getting through the cloudy forecast."]
 ];
 let out = "<g class='battery-balance'>";
@@ -4725,6 +4760,14 @@ const value = k == null ? "n/a" : (state === "deficit" ? "−" : "+") + Math.abs
 let pillState = state, pillCol = col, pillBg = bg, pillValue = value;
 let pillLabel = item[1], pillFull = item[2];
 let pillTitle = item[3] + " " + (k == null ? "Unavailable." : value + " versus reserve.");
+if (i === 0) {
+  const known = v.kind === "critical_margin" && k != null;
+  pillState = !known ? "unavailable" : k < 0 || v.status === "deficit" ? "deficit" : "surplus";
+  pillCol = pillState === "deficit" ? "#ff7b72" : pillState === "surplus" ? "#56e08a" : "#c9d1d9";
+  pillBg = pillState === "deficit" ? "#2b171a" : pillState === "surplus" ? "#10291c" : "#161b22";
+  pillValue = (known ? (k < 0 ? "−" : "+") + Math.abs(k).toFixed(1) + " kWh" : "n/a") + " before critical";
+  pillTitle = v.basis || "";
+}
 if (i === 1) {
   const gh = num(data.gaming_hours_tonight), cap = num(data.gaming_max_hours);
   pillState = gh == null ? "unavailable" : (Math.round(gh * 10) / 10 <= 0 ? "deficit" : "surplus");
@@ -4746,7 +4789,7 @@ out += "<path d='M7,7 H20 C23,7 25,10 26,16 C27,22 23,23 20,19 L18,17 H9 L7,19 C
 }
 out += "</g>";
 out += "<text class='battery-balance-label' data-full='" + fvEsc(pillFull) + "' x='" + (x + 27) + "' y='" + (y + 16) + "' font-size='10.5' font-weight='600' fill='#ffffff'>" + fvEsc(pillLabel) + "</text>";
-out += "<text class='battery-balance-value' x='" + (x + w - 8) + "' y='" + (y + 17) + "' text-anchor='end' font-size='14' font-weight='800' fill='" + pillCol + "'>" + pillValue + "</text>";
+out += "<text class='battery-balance-value' x='" + (i ? x + w - 8 : x + 24 + (w - 28) / 2) + "' y='" + (y + 17) + "' text-anchor='" + (i ? "end" : "middle") + "' font-size='" + (i ? 14 : 11) + "' font-weight='800'" + (i ? "" : " textLength='" + (w - 31) + "' lengthAdjust='spacingAndGlyphs'") + " fill='" + pillCol + "'>" + pillValue + "</text>";
 out += "</g>";
 });
 return out + "</g>";
@@ -5217,7 +5260,7 @@ for (let i = 0; i < 4; i++) budget += "<g class='gaming-monitor' data-pc='" + (i
 budget += "<path d='M56," + (ROW + 34) + " H70 V" + (ROW + 58) + " H56 M70," + (ROW + 46) + " H104' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6' fill='none'/>";
 budget += "<path d='M56," + (ROW + 58) + " H70' stroke='" + (gDim ? "#3a414b" : "#58a6ff") + "' stroke-width='1.6'/>";
 budget += smallBatt(104, ROW + 34, gPct, gDim);
-budget += txt(129, ROW + 50, "\u{1F3AE} " + (gHours == null ? "n/a" : (num(data.gaming_max_hours) != null && gHours >= num(data.gaming_max_hours) ? String(gHours) + "h+" : (Math.round(gHours * 10) / 10) + " h")), (gHours != null && Math.round(gHours * 10) / 10 <= 0 ? "#ff6b6b" : gCol), 11, 700);
+budget += txt(129, ROW + 50, "4 PCs: " + (gHours == null ? "n/a" : (num(data.gaming_max_hours) != null && gHours >= num(data.gaming_max_hours) ? String(gHours) + "h+" : (Math.round(gHours * 10) / 10) + " h")), (gHours != null && Math.round(gHours * 10) / 10 <= 0 ? "#ff6b6b" : gCol), 11, 700);
 budget += txt(12, ROW + 88, "gaming reserve" + (gPct == null ? "" : " " + gPct.toFixed(1) + "%"), gDim ? "#6e7681" : "#8fd19e", 10, 600, "start");
 budget += txt(12, ROW + 106, outlinedPcs > 0 ? "dashed: if Yurt rig stops" : (currentPcHours ? litPcs + " of 4 PCs available now" : "tonight, 4 PCs"), "#8b949e", 9.5, 500, "start");
 // Heat pump node (right half)
