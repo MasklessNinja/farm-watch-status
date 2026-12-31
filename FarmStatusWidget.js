@@ -3615,6 +3615,89 @@ function farmBarIsAllClear(alert) {
 const bare = String((alert && alert.text) || "").replace(/^[\u26a0\u2713\s]+/, "").trim();
 return !bare || /^all clear$/i.test(bare);
 }
+function pfn(v){return typeof v==="number"&&isFinite(v)?v:null;}
+function pfCap(b,k){var c=pfn(b&&b.capacity_kwh);return c!==null&&c>0?c:({wildcat:60,printroom:90,yurt:27.3})[k];}
+function pfVolt(b,k){var v=pfn(b&&b.voltage_v);if(v===null||!b||!isFinite(Date.parse(b.voltage_iso||"")))return null;if(b.voltage_source&&b.voltage_source!=="shunt"&&b.voltage_source!=="eg4")return null;return (k==="yurt"?v>=24&&v<=48:v>=36&&v<=64)?v:null;}
+function pfTime(ms){try{var d=new Date(ms);return new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",weekday:"short"}).format(d)+" "+new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",hour:"numeric",minute:"2-digit",hour12:true}).format(d);}catch(e){return null;}}
+function pfNormalize(d){
+ var g=d&&d.generator;if(!g||typeof g!=="object"||Array.isArray(g))return;
+ var l=pfn(g.fuel_left_gal),b=pfn(g.running===true?g.burn_gal_h:g.projection_burn_gal_h);
+ var h=l!==null&&b!==null&&b>0?Math.max(0,l)/b:null;
+ if(g.running===true){
+  if(h!==null){
+   var u=Date.parse(g.updated_iso||d.updated_iso||""),e=Date.parse(g.empty_at_iso||"");
+   g.hours_left=h;g.empty_runtime_h=h;
+   if(isFinite(u)){
+    var calc=u+h*3600000;
+    if(!isFinite(e)||Math.abs(e-calc)>120000||!g.empty_at_pt){g.empty_at_iso=new Date(calc).toISOString();g.empty_at_pt=pfTime(calc);}
+   }else if(isFinite(e)){g.empty_at_pt=pfTime(e);}
+  }else{g.hours_left=null;g.empty_runtime_h=null;g.empty_at_iso=null;g.empty_at_pt=null;}
+ }else{
+  if(h!==null)g.empty_runtime_h=h;
+  g.hours_left=null;g.empty_at_iso=null;g.empty_at_pt=null;
+ }
+}
+function pfYurt(d){
+ d=d||{};var y=(d.rigs||{}).yurt||{},r=((d.power_flow||{}).rigs||{}).yurt||{};
+ if(d.powerflow_yurt_hold===true||d.yurt_hold===true||(d.yurt_hold&&d.yurt_hold.active))return false;
+ return y.online===true&&y.stop_kind!=="intentional"&&r.online!==false&&["hold","stopped","offline","off"].indexOf(r.state)<0;
+}
+function pfAfter(d){
+ d=d||{};var g=d.generator||{},p=d.power_flow||{},ps=p.power_station||{},on=pfYurt(d);
+ if(typeof g.after_shutdown_text==="string"&&g.after_shutdown_text){
+  if(on||!/yurt rig|170hx|mining rig/i.test(g.after_shutdown_text)){
+   var atxt=g.after_shutdown_text.replace(/^After shut-off, batteries carry /,"").replace(/^Batteries carry /,"");
+   return (g.running===false?"Batteries carry ":"After shut-off, batteries carry ")+atxt;
+  }
+ }
+ var a=["the house"];
+ if(pfn(ps.heat_pump_kw)===null||ps.heat_pump_kw>0.02)a.push("the yurt heat pump");
+ a.push("the idle loads");
+ if(d.powerflow_gaming&&d.powerflow_gaming.active)a.push("the gaming PCs");
+ if(on)a.push("the Yurt rig");
+ var c=p.shed_charger||{};
+ if(c.on===true&&(pfn(c.ac_kw)||0)>0.02)a.push("the Hot Water Shed charger");
+ return (g.running===false?"Batteries carry ":"After shut-off, batteries carry ")+a.slice(0,-1).join(", ")+" and "+a[a.length-1]+".";
+}
+function pfClean(d,t){return t&&(!pfYurt(d))&&/yurt rig|170hx|yurt stop|yurt restart|mining rig/i.test(String(t))?"":t;}
+function pfMoney(v){return pfn(v)===null?"n/a":"$"+v.toFixed(2);}
+function pfPlay(d){var p=d&&d.powerflow_gaming;return p&&p.ended?"Gaming ended at "+(p.last_end_pt||"last session"):"";}
+function pfGameLine(d,at){
+ var p=d&&d.powerflow_gaming;
+ if(p&&p.ended)return pfPlay(d)+" PT";
+ if(p&&p.active)return "Gaming now ("+Number(p.pcs||0)+" PCs): covered by the generator"+(at?" until "+at:"");
+ if(p)return "Gaming PCs off";
+ return "Gaming tonight: covered by the generator"+(at?" until "+at:"");
+}
+function pfCostLines(d){
+ var g=d&&d.generator,a=[];
+ if(!g||pfn(g.gaming_cost_session_usd)===null)return a;
+ if(!(pfn(g.gaming_kwh_session)>0))return a;
+ a.push("Gaming cost "+pfMoney(g.gaming_cost_session_usd)+": "+g.gaming_kwh_session.toFixed(2)+(pfn(g.output_kwh_session)!==null?" of "+g.output_kwh_session.toFixed(2):"")+" kWh (PC energy only)");
+ (Array.isArray(g.gaming_per_pc)?g.gaming_per_pc:[]).forEach(function(p){
+  a.push(String(p.label||p.id)+": "+pfMoney(p.cost_usd)+(pfn(p.kwh)!==null?" ("+p.kwh.toFixed(2)+" kWh, "+Number(p.hours||0).toFixed(2)+" h)":""));
+ });
+ return a;
+}
+function pfCostHtml(d){
+ var a=pfCostLines(d);if(!a.length)return "";
+ return "<div class='pf-gaming-cost' style='grid-column:1/-1;width:100%;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:3px 16px;align-items:center;margin:6px 0;padding:6px 8px;background:#10151d;border-radius:6px;font-size:12px;line-height:1.35;color:#c9d1d9'>"+
+ a.map(function(t,i){return "<div"+(i===0?" style='font-weight:700;color:#e6edf3'":"")+">"+fvEsc(t)+"</div>";}).join("")+
+ "<div style='color:#9ca7b3;font-size:11px'>Includes propane, oil, wear and tax. Excludes battery charging.</div></div>";
+}
+function pfAddCost(lines,d,running){
+ var p=d&&d.powerflow_gaming;
+ for(var i=lines.length-1;i>=0;i--){
+  var t=lines[i].t||"";
+  if(p&&/covered by the generator/.test(t)){
+   if(!p.active){lines.splice(i,1);}else{lines[i]={t:pfGameLine(d,d.generator&&d.generator.stop_at_pt),c:lines[i].c,s:lines[i].s,w:lines[i].w};}
+  }else if(!pfYurt(d)&&/yurt rig|170hx|yurt stop/i.test(t)){lines.splice(i,1);}
+ }
+ if(p&&p.ended)lines.unshift({t:pfGameLine(d,null),c:"#c9d1d9",s:11,w:700});
+ pfCostLines(d).forEach(function(t){lines.push({t:t,c:"#c9d1d9",s:10.5,w:500});});
+ if(pfCostLines(d).length)lines.push({t:"Full operating cost per kWh; battery charging excluded.",c:"#9ca7b3",s:9.5,w:500});
+}
+function pfNow(d,key){var b=d&&d.power_flow&&d.power_flow.banks&&d.power_flow.banks[key];return b&&pfn(b.soc_pct)!==null?b.soc_pct.toFixed(1)+"%":"n/a";}
 function fvEsc(s) {
 return String(s == null ? "" : s).replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;").replace(/"/g, "&" + "quot;");
 }
@@ -4171,6 +4254,7 @@ if (cur) out.push(cur);
 return out;
 }
 function oak346RunPlanPanel(data, top) {
+pfNormalize(data);
 var g = (data && data.generator) || {};
 var lines = [];
 var at = typeof g.stop_at_pt === "string" && g.stop_at_pt ? g.stop_at_pt : null;
@@ -4183,10 +4267,10 @@ else head += " \u00b7 in " + (mins >= 60 ? Math.floor(mins / 60) + " h " + (mins
 }
 if (soc != null) head += " \u00b7 target " + (Math.round(soc * 10) / 10) + "%";
 lines.push({ t: head, c: "#f2cc60", s: 12.5, w: 700 });
-if (typeof g.stop_reason === "string" && g.stop_reason) oak346Wrap(g.stop_reason, 60).forEach(function(t) { lines.push({ t: t, c: "#c9d1d9", s: 10.5, w: 500 }); });
-lines.push({ t: "Gaming tonight: covered by the generator" + (at ? " until " + at : " while it runs"), c: "#8fd19e", s: 11, w: 700 });
-if (typeof g.yurt_plan === "string" && g.yurt_plan) oak346Wrap("Yurt: " + g.yurt_plan, 60).forEach(function(t) { lines.push({ t: t, c: "#ffd8a8", s: 10.5, w: 600 }); });
-var after = "After shut-off: batteries carry the loads with the Yurt rig off";
+if (typeof g.stop_reason === "string" && g.stop_reason && pfClean(data,g.stop_reason)) oak346Wrap(g.stop_reason, 60).forEach(function(t) { lines.push({ t: t, c: "#c9d1d9", s: 10.5, w: 500 }); });
+lines.push({ t: pfGameLine(data,at), c: "#8fd19e", s: 11, w: 700 });
+if (typeof g.yurt_plan === "string" && g.yurt_plan && pfYurt(data)) oak346Wrap("Yurt: " + g.yurt_plan, 60).forEach(function(t) { lines.push({ t: t, c: "#ffd8a8", s: 10.5, w: 600 }); });
+var after = pfAfter(data);
 var sav = oak346Num(g.savings_vs_run_long_usd);
 if (sav != null && sav > 0) after += " \u00b7 saves about $" + Math.round(sav) + " vs running long";
 oak346Wrap(after, 60).forEach(function(t) { lines.push({ t: t, c: "#c9d1d9", s: 10.5, w: 500 }); });
@@ -4196,7 +4280,7 @@ var height = 30 + lines.length * 16 + 8;
 var out = "<g class='shed-panel generator-run-plan'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
 "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
 "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Generator run plan</text>" +
-"<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>generator running &middot; Pacific time</text>";
+"<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>generator running \u0026middot; Pacific time</text>";
 lines.forEach(function(ln, i) {
 out += "<text class='run-plan-line' x='12' y='" + (top + 41 + i * 16) + "' font-size='" + ln.s + "' font-weight='" + ln.w + "' fill='" + ln.c + "'>" + fvEsc(ln.t) + "</text>";
 });
@@ -4204,6 +4288,7 @@ out += "</g>";
 return { svg: out, height: height + 10 };
 }
 function oak346GenPanel(data) {
+pfNormalize(data);
 try {
 var g = data && data.generator;
 if (!g || typeof g !== "object" || Array.isArray(g)) return "";
@@ -4216,7 +4301,7 @@ var tm = function(v) { if (typeof v !== "string" || !v) return null; var t = Dat
 var str = function(v) { return typeof v === "string" ? v.trim() : ""; };
 var now = Date.now();
 var running = g.running === true;
-var left = N(g.fuel_left_gal), full = N(g.fuel_full_gal), burn = N(g.burn_gal_h);
+var left = N(g.fuel_left_gal), full = N(g.fuel_full_gal), burn = running ? N(g.burn_gal_h) : N(g.projection_burn_gal_h);
 var pct = N(g.fuel_pct);
 if (pct == null && left != null && full != null && full > 0) pct = left / full * 100;
 if (pct != null) pct = Math.max(0, Math.min(100, pct));
@@ -4269,7 +4354,7 @@ var rt = N(g.empty_runtime_h);
 if (rt == null && left != null && burn != null && burn > 0) rt = left / burn;
 html = "<div class='gpw-idle'><div class='gpw-head'><div class='gpw-title'>Generator <span class='gpw-model'>DuroMax XP13000EH</span></div><span class='gpw-badge gpw-idlebadge'>" + (g.running === false ? "Idle" : "Status unknown") + "</span></div>" +
 "<div class='gpw-row'>" + tanks + "<div class='gpw-fi'><span class='gpw-l'>Propane left</span><span class='gpw-v'>" + F(left, 1) + (left != null ? " <small>gal</small>" : "") + " <small>\u00b7 " + pctTxt + "</small></span>" +
-"<span class='gpw-l'>" + (rt != null ? F(Math.max(0, rt), 1) : "\u2014") + " h of run time left" + (burn != null ? " at " + F(burn, 2) + " gal/h" : "") + "</span></div></div>" +
+"<span class='gpw-l'>" + (rt != null ? F(Math.max(0, rt), 1) : "\u2014") + " h of run time left" + (burn != null ? " at " + F(burn, 2) + " gal/h (next run, 4.25 kW)" : "") + "</span></div></div>" +
 "<div class='gpw-costs'><span>Session " + (N(g.run_h) != null ? dur(g.run_h) + " \u00b7 " : "") + money(g.cost_session_usd) + "</span>" + lifeHtml + "</div>" + saved + maint + stale + "</div>";
 } else {
 var kw = N(g.output_kw), amps = N(g.charge_a), temp = N(g.outdoor_f);
@@ -4323,7 +4408,7 @@ metric("Cost per hour", money(g.cost_per_h_usd) + (N(g.cost_per_h_usd) != null ?
 metric("Session cost", money(g.cost_session_usd)) + "</div>" +
 saved + "<div class='gpw-costs'>" + lifeHtml + "</div>" + maint + stale;
 }
-return "<section class='gpw " + (running ? "gpw-running" : "gpw-isidle") + "' aria-label='Generator'>" + html + "</section>";
+return "<section class='gpw " + (running ? "gpw-running" : "gpw-isidle") + "' aria-label='Generator'>" + html + pfCostHtml(data) + "</section>";
 } catch (e) {
 return "";
 }
@@ -4352,7 +4437,7 @@ try {
 const sp = data && data.storm_propane && typeof data.storm_propane === "object" ? data.storm_propane : null;
 if (!sp || sp.error || sp.needed == null) return { svg: "", height: 0 };
 const n = v => (typeof v === "number" && isFinite(v)) ? v : null;
-const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = s => String(s).replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;");
 const gal = n(sp.gallons), usd = n(sp.full_cost_usd);
 const wg = sp.with_gaming && typeof sp.with_gaming === "object" ? sp.with_gaming : null;
 const through = sp.through_label ? String(sp.through_label) : "";
@@ -4428,7 +4513,7 @@ var height = 25 + (primary ? 57 : 0) + items.length * (expanded ? 32 : 21) + 5;
 var out = "<g class='shed-panel'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
 "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
 "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Keep off the generator</text>" +
-"<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "4 PCs: gaming hours if off now" : "no gaming &middot; Pacific time") + "</text>";
+"<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>" + (expanded ? "4 PCs: gaming hours if off now" : "no gaming \u0026middot; Pacific time") + "</text>";
 var draw = function(it, y, big) {
 var v = api.describe(it);
 var label = labelFor(it, big);
@@ -4506,11 +4591,11 @@ function groupRow(n,r) {
 out += "<g class='gaming-target-row' data-pc='" + n + "'>";
 }
 var D = day(d.sunset_iso);
-var title = "Battery needed by " + D + " sunset, " + clock(d.sunset_iso);
-var plan = d.yurt_running === false ? "current plan, Yurt stopped" : "current plan, Yurt running";
-var alt = d.if_yurt_stopped && d.if_yurt_stopped.by_pcs ? d.if_yurt_stopped : null;
+var title = "Next gaming: " + D + " " + clock(d.gaming_start_iso) + " (" + (num(d.session_hours)||2) + " h)";
+var plan = "forecast and required charge, not current battery levels";
+var alt = pfYurt(data) && d.if_yurt_stopped && d.if_yurt_stopped.by_pcs ? d.if_yurt_stopped : null;
 function forecast(left,width,y,vertical) {
-T(left,y,"Forecast at " + D + " sunset","#c9d1d9",10.5,700);
+T(left,y,"Forecast at " + D + " sunset (not now)","#c9d1d9",10.5,700);
 var banks = [["Power Station",f.power_station],["Wildcat",f.wildcat],["Hot Water Shed",f.water_heater_shed]];
 banks.forEach(function(b,i) {
 var pct = num(b[1].pct), kwh = num(b[1].kwh);
@@ -4519,20 +4604,20 @@ var yy = y + 23 + i*43;
 out += "<rect x='" + left + "' y='" + (yy-14) + "' width='" + width + "' height='36' rx='6' fill='#161d27'/>";
 T(left+9,yy, b[0], "#c9d1d9",11,600);
 T(left+width-9,yy+6,(pct == null ? "n/a" : pct.toFixed(1)+"%"),WHITE,16,700,"end");
-T(left+9,yy+14,(kwh == null ? "n/a" : kwh.toFixed(1))+" / "+b[1].capacity_kwh+" kWh",GRAY,10,500);
+T(left+9,yy+14,(kwh == null ? "n/a" : kwh.toFixed(1))+" / "+b[1].capacity_kwh+" kWh · now "+pfNow(data,["printroom","wildcat","yurt"][i]),GRAY,9.5,500);
 } else {
 var gap=6, bw=(width-2*gap)/3, xx=left+i*(bw+gap);
 out += "<rect x='" + xx + "' y='" + (y+7) + "' width='" + bw + "' height='49' rx='6' fill='#161d27'/>";
 T(xx+bw/2,y+20,b[0],"#c9d1d9",10,600,"middle");
 T(xx+bw/2,y+35,(pct == null ? "n/a" : pct.toFixed(1)+"%"),WHITE,14,700,"middle");
-T(xx+bw/2,y+49,(kwh == null ? "n/a" : kwh.toFixed(1))+" / "+b[1].capacity_kwh+" kWh",GRAY,9.5,500,"middle");
+T(xx+bw/2,y+49,(kwh == null ? "n/a" : kwh.toFixed(1))+" / "+b[1].capacity_kwh+" kWh · now "+pfNow(data,["printroom","wildcat","yurt"][i]),GRAY,8.5,500,"middle");
 }
 });
 return vertical ? y+143 : y+56;
 }
 function table(left,width,y) {
 var c1=left+width*.38, c2=left+width*.62, c3=left+width;
-T(left,y,"Current plan",WHITE,10.5,700);
+T(left,y,"Needed for "+(num(d.session_hours)||2)+" h",WHITE,10.5,700);
 T(c1,y,"Power Station","#c9d1d9",10,600,"middle");
 T(c2,y,"Wildcat","#c9d1d9",10,600,"middle");
 T(c3,y,"Forecast gap","#c9d1d9",10,600,"end");
@@ -4597,7 +4682,7 @@ out += "</g>";
 return y;
 }
 T(12,20,title,WHITE,11.5,700);
-T(12,36,"2 h gaming, "+clock(d.gaming_start_iso)+"–"+clock(d.gaming_end_iso)+" PT  ·  "+plan,"#c9d1d9",10,500);
+T(12,36,(num(d.session_hours)||2)+" h gaming, "+clock(d.gaming_start_iso)+"–"+clock(d.gaming_end_iso)+" PT  ·  "+plan,"#c9d1d9",10,500);
 var endY;
 if(wide){
 forecast(12,244,58,true);
@@ -4668,6 +4753,7 @@ return "<g class='rv-fridge-indicator' role='img' aria-label='RV fridge ON' tran
 "<text x='28' y='17.5' font-size='12' font-weight='800' fill='#211500'>RV fridge ON</text></g>";
 }
 function buildFlowHtml(data, now) {
+pfNormalize(data);
 const m = flowModel(data);
 const s = m.solar || {};
 const night = s.night === true || ((num(s.total_kw) ?? 0) <= 0.05 && data.weather_is_day === false);
@@ -4996,13 +5082,13 @@ out += "<path d='M" + innerX + "," + yy.toFixed(2) + " H" + (innerX + innerW) + 
 out += "</g></g>";
 out += "<text x='" + c + "' y='" + (y + 19) + "' text-anchor='middle' font-size='" + (key === "wildcat" ? 12 : 11) + "' font-weight='700' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(title) + "</text>";
 out += "<text x='" + c + "' y='" + (y + 52) + "' text-anchor='middle' font-size='29' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='4' paint-order='stroke'>" + fvEsc(soc == null ? "n/a" : Math.round(soc) + "%") + "</text>";
-const capacity = ({ wildcat: 60, printroom: 90, yurt: 27.3 })[key];
+const capacity = pfCap(b,key);
 const energyText = (soc == null ? "n/a" : (capacity * level / 100).toFixed(1)) + " / " + capacity + " kWh";
 out += "<text class='battery-energy' x='" + c + "' y='" + (y + 75) + "' text-anchor='middle' font-size='12.5' font-weight='800' fill='#ffffff' stroke='#0d1117' stroke-width='3' paint-order='stroke'>" + fvEsc(energyText) + "</text>";
 const timeSuffix = dir === "charging" ? "charging" : (dir === "discharging" && num(b.hours_to_empty) != null ? "to empty" : "");
-const measuredV = num(b.voltage_v);
+const measuredV = pfVolt(b,key);
 const measuredMs = Date.parse(String(b.voltage_iso || ""));
-let suffix = measuredV != null && measuredV > 0 ? measuredV.toFixed(1) + " V" : "Voltage n/a";
+let suffix = measuredV != null && measuredV > 0 ? measuredV.toFixed(1) + " V" : timeSuffix;
 let voltageSize = 10;
 if (measuredV != null && measuredV > 0) {
 if (!isFinite(measuredMs)) {
@@ -5215,12 +5301,13 @@ const ok = o.needs_ok ? "  \u00b7 needs OK" : "";
 lines.push({ t: "\u2022 " + flowShedName(o.label || o.key, "Hot Water Shed") + ": " + saved + ok, c: o.needs_ok ? "#f2cc60" : "#c9d1d9", s: 10.5, w: 500, opt: true });
 });
 }
+pfAddCost(lines,data,genRunU);
 const headH = 22;
 const lineH = 16;
 UNLOCK_H = headH + lines.length * lineH + 10;
 unlock += "<g class='unlock'>";
 unlock += "<rect class='unlock-node' x='2' y='" + (TOP + 4) + "' width='386' height='" + (UNLOCK_H - 6) + "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>";
-unlock += txt(12, TOP + 20, "To game tonight", "#e6edf3", 11.5, 700, "start");
+unlock += txt(12, TOP + 20, ((data.powerflow_gaming && data.powerflow_gaming.ended) ? "Gaming ended · next session" : "To game tonight"), "#e6edf3", 11.5, 700, "start");
 unlock += txt(378, TOP + 20, "kWh saved over cloudy stretch", "#8b949e", 9, 500, "end");
 lines.forEach((ln, i) => {
 const y = TOP + headH + 12 + i * lineH;
@@ -5495,7 +5582,8 @@ yurt: {name:"Hot Water Shed", cap:27.3, volts:36},
 printroom: {name:"Power Station", cap:90, volts:48},
 wildcat: {name:"Wildcat shared", cap:60, volts:48}
 };
-const spec=specs[key], b=(fm.banks||{})[key]||{};
+const spec=Object.assign({},specs[key]), b=(fm.banks||{})[key]||{};
+spec.cap=pfCap(b,key);
 const night=solar.night===true || ((num(solar.total_kw)??0)<=0.05 && data.weather_is_day===false);
 const kw=num(solar[key+"_kw"]), daily=num(data[key+"_pv_today_kwh"]);
 const approx=key==="wildcat"?solar.wildcat_approx===true:solar[key+"_approx"]!==false;
@@ -18956,7 +19044,7 @@ Script.complete();
 // >>> PRLNET-OAK239 BEGIN (PRL NET tap summary; installed by /workspace/oak239/install_prl_net.py)
 // Read-only screen opened by tapping the PRL NET bar. Renders data.prl_net from the public feed.
 function pnEsc(s) {
-return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&" + "quot;");
+return String(s == null ? "" : s).replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;").replace(/"/g, "&" + "quot;");
 }
 function pnNum(v, d, prefix, sign, suffix) {
 const n = num(v);
@@ -19004,7 +19092,7 @@ function buildPrlNetHtml(data) {
 const d = data || {};
 const c = d.prl_net || null;
 const o = ["<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><style>" + PN_CSS + "</style></head><body><div class='wrap'>"];
-o.push("<h1>PRL &amp; BTC trading summary</h1>");
+o.push("<h1>PRL \u0026amp; BTC trading summary</h1>");
 if (!c) {
 const sf = d.safetrade || {};
 o.push("<div class='sub'>Trading details are not in the feed yet</div>");
