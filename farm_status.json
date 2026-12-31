@@ -1,6 +1,16 @@
 {
   "updated_pt": "3:19 PM",
   "updated_iso": "2026-12-31T15:19:00-08:00",
+  "grok_usage_pct": 12.9,
+  "grok_usage_observed_iso": "2026-12-31T08:49:21-08:00",
+  "grok_usage_reset_iso": "2027-01-06T22:57:00-08:00",
+  "grok_usage_runout": {
+    "basis": "included",
+    "observed_iso": "2026-12-31T08:49:21-08:00",
+    "reset_iso": "2027-01-06T22:57:00-08:00",
+    "state": "depletes",
+    "at_iso": "2027-01-03T06:37:24-08:00"
+  },
   "farm_ph": 1.04,
   "farm_ph_text": "1.04 PH",
   "rigs_online": 1,
@@ -23,32 +33,32 @@
   "printroom_v_iso": "2026-12-31T15:12:12-08:00",
   "printroom_v_source": "shunt",
   "printroom_v_stale": false,
-  "Farm": "1 1.0PH $2 1PRL-\nY2:79° 37/4 W+ 1.40",
-  "summary_line": "1 1.0PH $2 1PRL-\nY2:79° 37/4 W+ 1.40",
+  "Farm": "1 1.0PH $1 1PRL-\nY2:79° 37/4 W+ 1.41",
+  "summary_line": "1 1.0PH $1 1PRL-\nY2:79° 37/4 W+ 1.41",
   "temps_line": "Y79° PRn/a W1:n/a W2:n/a",
   "volts_line": "W:40% PR:35% Y:88%",
-  "daily_usd": 1.6,
-  "prl_24h": 1.2,
-  "prl_24h_exact": 1.15955673,
-  "prl_24h_basis": "herominers_rolling_24h_balance_plus_payments",
-  "prl_price": 1.4,
-  "prl_price_num": 1.4,
+  "daily_usd": 1.5,
+  "prl_24h": 1.1,
+  "prl_24h_exact": 1.06621815,
+  "prl_24h_basis": "herominers_actual_payouts_24h",
+  "prl_price": 1.41,
+  "prl_price_num": 1.41,
   "prl_sell_signal": false,
   "wildcat_pv_kw": 0.556,
   "wildcat_pv_today_kwh": 17,
   "farm_used_kwh": 4,
   "farm_power_kw": 1.26,
   "wildcat_batt_kw": 0.4,
-  "slot_earnings": "$2/d",
+  "slot_earnings": "$1/d",
   "slot_rigs": "1/4 1.0P",
   "slot_yurt": "Y79°",
   "slot_solar": "0.6kW",
   "slot_batt": 40,
   "slot_pr_v": 35,
-  "slot_prl": "$1.40",
+  "slot_prl": "$1.41",
   "solar_line": "PV 0.6kW (16.8kWh) | W40% PR35%",
   "rigs_line": "1/4 1.0PH | Y79° Pn/a Wn/a/n/a",
-  "earnings_line": "$2/d (1.2 PRL @ $1.40)",
+  "earnings_line": "$1/d (1.1 PRL @ $1.41)",
   "rigs": {
     "yurt": {
       "max_c": 79,
@@ -82,13 +92,13 @@
       "hashrate_24h_avg_source": "hiveos",
       "earnings_share": 1.0,
       "earnings_basis": "hiveos_24h_avg_x_uptime",
-      "daily_usd": 1.6,
-      "prl_24h": 1.2,
+      "daily_usd": 1.5,
+      "prl_24h": 1.1,
       "sdge_daily_cost_usd": 1.5,
       "stop_kind": null,
       "stop_reason": null,
       "downtime_24h_source": "recorded_offline_intervals",
-      "lost_24h_usd": 13.56,
+      "lost_24h_usd": 13.65,
       "lost_24h_prl": 9.88,
       "lost_24h_baseline_ph": 1.36,
       "lost_24h_missing_ph_hrs": 29.1979,
@@ -206,7 +216,7 @@
       "shutdown_since_iso": "2026-12-28T17:30:08-08:00",
       "shutdown_baseline_ph": 1.2,
       "downtime_24h_source": "recorded_offline_intervals",
-      "lost_24h_usd": 13.37,
+      "lost_24h_usd": 13.46,
       "lost_24h_prl": 9.75,
       "lost_24h_baseline_ph": 1.2,
       "lost_24h_missing_ph_hrs": 28.8,
@@ -262,7 +272,7 @@
       "shutdown_since_iso": "2026-12-28T17:25:35-08:00",
       "shutdown_baseline_ph": 1.4,
       "downtime_24h_source": "recorded_offline_intervals",
-      "lost_24h_usd": 15.6,
+      "lost_24h_usd": 15.7,
       "lost_24h_prl": 11.37,
       "lost_24h_baseline_ph": 1.4,
       "lost_24h_missing_ph_hrs": 33.6,
@@ -452,7 +462,7 @@
           0.0
         ],
         "day_end_iso": "2026-12-31T16:59-08:00",
-        "text": "Not charging",
+        "text": "Charging slowly; not full today",
         "rigs": [
           {
             "key": "wildcat1",
@@ -559,7 +569,7 @@
   "downtime_24h_unintentional_h": {},
   "lost_24h_basis": "normal_full_power_v1",
   "lost_24h_prl_per_ph_day": 8.123,
-  "lost_24h_price": 1.4,
+  "lost_24h_price": 1.41,
   "miner_update_available": false,
   "miner_update_name": "OneZeroMiner",
   "miner_installed_version": "1.8.7",
@@ -1051,16 +1061,6 @@
   "never_stop_rig_ids": [
     10972418
   ],
-  "grok_usage_pct": 12.9,
-  "grok_usage_observed_iso": "2026-12-31T08:49:21-08:00",
-  "grok_usage_reset_iso": "2027-01-06T22:57:00-08:00",
-  "grok_usage_runout": {
-    "basis": "included",
-    "observed_iso": "2026-12-31T08:49:21-08:00",
-    "reset_iso": "2027-01-06T22:57:00-08:00",
-    "state": "depletes",
-    "at_iso": "2027-01-03T06:37:24-08:00"
-  },
   "power_transfer": {
     "state": "red",
     "short_label": "XFER",
@@ -1278,16 +1278,16 @@
     "from_pt": "3:19 PM",
     "mining": {
       "avg_ph": 0.13,
-      "prl": 1.2,
-      "usd": 1.6,
-      "price": 1.4,
+      "prl": 1.1,
+      "usd": 1.5,
+      "price": 1.41,
       "kwh": 4.0,
       "uptime_pct": 3.1,
-      "lost_usd": 51.65,
+      "lost_usd": 51.93,
       "eff_th_w": 0.78,
       "sdge_rate": 0.413,
       "sdge_cost": 1.5,
-      "earn_per_kwh": 0.4,
+      "earn_per_kwh": 0.375,
       "rigs": [
         {
           "k": "yurt",
@@ -1296,9 +1296,9 @@
           "up_pct": 100.0,
           "mode": "160W heat",
           "kwh": 3.7,
-          "prl": 1.2,
-          "usd": 1.6,
-          "lost_usd": 13.56,
+          "prl": 1.1,
+          "usd": 1.5,
+          "lost_usd": 13.65,
           "cause": "eco mode",
           "cause_kind": "eco"
         },
@@ -1324,7 +1324,7 @@
           "kwh": 0.0,
           "prl": 0.0,
           "usd": 0.0,
-          "lost_usd": 13.37,
+          "lost_usd": 13.46,
           "cause": "manual hold",
           "cause_kind": "hold"
         },
@@ -1337,7 +1337,7 @@
           "kwh": 0.0,
           "prl": 0.0,
           "usd": 0.0,
-          "lost_usd": 15.6,
+          "lost_usd": 15.7,
           "cause": "manual hold",
           "cause_kind": "hold"
         }
@@ -2771,7 +2771,7 @@
   },
   "solar_forecast_mppt_share": 0.2182,
   "gaming_hours_tonight": 3.5,
-  "gaming_budget_text": "Gaming tonight: up to 3.5 h for all 4 PCs (Power Station 35%, Wildcat 40%; tomorrow cloudy, 5 cloudy days ahead). Turn Power Transfer on while you play; stop at Wildcat 40% or when the banks even out.",
+  "gaming_budget_text": "Gaming tonight: up to 3.5 h for all 4 PCs (Power Station 35%, Wildcat 40%; tomorrow cloudy, 5 cloudy days ahead). Power Transfer is off; leave it off while Wildcat is at its 40% reserve. The higher gaming estimate assumes only energy above that reserve is transferred.",
   "gaming_budget_basis": {
     "gaming_on_generator": {
       "source": "storm_propane.with_gaming",
@@ -2952,7 +2952,9 @@
       }
     ],
     "warnings": [],
-    "source": "gaming_budget.shared_gaming_forecast"
+    "source": "gaming_budget.shared_gaming_forecast",
+    "power_transfer_actual_on": false,
+    "power_transfer_on_basis": "Forecast scenario that extends gaming runtime; not the current switch state."
   },
   "heat_pump_hours_now": 0.0,
   "heat_pump_ok": false,
@@ -3120,7 +3122,8 @@
         "shared_gaming_hours": 3.5,
         "same_forecast_model_as_gaming": true
       },
-      "basis": "Cloudy forecast from the same model as gaming runtime, with solar reduced by at least 10%. Current loads and any recorded upcoming gaming; no additional gaming. Each bank's lowest energy before its next solar recovery, minus its critical floor, summed across all three banks."
+      "basis": "Cloudy forecast from the same model as gaming runtime, with solar reduced by at least 10%. Current loads and any recorded upcoming gaming; no additional gaming. Each bank's lowest energy before its next solar recovery, minus its critical floor, summed across all three banks.",
+      "power_transfer_actual_on": false
     },
     "gaming_4pc": {
       "label": "2 PCs · until 4:05 PM",
@@ -4760,6 +4763,6 @@
     "ok": true,
     "fails": 0,
     "warns": 0,
-    "checked_iso": "2026-12-31T15:19:23-08:00"
+    "checked_iso": "2026-12-31T15:19:42-08:00"
   }
 }
