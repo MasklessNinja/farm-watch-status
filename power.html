@@ -57,7 +57,7 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 }
 #power-details{flex:none;position:relative;border-top:1px solid #30363d;margin-top:3px;padding-top:3px;color:#a0aab6;font-size:12px}
 #power-details>summary{cursor:pointer;text-align:center;padding:5px;list-style-position:inside;user-select:none}
-#details-body{position:absolute;z-index:8;bottom:100%;left:0;right:0;max-height:75vh;overflow:auto;background:#0d1117;border:1px solid #484f58;border-radius:12px;padding:12px;box-shadow:0 -8px 30px rgba(0,0,0,.6)}
+#details-body{position:absolute;z-index:8;bottom:100%;left:0;right:0;max-height:75vh;overflow:auto;background:#0d1117;background-color:#0d1117;opacity:1;border:1px solid #484f58;border-radius:12px;padding:12px;box-shadow:0 -8px 30px rgba(0,0,0,.6)}
 #details-gaming{display:grid;grid-template-columns:1fr;gap:12px}
 .detail-svg{display:block;width:100%;height:auto}
 #power-details .lg{font-size:12px;gap:4px 12px}
@@ -97,7 +97,7 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .errpill.nodata .err-val{color:#8b949e}
 .det-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
 @media(min-width:720px){.det-grid{grid-template-columns:1fr 1fr}}
-.det-card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:10px 12px;color:#e6edf3}
+.det-card{background:#161b22;background-color:#161b22;opacity:1;border:1px solid #30363d;border-radius:10px;padding:10px 12px;color:#e6edf3}
 .det-card.full{grid-column:1 / -1}
 .det-card h3{margin:0 0 6px;font-size:13px;font-weight:700;color:#ffffff;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .det-sub{font-size:11.5px;color:#9da7b3;margin:0 0 8px;line-height:1.35}
@@ -539,11 +539,11 @@ body{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:calc(2px + 
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="errpill nodata" id="pred-err-pill" type="button" title="Prediction error vs measured shunts (tap for details)">Err <span class="err-val">…</span></button><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
-<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
+<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display & Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
 <div id="generator-layout"><section id="generator-panel" aria-label="Generator" hidden></section><main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main></div>
-<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy &amp; legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
+<div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy & legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
 <footer class="ft" id="foot"></footer>
-<div class="sleep">To keep the screen on: iPad Settings &gt; Display &amp; Brightness &gt; Auto-Lock &gt; Never.</div>
+<div class="sleep">To keep the screen on: iPad Settings > Display & Brightness > Auto-Lock > Never.</div>
 </div></details>
 <div id="power-ticker" hidden role="region" aria-label="Farm information ticker" title="Tap to pause or resume"><div class="ticker-track"><div class="ticker-group" id="ticker-content"></div><div class="ticker-group" id="ticker-copy" aria-hidden="true"></div></div></div>
 </div>
@@ -871,7 +871,7 @@ function stormPropanePanel(data, top) {
     const sp = data && data.storm_propane && typeof data.storm_propane === "object" ? data.storm_propane : null;
     if (!sp || sp.error || sp.needed == null) return { svg: "", height: 0 };
     const n = v => (typeof v === "number" && isFinite(v)) ? v : null;
-    const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const esc = s => String(s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
     const gal = n(sp.gallons), usd = n(sp.full_cost_usd);
     const wg = sp.with_gaming && typeof sp.with_gaming === "object" ? sp.with_gaming : null;
     const through = sp.through_label ? String(sp.through_label) : "";
@@ -902,9 +902,72 @@ function stormPropanePanel(data, top) {
     return { svg: "", height: 0 };
   }
 }
+// oak345: generator-run mode helpers
+function oak345GenRunning(data) {
+  var g = data && data.generator;
+  return !!(g && typeof g === "object" && g.running === true);
+}
+function oak345YurtHeld(data) {
+  var y = data && data.rigs && data.rigs.yurt;
+  return !!(y && typeof y === "object" && y.stop_kind === "intentional");
+}
+function oak345InvolvesYurtStop(it) {
+  if (!it || typeof it !== "object") return false;
+  if (it.key === "yurt_stop") return true;
+  return Array.isArray(it.actions) && it.actions.indexOf("yurt_stop") >= 0;
+}
+function oak345Wrap(text, max) {
+  var words = String(text || "").split(/\s+/), out = [], cur = "";
+  for (var i = 0; i < words.length; i++) {
+    var next = cur ? cur + " " + words[i] : words[i];
+    if (next.length > max && cur) { out.push(cur); cur = words[i]; } else cur = next;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function oak345Num(v) {
+  return (typeof v === "number" && isFinite(v)) ? v : null;
+}
+function generatorRunPlanPanel(data, top) {
+  var g = data.generator || {};
+  var lines = [];
+  var at = g.stop_at_pt ? String(g.stop_at_pt) : null;
+  var soc = oak345Num(g.stop_target_soc);
+  var mins = oak345Num(g.stop_in_min);
+  var head = at ? ("Shut off at " + at) : "Shut-off time not set yet";
+  if (at && mins != null) {
+    if (mins <= 0 || g.stop_status === "now") head += " \u00b7 good time to turn it off now";
+    else head += " \u00b7 in " + (mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min");
+  }
+  if (soc != null) head += " \u00b7 target " + (Math.round(soc * 10) / 10) + "%";
+  lines.push({t: head, c: "#f2cc60", s: 12.5, w: 700});
+  if (g.stop_reason) oak345Wrap(g.stop_reason, 62).forEach(function(t) { lines.push({t: t, c: "#c9d1d9", s: 10.5, w: 500}); });
+  var game = "Gaming tonight: covered by the generator" + (at ? " until " + at : " while it runs");
+  lines.push({t: game, c: "#8fd19e", s: 11, w: 700});
+  if (g.yurt_plan) oak345Wrap("Yurt: " + g.yurt_plan, 62).forEach(function(t) { lines.push({t: t, c: "#ffd8a8", s: 10.5, w: 600}); });
+  var after = "After shut-off: batteries carry the loads with the Yurt rig off";
+  var sav = oak345Num(g.savings_vs_run_long_usd);
+  if (sav != null && sav > 0) after += " \u00b7 saves about $" + Math.round(sav) + " vs running long";
+  oak345Wrap(after, 62).forEach(function(t) { lines.push({t: t, c: "#c9d1d9", s: 10.5, w: 500}); });
+  var fuel = oak345Num(g.fuel_left_gal), empty = g.empty_at_pt ? String(g.empty_at_pt) : null;
+  if (fuel != null) lines.push({t: "Propane left " + fuel.toFixed(1) + " gal" + (empty ? " \u00b7 tanks empty ~" + empty + " if left running" : ""), c: "#8b949e", s: 10, w: 500});
+  var height = 30 + lines.length * 16 + 8;
+  var out = "<g class='shed-panel generator-run-plan'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
+    "' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
+    "<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Generator run plan</text>" +
+    "<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>generator running &middot; Pacific time</text>";
+  lines.forEach(function(ln, i) {
+    out += "<text class='run-plan-line' x='12' y='" + (top + 41 + i * 16) + "' font-size='" + ln.s + "' font-weight='" + ln.w + "' fill='" + ln.c + "'>" + fvEsc(ln.t) + "</text>";
+  });
+  out += "</g>";
+  return {svg: out, height: height + 10};
+}
 function shedCountdownPanel(data, top) {
+  if (oak345GenRunning(data)) return generatorRunPlanPanel(data, top);
   var api = shedCountdownTick(null);
+  var yurtHeld = oak345YurtHeld(data);
   var items = Array.isArray(data.shed_countdowns) ? data.shed_countdowns.filter(function(it) {
+    if (yurtHeld && oak345InvolvesYurtStop(it)) return false;
     return it && typeof it === "object" && !(it.conditional === true &&
       (it.key === "printers_if_printing" || (Array.isArray(it.actions) && it.actions.indexOf("printers_if_printing") >= 0)));
   }).slice() : [];
@@ -1028,8 +1091,13 @@ function gamingTargetPanel(data, top, wide) {
   }
   var D = day(d.sunset_iso);
   var title = "Battery needed by " + D + " sunset, " + clock(d.sunset_iso);
-  var plan = d.yurt_running === false ? "current plan, Yurt stopped" : "current plan, Yurt running";
-  var alt = d.if_yurt_stopped && d.if_yurt_stopped.by_pcs ? d.if_yurt_stopped : null;
+  var yurtHeldT = oak345YurtHeld(data);
+  var plan = d.yurt_running === false ? (yurtHeldT ? "current plan, Yurt rig off (planned pause)" : "current plan, Yurt stopped") : "current plan, Yurt running";
+  var genInc = d.generator_charge_included && typeof d.generator_charge_included === "object" ? d.generator_charge_included : null;
+  if (oak345GenRunning(data) && genInc && oak345Num(genInc.kwh) != null) {
+    plan += " + generator charge" + (genInc.until_pt ? " to " + String(genInc.until_pt) : "");
+  }
+  var alt = !yurtHeldT && d.if_yurt_stopped && d.if_yurt_stopped.by_pcs ? d.if_yurt_stopped : null;
 
   function forecast(left,width,y,vertical) {
     T(left,y,"Forecast at " + D + " sunset","#c9d1d9",10.5,700);
@@ -1240,7 +1308,7 @@ function buildFlowHtml(data, now) {
   const rigLink = (id, from, to, rig, color, name) => {
     const r = rig || {};
     const kw = num(r.kw);
-    const inactive = r.state === "hold" || r.state === "off" || (kw != null && kw <= 0.02);
+    const inactive = r.state === "hold" || r.state === "off" || r.state === "stopped" || (kw != null && kw <= 0.02);
     const a = nodes[from], b = nodes[to];
     addLink({ id: id, d: "M" + cx(a) + ",244 C" + cx(a) + ",320 " + cx(b) + ",300 " + cx(b) + ",372", kw: inactive ? 0 : kw,
       approx: r.approx === true, color: color, lx: cx(b), ly: 0, below: true,
@@ -1616,7 +1684,7 @@ function buildFlowHtml(data, now) {
   const rigNode = (n, title, rig, name) => {
     const r = rig || {};
     const kw = num(r.kw);
-    const inactive = r.state === "hold" || r.state === "off" || (kw != null && kw <= 0.02);
+    const inactive = r.state === "hold" || r.state === "off" || r.state === "stopped" || (kw != null && kw <= 0.02);
     const col = inactive ? "#6e7681" : MINE;
     const val = inactive ? (r.state === "hold" ? "hold" : (r.state === "off" ? "off" : "stopped")) : (kw == null ? "n/a" : flowKw(kw, r.approx === true));
     const sub = (!inactive && r.state === "stopped") ? "stopped" : (r.approx === true && !inactive ? "standby est." : "");
@@ -1710,7 +1778,9 @@ function buildFlowHtml(data, now) {
     const TOP = 446 + LOWER_SHIFT + 134 + PILL_SPACE;
     const sf = data.gaming_shortfall_kwh && typeof data.gaming_shortfall_kwh === "object" ? data.gaming_shortfall_kwh : null;
     const plan = data.gaming_unlock_plan && typeof data.gaming_unlock_plan === "object" ? data.gaming_unlock_plan : null;
-    const opts = Array.isArray(data.gaming_unlock_options) ? data.gaming_unlock_options : [];
+    const yurtHeldU = oak345YurtHeld(data);
+    const genRunU = oak345GenRunning(data);
+    const opts = (Array.isArray(data.gaming_unlock_options) ? data.gaming_unlock_options : []).filter((o) => !(yurtHeldU && oak345InvolvesYurtStop(o)));
     const byPcs = data.gaming_hours_by_pcs && typeof data.gaming_hours_by_pcs === "object" ? data.gaming_hours_by_pcs : null;
     if (sf || plan || byPcs) {
       const kwh = (v) => (num(v) == null ? "n/a" : (Math.round(num(v) * 10) / 10).toFixed(1));
@@ -1722,6 +1792,11 @@ function buildFlowHtml(data, now) {
       };
       const lines = [];
       const NO_GAME_RED = "#ff6b6b";
+      if (genRunU) {
+        const gU = data.generator || {};
+        lines.push({ t: "Gaming tonight is covered by the generator" + (gU.stop_at_pt ? " until " + String(gU.stop_at_pt) : " while it runs"), c: "#8fd19e", s: 11, w: 700 });
+        if (gU.yurt_plan) lines.push({ t: String(gU.yurt_plan), c: "#ffd8a8", s: 10.5, w: 600 });
+      } else {
       if (sf) lines.push({ t: "2 h session needs " + kwh(sf["2h"]) + " kWh more  \u00b7  1 h needs " + kwh(sf["1h"]) + " kWh", c: "#e6edf3", s: 11, w: 700 });
       if (byPcs) lines.push({ t: [1, 2, 3, 4].map((n) => n + (n === 1 ? " PC " : " PCs ") + pcHrs(byPcs[String(n)])).join("  \u00b7  "), c: "#8fd19e", s: 10.5, w: 600, parts: [1, 2, 3, 4].flatMap((n) => {
         const v = byPcs[String(n)], h = num(v);
@@ -1775,6 +1850,12 @@ function buildFlowHtml(data, now) {
         const ok = o.needs_ok ? "  \u00b7 needs OK" : "";
         lines.push({ t: "\u2022 " + flowShedName(o.label || o.key, "Hot Water Shed") + ": " + saved + ok, c: o.needs_ok ? "#f2cc60" : "#c9d1d9", s: 10.5, w: 500, opt: true });
       });
+      }
+      if (genRunU) {
+        for (let li = lines.length - 1; li >= 0; li--) {
+          if (lines[li].t.indexOf("covered by the generator") < 0 && !(data.generator && data.generator.yurt_plan && lines[li].t === String(data.generator.yurt_plan))) lines.splice(li, 1);
+        }
+      }
       const headH = 22;
       const lineH = 16;
       UNLOCK_H = headH + lines.length * lineH + 10;
@@ -2895,6 +2976,13 @@ function layoutLargeDiagram(svg, area) {
     }
   }
 
+  var runPlan=!!(L.shed && L.shed.classList && L.shed.classList.contains("generator-run-plan"));
+  if(runPlan){
+    // oak345: the run plan has no option rows; give it room for its text lines.
+    var planLines=L.shed.querySelectorAll(".run-plan-line").length;
+    genH=Math.max(genH, Math.min(H-genY-150, 70+planLines*(wide?30:34)));
+  }
+
   if(L.shed){
     var rows=Array.prototype.slice.call(L.shed.querySelectorAll(".shed-row"));
     var primary=L.shed.querySelector(".shed-row[data-primary='1']");
@@ -3264,6 +3352,69 @@ function layoutLargeDiagram(svg, area) {
   drawLargeInternal(svg,L);
   shedCountdownTick(svg);
   oak293PlaceStormPropane(svg, area, fullH, stormReserve, stormRowPx, stormGapPx);
+  try { oak345LayoutRunPlan(svg); } catch (e) {}
+}
+
+function oak345ShiftDown(el, dy) {
+  if (!el) return;
+  var t = el.getAttribute("transform");
+  el.setAttribute("transform", "translate(0," + dy + ")" + (t ? " " + t : ""));
+}
+function oak345LayoutRunPlan(svg) {
+  var plan = svg.querySelector(".generator-run-plan");
+  if (!plan) return;
+  var node = plan.querySelector(".shed-node");
+  if (!node) return;
+  var x = parseFloat(node.getAttribute("x")), y = parseFloat(node.getAttribute("y"));
+  var w = parseFloat(node.getAttribute("width")), h = parseFloat(node.getAttribute("height"));
+  var title = plan.querySelector(".shed-title");
+  var titleSize = title ? parseFloat(title.getAttribute("font-size")) || 22 : 22;
+  var lines = Array.prototype.slice.call(plan.querySelectorAll(".run-plan-line"));
+  if (!lines.length) return;
+  var top = y + titleSize + 26;
+  var wantStep = w >= 700 ? 32 : 30;
+  var need = (top - y) + lines.length * wantStep + 12;
+  if (h < need - 0.5 && plan.getAttribute("data-oak345-grown") === "1") {
+    node.setAttribute("height", String(need));
+    h = need;
+  } else if (h < need - 0.5) {
+    var dy = need - h;
+    var svgBox = svg.getBoundingClientRect();
+    var vb0 = (svg.getAttribute("viewBox") || "0 0 1000 1000").split(/\s+/).map(Number);
+    var unit = svgBox.height > 0 ? vb0[3] / svgBox.height : 1;
+    var nodeBottomScreen = node.getBoundingClientRect().bottom;
+    node.setAttribute("height", String(need));
+    h = need;
+    plan.setAttribute("data-oak345-grown", "1");
+    var moved = [];
+    Array.prototype.forEach.call(svg.children, function(el) {
+      if (el === plan || el.tagName === "defs") return;
+      var r = el.getBoundingClientRect();
+      if (r.height <= 0 && r.width <= 0) return;
+      if (r.top >= nodeBottomScreen - 3) {
+        oak345ShiftDown(el, dy);
+        moved.push(el);
+      }
+    });
+    svg.setAttribute("viewBox", vb0[0] + " " + vb0[1] + " " + vb0[2] + " " + (vb0[3] + dy));
+  }
+  var avail = y + h - 10 - top;
+  var step = Math.min(wantStep, avail / lines.length);
+  var size = Math.max(11, Math.min(22, step * 0.68));
+  lines.forEach(function(ln, i) {
+    ln.removeAttribute("transform");
+    ln.setAttribute("x", String(x + 18));
+    ln.setAttribute("y", String(top + step * i + step * 0.72));
+    ln.setAttribute("font-size", String(size));
+    ln.removeAttribute("textLength");
+    ln.removeAttribute("lengthAdjust");
+    var len = 0;
+    try { len = ln.getBBox().width; } catch (e) { len = 0; }
+    if (len > w - 36) {
+      ln.setAttribute("textLength", String(w - 36));
+      ln.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    }
+  });
 }
 
 function drawLargeInternal(svg,L){
@@ -3556,14 +3707,19 @@ function powerTickerItems(d){
     add("⚡ Power Transfer",on?"ON"+(power!==null?" · "+f(power,2)+" kW received":""):"OFF");
   }
 
-  var countdowns=Array.isArray(d.shed_countdowns)?d.shed_countdowns.filter(function(x){return x&&typeof x==="object";}):[];
+  var countdowns=Array.isArray(d.shed_countdowns)?d.shed_countdowns.filter(function(x){return x&&typeof x==="object"&&!(oak345YurtHeld(d)&&oak345InvolvesYurtStop(x));}):[];
+  if(oak345GenRunning(d)){
+    var gg=d.generator;
+    add("Generator run plan",(gg.stop_at_pt?"Shut off at "+gg.stop_at_pt:"Shut-off time not set")+(gg.stop_target_soc!=null?" · target "+gg.stop_target_soc+"%":"")+" · gaming covered by the generator"+(gg.yurt_plan?" · "+gg.yurt_plan:""));
+    countdowns=[];
+  }
   var generator=null;
   countdowns.forEach(function(x){if(!generator&&x.primary)generator=x;});
   if(!generator)countdowns.forEach(function(x){if(!generator&&x.status==="countdown")generator=x;});
   if(generator){
     var desc=shedCountdownTick(null).describe(generator);
     if(desc&&desc.text&&desc.text!=="n/a")add("Keep off the generator",str(generator.label||generator.key)+" — "+desc.text+(generator.needs_ok&&generator.status==="countdown"?" · needs OK":""));
-  }else if(str(d.shed_status_summary))add("Keep off the generator",str(d.shed_status_summary));
+  }else if(str(d.shed_status_summary)&&!oak345GenRunning(d)&&!(oak345YurtHeld(d)&&/yurt stop/i.test(str(d.shed_status_summary))))add("Keep off the generator",str(d.shed_status_summary));
 
   var gal=first(d.propane_combined_lifetime_gal,summary.propane_combined_lifetime_gal,d.propane_equiv_lifetime_gal,summary.propane_equiv_lifetime_gal);
   var dollars,hours=first(d.power_transfer_lifetime_generator_h,summary.power_transfer_lifetime_generator_h);
@@ -3784,7 +3940,32 @@ function renderExtraPanels(d) {
     var gpHasFull = gpBreakdown.length > 0;
     var gh = "<div class='det-card'><h3><span>" + (gpHasFull ? "Full Generator Operating Cost for Gaming" : "Generator Propane Cost for Gaming") + "</span><span class='det-badge ord'>Estimates</span></h3>";
     if (gp && fg && Array.isArray(gp.rows) && gp.rows.length) {
-      gh += "<p class='det-sub'>" + fvEsc(gp.generator_model_note || "") + " Propane at $" + Number(gp.propane_usd_per_gal || 3.99).toFixed(2) + "/gal. Total ~$" + Number(fg.usd_1h).toFixed(2) + "/h for the whole generator.</p>";
+      // oak345: while the generator runs, use its live burn and cost per hour instead of the full-load estimate.
+      var liveG = oak345GenRunning(d) ? d.generator : null;
+      var liveCost = liveG ? oak345Num(liveG.cost_per_h_usd) : null;
+      var liveBurn = liveG ? oak345Num(liveG.burn_gal_h) : null;
+      var baseCost = num(fg.usd_1h);
+      var liveScale = (liveCost != null && liveCost > 0 && baseCost != null && baseCost > 0) ? liveCost / baseCost : null;
+      var gpNote = gp.generator_model_note || "";
+      if (liveScale != null) {
+        gp = JSON.parse(JSON.stringify(gp));
+        fg = gp.full_generator;
+        var scaleKeys = ["usd_per_h", "full_usd_1h", "full_usd_2h", "full_usd_4h", "full_usd_per_pc_h", "full_usd_per_pc_2h", "full_usd_per_pc_4h", "pc_only_usd_h", "pc_only_usd_2h", "pc_only_usd_4h"];
+        var scaleObj = function(o) { scaleKeys.forEach(function(k) { if (num(o[k]) != null) o[k] = num(o[k]) * liveScale; }); };
+        (Array.isArray(gp.breakdown) ? gp.breakdown : []).forEach(scaleObj);
+        gp.rows.forEach(scaleObj);
+        ["usd_1h", "usd_2h", "usd_4h"].forEach(function(k) { if (num(fg[k]) != null) fg[k] = num(fg[k]) * liveScale; });
+        ["low_usd_per_h", "high_usd_per_h", "total_usd_per_h", "fuel_usd_per_h"].forEach(function(k) { if (num(gp[k]) != null) gp[k] = num(gp[k]) * liveScale; });
+        if (liveBurn != null) {
+          ["gal_1h", "gal_2h", "gal_4h"].forEach(function(k, i) { fg[k] = liveBurn * [1, 2, 4][i]; });
+        }
+        gpBreakdown = Array.isArray(gp.breakdown) ? gp.breakdown : [];
+        gpNote = "Generator running now: about " + (liveBurn != null ? liveBurn.toFixed(2) + " gal/h" : "n/a") + " and $" + liveCost.toFixed(2) + "/h at the current load" + (liveG.output_source === "measured" ? " (measured)" : " (estimated)") + ", including propane, oil, parts, wear and tax. The breakdown and player splits are scaled from the full-load estimate to this live cost.";
+        gh = gh.replace("Full Generator Operating Cost for Gaming", "Generator Operating Cost for Gaming (live)");
+      } else {
+        gpNote = "Full-load estimate" + (liveG ? "" : " (generator not running)") + ". " + gpNote;
+      }
+      gh += "<p class='det-sub'>" + fvEsc(gpNote) + " Propane at $" + Number(gp.propane_usd_per_gal || 3.99).toFixed(2) + "/gal. Total ~$" + Number(fg.usd_1h).toFixed(2) + "/h for the whole generator.</p>";
       if (gpHasFull) {
         gh += "<table class='det-table generator-cost-breakdown' style='margin-bottom:8px'><thead><tr><th>Operating cost</th><th style='text-align:right'>Per hour</th></tr></thead><tbody>";
         gpBreakdown.forEach(function(item) {
