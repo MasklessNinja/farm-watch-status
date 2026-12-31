@@ -16669,7 +16669,7 @@ var WEATHERS = [
   ["fog", "Fog"]
 ];
 var missing = (v) => v === null || v === void 0 || v === "" || typeof v === "number" && !Number.isFinite(v);
-var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;" })[c]);
+var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "\u0026amp;", "<": "\u0026lt;", ">": "\u0026gt;", '"': "\u0026quot;", "'": "\u0026#39;" })[c]);
 var num2 = (v, d = 0) => Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 function fmtHash(v) {
   const n = Number(v);
@@ -16928,7 +16928,7 @@ function createUI(root, api = {}) {
       <button class="pm-glass pm-icon" data-el="feedBtn" aria-label="Events">${ICONS.bell}<span class="pm-badge" data-el="badge" hidden></span></button>
     </div>
     <div class="pm-glass pm-panel closed" data-el="panel" aria-hidden="true">
-      <h3>Time & weather <button data-el="live" >Back to live</button></h3>
+      <h3>Time and weather <button data-el="live" >Back to live</button></h3>
       <div class="pm-lbl"><span>Time of day</span><b data-el="timeLbl">Live</b></div>
       <input class="pm-range" data-el="time" type="range" min="0" max="24" step="0.25" value="12" aria-label="Preview time of day">
       <div class="pm-lbl"><span>Weather</span><b data-el="wxLbl">Live</b></div>
