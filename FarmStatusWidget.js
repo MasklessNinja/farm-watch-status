@@ -4722,18 +4722,31 @@ const col = state === "deficit" ? "#ff7b72" : state === "surplus" ? "#56e08a" : 
 const bg = state === "deficit" ? "#2b171a" : state === "surplus" ? "#10291c" : "#161b22";
 const x = i === 0 ? 12 : 203, y = 321, w = 175, h = 25;
 const value = k == null ? "n/a" : (state === "deficit" ? "−" : "+") + Math.abs(k).toFixed(1) + " kWh";
-out += "<g class='battery-balance-badge' data-balance='" + item[0] + "' data-state='" + state + "'>";
-out += "<title>" + fvEsc(item[3] + " " + (k == null ? "Unavailable." : value + " versus reserve.")) + "</title>";
-out += "<rect class='battery-balance-box' x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' rx='12.5' fill='" + bg + "' stroke='" + col + "' stroke-width='1'/>";
-out += "<g class='battery-balance-icon' transform='translate(" + (x + 6) + "," + (y + 3) + ") scale(.62)' fill='none' stroke='" + col + "' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'>";
+let pillState = state, pillCol = col, pillBg = bg, pillValue = value;
+let pillLabel = item[1], pillFull = item[2];
+let pillTitle = item[3] + " " + (k == null ? "Unavailable." : value + " versus reserve.");
+if (i === 1) {
+  const gh = num(data.gaming_hours_tonight), cap = num(data.gaming_max_hours);
+  pillState = gh == null ? "unavailable" : (Math.round(gh * 10) / 10 <= 0 ? "deficit" : "surplus");
+  pillCol = pillState === "deficit" ? "#ff7b72" : pillState === "surplus" ? "#56e08a" : "#c9d1d9";
+  pillBg = pillState === "deficit" ? "#2b171a" : pillState === "surplus" ? "#10291c" : "#161b22";
+  pillLabel = "4 PCs ·";
+  pillFull = pillLabel;
+  pillValue = gh == null ? "n/a" : (cap != null && gh >= cap ? String(gh) + "h+" : (Math.round(gh * 10) / 10) + " h") + " available";
+  pillTitle = "Gaming time available for all 4 PCs: " + pillValue + ".";
+}
+out += "<g class='battery-balance-badge' data-balance='" + item[0] + "' data-state='" + pillState + "'>";
+out += "<title>" + fvEsc(pillTitle) + "</title>";
+out += "<rect class='battery-balance-box' x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' rx='12.5' fill='" + pillBg + "' stroke='" + pillCol + "' stroke-width='1'/>";
+out += "<g class='battery-balance-icon' transform='translate(" + (x + 6) + "," + (y + 3) + ") scale(.62)' fill='none' stroke='" + pillCol + "' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'>";
 if (i === 0) {
 out += "<path d='M6,19 H21 C25,19 26,15 24,12 C23,10 21,10 20,10 C19,4 10,3 8,10 C2,10 1,19 6,19 Z'/>";
 } else {
 out += "<path d='M7,7 H20 C23,7 25,10 26,16 C27,22 23,23 20,19 L18,17 H9 L7,19 C4,23 0,22 1,16 C2,10 4,7 7,7 Z M7,10 V15 M4.5,12.5 H9.5 M18,11 H18.1 M22,14 H22.1'/>";
 }
 out += "</g>";
-out += "<text class='battery-balance-label' data-full='" + fvEsc(item[2]) + "' x='" + (x + 27) + "' y='" + (y + 16) + "' font-size='10.5' font-weight='600' fill='#ffffff'>" + fvEsc(item[1]) + "</text>";
-out += "<text class='battery-balance-value' x='" + (x + w - 8) + "' y='" + (y + 17) + "' text-anchor='end' font-size='14' font-weight='800' fill='" + col + "'>" + value + "</text>";
+out += "<text class='battery-balance-label' data-full='" + fvEsc(pillFull) + "' x='" + (x + 27) + "' y='" + (y + 16) + "' font-size='10.5' font-weight='600' fill='#ffffff'>" + fvEsc(pillLabel) + "</text>";
+out += "<text class='battery-balance-value' x='" + (x + w - 8) + "' y='" + (y + 17) + "' text-anchor='end' font-size='14' font-weight='800' fill='" + pillCol + "'>" + pillValue + "</text>";
 out += "</g>";
 });
 return out + "</g>";
