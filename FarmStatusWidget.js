@@ -4,7 +4,13 @@ const FEED_BACKUP_URL = "https://api.github.com/repos/__FARM_P_GH_USER__/farm-wa
 const FEED_BACKUP_ACCEPT = "application/vnd.github.raw+json";
 const FEED_TIMEOUTS_S = [8, 6, 6];
 
+if (!config.runsInWidget && typeof args !== "undefined" && args && args.queryParameters && args.queryParameters.view === "oakleychat") {
+Safari.open(oakleyChatLink());
+Script.complete();
+return;
+}
 const fm = FileManager.local();
+function oakleyChatLink(){return "__FARM_P_CHAT_URL__";}
 const cachePath = fm.joinPath(fm.documentsDirectory(), "farm_status_cache.json");
 function isFarmFeed(data) {
 if (!data || typeof data !== "object" || Array.isArray(data)) return false;
@@ -3001,8 +3007,8 @@ q.push("shown=" + encodeURIComponent(String(trim.fullNote || "")));
 return "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?" + q.join("&");
 }
 function alertTapAction(data, alert, srStatus, feedAgeMin, cached) {
-if (!data || cached) return null;                       // cached copy: never actionable
-if (feedAgeMin == null || feedAgeMin > 45) return null;  // stale or unknown age
+if (!data || cached) return null;
+if (feedAgeMin == null || feedAgeMin > 45) return null;
 if (String(data.alert_level || "none") !== "none") return null;
 if (!srStatus || !srStatus.isRed || !srStatus.fullNote) return null;
 if (String(alert.text || "").indexOf(srStatus.fullNote) < 0) return null; // bar must show the suggestion
@@ -3072,6 +3078,13 @@ if (hours < 9.95) return "~" + (Math.round(hours * 10) / 10).toFixed(1).replace(
 if (hours < 47.5) return "~" + Math.round(hours) + "h";
 return "~" + Math.round(hours / 24) + "d";
 }
+function fvStaleLimit() {
+let h;
+try { h = Number(new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles",hour:"2-digit",hourCycle:"h23"}).format(new Date())); }
+catch (e) { h = new Date().getHours(); }
+return h >= 22 || h < 7 ? 90 : 45;
+}
+function fvStaleCritical(age) { const l=fvStaleLimit(); return age > (l===90 ? 135 : 90); }
 function alertDisplay(data, ageMin) {
 let level = String(data.alert_level || "none");
 let text = String(data.alert_text || "");
@@ -3079,8 +3092,8 @@ if (!text) {
 level = "none";
 text = "All clear";
 }
-if (ageMin != null && ageMin > 45) {
-const staleLevel = ageMin > 90 ? "crit" : "warn";
+if (ageMin != null && ageMin > fvStaleLimit()) {
+const staleLevel = fvStaleCritical(ageMin) ? "crit" : "warn";
 if (alertRank(staleLevel) >= alertRank(level)) {
 level = staleLevel;
 text = "Feed stale (" + Math.round(ageMin) + "m)";
@@ -3122,7 +3135,7 @@ return s.offline > 0;
 }
 function farmHashrateStatus(data, feedAgeMin) {
 if (!data || typeof data !== "object") return "red";
-if (feedAgeMin == null || feedAgeMin > FARM_STALE_MIN) return "red";
+if (feedAgeMin == null || feedAgeMin > fvStaleLimit()) return "red";
 const s = farmRigOfflineState(data);
 if (s.missing || s.unexpected > 0 || s.onlineNotHashing) return "red";
 const farmPh = num(data.farm_ph);
@@ -16339,6 +16352,74 @@ await wv.present(true)
 if (refreshTimer) { try { refreshTimer.invalidate(); } catch (e) {} }
 return pending;
 }
+async function fvAlertPresent(html, data, actions) {
+const wv = new WebView();
+let accepted = null;
+try { accepted = poolShareData ? num(poolShareData.acceptedPct) : null; } catch (e) {}
+const sum = buildSummary24Html(data, accepted);
+const body = sum.slice(sum.indexOf("<div class='wrap'>") + 18, sum.lastIndexOf("</div></body>"));
+const json = JSON.stringify(body).replace(/</g, "\\u003c");
+const label = html.indexOf("<title>Farm alerts</title>") >= 0 ? "Share alert" : "Share";
+const css = "<style>.wrap{padding-top:72px}.fvbar{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.fvbar button{min-width:44px;height:40px;border:1px solid #30363d;border-radius:20px;background:#21262d;color:#e6edf3;font:600 15px -apple-system,system-ui,sans-serif;padding:0 12px}a.btn{touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}</style>";
+const client = "(function(){var w=document.querySelector('.wrap'),q=[],cb=null,ended=false;var hidden=[].slice.call(w.querySelectorAll('a.btn'));hidden.forEach(function(e){e.style.display='none';});var shareText=(w.innerText||w.textContent||'').trim();hidden.forEach(function(e){e.style.display='';});window.fvShareText=shareText;var bar=document.createElement('div');bar.className='fvbar';bar.innerHTML=\"<button type='button' data-fv='close' aria-label='Close'>&#10005;</button><button type='button' data-fv='share' aria-label='__SHARE__' class='fvshare'>&#8599; __SHARE__</button>\";w.insertBefore(bar,w.firstChild);function send(u){if(ended)return;if(u==='farmview://close'||u.indexOf('farmview://action')===0)ended=true;if(cb){var f=cb;cb=null;f(u);}else q.push(u);}window.fvWait=function(f){if(q.length)f(q.shift());else cb=f;};document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var a=t.closest(\"a[href^='farmview://'],[data-fv]\");if(!a)return;e.preventDefault();e.stopPropagation();var d=a.getAttribute('data-fv'),u=d?'farmview://'+d:a.getAttribute('href');if(ended)return;if(u==='farmview://summary'){w.innerHTML=window.fvSummary;w.insertBefore(bar,w.firstChild);document.title='Last 24 hours';window.scrollTo(0,0);return;}send(u);},true);})();".replace(/__SHARE__/g,label);
+html = html.replace("</head>",css+"</head>");
+html = html.slice(0,html.lastIndexOf("</body>")) + "<script>window.fvSummary=" + json + ";" + client + "<" + "/script></body></html>";
+await wv.loadHTML(html);
+let closed=false, handled=false, sharing=false;
+const handle = async u => {
+if(closed || handled || !u)return;
+if(u==="farmview://share"){
+if(sharing)return;
+sharing=true;
+try {
+const text=await wv.evaluateJavaScript("window.fvShareText",false);
+await ShareSheet.present([String(text || "Farm Status")]);
+} finally { sharing=false; }
+} else if(u==="farmview://close"){
+handled=true;
+returnToHomeScreen();
+} else if(/^farmview:\/\/action\?i=\d+$/.test(u)){
+const act=(actions||[])[Number(u.split("=")[1])];
+if(act && ["restart_miners","hot_card_trim","sunrise_trim"].indexOf(act.kind)>=0){
+handled=true;
+let url="scriptable:///run/"+encodeURIComponent(alertThisScriptName())+"?v=1&kind="+encodeURIComponent(act.kind)+"&feed="+encodeURIComponent(String(data.updated_iso||""));
+for(const k of ["rigs","rig","shown","wc","pr"])if(act[k]!=null)url+="&"+k+"="+encodeURIComponent(String(act[k]));
+if(act.kind==="hot_card_trim")url+="&gpu="+encodeURIComponent(String(act.gpu||""));
+if(act.kind==="restart_miners"||act.kind==="hot_card_trim"){
+url=url.replace(/&shown=[^&]*/, "");
+url+="&shown="+encodeURIComponent(act.kind==="restart_miners"?String(data.alert_text||""):String(act.rig||"")+" G"+String(act.gpu||"")+"\u00b0C");
+}
+Safari.open(url);
+} else {
+try { await wv.evaluateJavaScript("location.reload();1",false); } catch(e) {}
+}
+}
+};
+wv.shouldAllowRequest=req=>{
+const u=String((req&&req.url)||"");
+if(u.indexOf("farmview://")===0){
+Promise.resolve().then(()=>handle(u)).catch(e=>console.error(String(e)));
+return false;
+}
+return true;
+};
+const shown=wv.present(true);
+(async()=>{
+while(!closed && !handled){
+try {
+const u=await wv.evaluateJavaScript("window.fvWait(completion);",true);
+if(closed)break;
+try { await handle(String(u||"")); } catch(e) { console.error(String(e)); }
+} catch(e) {
+if(closed)break;
+await new Promise(r=>Timer.schedule(500,false,r));
+}
+}
+})();
+try { await shown; }
+finally { closed=true; }
+return handled;
+}
 async function farmViewMain(view) {
 let data = null;
 try {
@@ -16354,6 +16435,7 @@ returnToHomeScreen();
 return;
 }
 let current = view;
+let handledInSheet = false;
 while (current) {
 let next = null;
 if (current === FARM_VIEW_FLOW) {
@@ -16373,17 +16455,17 @@ await fvPresent(buildMineHtml(mineData, accepted, new Date()));
 } else if (current === FARM_VIEW_PRLNET) {
 await fvPresent(buildPrlNetHtml(data));
 } else if (current === FARM_VIEW_SUMMARY) {
-let accepted = null;
-try { await prlSliceTrendPromise; accepted = poolShareData ? num(poolShareData.acceptedPct) : null; } catch (e) {}
-const link = await fvPresent(buildSummary24Html(data, accepted));
-if (link && link.indexOf("farmview://alert") === 0) next = FARM_VIEW_ALERT;
+try {
+await Promise.race([prlSliceTrendPromise,new Promise(r=>Timer.schedule(1500,false,r))]);
+} catch(e) {}
+handledInSheet = await fvAlertPresent(buildSummary24Html(data, poolShareData ? num(poolShareData.acceptedPct) : null), data, []);
 } else {
 const age = feedAgeMinutes(data);
 const alert = alertDisplay(data, age);
 const extra = [];
 extra.actions = [];
-if (age != null && age > 45) {
-extra.push({ level: age > 90 ? "crit" : "warn", title: "Feed stale (" + Math.round(age) + " min)",
+if (age != null && age > fvStaleLimit()) {
+extra.push({ level: fvStaleCritical(age) ? "crit" : "warn", title: "Feed stale (" + Math.round(age) + " min)",
 wrong: "The published farm feed has not updated for " + Math.round(age) + " minutes.",
 readings: ["Feed updated " + String(data.updated_pt || "?")],
 why: "Readings on the widget may be out of date.",
@@ -16392,7 +16474,7 @@ fixes: ["Tap the AI refresh button on the widget to ask Oakley for a fresh check
 try {
 const srInfo = nextSunriseInfo(new Date());
 const srStatus = srInfo ? sunriseStatus(data, srInfo) : null;
-const trim = (age == null || age <= 45) ? overnightTrimForDisplay(data, srStatus) : null;
+const trim = (age == null || age <= fvStaleLimit()) ? overnightTrimForDisplay(data, srStatus) : null;
 if (trim && trim.fullNote) {
 extra.push({ level: "crit", title: "Overnight battery trim suggested", wrong: trim.fullNote,
 readings: ["Wildcat SOC " + String(data.watch_soc_wildcat ?? "?") + "%", "Print Room SOC " + String(data.watch_soc_printroom ?? "?") + "%"],
@@ -16401,17 +16483,11 @@ extra.actions.push({ kind: "sunrise_trim", label: "Apply suggested trim", wc: tr
 }
 } catch (e) {}
 const actions = [];
-const link = await fvPresent(buildAlertHtml(data, alert.text, extra, actions));
-if (link && link.indexOf("farmview://summary") === 0) next = FARM_VIEW_SUMMARY;
-else if (link && link.indexOf("farmview://action") === 0) {
-const i = Number((link.match(/i=(\d+)/) || [])[1]);
-const act = actions[i];
-if (act) await farmViewRunAction(act, data);
-}
+handledInSheet = await fvAlertPresent(buildAlertHtml(data, alert.text, extra, actions), data, actions);
 }
 current = next;
 }
-returnToHomeScreen();
+if (!handledInSheet) returnToHomeScreen();
 }
 async function farmViewRunAction(act, data) {
 const feed = encodeURIComponent(String((data && data.updated_iso) || ""));
@@ -17143,9 +17219,6 @@ if (rigHashing) for (const pl of limits) if (pl > 0) got += Math.min(pl, 250);
 return Math.max(0, Math.min(100, 100 * got / (250 * n)));
 }
 // One symbol per rig, tile order: Yurt, Print Room, Wildcat 1, Wildcat 2.
-//   ☀️ active, normal full power (including temperature trims and the Wildcat
-//      solar boost/taper at 250/220/190W)
-//   🍃 active in eco mode: the rig's typical card limit is at the 160W eco level
 //   💤 miner stopped on purpose (weather power save, manual hold, or low-voltage
 //      protection) while the machine itself stays powered
 //   ☁️ machine powered down on purpose (power_off)
@@ -17257,7 +17330,7 @@ return !!(d && d.steve_trade_pending_approval === true);
 // from the existing chat link (a placeholder in the published copy, filled back in by
 // the loader on the iPhone) and swaps in Steve's agent id.
 function steveChatUrl() {
-const base = "__FARM_P_CHAT_URL__";
+const base = oakleyChatLink();
 return base.replace(/id=[0-9a-fA-F-]+/, "id=5333ad17-c223-4b9d-9e03-1cdecc870674");
 }
 function steveTradeApprovalIcon() {
@@ -17419,11 +17492,6 @@ return sLo + frac * (sHi - sLo);
 return null;
 }
 function daytimeFullnessColor(data, bankKey, now) {
-// Project end-of-day battery fullness (%) from current voltage, live PV / sky cover,
-// rig draw, and remaining effective solar hours to sunset.
-// Green: >= 90% projected (tops out / near full)
-// Yellow: 70-89% projected (partial charge)
-// Red: < 70% projected (won't recover enough by sunset)
 const skyPct = num(data.weather_sky_pct);
 const clearFactor = skyPct != null ? Math.max(0.15, 1 - 0.75 * (skyPct / 100)) : 0.85;
 const remSunH = Math.max(0, nextSunsetHours(now) - 0.5);
@@ -17437,7 +17505,6 @@ if (curSoc >= 95) return C.greenBright;
 const w1kw = num((rigs.wildcat1 || {}).power_kw) ?? 1.5;
 const w2kw = num((rigs.wildcat2 || {}).power_kw) ?? 1.7;
 const drawKw = ((rigs.wildcat1 || {}).online ? w1kw : 0) + ((rigs.wildcat2 || {}).online ? w2kw : 0) + 0.25;
-// Clear-sky average Wildcat solar (~8.5 kW across midday); blend with live PV when producing
 const expectedPv = (pvNow != null && pvNow > 0.5) ? (0.5 * pvNow + 0.5 * (8.5 * clearFactor)) : (8.5 * clearFactor);
 const netKw = expectedPv - drawKw;
 const eodSoc = Math.max(0, Math.min(100, curSoc + ((netKw * remSunH) / 60) * 100));
@@ -17451,8 +17518,6 @@ const voltageAge = viewAt - measuredAt;
 const stale = data.printroom_v_stale === true ||
 (Object.prototype.hasOwnProperty.call(data, "printroom_v_iso") &&
 (!isFinite(measuredAt) || voltageAge < -300000 || voltageAge > 3600000));
-// The original voltage curve describes the PSU input under load.
-// Battery shunt readings and stale readings use the current estimated SOC.
 const useSoc = stale || data.printroom_v_source === "shunt" ||
 (Object.prototype.hasOwnProperty.call(data, "printroom_v_iso") && num(data.printroom_v_num) == null);
 let curSoc;
@@ -17461,7 +17526,6 @@ curSoc = num(data.printroom_soc_est_pct) ?? num(data.watch_soc_printroom);
 if (curSoc == null) return C.muted;
 } else {
 if (pv == null) return C.muted;
-// Print Room PSU voltage reflects ~2.5V cable drop under load
 curSoc = interpCurve(pv, [[51.8, 99], [51.0, 86], [50.2, 65], [49.5, 45], [48.5, 20]]);
 }
 if (curSoc >= 95) return C.greenBright;
@@ -17475,8 +17539,6 @@ return eodSoc >= 90 ? C.greenBright : (eodSoc >= 70 ? C.amber : C.red);
 return C.muted;
 }
 function yurtDaytimeFullnessColor(data) {
-// Same daytime scale as Wildcat and Print Room, using the calibrated
-// Water Heater Shed projection: green >= 90% at end of day, yellow 70-89%, red < 70%.
 const curSoc = num(data.yurt_soc_est_pct);
 if (curSoc != null && curSoc >= 95) return C.greenBright;
 const eodSoc = num(data.yurt_eod_soc_pct);
@@ -17491,10 +17553,6 @@ if (vals.length === 0) return fallback;
 return vals.reduce((a, b) => a + b, 0) / vals.length;
 }
 function sunriseStatus(data, srInfo) {
-// Compare shortest active battery runway (adjusted for feed age) against hours to sunrise.
-// Red: drains before sunrise (< 0h margin) + computes adjustment note to reach sunrise.
-// Yellow/Amber: little to no margin (0 to < 1.5h buffer for post-sunrise solar ramp).
-// Green: comfortably makes it past sunrise without shutdown (>= 1.5h margin).
 if (!srInfo) return null;
 const srHours = srInfo.hours;
 const ageMin = feedAgeMinutes(data);
@@ -17730,8 +17788,8 @@ const feedClockShown = feedClock.replace(/\s?[AP]M$/, "");
 const upd = hdr.addText((cached ? "Cached " : "") + feedClockShown + (refreshNote ? " " + compactRefreshMark(refreshNote.text) : ""));
 upd.font = Font.systemFont(10);
 const feedAgeMin = feedAgeMinutes(data);
-upd.textColor = feedAgeMin != null && feedAgeMin > 90 ? C.red : (feedAgeMin != null && feedAgeMin > 45 ? C.amber : C.muted);
-if (refreshNote && !(feedAgeMin != null && feedAgeMin > 45)) upd.textColor = refreshNote.color;
+upd.textColor = feedAgeMin != null && fvStaleCritical(feedAgeMin) ? C.red : (feedAgeMin != null && feedAgeMin > fvStaleLimit() ? C.amber : C.muted);
+if (refreshNote && !(feedAgeMin != null && feedAgeMin > fvStaleLimit())) upd.textColor = refreshNote.color;
 upd.lineLimit = 1;
 upd.minimumScaleFactor = 0.6;
 w.addSpacer(3);
@@ -17741,7 +17799,7 @@ const srInfo = (data.weather_is_day === false && pvNowKw <= 0.05) ? nextSunriseI
 const srStatus = sunriseStatus(data, srInfo);
 // ---------- Alert bar (always visible) ----------
 let alert = alertDisplay(data, feedAgeMin);
-const feedStaleForAlert = feedAgeMin != null && feedAgeMin > 45;
+const feedStaleForAlert = feedAgeMin != null && feedAgeMin > fvStaleLimit();
 const trimShown = (!feedStaleForAlert) ? overnightTrimForDisplay(data, srStatus) : null;
 const offlineShown = restartBarShowsOffline(alert) && restartOfflineRigs(data).length > 0;
 const bothAlerts = !!(trimShown && offlineShown && String(data.alert_level || "none") !== "none");
@@ -17860,8 +17918,9 @@ alertBar.addSpacer(grokUsageShown ? 3 : 6);
 const chatSlot = alertBar.addStack();
 chatSlot.layoutHorizontally();
 chatSlot.centerAlignContent();
+chatSlot.setPadding(0,8,0,8);
 addGrokLogoIcon(chatSlot, 15);
-chatSlot.url = "__FARM_P_CHAT_URL__";
+chatSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&view=oakleychat";
 }
 w.addSpacer(3);
 // Accepted-shares percentage drawn inside a handshake symbol on the FARM tile
