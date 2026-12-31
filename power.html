@@ -733,10 +733,18 @@ body.tablet-view #generator-layout>#generator-panel{flex:none}
 body.tablet-view #generator-panel.gp-idle .gp-maint{flex:1 0 100%;justify-content:space-between}
 body.tablet-view #generator-panel.gp-idle:not([data-collapsed="true"]) .gp-maint{display:flex;width:100%}
 </style>
+<style id="info-touch-fix">
+#tipbtn.tipbtn{position:relative;z-index:100;width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:0;box-sizing:border-box;pointer-events:auto;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#tip{z-index:10000;top:calc(100px + env(safe-area-inset-top));max-height:calc(100vh - 116px);overflow-y:auto;-webkit-overflow-scrolling:touch;pointer-events:auto;opacity:1;visibility:visible}
+@supports(height:100dvh){#tip{max-height:calc(100dvh - 116px)}}
+#tip.open{display:block}
+#tip .tip-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+#tip-close{width: auto;min-width:44px;min-height:44px;padding:6px 14px;border:1px solid #484f58;border-radius:10px;background:#21262d;color:#e6edf3;font:inherit;font-size:16px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+</style>
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="errpill nodata" id="pred-err-pill" type="button" title="Prediction error vs measured shunts (tap for details)">Err <span class="err-val">…</span></button><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
-<aside id="tip"><p><strong>Keep the screen on:</strong> iPad Settings > Display and Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
+<aside id="tip" aria-label="Display tips"><div class="tip-head"><strong>Display tips</strong><button type="button" id="tip-close" aria-label="Close display tips">Close</button></div><p><strong>Keep the screen on:</strong> iPad Settings > Display and Brightness > Auto-Lock > Never.</p><p><strong>Full screen:</strong> in Safari, tap Share, then Add to Home Screen.</p><p>Updates automatically every 5 minutes. Hold Refresh or tap Reload page to reload the entire page.</p></aside>
 <div id="generator-layout"><section id="generator-panel" aria-label="Generator" hidden></section><main class="dg" id="diagram"><div id="loading">Loading power flow…</div></main></div>
 <div id="power-bottom"><details id="power-details"><summary title="Details, transfer split, depletion, accuracy, and suggested meters" aria-label="Details, meters, accuracy and legend"><span class="details-full">Details, meters, accuracy and legend</span><span class="details-short">Details · Meters</span></summary><div id="details-body"><div class="det-grid"><div id="details-split"></div><div id="details-accuracy"></div><div id="details-depletion" class="full"></div><div id="details-gaming-propane" class="full"></div><div id="details-meters" class="full"></div></div><div id="details-gaming"></div><div class="lg" id="legend"></div>
 <footer class="ft" id="foot"></footer>
@@ -12586,19 +12594,73 @@ document.getElementById("reloadbtn").addEventListener("click", function(e) {
   reloadPage();
 });
 
-document.getElementById("tipbtn").addEventListener("click", function(e) {
-  e.stopPropagation();
-  var tip = document.getElementById("tip");
-  var open = tip.classList.toggle("open");
-  this.setAttribute("aria-expanded", open ? "true" : "false");
-});
-document.addEventListener("click", function(e) {
-  var tip = document.getElementById("tip");
-  if (!tip.contains(e.target)) {
-    tip.classList.remove("open");
-    document.getElementById("tipbtn").setAttribute("aria-expanded", "false");
+(function(){
+  var btn=document.getElementById("tipbtn");
+  var tip=document.getElementById("tip");
+  var close=document.getElementById("tip-close");
+  if(!btn||!tip||!close)return;
+  function isOpen(){return tip.classList.contains("open");}
+  function setOpen(open){
+    tip.classList.toggle("open",open);
+    btn.setAttribute("aria-expanded",open?"true":"false");
+    if(open){
+      var header=document.querySelector(".hd");
+      var bottom=header?header.getBoundingClientRect().bottom:0;
+      tip.style.top=Math.max(8,Math.round(bottom+8))+"px";
+      var available=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+      tip.style.maxHeight=Math.max(120,Math.floor(available-Math.max(8,bottom+8)-16))+"px";
+    }
   }
-});
+  function bind(el,action){
+    var start=null,lastTouch=0,moved=false;
+    el.addEventListener("touchstart",function(e){
+      if(e.touches&&e.touches.length>1){start=null;return;}
+      var t=e.touches&&e.touches[0];
+      start=t?{x:t.clientX,y:t.clientY}:null;
+      moved=false;
+    },{passive:true});
+    el.addEventListener("touchmove",function(e){
+      var t=e.touches&&e.touches[0];
+      if(start&&t&&(Math.abs(t.clientX-start.x)>12||Math.abs(t.clientY-start.y)>12))moved=true;
+    },{passive:true});
+    el.addEventListener("touchcancel",function(){start=null;},{passive:true});
+    el.addEventListener("touchend",function(e){
+      e.stopPropagation();
+      if(!start)return;
+      var t=e.changedTouches&&e.changedTouches[0];
+      if(t&&(Math.abs(t.clientX-start.x)>12||Math.abs(t.clientY-start.y)>12))moved=true;
+      start=null;
+      if(e.cancelable)e.preventDefault();
+      lastTouch=Date.now();
+      if(!moved)action();
+    },{passive:false});
+    el.addEventListener("click",function(e){
+      e.stopPropagation();
+      if(lastTouch&&Date.now()-lastTouch<800&&e.detail!==0){
+        e.preventDefault();
+        return;
+      }
+      action();
+    });
+  }
+  bind(btn,function(){setOpen(!isOpen());});
+  bind(close,function(){setOpen(false);});
+  tip.addEventListener("click",function(e){e.stopPropagation();});
+  document.addEventListener("click",function(e){
+    if(isOpen()&&!tip.contains(e.target)&&!btn.contains(e.target))setOpen(false);
+  });
+  var outsideStart=false;
+  document.addEventListener("touchstart",function(e){
+    outsideStart=isOpen()&&!tip.contains(e.target)&&!btn.contains(e.target);
+  },{passive:true});
+  document.addEventListener("touchend",function(e){
+    if(outsideStart&&isOpen()&&!tip.contains(e.target)&&!btn.contains(e.target))setOpen(false);
+    outsideStart=false;
+  },{passive:true});
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"&&isOpen()){setOpen(false);btn.focus();}
+  });
+})();
 window.addEventListener("resize", scheduleLayout);
 window.addEventListener("load", scheduleLayout);
 window.addEventListener("pageshow",scheduleLayout);
