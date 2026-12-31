@@ -574,7 +574,7 @@ var CAMERAS = {
   }
 };
 var TOUR_STOPS = [
-  { label: "Valley Overview", pos: { x: -16, y: 46, z: 96 }, target: { x: 4, y: 3, z: -8 }, hold: 5.5 },
+  { label: "Valley Overview", pos: { x: -42, y: 128, z: 268 }, target: { x: 0, y: 4, z: -8 }, hold: 5.5 },
   { label: "Yurt 170HX Quarry", pos: { x: -50, y: 16, z: -10 }, target: { x: -75, y: 2, z: -34 }, hold: 5.5 },
   { label: "River Crossing", pos: { x: -22, y: 13, z: 46 }, target: { x: -6, y: 2, z: 25 }, hold: 4.5 },
   { label: "HeroMiners Pool", pos: { x: -34, y: 14, z: 44 }, target: { x: -38, y: 3, z: 18 }, hold: 4.5 },
@@ -2240,10 +2240,11 @@ function createGroundMesh(THREE2, { hf, textures, quality = "high" }) {
         col *= mix(1.0, 0.68, ridgeShade);
         float ridgeBand = 0.88 + 0.12 * sin(h * 0.85 + wp.x * 0.03);
         col *= mix(1.0, ridgeBand, smoothstep(8.0, 28.0, h));
-        // Distance haze: far ridges pick up dusty high-desert air without going pale
-        float distHaze = smoothstep(120.0, 280.0, length(cameraPosition - wp));
+        // Distance haze: far ridges pick up dusty high-desert air without going pale.
+        // The range reaches past the zoomed-out valley so nearby mountains stay readable.
+        float distHaze = smoothstep(340.0, 1100.0, length(cameraPosition - wp));
         vec3 hazeCol = vec3(0.50, 0.36, 0.24);
-        col = mix(col, hazeCol, distHaze * 0.22);
+        col = mix(col, hazeCol, distHaze * 0.28);
         // Keep ridge faces readable: sunlit slopes stay warm, gullies stay darker
         float faceLight = clamp(dot(wn, normalize(vec3(0.35, 0.72, 0.28))), 0.0, 1.0);
         col *= mix(0.78, 1.08, faceLight) * mix(1.0, 0.86, smoothstep(16.0, 42.0, h));
@@ -2295,6 +2296,114 @@ function createGroundMesh(THREE2, { hf, textures, quality = "high" }) {
       mesh.geometry = buildGeometry(q);
       oldGeo.dispose();
     }
+  }
+  return { mesh, setQuality };
+}
+function createTerrainSkirt(THREE2, { hf, quality = "high" }) {
+  const half = 980;
+  const inner = 168;
+  const segMap = { low: 48, med: 64, medium: 64, high: 80 };
+  function paint(x, z, y, slope) {
+    let r = 0.46, g = 0.5, b = 0.28;
+    const dirt = Math.min(1, Math.max(slope * 2.4, Math.max(0, (y - 5) / 16)));
+    r = r * (1 - dirt) + 0.52 * dirt;
+    g = g * (1 - dirt) + 0.4 * dirt;
+    b = b * (1 - dirt) + 0.24 * dirt;
+    const rock = Math.min(1, Math.max((slope - 0.16) * 3.2, Math.max(0, (y - 14) / 18)));
+    r = r * (1 - rock) + 0.5 * rock;
+    g = g * (1 - rock) + 0.4 * rock;
+    b = b * (1 - rock) + 0.3 * rock;
+    const masks = hf.siteMasksAt ? hf.siteMasksAt(x, z) : null;
+    if (masks && masks.riverMask > 0.25 && y < 1.2) {
+      r = 0.5;
+      g = 0.45;
+      b = 0.34;
+    }
+    if (y < (hf.WATER_LEVEL || -1.6) + 0.35) {
+      r = 0.18;
+      g = 0.2;
+      b = 0.19;
+    }
+    return [r, g, b];
+  }
+  function finishGeo(geo, dropInside) {
+    const pos = geo.attributes.position;
+    const count = pos.count;
+    for (let i = 0; i < count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      pos.setY(i, hf.heightAt(x, z));
+    }
+    geo.computeVertexNormals();
+    const nrm = geo.attributes.normal;
+    const colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const slope = Math.max(0, 1 - nrm.getY(i));
+      const rgb = paint(pos.getX(i), pos.getZ(i), pos.getY(i), slope);
+      colors[i * 3] = rgb[0];
+      colors[i * 3 + 1] = rgb[1];
+      colors[i * 3 + 2] = rgb[2];
+    }
+    geo.setAttribute("color", new THREE2.BufferAttribute(colors, 3));
+    const idx = geo.index;
+    if (idx && dropInside != null) {
+      const kept = [];
+      for (let i = 0; i < idx.count; i += 3) {
+        const ia = idx.getX(i), ib = idx.getX(i + 1), ic = idx.getX(i + 2);
+        const cx = (pos.getX(ia) + pos.getX(ib) + pos.getX(ic)) / 3;
+        const cz = (pos.getZ(ia) + pos.getZ(ib) + pos.getZ(ic)) / 3;
+        if (Math.abs(cx) < dropInside && Math.abs(cz) < dropInside) continue;
+        kept.push(ia, ib, ic);
+      }
+      geo.setIndex(kept);
+    }
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
+    return geo;
+  }
+  function buildGeometry(q) {
+    const segs = segMap[q] || 48;
+    const geo = new THREE2.PlaneGeometry(half * 2, half * 2, segs, segs);
+    geo.rotateX(-Math.PI / 2);
+    return finishGeo(geo, 462);
+  }
+  function buildCollar(q) {
+    const span = 920;
+    const segs = q === "low" ? 116 : 148;
+    const geo = new THREE2.PlaneGeometry(span, span, segs, segs);
+    geo.rotateX(-Math.PI / 2);
+    return finishGeo(geo, 172);
+  }
+  const mat = new THREE2.MeshLambertMaterial({
+    color: 16777215,
+    vertexColors: true,
+    fog: true
+  });
+  mat.userData.keepPainted = true;
+  let currentQuality = quality;
+  const mesh = new THREE2.Group();
+  mesh.name = "TerrainSkirtRoot";
+  const outer = new THREE2.Mesh(buildGeometry(quality), mat);
+  outer.name = "TerrainSkirt";
+  outer.receiveShadow = false;
+  outer.castShadow = false;
+  outer.frustumCulled = false;
+  const collar = new THREE2.Mesh(buildCollar(quality), mat);
+  collar.name = "TerrainSkirt";
+  collar.receiveShadow = false;
+  collar.castShadow = false;
+  collar.frustumCulled = false;
+  mesh.add(outer);
+  mesh.add(collar);
+  function setQuality(q) {
+    if (q === currentQuality) return;
+    currentQuality = q;
+    const oldOuter = outer.geometry;
+    const oldCollar = collar.geometry;
+    outer.geometry = buildGeometry(q);
+    collar.geometry = buildCollar(q);
+    oldOuter.dispose();
+    oldCollar.dispose();
   }
   return { mesh, setQuality };
 }
@@ -3513,6 +3622,8 @@ function createTerrain(THREE2, opts = {}) {
   const textures = createTerrainTextures(THREE2, currentQuality);
   const ground = createGroundMesh(THREE2, { hf, textures, quality: currentQuality });
   group.add(ground.mesh);
+  const skirt = createTerrainSkirt(THREE2, { hf, quality: currentQuality });
+  group.add(skirt.mesh);
   const quarries = createQuarries(THREE2, { config, textures, quality: currentQuality, heightAt: (x, z) => hf.heightAt(x, z) });
   group.add(quarries.group);
   const tracks = createTracks(THREE2, { config, textures, quality: currentQuality });
@@ -3580,6 +3691,7 @@ function createTerrain(THREE2, opts = {}) {
     if (!q) return;
     currentQuality = q;
     ground.setQuality(q);
+    skirt.setQuality(q);
     quarries.setQuality(q);
     tracks.setQuality(q);
     river.setQuality(q);
@@ -7026,7 +7138,7 @@ function bootMine3DInner(externalModules = {}) {
   renderer.domElement.style.cssText = "position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;";
   container.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 520);
+  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 2400);
   const isPortrait = window.innerWidth < window.innerHeight * 0.85;
   const ovPos = isPortrait ? { x: -54, y: 66, z: 132 } : CAMERAS.overview.pos;
   camera.position.set(ovPos.x, ovPos.y, ovPos.z);
@@ -7035,9 +7147,35 @@ function bootMine3DInner(externalModules = {}) {
   controls.dampingFactor = 0.065;
   controls.maxPolarAngle = Math.PI * 0.465;
   controls.minDistance = 12;
-  controls.maxDistance = 195;
+  controls.maxDistance = 420;
   controls.target.set(CAMERAS.overview.target.x, CAMERAS.overview.target.y, CAMERAS.overview.target.z);
   controls.update();
+  function zoomOutLimit() {
+    const aspect = Math.max(0.35, camera.aspect || 1);
+    const vHalf = Math.tan(46 * Math.PI / 180 / 2);
+    const hHalf = Math.atan(vHalf * aspect);
+    const halfSpan = 158;
+    const fit = halfSpan / Math.max(0.08, Math.tan(hHalf));
+    return Math.max(420, Math.min(920, fit * 1.08));
+  }
+  function applyZoomLimit() {
+    controls.maxDistance = zoomOutLimit();
+  }
+  applyZoomLimit();
+  function valleyOverviewPose() {
+    const portrait = window.innerWidth < window.innerHeight * 0.85;
+    const dist = portrait ? Math.min(controls.maxDistance * 0.92, Math.max(520, controls.maxDistance * 0.78)) : Math.min(controls.maxDistance * 0.92, 310);
+    const target = { x: 0, y: 4, z: -8 };
+    const dirLen = Math.hypot(-0.14, 0.4, 0.9);
+    return {
+      pos: {
+        x: target.x + -0.14 / dirLen * dist,
+        y: target.y + 0.4 / dirLen * dist,
+        z: target.z + 0.9 / dirLen * dist
+      },
+      target
+    };
+  }
   let fx;
   try {
     fx = createFXFn(THREE, { renderer, scene, camera, quality: quality === "med" ? "medium" : quality });
@@ -7054,6 +7192,7 @@ function bootMine3DInner(externalModules = {}) {
   const heightAt = terrain.heightAt || function(x, z) {
     return terrainHeight(x, z);
   };
+  const skirtRoot = terrain.group.getObjectByName("TerrainSkirtRoot");
   const selectables = [];
   function markSelectable(obj, meta) {
     obj.userData.selectMeta = meta;
@@ -7470,7 +7609,7 @@ function bootMine3DInner(externalModules = {}) {
       }
       const src = o.userData.__origMat;
       if (o.name === "RiverSurface") return;
-      if (o.name === "TerrainMesh") {
+      if (o.name === "TerrainMesh" || o.name === "TerrainSkirt") {
         if (!cheap) {
           o.material = src;
           return;
@@ -7619,7 +7758,8 @@ function bootMine3DInner(externalModules = {}) {
     cameraMode = "tour";
     tourIndex = index;
     tourTimer = 0;
-    flyTo(stop.pos, stop.target, 1.4);
+    const pose = stop.label === "Valley Overview" ? valleyOverviewPose() : stop;
+    flyTo(pose.pos, pose.target, 1.4);
     ui.toast && ui.toast("Tour: " + stop.label);
     ui.setMode && ui.setMode("tour");
   }
@@ -7975,8 +8115,40 @@ function bootMine3DInner(externalModules = {}) {
     const h = window.innerHeight || 1;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    applyZoomLimit();
     renderer.setSize(w, h);
     if (fx.resize) fx.resize(w, h);
+  }
+  function clampOrbitView() {
+    const tx = Math.max(-120, Math.min(110, controls.target.x));
+    const tz = Math.max(-85, Math.min(55, controls.target.z));
+    controls.target.x = tx;
+    controls.target.z = tz;
+    const targetGround = heightAt(tx, tz);
+    const minTargetY = targetGround + 1.8;
+    if (controls.target.y < minTargetY) controls.target.y = minTargetY;
+    if (controls.target.y > 42) controls.target.y = 42;
+    const camGround = heightAt(camera.position.x, camera.position.z);
+    const minCamY = camGround + 4.5;
+    if (camera.position.y < minCamY) camera.position.y = minCamY;
+  }
+  function updateSkirtVisibility() {
+    if (!skirtRoot) return;
+    const dist = camera.position.distanceTo(controls.target);
+    skirtRoot.visible = dist > 188 || camera.position.y > 78;
+  }
+  function cullDistantProps() {
+    const zoomedOut = camera.position.distanceTo(controls.target) > 280;
+    const cull = quality === "low" && zoomedOut;
+    const cx = camera.position.x, cz = camera.position.z;
+    for (let i = 0; i < trees.length; i++) {
+      const t = trees[i];
+      t.visible = !cull || Math.hypot(t.position.x - cx, t.position.z - cz) < 300;
+    }
+    for (let i = 0; i < animals.length; i++) {
+      const a = animals[i];
+      a.visible = !cull || Math.hypot(a.position.x - cx, a.position.z - cz) < 240;
+    }
   }
   window.addEventListener("resize", syncViewport);
   window.addEventListener("orientationchange", syncViewport);
@@ -8293,11 +8465,15 @@ function bootMine3DInner(externalModules = {}) {
         tourTimer = 0;
         tourIndex = (tourIndex + 1) % TOUR_STOPS.length;
         const next = TOUR_STOPS[tourIndex];
-        flyTo(next.pos, next.target, 2.2);
+        const pose = next.label === "Valley Overview" ? valleyOverviewPose() : next;
+        flyTo(pose.pos, pose.target, 2.2);
         ui.toast && ui.toast("Tour: " + next.label);
       }
     }
     controls.update(dt);
+    clampOrbitView();
+    updateSkirtVisibility();
+    cullDistantProps();
     syncDynamicInstances(scene);
     if (fx.update) fx.update(dt);
     if (fx.render) fx.render(dt);
@@ -8402,6 +8578,10 @@ function bootMine3DInner(externalModules = {}) {
       triangles: renderer.info.render.triangles,
       cameraPos: { x: +camera.position.x.toFixed(1), y: +camera.position.y.toFixed(1), z: +camera.position.z.toFixed(1) },
       cameraTarget: { x: +controls.target.x.toFixed(1), y: +controls.target.y.toFixed(1), z: +controls.target.z.toFixed(1) },
+      cameraDistance: +camera.position.distanceTo(controls.target).toFixed(1),
+      minDistance: controls.minDistance,
+      maxDistance: +controls.maxDistance.toFixed(1),
+      cameraFar: camera.far,
       audioPeak: ui && ui.audioPeak ? ui.audioPeak() : 0,
       modules: externalModules.readyList || Object.keys(externalModules).filter((k) => !!externalModules[k]),
       handling: handling.getStats ? handling.getStats() : null,
@@ -12514,8 +12694,8 @@ function createSkyAndLights(THREE2, { scene, renderer, quality = "high" } = {}) 
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 5;
-  sunLight.shadow.camera.far = 260;
-  const d = 85;
+  sunLight.shadow.camera.far = 300;
+  const d = 108;
   sunLight.shadow.camera.left = -d;
   sunLight.shadow.camera.right = d;
   sunLight.shadow.camera.top = d;
@@ -12528,11 +12708,11 @@ function createSkyAndLights(THREE2, { scene, renderer, quality = "high" } = {}) 
   moonLight.castShadow = true;
   moonLight.shadow.mapSize.set(512, 512);
   moonLight.shadow.camera.near = 5;
-  moonLight.shadow.camera.far = 240;
-  moonLight.shadow.camera.left = -75;
-  moonLight.shadow.camera.right = 75;
-  moonLight.shadow.camera.top = 75;
-  moonLight.shadow.camera.bottom = -75;
+  moonLight.shadow.camera.far = 280;
+  moonLight.shadow.camera.left = -96;
+  moonLight.shadow.camera.right = 96;
+  moonLight.shadow.camera.top = 96;
+  moonLight.shadow.camera.bottom = -96;
   moonLight.shadow.bias = -6e-4;
   moonLight.shadow.normalBias = 0.04;
   group.add(moonLight);
@@ -12673,7 +12853,7 @@ function createSkyAndLights(THREE2, { scene, renderer, quality = "high" } = {}) 
     const nightVis = Math.max(0, Math.min(1, (-sunElev + 0.04) / 0.2));
     starUniforms.uOpacity.value = nightVis * (1 - state.cloud * 0.85) * (1 - state.rain * 0.7);
     fog.color.copy(hCol).lerp(new THREE2.Color(14009514), dayFactor * 0.42);
-    const baseFog = 85e-5 + state.fog * 32e-4 + state.rain * 16e-4 + (1 - dayFactor) * 8e-4;
+    const baseFog = 52e-5 + state.fog * 24e-4 + state.rain * 14e-4 + (1 - dayFactor) * 7e-4;
     fog.density = baseFog;
     uniforms.uFogDensity.value = baseFog;
   }
