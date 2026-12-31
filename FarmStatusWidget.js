@@ -160,6 +160,7 @@ return await fetchLiveFeed();
 }
 const FULL_REFRESH_KIND = "full_refresh";
 const SHUNT_CAMERA_KIND = "shunt_camera_check";
+const MASTER_REFRESH_KIND = "master_refresh";
 const POWER_TRANSFER_KIND = "power_transfer";
 const refreshStatusPath = fm.joinPath(fm.documentsDirectory(), "farm_refresh_status.json");
 const publicPricePath = fm.joinPath(fm.documentsDirectory(), "farm_public_prices.json");
@@ -298,10 +299,11 @@ await alertSay("Refresh failed", lines.join("\n"));
 returnToHomeScreen();
 }
 }
-async function fullRefreshMain() {
+async function fullRefreshMain(master=false) {
+const m=master===true;
 const c = new Alert();
-c.title = "Full refresh (uses AI credits)";
-c.message = "Ask Oakley to check EG4 voltages, solar and transfer load, HiveOS hashrates, temperatures, power, Print Room voltage, prices and charging estimates, then publish the latest feed?\n\nThis uses AI credits. Miners are not changed.";
+c.title = m?"$ Master refresh":"Full refresh (uses AI credits)";
+c.message = m?"Master refresh (most AI credits): cameras + EG4 + HiveOS + everything, two passes, then publish?":"Ask Oakley to check EG4 voltages, solar and transfer load, HiveOS hashrates, temperatures, power, Print Room voltage, prices and charging estimates, then publish the latest feed?\n\nThis uses AI credits. Miners are not changed.";
 c.addAction("Check everything");
 c.addCancelAction("Cancel");
 if ((await c.presentAlert()) !== 0) {
@@ -323,11 +325,11 @@ const nonce = (typeof UUID !== "undefined" && UUID.string) ? UUID.string() : Str
 const payload = {
 source: "farm-widget-refresh",
 v: 1,
-kind: "full_refresh",
-action: "refresh_feed_readonly",
+kind: m?MASTER_REFRESH_KIND:FULL_REFRESH_KIND,
+action: m?"master_refresh_readonly":"refresh_feed_readonly",
 read_only: true,
 change_miners: false,
-requested: ["eg4_voltages", "solar", "transfer_eps_load", "hiveos_hashrates", "temperatures", "power", "printroom_voltage", "prices", "charging_estimates"],
+requested: ["eg4_voltages", "solar", "transfer_eps_load", "hiveos_hashrates", "temperatures", "power", "printroom_voltage", "prices", "charging_estimates"].concat(m?["nest_shunt_cameras","heat_pump","consistency_audit","second_pass"]:[]),
 feed_updated_iso: cachedFeed && cachedFeed.updated_iso ? cachedFeed.updated_iso : null,
 tapped_iso: new Date().toISOString(),
 nonce: nonce,
@@ -337,12 +339,12 @@ try { code = await alertPostWebhook(payload); } catch (e) { code = 0; }
 const checkedMs = Date.now();
 const checked = refreshClockPt(checkedMs);
 const ok = code >= 200 && code < 300;
-writeRefreshStatus({ checked_ms: checkedMs, text: ok ? "AI✓" + checked.replace(/\s?[AP]M$/, "") : "AI✕" + checked.replace(/\s?[AP]M$/, ""), ok: ok, changed: false, mode: "full" });
+writeRefreshStatus({ checked_ms: checkedMs, text: m ? (ok ? "$✓"+checked.replace(/\s?[AP]M$/, "") : "$✕") : (ok ? "AI✓" + checked.replace(/\s?[AP]M$/, "") : "AI✕" + checked.replace(/\s?[AP]M$/, "")), ok: ok, changed: false, mode: m?"master":"full" });
 reloadFarmWidgets();
 if (ok) {
 returnToHomeScreen();
 } else {
-await alertSay("Full refresh not sent", "The webhook returned " + (code || "no response") + ". Nothing was requested.");
+await alertSay(m?"Master refresh not sent":"Full refresh not sent", "The webhook returned " + (code || "no response") + ". Nothing was requested.");
 }
 }
 async function powerTransferActionMain() {
@@ -17350,15 +17352,18 @@ const ALERT_LAUNCH_PARAMS = alertLaunchParams();
 const URL_REFRESH = urlKindIs(REFRESH_ACTION_ID);
 const URL_FULL_REFRESH = urlKindIs(FULL_REFRESH_KIND);
 const URL_SHUNT_CAMERA = urlKindIs(SHUNT_CAMERA_KIND);
+const URL_MASTER_REFRESH = urlKindIs(MASTER_REFRESH_KIND);
 const URL_POWER_TRANSFER = urlKindIs(POWER_TRANSFER_KIND);
 const URL_FARM_VIEW = farmViewRequested();
-const ALERT_LAUNCHED = !config.runsInWidget && !!(ALERT_LAUNCH_PARAMS.kind) && !URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_POWER_TRANSFER;
+const ALERT_LAUNCHED = !config.runsInWidget && !!(ALERT_LAUNCH_PARAMS.kind) && !URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_MASTER_REFRESH && !URL_POWER_TRANSFER;
 if (URL_FARM_VIEW) {
 await farmViewMain(URL_FARM_VIEW);
 } else if (URL_REFRESH) {
 await basicRefreshMain();
 } else if (URL_FULL_REFRESH) {
 await fullRefreshMain();
+} else if (URL_MASTER_REFRESH) {
+await fullRefreshMain(true);
 } else if (URL_SHUNT_CAMERA) {
 await shuntCameraCheckMain();
 } else if (URL_POWER_TRANSFER) {
@@ -17371,7 +17376,7 @@ let previewParam = "";
 try { previewParam = String(args.widgetParameter || "").trim().toLowerCase(); } catch (e) {}
 if (previewParam === "test") await alertPreviewMain();
 }
-if (!URL_FARM_VIEW && !URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_POWER_TRANSFER) {
+if (!URL_FARM_VIEW && !URL_REFRESH && !URL_FULL_REFRESH && !URL_SHUNT_CAMERA && !URL_MASTER_REFRESH && !URL_POWER_TRANSFER) {
 const loadedFeed = await loadData();
 const { cached, refreshSoon } = loadedFeed;
 const data = smartenAlertBar(applyPublicPrices(clearRecoveredOfflineAlert(loadedFeed.data)));
@@ -18596,7 +18601,6 @@ pvToday: num(data.printroom_pv_today_kwh),
 kwhText: prKwh != null ? prKwh.toFixed(1) + " kWh/24h" : "n/a"
 });
 // Water Heater Shed (Yurt). Voltage is the latest shunt reading, with no trend.
-// Its overnight countdown runs to empty (the shunt "remaining" time), not to a voltage cutoff.
 const yurtRig = rigs.yurt || {};
 const yKwh = num(yurtRig.daily_kwh);
 const yIn = num(data.yurt_intake_c) ?? num(yurtRig.intake_c);
@@ -18636,7 +18640,6 @@ if (data.steve_summary || data.steve_stance) {
 const stPending = steveTradePending(data);
 const stVideoUrl = steveLatestVideoUrl(data);
 const stBar = w.addStack();
-// Pending approval: the Steve bar opens Steve's chat. Otherwise it keeps opening the latest video.
 stBar.url = stPending ? steveChatUrl() : stVideoUrl;
 stBar.layoutVertically();
 stBar.backgroundColor = new Color(C.card);
@@ -18675,7 +18678,6 @@ const stAge = steveVideoAgeText(data);
 if (stAge) {
 let ageHost = stTop;
 if (stPending) {
-// Own tap target so the video age still opens the latest video while a trade is waiting.
 ageHost = stTop.addStack();
 ageHost.layoutHorizontally();
 ageHost.centerAlignContent();
@@ -18875,7 +18877,6 @@ plT.textColor = plColor;
 plT.lineLimit = 1;
 plT.minimumScaleFactor = 0.7;
 }
-// Per-rig mining power % moves to line 4 (centered), so line 2 can show the full power limit.
 const rigPct = rigMiningPowerPct(r.key, d);
 tile.addSpacer(1);
 // Line 3: live wattage + external fan avg % and (min-max), 24h restarts on right
@@ -18934,9 +18935,7 @@ minedT.textColor = C.green;
 minedT.lineLimit = 1;
 minedT.minimumScaleFactor = 0.75;
 botR.addSpacer();
-// Bottom-middle slot: this rig's own 24h lost dollars (feed lost_24h_usd / lost_24h_cause),
 // computed with the same baseline and math as the 24H DOWN bar. Green for eco / heat,
-// light blue-gray cloud for an intentional storm / manual hold, red for an unintentional
 // outage. The mining power % moved next to the rig title.
 const rigLost = num(d.lost_24h_usd);
 if (rigLost != null) {
@@ -19066,7 +19065,6 @@ w.addSpacer(3);
 // "Lost" drawn inside the symbol that explains the 24h loss (Dec 28, 2026).
 // eco: horizontal green leaf (pointed tip on the right, small stem on the left), dark
 //      translucent green fill with a bright eco-green outline.
-// outage: red octagonal alert badge, dark translucent red fill with a bright red outline.
 // Retina-scale DrawContext image; "Lost" is bold white and centered inside the shape.
 // Cloud matching the header's ☁️ for rigs intentionally powered off.
 function drawHoldCloud(dc, W, H, fill, outline, lineWidth) {
@@ -19127,7 +19125,6 @@ shape.move(new Point(pts[0][0], pts[0][1]));
 for (let i = 1; i < pts.length; i++) shape.addLine(new Point(pts[i][0], pts[i][1]));
 shape.closeSubpath();
 } else {
-// Horizontal leaf: rounded base at the left with a small stem, pointed tip at the right.
 shape.move(new Point(20, 8));
 shape.addCurve(new Point(W - 3, 32), new Point(70, 2), new Point(118, 8));
 shape.addCurve(new Point(20, 56), new Point(118, 56), new Point(70, 62));
@@ -19174,8 +19171,6 @@ const cx = (outage || held) ? W / 2 : 80;
 dc.drawTextInRect("Lost", new Rect(cx - 50, H / 2 - fs * 0.62 + (held ? 5 : 0), 100, fs * 1.3));
 return dc.getImage();
 }
-// Cause of the 24h loss: feed field downtime_24h_cause ("eco" | "outage" | "storm" | "hold" | "none").
-// Older feeds without it: outage if a rig is unintentionally offline, otherwise eco when
 // eco mode, Yurt heat mode, an intentional stop, or reduced card limits are in effect.
 function downtime24hCause(data) {
 const fed = String((data && data.downtime_24h_cause) || "").toLowerCase();
@@ -19266,7 +19261,6 @@ balBar.centerAlignContent();
 balBar.backgroundColor = new Color(C.card);
 balBar.cornerRadius = 8;
 balBar.setPadding(3, 10, 3, 10);
-// Tapping the balance row (BAL, PRL and QTC balances) opens SafeTrade, same link as the PRL price.
 balBar.url = SAFETRADE_PEARL_URL;
 const balLbl = balBar.addText("BAL");
 balLbl.font = fwbF(2,11);
@@ -19413,7 +19407,6 @@ try {
 addPropaneEquivalentStrip(w, data);
 } catch (e) {}
 // ---------- Footer: weather & power-save countdown ----------
-// Single footer row: weather (tap opens Apple Weather) | refresh buttons | power-save countdown.
 // The widget is full top to bottom, so no second row. Horizontal padding and gaps are
 // tightened slightly to leave the weather as much width as possible.
 const foot = w.addStack();
@@ -19467,7 +19460,6 @@ rt.lineLimit = 1;
 refreshSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&kind=" + REFRESH_ACTION_ID;
 }
 foot.addSpacer(4);
-// Full refresh: asks Oakley (webhook) to check everything and publish. Uses AI credits.
 {
 const fullSlot = foot.addStack();
 fullSlot.layoutHorizontally();
@@ -19493,6 +19485,20 @@ camSlot.backgroundColor = new Color("#143A3A");
 camSlot.cornerRadius = 7;
 addCameraIcon(camSlot, 15);
 camSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&kind=" + SHUNT_CAMERA_KIND;
+}
+foot.addSpacer(3);
+{
+const masterSlot=foot.addStack();
+masterSlot.layoutHorizontally();
+masterSlot.centerAlignContent();
+masterSlot.setPadding(2,6,2,6);
+masterSlot.backgroundColor=new Color("#173D27");
+masterSlot.cornerRadius=7;
+const mt=masterSlot.addText("$");
+mt.font=fwbF(3,13);
+mt.textColor=new Color("#F2D16B");
+mt.lineLimit=1;
+masterSlot.url="scriptable:///run/"+encodeURIComponent(alertThisScriptName())+"?v=1&kind="+MASTER_REFRESH_KIND;
 }
 foot.addSpacer(3);
 // Power Transfer: opens a confirmation in this script. Color is the recommendation
@@ -19523,7 +19529,6 @@ foot.addSpacer();
 // next cloudy/rainy day (5:00 PM PT the evening before). Computed from
 // power_save_start_iso on every refresh so it ticks down between feed pushes.
 const ps = powerSaveDisplay(data);
-// Same green leaf as the header while eco mode is active; otherwise keep the usual symbol.
 let psShown = ps.text;
 let psLeaf = false;
 // 14-day weather plan: show OK when the rigs are already at the planned settings
