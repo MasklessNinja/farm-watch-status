@@ -1773,9 +1773,13 @@ function rvFridgeIndicator(data, y) {
       raw(stars[0], "none", " stroke='#dce8ff' stroke-width='1.8' stroke-linecap='round' opacity='.8'");
       raw(stars[1], "none", " stroke='#dce8ff' stroke-width='2.3' stroke-linecap='round' class='scn-twinkle' opacity='.8'");
       raw(stars[2], "none", " stroke='#dce8ff' stroke-width='1.5' stroke-linecap='round' class='scn-twinkle scn-late' opacity='.55'");
+        out += "<g class='scn-celestial'>";
         local(lightX - 24, ly + 5, 1, "M0 -4L1 -1L4 0L1 1L0 4L-1 1L-4 0L-1 -1Z", "#dce8ff");
+        out += '</g>';
     } else {
+      out += "<g class='scn-celestial'>";
       local(lightX, ly, day ? 1 : 1.2, "M-12 0C-12 -16 12 -16 12 0C12 16 -12 16 -12 0Z", p.sun);
+      out += '</g>';
       var cloud = "M257 32C270 30 278 24 289 26C300 15 316 18 323 25C338 23 348 30 362 32C344 36 278 36 257 32Z" +
         "M432 20C447 18 454 11 467 13C480 3 497 8 503 15C518 13 530 19 542 21C518 25 454 25 432 20Z" +
         "M573 56C588 52 602 52 613 48C627 41 638 44 646 49C665 48 680 53 691 56C663 59 601 60 573 56Z" +
@@ -1882,7 +1886,9 @@ function rvFridgeIndicator(data, y) {
         }
         raw(st,"none"," stroke='#dce8ff' stroke-width='1.7' stroke-linecap='round' opacity='.75' class='scn-twinkle'");
       }else{
+        out += "<g class='scn-celestial'>";
         local(650,V(78),.85,"M-12 0C-12 -16 12 -16 12 0C12 16 -12 16 -12 0Z",p.sun);
+        out += '</g>';
         F("M560 112C575 106 587 108 597 101C611 91 626 96 635 102C650 100 665 107 676 113Z M720 70C733 64 744 65 753 58C767 51 780 57 788 63C803 62 817 67 826 71Z",day?"#e4eff0":"#ffd4b0"," opacity='.65'");
       }
 
@@ -3097,7 +3103,7 @@ pfNormalize(data);
   try {
     if (farmGas && typeof farmGas.empty_at_pt === 'string') farmGasEmpty = encodeURIComponent(farmGas.empty_at_pt.trim()).replace(/'/g, '%27');
   } catch (e) { farmGasEmpty = ''; }
-  g += "<rect class='solar-panel' data-yurt-heat-pump='" + (!!(data.powerflow_heat_pump && data.powerflow_heat_pump.on === true)) + "' data-scene-phase='" + (night ? "night" : "day") + "' data-gas-fuel-pct='" + (farmGasFuelPct == null ? '' : farmGasFuelPct) + "' data-gas-fuel-left='" + (farmGasFuelLeft == null ? '' : farmGasFuelLeft) + "' data-gas-empty='" + farmGasEmpty + "' data-gas-running='" + farmGasRunning + "' data-gas-output='" + (farmGasOutput == null ? '' : farmGasOutput) + "' x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
+  g += "<rect class='solar-panel' data-power-transfer='" + !!(data&&data.power_transfer&&data.power_transfer.is_on===true&&!data.power_transfer.switch_stale&&!data.power_transfer.switch_error) + "' data-heat-pump-kw='" + (function(){var ff=data||{};function ok(v){return v!==null&&v!==undefined&&v!==''&&typeof v!=='boolean'&&isFinite(Number(v));}return ok(ff.heat_pump_kw)?Number(ff.heat_pump_kw):(ok(ff.heat_pump_kw_est)?Number(ff.heat_pump_kw_est):'');})() + "' data-scene-weather='" + encodeURIComponent(JSON.stringify((function(){var ff=data||{};var w=ff.weather&&typeof ff.weather==='object'?ff.weather:{};function pick(a,b){return a!==undefined&&a!==null&&a!==''?a:b;}return {cloud:pick(ff.weather_sky_pct,pick(w.cloud_cover,null)),short:pick(ff.weather_short,pick(w.short,null)),fog:pick(ff.weather_fog,pick(w.fog,null)),visibility:pick(ff.weather_visibility_m,pick(w.visibility,null))};})())) + "' data-yurt-heat-pump='" + (!!(data.powerflow_heat_pump && data.powerflow_heat_pump.on === true)) + "' data-scene-phase='" + (night ? "night" : "day") + "' data-gas-fuel-pct='" + (farmGasFuelPct == null ? '' : farmGasFuelPct) + "' data-gas-fuel-left='" + (farmGasFuelLeft == null ? '' : farmGasFuelLeft) + "' data-gas-empty='" + farmGasEmpty + "' data-gas-running='" + farmGasRunning + "' data-gas-output='" + (farmGasOutput == null ? '' : farmGasOutput) + "' x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
   if (night) {
     g += "<path d='M24,5 A9,9 0 1 0 31,20 A8,8 0 0 1 24,5 Z' fill='#c9d5ef'/><circle cx='39' cy='9' r='1' fill='#c9d5ef'/><circle cx='44' cy='18' r='.8' fill='#c9d5ef'/>";
   } else {
@@ -3242,7 +3248,8 @@ pfNormalize(data);
     txt(378, 164, harvestDetail, night ? "#ffffff" : GOLD, 13, 800, "end").replace("<text ", "<text class='solar-harvest-value' ") + "</g>";
   g += "<path d='M130,31 V143 M260,31 V143' stroke='#30363d' stroke-width='1'/>";
 
-  const bankNode = (key, n, title, sub) => {
+  const BATTERY_TITLE_FLOORS = {printroom:25, wildcat:40, yurt:20};
+const bankNode = (key, n, title, sub) => {
     const b = m.banks[key] || {};
     const soc = num(b.soc_pct);
     const col = flowSocColor(soc);
@@ -3391,6 +3398,11 @@ pfNormalize(data);
     out += txt(c, y + 81, rt, rc === "#6e7681" ? "#b1bac5" : rc, 11, 700);
     out += "<text class='battery-voltage' x='" + c + "' y='" + (y + 93) + "' text-anchor='middle' font-size='" + voltageSize.toFixed(2) + "' font-weight='700' fill='#ffffff'>" + fvEsc(suffix) + "</text>";
     out += "<title>Current-drain estimate excludes future solar. Forecast includes solar and planned Power Transfer.</title>";
+    const batteryTitleState = soc!=null && BATTERY_TITLE_FLOORS[key]!=null && soc<=BATTERY_TITLE_FLOORS[key]+5 ? 'low' :
+      staleGenCharging || rate==null ? 'idle' :
+      dir==='charging' && rate>0 ? 'charging' :
+      dir==='discharging' && Math.abs(rate)>0.02 ? 'discharging' : 'idle';
+    out = out.replace("<g class='battery-bank'", "<g class='battery-bank' data-title-state='" + batteryTitleState + "'");
     out += "<text class='battery-depletion'" + depAttr + " x='" + c + "' y='" + (y + 106) + "' text-anchor='middle' font-size='9.5' font-weight='700' fill='" + depCol + "'>" + fvEsc(depText) + "</text>";
     return out + "</g>";
   };
@@ -8069,6 +8081,47 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         return g;
       }
 
+      // Give tablet battery cards room for larger headings.
+      if(!phone){
+        var expansions={wildcat:[22,12],yurt:[32,0],printroom:[0,24]};
+        var frames={wildcat:fWC,yurt:fSH,printroom:fPS};
+        L.banks.forEach(function(b){
+          var key=b.el.getAttribute("data-bank"),ex=expansions[key];
+          if(!ex)return;
+          var rect=b.el.querySelectorAll(".battery-casing > rect")[1];
+          var card=B(rect),sy=(card.h+ex[0]+ex[1])/card.h;
+          transform(b.el.querySelector(".large-battery-shape"),1,sy,0,Y(card.y-ex[0])-sy*Y(card.y));
+          frames[key].y-=Y(ex[0]);
+          frames[key].bottom+=Y(ex[1]);
+        });
+
+        // Compress only the upper solar artwork and move its readings upward.
+        [["yurt",16],["wildcat",24]].forEach(function(item){
+          var arr=L.solar.querySelector(".solar-array[data-bank='"+item[0]+"']");
+          if(!arr)return;
+          var panels=arr.querySelector(".solar-panels");
+          if(panels){
+            var pb=B(panels),targetTop=46;
+            var newBottom=pb.b-item[1];
+            var newTop=Math.min(pb.y,targetTop);
+            var sy=Math.max(.5,(newBottom-newTop)/pb.h);
+            transform(panels,1,sy,0,Y(newTop)-sy*Y(pb.y));
+          }
+            var ts=Array.prototype.slice.call(arr.children).filter(function(e){return e.tagName.toLowerCase()==="text";});
+            var peak=arr.querySelector(".solar-today-peak"),record=arr.querySelector(".solar-peak");
+            // Keep the reading font sizes and tighten the gaps between rows.
+            var positions=[43,66,98];
+            var oldBoxes=ts.map(B);
+            ts.slice(0,3).forEach(function(t,i){mv(t,0,positions[i]-oldBoxes[i].y);});
+            [peak,record].forEach(function(g){
+              if(!g)return;
+              var text=g.querySelector("text")||g;
+              var gb=B(text);
+              mv(g,0,128-gb.y);
+            });
+        });
+      }
+
       // Shed footprints: Print Room and rabbit barn are 10x12; the other two sheds are 8x10.
       var print0=B(printShedArt),power0=B(powerShedArt),inv0=B(inverter);
       var bigW=print0.w,smallW=bigW*.82;
@@ -8076,7 +8129,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       var PS=fit(powerShedArt,348,805,smallW);
       var psScale=PS.w/power0.w;
       var INV=fit(inverter,PS.x+(inv0.cx-power0.x)*psScale,PS.b-(power0.b-inv0.b)*psScale,inv0.w*psScale);
-      var WS=fit(waterShedArt,36+smallW/2,218,smallW);
+      var WS=fit(waterShedArt,36+smallW/2,phone?218:202,smallW);
       var barn0=B(rabbitShedArt);
       var barnW=bigW*1.02;
       var barnH=Math.max(print0.h,barn0.h*barnW/barn0.w)*1.10;
@@ -8451,7 +8504,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       var hwGroup=loadByKey.hw;
       var hwIconEl=hwGroup.querySelector(".custom-load-icon")||hwGroup;
       var inst0=B(instantGroup);
-      var heaterBottom=phone?207:208;
+      var heaterBottom=phone?207:194;
       var INS=fit(instantGroup,WS.r+3+inst0.w*.62/2,heaterBottom,inst0.w*.62);
       var hw0=B(hwIconEl);
       var hwTargetW=Math.min(hw0.w*.72,phone?27:29);
@@ -8468,7 +8521,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       var inverterX=HW.r+(phone?30:29);
       var powerGroup=makeGroup("property-extra property-water-power");
       svg.insertBefore(powerGroup,foregroundLabels);
-      var inverterTop=phone?184:181;
+      var inverterTop=phone?184:169;
       var inverterBottom=heaterBottom;
       var inverterW=phone?25:26;
       var invColor=heaterOn?"#ff9f43":"#a0a7b0";
@@ -8519,10 +8572,10 @@ function propertyLayout(svg, L, area, bottomY, wide) {
 
       var hwLabel=one(".whi-label"),hwState=one(".whi-state");
       // Label the electric heater directly beneath it and label the inverter beside it.
-      var row1=224,row2=240;
+      var row1=phone?224:204,row2=phone?240:204;
       var shedLabel=lab("Hot Water Shed",32,row1,"left",phone?25:15,phone?145:120);
-      var instantLabel=lab(instantCaption,32,row2,"left",phone?25:15,phone?145:120);
-      var leftLabelsEnd=Math.max(shedLabel?shedLabel.r:145,instantLabel?instantLabel.r:145);
+      var instantLabel=phone?lab(instantCaption,32,row2,"left",25,145):lab(instantCaption,480,181,"right",15);
+      var leftLabelsEnd=phone?Math.max(shedLabel?shedLabel.r:145,instantLabel?instantLabel.r:145):(shedLabel?shedLabel.r:145);
       var waterPipeX=leftLabelsEnd+(phone?18:15);
       var waterPipeStep=phone?8:7;
       var waterLabelX=waterPipeX+waterPipeStep+(phone?16:15);
@@ -8583,6 +8636,110 @@ function propertyLayout(svg, L, area, bottomY, wide) {
 
       // Hot plumbing takes a short route behind the Hot Water Shed battery,
       // emerging below it to reach the yurt. The open hillside remains clear.
+      var yurtScale=phone?1.6:1.5;
+      (function(){
+        var yurt=one(".scn-yurt");
+        // Low, smoky polycarbonate dome with a thin rim at the roof peak.
+        var cap=null;
+        Array.prototype.forEach.call(yurt.children,function(c){
+          if(c.getAttribute("fill")==="#343d43")cap=c;
+        });
+        if(cap){
+          var cb=cap.getBBox();
+          var cx=cb.x+cb.width/2,base=cb.y+cb.height;
+          var rx=cb.width*.80,ry=(cb.width*.30)*(kx/ky);
+          // Convert the desired screen aspect into the background scene's coordinates.
+          var cm=svg.getCTM().inverse().multiply(yurt.getCTM());
+          var localX=Math.sqrt(cm.a*cm.a+cm.b*cm.b),localY=Math.sqrt(cm.c*cm.c+cm.d*cm.d);
+          ry=rx*localX/localY*.55;
+          var rim=ry*.25;
+          var sky=make(yurt,"g",{},"scene-yurt-skylight");
+          var skyN=function(v){return String(Math.round(v*10000)/10000);};
+          sky.innerHTML=
+            "<path d='M"+skyN(cx-rx)+" "+skyN(base)+
+              " C"+skyN(cx-rx)+" "+skyN(base-ry*1.05)+" "+skyN(cx-rx*.56)+" "+skyN(base-ry)+" "+skyN(cx)+" "+skyN(base-ry)+
+              " C"+skyN(cx+rx*.56)+" "+skyN(base-ry)+" "+skyN(cx+rx)+" "+skyN(base-ry*1.05)+" "+skyN(cx+rx)+" "+skyN(base)+
+              " Q"+skyN(cx)+" "+skyN(base+rim)+" "+skyN(cx-rx)+" "+skyN(base)+" Z' fill='#34393d' fill-opacity='.78' stroke='#777d80' stroke-width='.8' vector-effect='non-scaling-stroke'/>"+
+            "<path d='M"+skyN(cx-rx*.66)+" "+skyN(base-ry*.34)+
+              " Q"+skyN(cx-rx*.43)+" "+skyN(base-ry*.76)+" "+skyN(cx+rx*.02)+" "+skyN(base-ry*.78)+
+              "' fill='none' stroke='#c0c2c0' stroke-opacity='.55' stroke-width='1' vector-effect='non-scaling-stroke' stroke-linecap='round'/>"+
+            "<ellipse cx='"+skyN(cx)+"' cy='"+skyN(base)+"' rx='"+skyN(rx+.5)+"' ry='"+skyN(rim)+
+              "' fill='#3b3e3e' fill-opacity='.25' stroke='#8a877d' stroke-width='1' vector-effect='non-scaling-stroke'/>";
+          var oldHighlight=cap.nextElementSibling;
+          var oldRim=oldHighlight&&oldHighlight.nextElementSibling;
+          if(oldHighlight)oldHighlight.remove();
+          if(oldRim)oldRim.remove();
+          yurt.insertBefore(sky,cap);
+          cap.remove();
+        }
+
+        var before=B(yurt);
+        var right=480;
+        var top=396;
+        var newW=before.w*yurtScale,newH=before.h*yurtScale;
+        var left=right-newW;
+        function follow(e){
+          if(!e)return;
+          transform(e,yurtScale,yurtScale,
+            X(left)-yurtScale*X(before.x),
+            Y(top)-yurtScale*Y(before.y));
+        }
+        follow(yurt);
+        // Clear the left-hand background trees from behind the yurt readings.
+        Array.prototype.slice.call(yurt.children,0,8).forEach(function(tree){
+          hide(tree);
+        });
+        var cats=one(".property-yurt-cats");
+        follow(cats);
+        // Move the two left-hand cats away from the heat pump toward the deck's left edge.
+        if(cats){
+          var cs=Array.prototype.slice.call(cats.querySelectorAll(".property-yurt-cat"));
+          if(cs[0])mv(cs[0],-12*yurtScale,0);
+          if(cs[1])mv(cs[1],-8*yurtScale,0);
+        }
+
+        // Keep the yurt rig on the right end of the deck, clear of the door and cats.
+        var rig=loadByKey.yr;
+        var ri=rig.querySelector(".custom-load-icon")||rig;
+        var saved=[];
+        all("text").forEach(function(t){
+          if(rig.contains(t))saved.push({el:t,b:B(t)});
+        });
+        var rb=B(ri);
+        var rigScale=phone?1.15:1.1;
+        var targetCx=left+newW*.86;
+        var targetBottom=top+newH*.79;
+        transform(rig,rigScale,rigScale,
+          X(targetCx)-rigScale*X(rb.cx),
+          Y(targetBottom)-rigScale*Y(rb.b));
+        saved.forEach(function(q){
+          var now=B(q.el);
+          // Restore text labels if the load itself contains them.
+          transform(q.el,1/rigScale,1/rigScale,
+            X(q.b.x)-X(now.x)/rigScale,
+            Y(q.b.y)-Y(now.y)/rigScale);
+        });
+
+        // On iPad, place the Power Station readings below the enlarged yurt
+        // in three compact rows, retaining their original font sizes.
+        if(!phone&&psArray){
+          var pt=Array.prototype.slice.call(psArray.querySelectorAll("text")).filter(function(t){
+            var b=B(t);return b.w>0&&b.h>0&&b.y>520&&b.y<670;
+          }).sort(function(a,b){return B(a).y-B(b).y;});
+          if(pt.length===5){
+            lab(pt[0],35,568,"left");
+            lab(pt[1],365,566,"center");
+            lab(pt[2],35,595,"left");
+            lab(pt[3],365,595,"center");
+            lab(pt[4],35,619,"left");
+          }
+          all(".xfer-wire-label,.xfer-split-label,.charger-wire-label").forEach(function(t){
+            if(getComputedStyle(t).display==="none")return;
+            if(t.classList.contains("charger-wire-label"))lab(t,180,644,"left");
+            else lab(t,35,644,"left");
+          });
+        }
+      })();
       var YT=B(one(".scn-yurt"));
       var SH={x:fSH.x/kx,r:fSH.right/kx,y:fSH.y/ky,b:fSH.bottom/ky,cx:fSH.cx/kx};
       var PC={x:fPS.x/kx,r:fPS.right/kx,y:fPS.y/ky,b:fPS.bottom/ky,cx:fPS.cx/kx};
@@ -8598,7 +8755,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         });
       }
       // Water leaves behind the battery card and goes around the yurt to enter beneath its deck.
-      var waterSide1=YT.r+18,waterSide2=YT.r+(phone?31:29);
+      var waterSide1=YT.r+7,waterSide2=YT.r+15;
       var waterGround1=YT.y+YT.h*.94,waterGround2=YT.y+YT.h*1.00;
       var waterEntry1=YT.x+YT.w*.72,waterEntry2=YT.x+YT.w*.79;
       replacePipe("instant",[
@@ -8661,7 +8818,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         fifthScale=(pillTop-5-fifthTop)/fifth0.h;
       }
       var fifthW=fifth0.w*fifthScale;
-      var FIFTH=fit(fifthEl,978-fifthW/2,fifthTop+fifth0.h*fifthScale,fifthW);
+      var FIFTH=fit(fifthEl,(phone?538:520)+fifthW/2,fifthTop+fifth0.h*fifthScale,fifthW);
       change(fifthEl,"opacity","1");
       // Mirror Wildcat in place; its utility connections remain at the same edges.
       if(fifthEl)transform(fifthEl,-1,1,X(FIFTH.x+FIFTH.r),0);
@@ -8686,7 +8843,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         rigEntries[k]={label:l,state:st};
       });
 
-      var tankCenter=phone?FIFTH.cx:FIFTH.x-49;
+      var tankCenter=phone?FIFTH.cx:FIFTH.r+42;
       var tankTop=phone?FIFTH.b+10:WC.b+5;
       lab(futureEl,tankCenter,tankTop+2,"center");
       lab(futureWater,tankCenter,tankTop+(phone?16:16),"center");
@@ -8700,7 +8857,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       ["w1","w2"].forEach(function(k,i){
         var icon=loadByKey[k].querySelector(".custom-load-icon")||loadByKey[k];
         var ib=B(icon);
-        var target=phone?(i===0?570:700):(i===0?552:663);
+        var target=phone?(i===0?790:914):(i===0?807:917);
         var top=WC.b+12;
         mv(loadByKey[k],target-ib.cx,top-ib.y);
         ib=B(icon);
@@ -8724,9 +8881,9 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       var trenchPts=[
         [trenchX,WELL.cy],
         [trenchX,674],
-        [987,674],
-        [987,FIFTH.cy],
-        [FIFTH.r-2,FIFTH.cy]
+        [phone?521:512,674],
+        [phone?521:512,FIFTH.y+FIFTH.h*.65],
+        [FIFTH.x+4,FIFTH.y+FIFTH.h*.65]
       ];
       function parallelPath(points,offset){
         function normal(u,v){
@@ -8749,14 +8906,19 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         line(one(".property-trench-ethernet"),parallelPath(trenchPts,trenchSpacing));
 
         var xp0=one("#p-xfer");
-        var transferActive=!!(xp0&&xp0.getAttribute("marker-end"));
-        all("text").forEach(function(t){
+        var transferFeed=L.solarRect.getAttribute("data-power-transfer");
+        var transferActive=transferFeed!==null?transferFeed==="true":!!(xp0&&xp0.getAttribute("marker-end"));
+        if(transferFeed===null)all("text").forEach(function(t){
           if(/transfer\s+off/i.test(t.textContent||""))transferActive=false;
         });
         // Transfer leaves the shared utility run and goes directly to the Power Station.
         var transferBranchX=645;
+        // Transfer rises behind the Wildcat battery card, crossing above the rigs,
+        // then follows the existing right-hand corridor to the Power Station.
         var transferPts=[
-          [FIFTH.r-2,FIFTH.cy],
+          [FIFTH.cx,FIFTH.y+FIFTH.h*.12],
+          [FIFTH.cx,WC.b-5],
+          [987,WC.b-5],
           [987,FIFTH.cy],
           [987,674],
           [transferBranchX,674],
@@ -8788,8 +8950,8 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       line("p-ps-ho",[
         [feedX1,PC.y],
         [feedX1,660],
-        [494,660],
-        [494,YT.y+YT.h*.62],
+        [505,660],
+        [505,YT.y+YT.h*.62],
         [YT.r-YT.w*.12,YT.y+YT.h*.62]
       ],"power-station","yurt");
 
@@ -8797,8 +8959,8 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       line("p-chg",[
         [feedX2,PC.y],
         [feedX2,664],
-        [503,664],
-        [503,SH.b-25],
+        [515,664],
+        [515,SH.b-25],
         [SH.r,SH.b-25]
       ],"power-station","hot-water-charger");
 
@@ -8854,8 +9016,9 @@ function propertyLayout(svg, L, area, bottomY, wide) {
       var yrIcon=loadByKey.yr.querySelector(".custom-load-icon")||loadByKey.yr;
       var YR=B(yrIcon);
       line("p-ys-yr",[
-        [YR.cx,SH.b],
-        [YR.cx,YR.y]
+        [523,SH.b],
+        [523,YR.cy],
+        [YR.r,YR.cy]
       ],"hot-water-battery","yurt-rig");
 
       // Distribution: Power Station -> Print Room -> rabbit barn, around the buildings.
@@ -8979,7 +9142,7 @@ function propertyLayout(svg, L, area, bottomY, wide) {
           ".scene-exhaust{-webkit-animation:sceneExhaust 3.6s linear infinite;animation:sceneExhaust 3.6s linear infinite;opacity:.5}"+
           ".scene-generator-flow{-webkit-animation:sceneGenDash .8s linear infinite;animation:sceneGenDash .8s linear infinite}"+
           ".scene-hp-fan{-webkit-transform-origin:0px 0px;transform-origin:0px 0px;-webkit-animation:sceneHpSpin 4.5s linear infinite;animation:sceneHpSpin 4.5s linear infinite}"+
-          ".scene-hp-warm{-webkit-animation:sceneHpWarm 3s ease-in-out infinite alternate;animation:sceneHpWarm 3s ease-in-out infinite alternate;opacity:.25}"+
+          ".scene-hp-warm{opacity:var(--hp-glow,.25)}"+
           "@media(prefers-reduced-motion:reduce){.scene-gen-shake,.scene-exhaust,.scene-generator-flow,.scene-hp-fan,.scene-hp-warm{-webkit-animation:none!important;animation:none!important}}";
 
         // Keep the yard free of duplicate floating mini-split artwork.
@@ -9056,10 +9219,10 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         if(phone&&yurtRigState)mv(yurtRigState,-12,0);
 
         // Outdoor mini-split condenser on the left edge of the yurt deck.
-        var hpW=phone?32:35;
+        var hpW=(phone?32:35)*yurtScale;
         var hpScale=X(hpW)/40;
-        var hpX=YT.x+(phone?18:10);
-        var hpBottom=YT.b-(phone?11:21);
+        var hpX=YT.x+(phone?9:5);
+        var hpBottom=YT.b-(phone?5:9)*yurtScale;
         var hpTop=Y(hpBottom)-29*hpScale;
         var hp=make(added,"g",{
           role:"img","aria-label":"Yurt heat pump "+(hpOn?"on":"off"),
@@ -9077,9 +9240,15 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         newLine("property-extra scene-hp-line-set",pipePts,"#302d28",4,added);
         newLine("property-extra scene-hp-line-set",pipePts,"#e3dac7",2.2,added);
 
+        var hpReading=L.solarRect.getAttribute("data-heat-pump-kw");
+        var hpKW=(hpReading!==null&&hpReading!==""&&isFinite(Number(hpReading)))?Number(hpReading):0;
+        var hpLevel=Math.max(0,Math.min(1,hpKW/1.5));
+        var hpGlow=.08+.42*hpLevel;
+        hp.setAttribute("data-power-kw",String(hpKW));
+        hp.setAttribute("data-intensity",hpLevel.toFixed(3));
         var hpInner=make(hp,"g",{transform:"translate("+n(X(hpX))+" "+n(hpTop)+") scale("+hpScale.toFixed(4)+")"});
         hpInner.innerHTML=
-          (hpOn?"<ellipse class='scene-hp-warm' cx='20' cy='15' rx='24' ry='18' fill='#ffad52'/>":"")+
+          (hpOn?"<ellipse class='scene-hp-warm' cx='20' cy='15' rx='"+n(18+12*hpLevel)+"' ry='"+n(13+9*hpLevel)+"' fill='#ffad52' style='--hp-glow:"+hpGlow.toFixed(3)+";opacity:"+hpGlow.toFixed(3)+"'/>":"")+
           "<ellipse cx='20' cy='28.5' rx='20' ry='2' fill='#171b17' opacity='.4'/>"+
           "<path d='M5 24V28M33 24V28' stroke='#555b5d' stroke-width='3'/>"+
           "<path d='M1 5L5 1H39L40 5V25H1Z' fill='#c9ccc6' stroke='#545b59' stroke-width='1'/>"+
@@ -9091,6 +9260,17 @@ function propertyLayout(svg, L, area, bottomY, wide) {
           "<path d='M-8 0H8M0-8V8' stroke='#aab1ad' stroke-width='.65'/><circle r='1.5' fill='#e5e7df'/></g>"+
           "<path d='M27 10H33M27 14H33M27 18H33' stroke='#8b918d' stroke-width='1'/>"+
           "<circle cx='30' cy='22' r='1.2' fill='"+(hpOn?"#ef9b3e":"#777d79")+"'/>";
+        var hpFan=hp.querySelector(".scene-hp-fan");
+        if(hpFan){
+          var hpDuration=(8-6.4*hpLevel).toFixed(2)+"s";
+          hpFan.style.animationDuration=hpDuration;
+          hpFan.style.webkitAnimationDuration=hpDuration;
+        }
+        if(!hpOn){
+          hp.querySelectorAll("path,rect,circle").forEach(function(e){
+            if(e.getAttribute("fill")==="#c9ccc6"||e.getAttribute("fill")==="#d6d8d2")e.setAttribute("fill","#aeb1b0");
+          });
+        }
       })();
 
       // Scale the climbing wall down around its base, keeping it attached to the rack.
@@ -9136,6 +9316,483 @@ function propertyLayout(svg, L, area, bottomY, wide) {
           "<path d='M-3.8 8Q0 6.5 3.8 8L3.2 15H-3.2Z' fill='#2878a5'/>"+
           "<circle cx='0' cy='5.2' r='2.8' fill='#e8ba90'/>"+
           "<path d='M-2.8 5.1Q-2.8 2 0 2Q2.9 2 2.8 5.1Q1 4.1-.3 3.8Q-1.4 4.8-2.8 5.1Z' fill='#493529'/>";
+      })();
+
+      // Wildcat ground-mounted solar scenery beside and below the fifth wheel.
+      (function(){
+        var wg=make(back,"g",{"pointer-events":"none","aria-hidden":"true"},"property-wildcat-ground-arrays");
+        hide(one(".property-wildcat-new"));
+        var bottom=pillTop-4;
+        var left=phone?518:FIFTH.x;
+        var right=977;
+        var top=phone?FIFTH.b+14:363;
+        if(futureRect){
+          var tankB=B(futureRect);
+          if(!phone)top=Math.max(top,tankB.b+4);
+        }
+        var defs=make(wg,"defs",{});
+        var mask=make(defs,"mask",{id:"wildcat-ground-scenery-mask",maskUnits:"userSpaceOnUse",x:0,y:0,width:n(X(1000)),height:n(Y(1200)),style:"mask-type:luminance"});
+        make(mask,"rect",{x:0,y:0,width:n(X(1000)),height:n(Y(1200)),fill:"#ffffff"});
+        function fadeBehind(e,padX,padY,level){
+          if(!e)return;
+          var b=B(e);if(!b.w||!b.h)return;
+          make(mask,"rect",{x:n(X(b.x-padX)),y:n(Y(b.y-padY)),width:n(X(b.w+2*padX)),height:n(Y(b.h+2*padY)),rx:4,fill:level||"#454545"});
+        }
+        fadeBehind(futureRect,5,2,"#505050");
+        ["w1","w2"].forEach(function(k){
+          fadeBehind(rigEntries[k].label,5,2,"#202020");
+          fadeBehind(rigEntries[k].state,5,2,"#202020");
+        });
+        var art=make(wg,"g",{mask:"url(#wildcat-ground-scenery-mask)"});
+        function P(x,y){return A(X(x),Y(y));}
+        var ground=night?"#75634b":"#b99d72";
+        make(art,"path",{
+          d:"M"+P(left+8,top+2)+" Q"+P(left+80,top-3)+" "+P((left+right)/2,top-1)+
+            " Q"+P(right-25,top-3)+" "+P(right,top+5)+
+            " L"+P(right-2,bottom-2)+" Q"+P((left+right)/2,bottom+2)+" "+P(left,bottom-1)+
+            " Q"+P(left-5,(top+bottom)/2)+" "+P(left+8,top+2)+" Z",
+          fill:ground,opacity:night?".55":".65"
+        });
+
+        var rows=phone?3:3;
+        var rowStep=(bottom-top)/rows;
+        function drawRows(parent,x1,x2,y1,y2,countRows,splits){
+          var stepY=(y2-y1)/countRows;
+          for(var ri=0;ri<countRows;ri++){
+            var yy=y1+ri*stepY+1;
+            var h=stepY*.65;
+            var a=x1+2,z=x2-2;
+            var slope=phone?2.0:2.5;
+            var count=Math.max(3,Math.round((z-a)/(phone?20:16)));
+            var dx=(z-a-3)/count;
+            var legs="";
+            for(var li=0;li<=count;li+=Math.max(2,Math.round(count/4))){
+              var lx=a+Math.min(li,count)*dx;
+              var ly=yy-slope*(lx-a)/(z-a);
+              legs+="M"+P(lx+2,ly+h*.6)+"L"+P(lx+1,ly+h+stepY*.22)+" ";
+            }
+            make(parent,"path",{d:legs,fill:"none",stroke:night?"#b4aa96":"#e0d5bf","stroke-width":1.2});
+            for(var j=0;j<count;j++){
+              var x=a+j*dx,w=dx-1.8;
+              var yl=yy-slope*(x-a)/(z-a),yr=yy-slope*(x+w-a)/(z-a);
+              make(parent,"polygon",{
+                points:[P(x+3,yl),P(x+3+w,yr),P(x+w,yr+h),P(x,yl+h)].join(" "),
+                fill:night?(ri%2?"#294b70":"#31567f"):(ri%2?"#24578b":"#2c689f"),
+                stroke:night?"#9bb1c7":"#d0dce6","stroke-width":.85,"stroke-linejoin":"round"
+              },"wildcat-ground-module");
+              make(parent,"path",{
+                d:"M"+P(x+1.5,yl+h*.5)+"L"+P(x+1.5+w,yr+h*.5),
+                fill:"none",stroke:night?"#59799c":"#78a0c4","stroke-width":.6
+              });
+            }
+          }
+        }
+        drawRows(art,left,right,top,bottom,rows);
+      })();
+
+
+      // Live weather from the same feed fields used by the solar forecast and 3D mine.
+      (function(){
+        var live={};
+        try{live=JSON.parse(decodeURIComponent(L.solarRect.getAttribute("data-scene-weather")||"{}"));}catch(e){live={};}
+        function finite(v){return v!==null&&v!==undefined&&v!==""&&isFinite(Number(v));}
+        var short=String(live.short||"").toLowerCase();
+        var hasWeather=finite(live.cloud)||short.length>0;
+        if(!hasWeather)return;
+        var cloud=finite(live.cloud)?Math.max(0,Math.min(1,Number(live.cloud)/100)):
+          (/overcast|cloudy/.test(short)?.8:/cloud/.test(short)?.45:0);
+        var snow=/snow|sleet|blizzard|flurries/.test(short);
+        var precip=snow?"snow":(/rain|shower|drizzle|storm|thunder/.test(short)?"rain":"none");
+        if(/no rain|no snow|without rain/.test(short))precip="none";
+        var intensity=/chance|slight/.test(short)?.45:/heavy|storm|downpour|blizzard/.test(short)?1:.7;
+        var fog=finite(live.fog)?Math.max(0,Math.min(1,Number(live.fog))):
+          (/fog|mist|haze/.test(short)?.32:0);
+        if(!fog&&finite(live.visibility)&&Number(live.visibility)<5000)
+          fog=.12+.25*(1-Math.max(0,Number(live.visibility))/5000);
+        if(!fog)fog=cloud*.055;
+
+        var H=1000+extraBottom;
+        function topChild(e){
+          while(e&&e.parentNode!==svg)e=e.parentNode;
+          return e;
+        }
+        var weather=makeGroup("property-extra scene-live-weather");
+        weather.setAttribute("pointer-events","none");
+        weather.setAttribute("aria-hidden","true");
+        weather.setAttribute("data-cloud",String(Math.round(cloud*100)));
+        weather.setAttribute("data-precipitation",precip);
+        weather.setAttribute("data-fog",fog.toFixed(3));
+        weather.setAttribute("data-phase",night?"night":L.solarRect.getAttribute("data-scene-phase")||"day");
+
+        // Draw across solar scenery, before battery cards and foreground readings.
+        var solarTop=topChild(L.solar),bankTop=svg.querySelector(":scope > .battery-bank");
+        if(bankTop)svg.insertBefore(weather,bankTop);
+        else svg.insertBefore(weather,buildings.nextSibling);
+        if(solarTop&&bankTop){
+          var order=Array.prototype.slice.call(svg.children);
+          if(order.indexOf(solarTop)>order.indexOf(bankTop)){
+            svg.insertBefore(weather,solarTop.nextSibling);
+          }
+        }
+
+        var defs=make(weather,"defs",{});
+        var clip=make(defs,"clipPath",{id:"scene-live-weather-clip",clipPathUnits:"userSpaceOnUse"});
+        make(clip,"rect",{x:1,y:0,width:n(X(1000)-2),height:n(Y(H)),rx:12});
+        var mask=make(defs,"mask",{id:"scene-live-weather-mask",maskUnits:"userSpaceOnUse",x:0,y:0,width:n(X(1000)),height:n(Y(H))});
+        make(mask,"rect",{x:0,y:0,width:n(X(1000)),height:n(Y(H)),fill:"#fff"});
+
+        var layer=make(weather,"g",{"clip-path":"url(#scene-live-weather-clip)"});
+
+        // Dim the existing sun or add a crescent moon, according to the scene phase.
+        state.background.querySelectorAll(".scn-celestial").forEach(function(e){
+          e.setAttribute("opacity",n(1-cloud*.78));
+        });
+        var celestial=make(layer,"g",{
+          transform:"translate("+n(X(500))+","+n(Y(22))+") scale("+n(kx)+")"
+        },"scene-weather-celestial");
+        celestial.setAttribute("data-body",night?"moon":"sun");
+        celestial.setAttribute("opacity",n(.9-cloud*.7));
+        celestial.innerHTML=night?
+          "<path d='M8 -19C-10 -18 -21 -5 -17 10C-13 24 6 27 18 14C2 19 -8 7 -5 -5C-3 -12 2 -17 8 -19Z' fill='#dce5f2'/>":
+          "<circle r='27' fill='#ffe6a3' opacity='.13'/><circle r='17' fill='#ffe9ad'/>";
+
+        var cloudColor=night?"#8793aa":"#dce4e8";
+        var count=cloud<.08?0:Math.max(1,Math.round(1+cloud*6));
+        var positions=[[70,35,1.05],[430,18,.9],[780,58,1.1],[260,100,.85],[900,150,.8],[40,680,.75],[520,660,.9]];
+        function cloudShape(parent,x,y,s,opacity,color){
+          var g=make(parent,"g",{transform:"translate("+n(X(x))+","+n(Y(y))+") scale("+(s*kx).toFixed(3)+")"});
+          make(g,"path",{d:"M-86 18Q-105 17 -102 3Q-99 -10 -78 -10Q-70 -31 -46 -29Q-31 -51 -5 -43Q17 -52 34 -29Q61 -34 72 -12Q99 -13 103 5Q103 19 82 19Z",
+            fill:color,opacity:n(opacity)});
+        }
+        var cloudA=make(layer,"g",{},"scene-weather-clouds-a");
+        var cloudB=make(layer,"g",{},"scene-weather-clouds-b");
+        for(var i=0;i<count;i++){
+          var p=positions[i];
+          cloudShape(i%2?cloudB:cloudA,p[0],p[1],p[2],(night?.20:.30)+cloud*.12,cloudColor);
+        }
+        // Faint cloud shadows pass over the ground arrays.
+        if(cloud>.2){
+          [0,1].forEach(function(j){
+            var shade=j?cloudB:cloudA;
+            make(shade,"ellipse",{cx:n(X(j?840:140)),cy:n(Y(j?560:60)),rx:n(X(180)),ry:n(Y(j?55:35)),
+              fill:night?"#07101d":"#263746",opacity:n(.05+cloud*.10)});
+          });
+        }
+
+        if(fog>0){
+          var fogG=make(layer,"g",{},"scene-weather-fog");
+          var fg=make(defs,"linearGradient",{id:"scene-weather-fog-gradient",x1:0,y1:0,x2:0,y2:1});
+          [0,.5,1].forEach(function(o,j){
+            make(fg,"stop",{offset:o,"stop-color":night?"#a3adba":"#e0e5e5","stop-opacity":j===1?1:0});
+          });
+          [180,470,740,1050].forEach(function(y){
+            make(fogG,"rect",{x:0,y:n(Y(y-65)),width:n(X(1000)),height:n(Y(130)),
+              fill:"url(#scene-weather-fog-gradient)",opacity:n(fog)});
+          });
+        }
+
+        var particles="";
+        if(precip!=="none"){
+          var pg=make(layer,"g",{},"scene-weather-precipitation");
+          pg.setAttribute("data-type",precip);
+          var total=Math.round((phone?24:34)*intensity);
+          var period=Y(120);
+          var d="";
+          for(var k=0;k<total;k++){
+            var px=X(15+((k*137.508)%970));
+            var py=((k*73.17)%Math.max(1,H));
+            py=Y(py);
+            // Extend each particle both ways so the vertical loop remains continuous later below.
+          }
+          // A repeating vertical pattern animates as one lightweight layer.
+          var pattern=make(defs,"pattern",{id:"scene-weather-particles",patternUnits:"userSpaceOnUse",
+            x:0,y:0,width:n(X(300)),height:n(period)});
+          var patternCount=Math.max(4,Math.round(10*intensity));
+          for(var q=0;q<patternCount;q++){
+            var qx=X(12+(q*83)%276),qy=period*(8+(q*37)%82)/100;
+            if(snow){
+              make(pattern,"circle",{cx:n(qx),cy:n(qy),r:n((q%2?2.1:1.5)*kx),fill:"#edf2f7",opacity:night?".65":".8"});
+            }else{
+              d+="M"+A(qx,qy)+"l"+A(-X(3),Y(9))+" ";
+            }
+          }
+          if(!snow)make(pattern,"path",{d:d,fill:"none",stroke:night?"#a9c4dc":"#d8e8f2",
+            "stroke-width":n(1.5*kx),"stroke-linecap":"round",opacity:night?".38":".48"});
+          var moving=make(pg,"g",{},snow?"scene-weather-snow":"scene-weather-rain");
+          make(moving,"rect",{x:0,y:n(-period),width:n(X(1000)),height:n(Y(H)+period*2),
+            fill:"url(#scene-weather-particles)"});
+          particles="@keyframes sceneWeatherFall{from{transform:translateY(0)}to{transform:translateY("+n(period)+"px)}}"+
+            "@-webkit-keyframes sceneWeatherFall{from{-webkit-transform:translateY(0)}to{-webkit-transform:translateY("+n(period)+"px)}}";
+        }
+        var style=make(weather,"style",{});
+        style.textContent=
+          "@keyframes sceneWeatherDriftA{from{transform:translateX(0)}to{transform:translateX("+n(X(85))+"px)}}"+
+          "@keyframes sceneWeatherDriftB{from{transform:translateX(0)}to{transform:translateX("+n(-X(65))+"px)}}"+
+          "@-webkit-keyframes sceneWeatherDriftA{from{-webkit-transform:translateX(0)}to{-webkit-transform:translateX("+n(X(85))+"px)}}"+
+          "@-webkit-keyframes sceneWeatherDriftB{from{-webkit-transform:translateX(0)}to{-webkit-transform:translateX("+n(-X(65))+"px)}}"+
+          particles+
+          ".scene-weather-clouds-a{-webkit-animation:sceneWeatherDriftA 65s ease-in-out infinite alternate;animation:sceneWeatherDriftA 65s ease-in-out infinite alternate}"+
+          ".scene-weather-clouds-b{-webkit-animation:sceneWeatherDriftB 80s ease-in-out infinite alternate;animation:sceneWeatherDriftB 80s ease-in-out infinite alternate}"+
+          ".scene-weather-rain{-webkit-animation:sceneWeatherFall 1.8s linear infinite;animation:sceneWeatherFall 1.8s linear infinite}"+
+          ".scene-weather-snow{-webkit-animation:sceneWeatherFall 9s linear infinite;animation:sceneWeatherFall 9s linear infinite}"+
+          "@media(prefers-reduced-motion:reduce){.scene-live-weather *{-webkit-animation:none!important;animation:none!important}}";
+      })();
+
+      // Enlarge only the battery titles; their numeric readings retain their sizes.
+      (function(){
+        L.banks.forEach(function(b){
+          var title=b.texts&&b.texts[0];
+          if(!title)return;
+          var casing=b.el.querySelectorAll(".battery-casing > rect");
+          if(casing.length<2)return;
+          var card=B(casing[1]),original=B(title);
+          var fs=parseFloat(title.getAttribute("font-size"))||parseFloat(getComputedStyle(title).fontSize);
+          var nominal=phone?34:24;
+          change(title,"font-size",String(Math.max(fs,nominal)*1.4));
+          if(title.hasAttribute("textLength"))change(title,"textLength",null);
+          var now=B(title);
+          var left=card.x+16,right=card.r-16;
+          Array.prototype.forEach.call(b.el.querySelectorAll(".bank-xfer-badge"),function(badge){
+            var bb=B(badge);
+            if(bb.w<=0||getComputedStyle(badge).display==="none")return;
+            if(badge.getAttribute("data-side")==="right")right=Math.min(right,bb.x-7);
+            else left=Math.max(left,bb.r+7);
+          });
+          var available=right-left;
+          if(now.w>available){
+            change(title,"font-size",String(parseFloat(title.getAttribute("font-size"))*available/now.w));
+            now=B(title);
+          }
+
+          // A full-width heading gives the longer names room without shrinking readings.
+          var cx=(left+right)/2;
+          var titleH=now.h;
+          var desired=card.y+(phone?1:0);
+          if(phone){
+            desired=Math.max(card.y+1,original.cy-titleH/2);
+            var energy=B(b.texts[2]),percent=B(b.texts[1]);
+            desired=Math.min(desired,Math.min(energy.y,percent.y)+2-titleH);
+            desired=Math.max(card.y,desired);
+          }else{
+            function glyph(t){
+              var m=svg.getCTM().inverse().multiply(t.getCTM());
+              var pt=svg.createSVGPoint();
+              pt.x=parseFloat(t.getAttribute("x"))||0;
+              pt.y=parseFloat(t.getAttribute("y"))||0;
+              var z=pt.matrixTransform(m);
+              var f=parseFloat(getComputedStyle(t).fontSize)*Math.sqrt(m.c*m.c+m.d*m.d)/ky;
+              var base=z.y/ky;
+              var desc=/[gjpqy,;]/.test(t.textContent)?.19*f:0;
+              return {top:base-.73*f,bottom:base+desc,base:base,f:f,h:.73*f+desc};
+            }
+            function place(t,top){mv(t,0,top-glyph(t).top);}
+
+            var tg=glyph(title);
+            var titleTop=card.y+6;
+            desired=now.y+(titleTop-tg.top);
+            var footer=b.texts[5];
+            var footerTop=card.b-6;
+            if(footer){
+              var fg=glyph(footer);
+              footerTop=card.b-7-fg.h;
+              place(footer,footerTop);
+            }
+            var upper=[2,3,4].map(function(k){return b.texts[k];}).filter(Boolean);
+            var start=titleTop+tg.h;
+            var sum=upper.reduce(function(v,t){return v+glyph(t).h;},0);
+            var gap=Math.max(2,(footerTop-start-sum)/(upper.length+1));
+            var cursor=start+gap;
+            var positions=[];
+            upper.forEach(function(t){
+              place(t,cursor);
+              var g=glyph(t);positions.push(g);
+              cursor=g.bottom+gap;
+            });
+
+            var pct=b.texts[1],pg=glyph(pct);
+            // Align longer headings toward the right to leave room beside them.
+            var pctTop=start+Math.max(4,(footerTop-start-pg.h)/2);
+            place(pct,pctTop);
+
+            var rateBg=Array.prototype.slice.call(b.el.children).find(function(e){return e.tagName.toLowerCase()==="rect";});
+            if(rateBg&&positions.length===3){
+              var pm=svg.getCTM().inverse().multiply(rateBg.parentNode.getCTM());
+              var inv=pm.inverse();
+              var p1=svg.createSVGPoint(),p2=svg.createSVGPoint();
+              p1.x=0;p1.y=Y(positions[1].top-gap*.4);
+              p2.x=0;p2.y=Y(positions[2].bottom+gap*.4);
+              p1=p1.matrixTransform(inv);p2=p2.matrixTransform(inv);
+              change(rateBg,"y",String(Math.min(p1.y,p2.y)));
+              change(rateBg,"height",String(Math.abs(p2.y-p1.y)));
+            }
+          }
+          mv(title,cx-now.cx,desired-now.y);
+
+          var status=b.el.getAttribute("data-title-state")||"idle";
+          title.setAttribute("data-title-state",status);
+          title.classList.add("battery-title");
+        });
+        var st=make(back,"style",{});
+        st.textContent=
+          ".battery-title[data-title-state='charging']{fill:#62e392!important;-webkit-animation:batteryTitleGreen 2s ease-in-out infinite;animation:batteryTitleGreen 2s ease-in-out infinite}"+
+          ".battery-title[data-title-state='discharging']{fill:#f5b27c!important;-webkit-animation:batteryTitleOrange 3s ease-in-out infinite;animation:batteryTitleOrange 3s ease-in-out infinite}"+
+          ".battery-title[data-title-state='low']{fill:#ff7777!important;-webkit-animation:batteryTitleRed 2s ease-in-out infinite;animation:batteryTitleRed 2s ease-in-out infinite}"+
+          "@keyframes batteryTitleGreen{0%,100%{fill:#62d98b;stroke:#0d1117}50%{fill:#b0ffc9;stroke:#168b45}}"+
+          "@keyframes batteryTitleOrange{0%,100%{fill:#efb88e;stroke:#0d1117}50%{fill:#ffc99f;stroke:#75451f}}"+
+          "@keyframes batteryTitleRed{0%,100%{fill:#f56f6f;stroke:#0d1117}50%{fill:#ffaaaa;stroke:#b72f36}}"+
+          "@-webkit-keyframes batteryTitleGreen{0%,100%{fill:#62d98b;stroke:#0d1117}50%{fill:#b0ffc9;stroke:#168b45}}"+
+          "@-webkit-keyframes batteryTitleOrange{0%,100%{fill:#efb88e;stroke:#0d1117}50%{fill:#ffc99f;stroke:#75451f}}"+
+          "@-webkit-keyframes batteryTitleRed{0%,100%{fill:#f56f6f;stroke:#0d1117}50%{fill:#ffaaaa;stroke:#b72f36}}"+
+          "@media(prefers-reduced-motion:reduce){.battery-title{-webkit-animation:none!important;animation:none!important}}";
+      })();
+
+      // Remove the Ethernet run; retain water and power-transfer lines.
+      (function(){
+        all(".property-trench-ethernet").forEach(hide);
+        var legend=one(".property-trench-legend");
+        if(legend){
+          var children=Array.prototype.slice.call(legend.children);
+          children.forEach(function(e,i){
+            if(e.textContent.trim()==="Ethernet"||(e.tagName.toLowerCase()==="path"&&i===4))hide(e);
+          });
+          if(!phone){
+            var waterLabel=children.filter(function(e){
+              return e.tagName.toLowerCase()==="text"&&e.textContent.trim()==="water pipe";
+            })[0];
+            if(waterLabel){
+              var current=B(waterLabel);
+              mv(legend,310-current.x,624-current.y);
+            }
+          }
+        }
+        var active=L.solarRect.getAttribute("data-power-transfer")==="true";
+        var conduit=one("#property-transfer-conduit");
+        if(conduit){
+          change(conduit,"stroke",active?"#e8b95f":"#8b8170");
+          change(conduit,"opacity",active?"1":".38");
+          conduit.setAttribute("data-transfer",active?"on":"off");
+        }
+        var flow=one(".property-trench-flow");
+        if(flow){
+          if(active){
+            change(flow,"display","inline");
+            if(flow.parentNode&&conduit) {
+              // Keep the animated transfer above the base conduit.
+              flow.parentNode.appendChild(flow);
+            }
+          }else hide(flow);
+        }
+        var style=make(back,"style",{});
+        style.textContent=
+          "@keyframes transferActivePulse{0%,100%{opacity:.72}50%{opacity:1}}"+
+          "@keyframes transferActiveFlow{to{stroke-dashoffset:-34}}"+
+          ".property-transfer-pulse{-webkit-animation:transferActivePulse 2.2s ease-in-out infinite;animation:transferActivePulse 2.2s ease-in-out infinite}"+
+          ".property-trench-flow[data-active='true']{-webkit-animation:transferActiveFlow 1.4s linear infinite;animation:transferActiveFlow 1.4s linear infinite}"+
+          "@media(prefers-reduced-motion:reduce){.property-transfer-pulse,.property-trench-flow{-webkit-animation:none!important;animation:none!important}}";
+        if(flow&&active)flow.setAttribute("data-active","true");
+        if(conduit&&active)conduit.classList.add("property-transfer-pulse");
+      })();
+
+      // Place the sun or moon in the clearest gap between the header readings.
+      (function(){
+        var celestial=one(".scene-weather-celestial");
+        if(!celestial)return;
+        var cb=B(celestial);
+        transform(celestial,.72,.72,X(cb.cx)*(1-.72),Y(23)-Y(cb.cy)*.72);
+        cb=B(celestial);
+        var obstacles=all("text").filter(function(t){
+          if(t.closest("defs"))return false;
+          var r=B(t);
+          return r.w>0&&r.h>0&&r.y<cb.b+5&&r.b>cb.y-5;
+        }).map(B);
+        var best=null;
+        for(var x=250;x<=970;x+=5){
+          var left=x-cb.w/2-14,right=x+cb.w/2+14,overlap=0;
+          obstacles.forEach(function(r){
+            overlap+=Math.max(0,Math.min(right,r.r)-Math.max(left,r.x));
+          });
+          var score=overlap*1000+Math.abs(x-660)*.1;
+          if(!best||score<best.score)best={x:x,score:score};
+        }
+        if(best)mv(celestial,best.x-cb.cx,0);
+      })();
+
+      // Paint every reading above the weather while leaving weather over the solar scenery.
+      (function(){
+        var weather=one(".scene-live-weather");
+        if(!weather)return;
+        var front=makeGroup("property-extra scene-weather-readings");
+        svg.appendChild(front);
+        var texts=all("text");
+        var done=[];
+        texts.forEach(function(t){
+          if(t.closest("defs,clipPath,mask,pattern"))return;
+          if(!(weather.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_PRECEDING))return;
+          var group=t.closest(".solar-today-peak,.solar-peak,.solar-harvest,.property-future-water-tank,.property-trench-legend,.storm-propane");
+          var el=group||t;
+          if(done.indexOf(el)>=0)return;
+          done.push(el);
+          var rect=el.getBoundingClientRect();
+          if(!rect.width||!rect.height)return;
+
+          // Future water tank text may be a sibling of its background.
+          var source=el.parentNode;
+          var matrix=svg.getCTM().inverse().multiply(source.getCTM());
+          var wrapper=make(front,"g",{transform:"matrix("+[matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f].join(" ")+")"});
+          var opacity=1,anc=source;
+          while(anc&&anc!==svg){
+            var ac=getComputedStyle(anc);
+            opacity*=Number(ac.opacity);
+            anc=anc.parentNode;
+          }
+          if(opacity<.999)wrapper.setAttribute("opacity",String(opacity));
+
+          var styled=[el].concat(Array.prototype.slice.call(el.querySelectorAll("text,tspan,path,rect,line,circle,ellipse,polygon,polyline")));
+          var props=["fill","fill-opacity","stroke","stroke-opacity","stroke-width","stroke-dasharray","stroke-linecap","stroke-linejoin","paint-order","font-family","font-size","font-weight","font-style","text-anchor","dominant-baseline","letter-spacing","visibility"];
+          var saved=styled.map(function(e){
+            var cs=getComputedStyle(e),values={};
+            props.forEach(function(k){values[k]=cs.getPropertyValue(k);});
+            return {e:e,values:values};
+          });
+          // Preserve ancestor classes so styles and reading semantics remain intact.
+          var ancestors=[],up=source;
+          while(up&&up!==svg){ancestors.unshift(up);up=up.parentNode;}
+          var destination=wrapper;
+          ancestors.forEach(function(a){
+            var cls=a.getAttribute&&a.getAttribute("class");
+            if(cls){
+              cls=cls.split(" ").filter(function(c){return c&&c!=="property-extra";}).join(" ");
+              var context=make(destination,"g",cls?{"class":cls}:{});
+              if(a.getAttribute("data-bank"))context.setAttribute("data-bank",a.getAttribute("data-bank"));
+              destination=context;
+            }
+          });
+          state.moved.push({el:el,parent:source,next:el.nextSibling});
+          destination.appendChild(el);
+          saved.forEach(function(item){
+            change(item.e,"style",item.e.getAttribute("style"));
+            props.forEach(function(k){
+              if(item.values[k])item.e.style.setProperty(k,item.values[k]);
+            });
+          });
+        });
+
+        // Move any remaining future-water background with its promoted label.
+        var tank=one(".property-future-water-tank");
+        if(tank&&(weather.compareDocumentPosition(tank)&Node.DOCUMENT_POSITION_PRECEDING)){
+          var parent=tank.parentNode;
+          var m=svg.getCTM().inverse().multiply(parent.getCTM());
+          var w=make(front,"g",{transform:"matrix("+[m.a,m.b,m.c,m.d,m.e,m.f].join(" ")+")"});
+          front.insertBefore(w,front.firstChild);
+          state.moved.push({el:tank,parent:parent,next:tank.nextSibling});
+          w.appendChild(tank);
+        }
+
+        // Protect the future water tank and legend with the same foreground layer.
+        var legend=one(".property-trench-legend");
+        if(legend&&(weather.compareDocumentPosition(legend)&Node.DOCUMENT_POSITION_PRECEDING)){
+          // Text-only legends are already handled above.
+        }
       })();
 
       // Keep all visible readings above scenery.
