@@ -537,7 +537,11 @@ body{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:calc(2px + 
 }
 </style>
 <style id="farm-gas-style">
+@keyframes farm-gas-supply { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -10; } }
+@-webkit-keyframes farm-gas-supply { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -10; } }
+.farm-gas-flowing { -webkit-animation: farm-gas-supply 1.1s linear infinite; animation: farm-gas-supply 1.1s linear infinite; }
 @media(prefers-reduced-motion:reduce){
+ .farm-gas-flowing { -webkit-animation:none!important; animation:none!important; }
  .farm-gas-puffs,.farm-gas-dots,.farm-gas-plant animate,.farm-gas-dots animateMotion{display:none!important}
  .farm-gas-plant,.farm-gas-feed{animation:none!important}
 }
@@ -1462,7 +1466,13 @@ function buildFlowHtml(data, now) {
   const farmGas = data && data.generator && typeof data.generator === 'object' ? data.generator : null;
   const farmGasRunning = !!farmGas && farmGas.running === true;
   const farmGasOutput = farmGas && (typeof farmGas.output_kw === 'number' || typeof farmGas.output_kw === 'string') ? num(farmGas.output_kw) : null;
-  g += "<rect class='solar-panel' data-gas-running='" + farmGasRunning + "' data-gas-output='" + (farmGasOutput == null ? '' : farmGasOutput) + "' x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
+  const farmGasFuelPct = farmGas && (typeof farmGas.fuel_pct === 'number' || typeof farmGas.fuel_pct === 'string') ? num(farmGas.fuel_pct) : null;
+  const farmGasFuelLeft = farmGas && (typeof farmGas.fuel_left_gal === 'number' || typeof farmGas.fuel_left_gal === 'string') ? num(farmGas.fuel_left_gal) : null;
+  let farmGasEmpty = '';
+  try {
+    if (farmGas && typeof farmGas.empty_at_pt === 'string') farmGasEmpty = encodeURIComponent(farmGas.empty_at_pt.trim()).replace(/'/g, '%27');
+  } catch (e) { farmGasEmpty = ''; }
+  g += "<rect class='solar-panel' data-gas-fuel-pct='" + (farmGasFuelPct == null ? '' : farmGasFuelPct) + "' data-gas-fuel-left='" + (farmGasFuelLeft == null ? '' : farmGasFuelLeft) + "' data-gas-empty='" + farmGasEmpty + "' data-gas-running='" + farmGasRunning + "' data-gas-output='" + (farmGasOutput == null ? '' : farmGasOutput) + "' x='2' y='1' width='386' height='149' rx='12' fill='" + (night ? "#101722" : "#171b1b") + "' stroke='" + (night ? "#30394b" : "#5b4b22") + "' stroke-width='1.2'/>";
   if (night) {
     g += "<path d='M24,5 A9,9 0 1 0 31,20 A8,8 0 0 1 24,5 Z' fill='#c9d5ef'/><circle cx='39' cy='9' r='1' fill='#c9d5ef'/><circle cx='44' cy='18' r='.8' fill='#c9d5ef'/>";
   } else {
@@ -2651,14 +2661,13 @@ function farmGasLayout(svg, area) {
     return result;
   }
 
-  var blockW = Math.min(mainW - 24, colW * 1.12);
-  var left = (mainW - blockW) / 2;
   var top = solarH - dy;
-  var artH = dy - 10;
-  var scale = Math.min(artH / 86, blockW * .49 / 120);
-  var drawnW = 120 * scale, drawnH = 86 * scale;
-  var artX = left + 4;
-  var artY = top + (dy - drawnH) / 2;
+  var center = mainW / 2;
+  var wideScene = mainW < 1000;
+  // Spread the plant, its readings and the three propane cylinders across the farm.
+  var scale = Math.min(1.42, (dy - 10) / 86);
+  var artX = center - (wideScene ? 105 : 125);
+  var artY = top + (dy - 86 * scale) / 2;
 
   var stroke = running ? "#d8c3a8" : "#8b949e";
   var puffs = "";
@@ -2674,41 +2683,141 @@ function farmGasLayout(svg, area) {
         "</circle>";
     }
   }
-  var tx = artX + drawnW + 12;
-  var textW = left + blockW - 4 - tx;
+  function gasNumber(attr) {
+    var v = panel.getAttribute(attr);
+    if (v == null || v === "") return null;
+    var parsed = Number(v);
+    return isFinite(parsed) ? parsed : null;
+  }
+  var fuelPct = gasNumber("data-gas-fuel-pct");
+  if (fuelPct != null) fuelPct = Math.max(0, Math.min(100, fuelPct));
+  var fuelLeft = gasNumber("data-gas-fuel-left");
+  var emptyAt = "";
+  try { emptyAt = decodeURIComponent(panel.getAttribute("data-gas-empty") || ""); } catch (e) { emptyAt = ""; }
+  var fuelParts = [];
+  if (fuelLeft != null) fuelParts.push(fuelLeft.toFixed(1) + " gal");
+  if (emptyAt) fuelParts.push("empty " + emptyAt);
+  var fuelText = fuelParts.join(" \u00b7 ");
+  var fillColor = fuelPct == null ? "#30363d" : (fuelPct < 10 ? "#f85149" : (fuelPct < 25 ? "#e3a52f" : "#2bb5a8"));
+  var tankEdge = running ? "#c9d1d9" : "#8b949e";
+  var pipeBase = running ? "#344454" : "#4b5159";
+  var pipeColor = running ? "#a9c4d8" : "#6e7681";
+
+  var buildingLeft = artX + 7 * scale;
+  var buildingRight = artX + 77 * scale;
+  var tankH = dy - 49;
+  var tw30 = Math.min(70, tankH * .68);
+  var tw20 = tw30 * .88;
+  var tankGap = wideScene ? 13 : 16;
+  var tanksW = tw30 + tw20 * 2 + tankGap * 2;
+  var pipeGap = wideScene ? 68 : 88;
+  var tanksRight = buildingLeft - pipeGap;
+  var tanksX = tanksRight - tanksW;
+  var tankBottom = top + dy - 43;
+  var manifoldY = tankBottom + 8;
+  var cylinders = [
+    {x:tanksX, w:tw30, h:tankH, lb:30},
+    {x:tanksX + tw30 + tankGap, w:tw20, h:tankH * .84, lb:20},
+    {x:tanksX + tw30 + tw20 + tankGap * 2, w:tw20, h:tankH * .84, lb:20}
+  ];
+
+  function gasPath(cls, path) {
+    return "<path d='" + path + "' fill='none' stroke='" + pipeBase + "' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/>" +
+      "<path class='" + cls + (running ? " farm-gas-flowing" : "") + "' d='" + path + "' fill='none' stroke='" + pipeColor +
+      "' stroke-width='2.4' stroke-linecap='" + (running ? "round" : "butt") + "' stroke-linejoin='round'" +
+      (running ? " stroke-dasharray='.5 9.5'" : "") + "/>";
+  }
+
+  var tankMarkup = "<defs>";
+  cylinders.forEach(function(t, i) {
+    t.top = tankBottom - t.h;
+    var collarH = Math.max(15, t.h * .22);
+    t.bodyTop = t.top + collarH;
+    t.bodyBottom = tankBottom - 5;
+    t.cx = t.x + t.w / 2;
+    var x = t.x, w = t.w, y = t.bodyTop, b = t.bodyBottom;
+    t.shape = "M" + (x + w * .32) + "," + y +
+      " H" + (x + w * .68) +
+      " C" + (x + w) + "," + y + " " + (x + w) + "," + (y + 12) + " " + (x + w) + "," + (y + 17) +
+      " V" + (b - 10) +
+      " Q" + (x + w) + "," + b + " " + (x + w - 10) + "," + b +
+      " H" + (x + 10) +
+      " Q" + x + "," + b + " " + x + "," + (b - 10) +
+      " V" + (y + 17) +
+      " C" + x + "," + (y + 12) + " " + x + "," + y + " " + (x + w * .32) + "," + y + " Z";
+    tankMarkup += "<clipPath id='farm-gas-cylinder-" + i + "'><path d='" + t.shape + "'/></clipPath>";
+  });
+  tankMarkup += "</defs><g class='farm-gas-tanks' data-fuel-pct='" + (fuelPct == null ? "" : fuelPct) + "'>";
+
+  // Each cylinder feeds a branch into one horizontal manifold below the tanks.
+  var branches = cylinders.map(function(t, i) {
+    return {side:t.cx, d:"M" + n(t.cx) + "," + n(tankBottom - 2) + " V" + n(manifoldY)};
+  });
+  // Draw supply pipes behind the cylinders so the collars and valves stay clear.
+  branches.forEach(function(br) { tankMarkup += gasPath("farm-gas-branch", br.d); });
+
+  cylinders.forEach(function(t, i) {
+    var bodyH = t.bodyBottom - t.bodyTop;
+    var fillH = fuelPct == null ? 0 : bodyH * fuelPct / 100;
+    tankMarkup += "<g class='farm-gas-cylinder' data-lb='" + t.lb + "'>" +
+      "<path d='M" + (t.x + 8) + "," + (t.bodyBottom - 2) + " V" + tankBottom + " H" + (t.x + t.w - 8) + " V" + (t.bodyBottom - 2) + "' fill='#30363d' stroke='" + tankEdge + "' stroke-width='1.5'/>" +
+      "<path d='M" + (t.x + t.w * .25) + "," + (t.bodyTop + 2) + " V" + (t.top + 2) + " H" + (t.x + t.w * .75) + " V" + (t.bodyTop + 2) + "' fill='#161b22' stroke='" + tankEdge + "' stroke-width='2.2' stroke-linejoin='round'/>" +
+      "<path d='M" + t.cx + "," + t.bodyTop + " V" + (t.top + 7) + " M" + (t.cx - 6) + "," + (t.top + 7) + " H" + (t.cx + 7) + "' fill='none' stroke='" + (running ? "#e3c38f" : "#a0a6ad") + "' stroke-width='2.5' stroke-linecap='round'/>" +
+      "<path d='" + t.shape + "' fill='#202a33'/>" +
+      (fillH > 0 ? "<rect class='farm-gas-fill' x='" + t.x + "' y='" + n(t.bodyBottom - fillH) + "' width='" + t.w + "' height='" + n(fillH) + "' fill='" + fillColor + "' opacity='.88' clip-path='url(#farm-gas-cylinder-" + i + ")'/>" : "") +
+      "<path d='" + t.shape + "' fill='none' stroke='" + tankEdge + "' stroke-width='1.6'/>" +
+      "<text class='farm-gas-cylinder-size' x='" + n(t.cx) + "' y='" + n((t.bodyTop + t.bodyBottom) / 2 + 5) + "' text-anchor='middle' font-size='" + (phone ? 17 : 15) + "' font-weight='700' fill='#ffffff' stroke='#14202a' stroke-width='3' paint-order='stroke'>" + t.lb + " lb</text>" +
+      "</g>";
+  });
+
+  var entryY = artY + 68 * scale;
+  var turnX = buildingLeft - 17;
+  var combined = "M" + n(branches[0].side) + "," + n(manifoldY) +
+    " H" + n(turnX) + " V" + n(entryY) + " H" + n(buildingLeft);
+  tankMarkup += gasPath("farm-gas-manifold", combined);
+  var regulatorX = (tanksRight + turnX) / 2;
+  tankMarkup += "<circle class='farm-gas-regulator' cx='" + n(regulatorX) + "' cy='" + n(manifoldY) +
+    "' r='6.5' fill='" + (running ? "#d5c8b2" : "#6e7681") + "' stroke='#101722' stroke-width='2'/>" +
+    "<text class='farm-gas-tank-label' x='" + n(tanksX + tanksW / 2) + "' y='" + n(top + dy - 7) +
+    "' text-anchor='middle' font-size='" + (phone ? 20 : 17) + "' font-weight='500' fill='#b1bac5'>Propane</text></g>";
+
+  var tx = buildingRight + 16;
+  var textW = mainW - 18 - tx;
   var mid = top + dy / 2;
   var f1 = phone ? 26 : 23, f2 = phone ? 23 : 19, f3 = phone ? 28 : 25;
-  var spacing = phone ? 32 : 28;
+  var spacing = (dy - 20) / (fuelText ? 4 : 3.5);
+  var firstY = top + 8 + f1 * .85;
+  if (!fuelText) firstY = mid - spacing + 4;
   var art =
-    "<g class='farm-gas-plant' data-running='" + running + "' role='img' aria-label='GENERATOR, Propane, " + value + "'" +
+    "<g class='farm-gas-plant' data-running='" + running + "' role='img' aria-label='" +
+    fvEsc("GENERATOR, Propane, " + value).replace(/'/g, "&#39;") + "'>" +
+    "<g class='farm-gas-building' transform='translate(" + artX + "," + artY + ") scale(" + scale + ")'" +
     (running ? "" : " opacity='.48'") + ">" +
-    "<g transform='translate(" + artX + "," + artY + ") scale(" + scale + ")'>" +
     (running ? "<defs><radialGradient id='farm-gas-glow'><stop offset='0' stop-color='#ff9f43' stop-opacity='.55'/><stop offset='.65' stop-color='#ff9f43' stop-opacity='.22'/><stop offset='1' stop-color='#ff9f43' stop-opacity='0'/></radialGradient></defs>" +
-      "<ellipse class='farm-gas-glow' cx='59' cy='51' rx='64' ry='37' fill='url(#farm-gas-glow)'/>" : "") +
+      "<ellipse class='farm-gas-glow' cx='42' cy='51' rx='48' ry='37' fill='url(#farm-gas-glow)'/>" : "") +
     "<g class='farm-gas-puffs'>" + puffs + "</g>" +
     "<g stroke='" + stroke + "' stroke-width='1.3' stroke-linejoin='round'>" +
     "<path d='M26,53 L28,17 H37 L39,53 Z M49,53 L50,25 H60 L61,53 Z' fill='" + (running ? "#98745a" : "#59616b") + "'/>" +
     "<path d='M26,16 H39 V21 H26 Z M48,24 H62 V29 H48 Z' fill='" + (running ? "#d39156" : "#6e7681") + "'/>" +
     "<path d='M27,31 H38 M49,36 H61' fill='none' stroke='" + (running ? "#e0b58b" : "#8b949e") + "' stroke-width='2'/>" +
-    "<path d='M77,67 H88 V59' fill='none' stroke-width='3'/>" +
     "<path d='M7,78 V48 L30,35 V48 L53,35 V48 L77,35 V78 Z' fill='" + (running ? "#806047" : "#4b5159") + "'/>" +
     "<path d='M7,48 L30,35 L30,40 L12,51 Z M30,48 L53,35 L53,40 L35,51 Z M53,48 L77,35 L77,40 L58,51 Z' fill='" + (running ? "#b98c63" : "#6e7681") + "' stroke='none'/>" +
     "<g stroke='none' fill='" + (running ? "#ffd27f" : "#30363d") + "'>" +
       "<rect x='14' y='55' width='12' height='10' rx='1'/><rect x='33' y='55' width='12' height='10' rx='1'/><rect x='52' y='55' width='12' height='10' rx='1'/>" +
     "</g>" +
     "<path d='M65,62 H74 V78 H65 Z' fill='" + (running ? "#49382d" : "#30363d") + "' stroke='none'/>" +
-    "<path d='M89,70 V79 M110,70 V79 M99,47 V42 M94,42 H104' fill='none' stroke-width='2'/>" +
-    "<rect x='84' y='47' width='32' height='25' rx='11' fill='" + (running ? "#d5c8b2" : "#8b949e") + "'/>" +
-    "<path d='M93,48 V71 M108,48 V71' fill='none' stroke='" + (running ? "#94785d" : "#59616b") + "' stroke-width='1.5'/>" +
     "</g>" +
-    "<path d='M2,79 H118' stroke='" + (running ? "#a8825e" : "#59616b") + "' stroke-width='2' stroke-linecap='round'/>" +
+    "<path d='M2,79 H82' stroke='" + (running ? "#a8825e" : "#59616b") + "' stroke-width='2' stroke-linecap='round'/>" +
     "</g>" +
-    "<text class='farm-gas-label' x='" + tx + "' y='" + (mid - spacing + 4) + "' font-size='" + f1 + "' font-weight='700' fill='" + (running ? "#ffffff" : "#a0a6ad") + "'>GENERATOR</text>" +
-    "<text class='farm-gas-label' x='" + tx + "' y='" + (mid + 3) + "' font-size='" + f2 + "' font-weight='500' fill='#b1bac5'>Propane</text>" +
-    "<text class='farm-gas-label farm-gas-output' x='" + tx + "' y='" + (mid + spacing + 5) + "' font-size='" + f3 + "' font-weight='800' fill='" + (running ? orange : "#a0a6ad") + "'>" + value + "</text>" +
+    "<g" + (running ? "" : " opacity='.48'") + ">" +
+    "<text class='farm-gas-label' x='" + tx + "' y='" + n(firstY) + "' font-size='" + f1 + "' font-weight='700' fill='" + (running ? "#ffffff" : "#a0a6ad") + "'>GENERATOR</text>" +
+    "<text class='farm-gas-label' x='" + tx + "' y='" + n(firstY + spacing) + "' font-size='" + f2 + "' font-weight='500' fill='#b1bac5'>Propane</text>" +
+    "<text class='farm-gas-label farm-gas-output' x='" + tx + "' y='" + n(firstY + spacing * 2) + "' font-size='" + f3 + "' font-weight='800' fill='" + (running ? orange : "#a0a6ad") + "'>" + value + "</text>" +
+    "</g>" + tankMarkup +
+    (fuelText ? "<text class='farm-gas-fuel' x='" + tx + "' y='" + n(firstY + spacing * 3) + "' font-size='" + (phone ? 21 : 18) + "' font-weight='500' fill='#c9d1d9'>" + fvEsc(fuelText) + "</text>" : "") +
     "</g>";
   var artNodes = add(art, L.solar);
-  Array.prototype.forEach.call(artNodes[0].querySelectorAll("text"), function(t) { laFit(t, textW); });
+  Array.prototype.forEach.call(artNodes[0].querySelectorAll(".farm-gas-label, .farm-gas-fuel"), function(t) { laFit(t, textW); });
 
   var bank = L.banks[1].box;
   // Drop straight from the building into the battery, between its left edge
@@ -3053,7 +3162,7 @@ function layoutLargeDiagram(svg, area) {
   });
 
   // Reserve an area at the bottom of the Solar farm for the propane generator.
-  var gasDy = wide ? 112 : (area.width < 600 ? 142 : 124);
+  var gasDy = wide ? 120 : (area.width < 600 ? 154 : 134);
   L.farmGasDy = gasDy;
   solarH += gasDy;
   bankTop += gasDy; bankBody += gasDy; bankBottom += gasDy;
