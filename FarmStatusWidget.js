@@ -4052,13 +4052,217 @@ fit(row);
 // Build mode is used by the same self-contained function to render SVG.
 return {esc:esc, describe:describe};
 }
+// oak346: generator panel for the widget's embedded Power flow screen (ported from power.html).
+function oak346Num(v) {
+if (typeof v === "number") return isFinite(v) ? v : null;
+if (typeof v === "string" && v.trim() !== "") { var x = Number(v); return isFinite(x) ? x : null; }
+return null;
+}
+function oak346GenRunning(data) {
+var g = data && data.generator;
+return !!(g && typeof g === "object" && !Array.isArray(g) && g.running === true);
+}
+function oak346YurtHeld(data) {
+var y = data && data.rigs && data.rigs.yurt;
+return !!(y && typeof y === "object" && y.stop_kind === "intentional");
+}
+function oak346YurtStop(it) {
+if (!it || typeof it !== "object") return false;
+if (it.key === "yurt_stop") return true;
+return Array.isArray(it.actions) && it.actions.indexOf("yurt_stop") >= 0;
+}
+function oak346Wrap(text, max) {
+var words = String(text || "").split(/\s+/), out = [], cur = "";
+for (var i = 0; i < words.length; i++) {
+var next = cur ? cur + " " + words[i] : words[i];
+if (next.length > max && cur) { out.push(cur); cur = words[i]; } else cur = next;
+}
+if (cur) out.push(cur);
+return out;
+}
+function oak346RunPlanPanel(data, top) {
+var g = (data && data.generator) || {};
+var lines = [];
+var at = typeof g.stop_at_pt === "string" && g.stop_at_pt ? g.stop_at_pt : null;
+var soc = oak346Num(g.stop_target_soc);
+var mins = oak346Num(g.stop_in_min);
+var head = at ? ("Shut off at " + at) : "Shut-off time not set yet";
+if (at && mins != null) {
+if (mins <= 0 || g.stop_status === "now") head += " \u00b7 good time to turn it off now";
+else head += " \u00b7 in " + (mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min");
+}
+if (soc != null) head += " \u00b7 target " + (Math.round(soc * 10) / 10) + "%";
+lines.push({ t: head, c: "#f2cc60", s: 12.5, w: 700 });
+if (typeof g.stop_reason === "string" && g.stop_reason) oak346Wrap(g.stop_reason, 60).forEach(function(t) { lines.push({ t: t, c: "#c9d1d9", s: 10.5, w: 500 }); });
+lines.push({ t: "Gaming tonight: covered by the generator" + (at ? " until " + at : " while it runs"), c: "#8fd19e", s: 11, w: 700 });
+if (typeof g.yurt_plan === "string" && g.yurt_plan) oak346Wrap("Yurt: " + g.yurt_plan, 60).forEach(function(t) { lines.push({ t: t, c: "#ffd8a8", s: 10.5, w: 600 }); });
+var after = "After shut-off: batteries carry the loads with the Yurt rig off";
+var sav = oak346Num(g.savings_vs_run_long_usd);
+if (sav != null && sav > 0) after += " \u00b7 saves about $" + Math.round(sav) + " vs running long";
+oak346Wrap(after, 60).forEach(function(t) { lines.push({ t: t, c: "#c9d1d9", s: 10.5, w: 500 }); });
+var fuel = oak346Num(g.fuel_left_gal), empty = typeof g.empty_at_pt === "string" && g.empty_at_pt ? g.empty_at_pt : null;
+if (fuel != null) lines.push({ t: "Propane left " + fuel.toFixed(1) + " gal" + (empty ? " \u00b7 tanks empty ~" + empty + " if left running" : ""), c: "#8b949e", s: 10, w: 500 });
+var height = 30 + lines.length * 16 + 8;
+var out = "<g class='shed-panel generator-run-plan'><rect class='shed-node' x='2' y='" + (top + 5) + "' width='386' height='" + height +
+"' rx='10' fill='#10151d' stroke='#30394b' stroke-width='1.2'/>" +
+"<text class='shed-title' x='12' y='" + (top + 23) + "' font-size='12' font-weight='700' fill='#e6edf3'>Generator run plan</text>" +
+"<text class='shed-title-note' x='378' y='" + (top + 23) + "' text-anchor='end' font-size='9' fill='#8b949e'>generator running &middot; Pacific time</text>";
+lines.forEach(function(ln, i) {
+out += "<text class='run-plan-line' x='12' y='" + (top + 41 + i * 16) + "' font-size='" + ln.s + "' font-weight='" + ln.w + "' fill='" + ln.c + "'>" + fvEsc(ln.t) + "</text>";
+});
+out += "</g>";
+return { svg: out, height: height + 10 };
+}
+function oak346GenPanel(data) {
+try {
+var g = data && data.generator;
+if (!g || typeof g !== "object" || Array.isArray(g)) return "";
+var N = oak346Num;
+var esc = function(s) { return fvEsc(s == null ? "" : String(s)); };
+var F = function(v, d) { v = N(v); return v == null ? "\u2014" : v.toFixed(d || 0); };
+var money = function(v, d) { v = N(v); if (v == null) return "\u2014"; if (d == null) d = 2; return (v < 0 ? "-" : "") + "$" + Math.abs(v).toFixed(d); };
+var dur = function(h) { h = N(h); if (h == null) return "\u2014"; var m = Math.max(0, Math.round(h * 60)); return m < 60 ? m + "m" : Math.floor(m / 60) + "h " + (m % 60) + "m"; };
+var tm = function(v) { if (typeof v !== "string" || !v) return null; var t = Date.parse(v); return isFinite(t) ? t : null; };
+var str = function(v) { return typeof v === "string" ? v.trim() : ""; };
+var now = Date.now();
+var running = g.running === true;
+var left = N(g.fuel_left_gal), full = N(g.fuel_full_gal), burn = N(g.burn_gal_h);
+var pct = N(g.fuel_pct);
+if (pct == null && left != null && full != null && full > 0) pct = left / full * 100;
+if (pct != null) pct = Math.max(0, Math.min(100, pct));
+var fuelColor = pct != null && pct <= 15 ? "#ff7b72" : pct != null && pct <= 30 ? "#ffb020" : "#39c5d2";
+var tank = function(i) {
+var h = pct == null ? 0 : 40 * pct / 100;
+var id = "gpw-tank-" + i;
+return "<svg class='gpw-tank" + (i ? "" : " gpw-tank0") + "' viewBox='0 0 36 64' aria-hidden='true'><defs><clipPath id='" + id + "'><rect x='4' y='12' width='28' height='40' rx='4'/></clipPath></defs>" +
+"<rect x='12' y='2' width='12' height='7' rx='2' fill='#6e7681'/><rect x='3' y='8' width='30' height='48' rx='6' fill='#0d1117' stroke='#8b949e' stroke-width='1.6'/>" +
+"<rect x='4' y='" + (52 - h).toFixed(1) + "' width='28' height='" + h.toFixed(1) + "' fill='" + fuelColor + "' opacity='0.85' clip-path='url(#" + id + ")'/></svg>";
+};
+var tanks = "<span class='gpw-tanks'>" + tank(0) + tank(1) + tank(2) + "</span>";
+var hm = N(g.hour_meter), last = N(g.oil_last_hm), interval = N(g.oil_interval_h), dueIn = N(g.oil_due_in_h);
+var dueHm = last != null && interval != null ? last + interval : (hm != null && dueIn != null ? hm + dueIn : null);
+if (dueIn == null && hm != null && dueHm != null) dueIn = dueHm - hm;
+var day = function(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str(v)); if (!m) return null; var mo = Number(m[2]); if (mo < 1 || mo > 12) return null; return Date.UTC(Number(m[1]), mo - 1, Number(m[3])); };
+var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var dueDate = day(g.oil_due_date), lastDate = day(g.oil_last_date), oim = N(g.oil_interval_months);
+if (dueDate == null && lastDate != null && oim != null) {
+var ld = new Date(lastDate), yy = ld.getUTCFullYear(), mm = ld.getUTCMonth() + Math.round(oim);
+dueDate = Date.UTC(yy, mm, Math.min(ld.getUTCDate(), new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate()));
+}
+var days = null;
+if (dueDate != null) {
+var today = null;
+try {
+var pp = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+var po = {}; pp.forEach(function(x) { po[x.type] = x.value; });
+today = Date.UTC(Number(po.year), Number(po.month) - 1, Number(po.day));
+} catch (e) { var dd = new Date(); today = Date.UTC(dd.getFullYear(), dd.getMonth(), dd.getDate()); }
+days = Math.round((dueDate - today) / 86400000);
+}
+var oilCls = "", oilSfx = "";
+if ((dueIn != null && dueIn <= 0) || (days != null && days <= 0)) { oilCls = " gpw-due"; oilSfx = " \u00b7 NOW"; }
+else if ((dueIn != null && dueIn <= Math.max(2, (interval || 20) * 0.2)) || (days != null && days <= 3)) { oilCls = " gpw-warn"; oilSfx = " \u00b7 Soon"; }
+var oilParts = [];
+if (dueHm != null) oilParts.push(F(dueHm, dueHm % 1 ? 1 : 0) + " h");
+if (dueDate != null) { var od = new Date(dueDate); oilParts.push(months[od.getUTCMonth()] + " " + od.getUTCDate() + ", " + od.getUTCFullYear()); }
+var life = N(g.cost_lifetime_usd), lifeRate = N(g.cost_lifetime_per_h_usd);
+var lifeHtml = "<span class='gpw-life'>Lifetime (est.) " + money(life, life != null && Math.abs(life) >= 1000 ? 0 : 2) + " \u00b7 " + money(lifeRate) + "/h incl. purchase</span>";
+var maint = "<div class='gpw-maint'><span>Hour meter <b>" + F(hm, 1) + (hm != null ? " h" : "") + "</b></span><span class='gpw-oil" + oilCls + "'>Oil due " + (oilParts.length ? oilParts.join(" or ") : "\u2014") + oilSfx + "</span></div>";
+var upd = tm(g.updated_iso);
+var stale = upd != null && now - upd > 15 * 60000 ? "<div class='gpw-stale'>Generator readings are over 15 minutes old.</div>" : "";
+var avoided = N(g.generator_h_avoided_session);
+var saved = avoided != null && avoided >= 0 ? "<div class='gpw-saved'>Transfer saved " + Math.round(avoided * 60) + " min of run time</div>" : "";
+var pctTxt = pct == null ? "\u2014" : F(pct, 0) + "%";
+var html;
+if (!running) {
+var rt = N(g.empty_runtime_h);
+if (rt == null && left != null && burn != null && burn > 0) rt = left / burn;
+html = "<div class='gpw-idle'><div class='gpw-head'><div class='gpw-title'>Generator <span class='gpw-model'>DuroMax XP13000EH</span></div><span class='gpw-badge gpw-idlebadge'>" + (g.running === false ? "Idle" : "Status unknown") + "</span></div>" +
+"<div class='gpw-row'>" + tanks + "<div class='gpw-fi'><span class='gpw-l'>Propane left</span><span class='gpw-v'>" + F(left, 1) + (left != null ? " <small>gal</small>" : "") + " <small>\u00b7 " + pctTxt + "</small></span>" +
+"<span class='gpw-l'>" + (rt != null ? F(Math.max(0, rt), 1) : "\u2014") + " h of run time left" + (burn != null ? " at " + F(burn, 2) + " gal/h" : "") + "</span></div></div>" +
+"<div class='gpw-costs'><span>Session " + (N(g.run_h) != null ? dur(g.run_h) + " \u00b7 " : "") + money(g.cost_session_usd) + "</span>" + lifeHtml + "</div>" + saved + maint + stale + "</div>";
+} else {
+var kw = N(g.output_kw), amps = N(g.charge_a), temp = N(g.outdoor_f);
+var pf = data.power_flow && typeof data.power_flow === "object" ? data.power_flow : {};
+var banks = pf.banks && typeof pf.banks === "object" ? pf.banks : {};
+var bank = banks.printroom && typeof banks.printroom === "object" ? banks.printroom : {};
+var charging = bank.direction === "charging" || (bank.direction == null && data.printroom_batt_direction === "charging");
+var kwText = kw == null ? "\u2014 kW" : (charging && kw > 0 ? "+" : "") + F(kw, 1) + " kW";
+var src = g.output_source === "estimate" ? "estimated" : g.output_source === "measured" ? "measured" : "";
+var sub = [src, amps != null ? F(amps, 0) + " A" : ""].filter(Boolean).join(" \u00b7 ");
+var run = N(g.run_h), start = tm(g.start_iso);
+if (start != null && now >= start) run = (now - start) / 3600000;
+else if (run != null && upd != null && now > upd) run = run + (now - upd) / 3600000;
+var startTxt = str(g.start_pt);
+var emptyAt = str(g.empty_at_pt), emptyIso = tm(g.empty_at_iso);
+if (!emptyAt && emptyIso != null) {
+try { emptyAt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", weekday: "short" }).format(new Date(emptyIso)) + " " + new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(emptyIso)); } catch (e) {}
+}
+var rem = N(g.hours_left);
+if (rem == null) rem = N(g.empty_runtime_h);
+if (rem == null && left != null && burn != null && burn > 0) rem = left / burn;
+var used = N(g.fuel_used_gal);
+// shut-off advice
+var status = str(g.stop_status), at = str(g.stop_at_pt), stopIso = tm(g.stop_at_iso), mins = N(g.stop_in_min);
+if (stopIso != null) mins = Math.ceil((stopIso - now) / 60000);
+else if (mins != null && upd != null && now > upd) mins -= Math.floor((now - upd) / 60000);
+if (status !== "now" && status !== "soon" && status !== "keep") status = "";
+var stopHtml = "";
+if (status || mins != null || at || str(g.stop_reason) || N(g.stop_target_soc) != null) {
+if (mins != null && mins <= 0) status = "now";
+else if (status !== "now" && mins != null && mins <= 15) status = "soon";
+var title;
+if (status === "now") title = "OK to turn off now";
+else if (at) title = (status === "soon" ? "Shut off soon: " : "Good time to shut off: ") + esc(at) + (mins != null ? " (in " + dur(mins / 60) + ")" : "");
+else if (mins != null) title = (status === "soon" ? "Shut off soon" : "Good time to shut off") + " in " + dur(mins / 60);
+else title = status === "soon" ? "Shut off soon" : status === "keep" ? "Keep generator running" : "Generator shutoff advice";
+var target = N(g.stop_target_soc), reason = str(g.stop_reason);
+var detail = (target != null ? "<b>Target " + F(target, 0) + "%</b>" : "") + (target != null && reason ? " \u00b7 " : "") + esc(reason);
+stopHtml = "<div class='gpw-stop gpw-" + status + "'><div class='gpw-stopt'>" + title + "</div>" + (detail ? "<div class='gpw-stopd'>" + detail + "</div>" : "") + "</div>";
+}
+var metric = function(l, v) { return "<div class='gpw-m'><span class='gpw-l'>" + l + "</span><span class='gpw-v'>" + v + "</span></div>"; };
+html = "<div class='gpw-head'><div class='gpw-title'>Generator <span class='gpw-model'>DuroMax XP13000EH</span></div><span class='gpw-badge'><i class='gpw-dot'></i>Running" + (startTxt ? " since " + esc(startTxt) : "") + "</span></div>" +
+"<div class='gpw-power'><span class='gpw-kw'>" + kwText + "</span><span class='gpw-arrow'>\u2192</span><span class='gpw-to'>into Power Station" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span><span class='gpw-rt'><span class='gpw-l'>Run time</span><b>" + dur(run) + "</b></span></div>" +
+"<div class='gpw-row'>" + tanks + "<div class='gpw-fi'><span class='gpw-l'>Propane left</span><span class='gpw-v gpw-big'>" + F(left, 1) + (left != null ? " <small>gal</small>" : "") + "</span>" +
+"<span class='gpw-bar'><i style='width:" + (pct == null ? 0 : pct).toFixed(1) + "%;background:" + fuelColor + "'></i></span>" +
+"<span class='gpw-l'>" + pctTxt + (full != null ? " of " + F(full, full % 1 ? 1 : 0) + " gal" : "") + " \u00b7 used " + (used == null ? "\u2014" : F(used, 2) + " gal") + "</span></div>" +
+"<div class='gpw-empty'><span class='gpw-l'>Tanks empty</span><b>" + (emptyAt ? "~" + esc(emptyAt) : "\u2014") + "</b><span class='gpw-l'>" + (rem != null ? "(" + F(Math.max(0, rem), 1) + " h left)" : "") + "</span></div></div>" +
+stopHtml +
+"<div class='gpw-metrics'>" + metric("Burn rate" + (temp != null ? " \u00b7 " + F(temp, 0) + "\u00b0F" : ""), burn == null ? "\u2014" : F(burn, 2) + " <small>gal/h</small>") +
+metric("Cost per hour", money(g.cost_per_h_usd) + (N(g.cost_per_h_usd) != null ? "<small>/h</small>" : "")) +
+metric("Session cost", money(g.cost_session_usd)) + "</div>" +
+saved + "<div class='gpw-costs'>" + lifeHtml + "</div>" + maint + stale;
+}
+return "<section class='gpw " + (running ? "gpw-running" : "gpw-isidle") + "' aria-label='Generator'>" + html + "</section>";
+} catch (e) {
+return "";
+}
+}
+var OAK346_GPW_CSS = ".gpw{margin:2px 6px 8px;padding:8px 9px 7px;border:1px solid #8a5a2b;border-radius:12px;background:linear-gradient(160deg,#211d19 0%,#161b22 38%,#121a22 100%);color:#e6edf3;font-size:12px}" +
+".gpw-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.gpw-title{font-size:15px;font-weight:750;white-space:nowrap}.gpw-model{font-size:11px;color:#a0aab7;font-weight:500}" +
+".gpw-badge{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:3px 8px;background:#133723;color:#62e392;font-size:11px;font-weight:750;white-space:nowrap}.gpw-idlebadge{background:#21262d;color:#b1bac5}" +
+".gpw-dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:gpw-pulse 1.8s ease-in-out infinite}@keyframes gpw-pulse{0%,100%{opacity:1}50%{opacity:.35}}" +
+".gpw-power{display:flex;align-items:center;gap:8px;background:#0e141b;border:1px solid #2c3945;border-radius:9px;padding:5px 9px;margin-bottom:6px}" +
+".gpw-kw{color:#62e392;font-size:22px;font-weight:800;white-space:nowrap}.gpw-arrow{color:#62e392;font-size:18px}.gpw-to{display:flex;flex-direction:column;font-size:12px;font-weight:600;color:#d0d7de;min-width:0}.gpw-to small{font-size:10px;color:#9da7b3;font-weight:500}" +
+".gpw-rt{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end}.gpw-rt b{font-size:15px}" +
+".gpw-row{display:flex;align-items:center;gap:8px;background:#10161e;border:1px solid #2b3541;border-radius:8px;padding:5px 8px;margin-bottom:6px}" +
+".gpw-tanks{display:flex;align-items:flex-end;gap:2px;flex:none}.gpw-tank{width:22px;height:40px}.gpw-tank0{width:26px;height:46px}" +
+".gpw-fi{display:flex;flex-direction:column;min-width:0;flex:1}.gpw-l{display:block;color:#a0aab7;font-size:10.5px;line-height:1.25}.gpw-v{display:block;font-size:15px;font-weight:750;line-height:1.2;white-space:nowrap}.gpw-big{font-size:19px;font-weight:800}" +
+".gpw small{font-size:11px;font-weight:600;color:#b1bac5}.gpw-bar{display:block;height:6px;border-radius:3px;background:#21262d;margin:3px 0;overflow:hidden}.gpw-bar i{display:block;height:100%;border-radius:3px}" +
+".gpw-empty{display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex:none}.gpw-empty b{font-size:14px;color:#f0f3f6;white-space:nowrap}" +
+".gpw-stop{border:1px solid #315d86;background:#132538;border-radius:8px;padding:5px 8px;color:#dceeff;margin-bottom:6px}.gpw-stopt{font-size:13.5px;font-weight:750;line-height:1.2}.gpw-stopd{font-size:11.5px;line-height:1.3;margin-top:2px}" +
+".gpw-soon{background:#3b2c0e;border-color:#c99422;color:#ffd779}.gpw-now{background:#145c32;border-color:#3fb950;color:#e8ffee}" +
+".gpw-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.gpw-m{background:#10161e;border:1px solid #2b3541;border-radius:8px;padding:4px 7px;min-width:0}" +
+".gpw-costs,.gpw-maint{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:11px;color:#b1bac5;margin-top:3px}.gpw-maint b{color:#e6edf3}" +
+".gpw-saved{font-size:11px;color:#8fd19e;margin-top:3px}.gpw-oil.gpw-warn{color:#ffd779}.gpw-oil.gpw-due{color:#ff7b72}.gpw-stale{font-size:11px;color:#ffb020;margin-top:3px}" +
+"@media(max-width:350px){.gpw-model{display:none}.gpw-kw{font-size:19px}}@media (prefers-reduced-motion:reduce){.gpw-dot{animation:none}}";
 // oak293: storm propane readout on the Power flow screen.
 function stormPropanePanel(data, top) {
 try {
 const sp = data && data.storm_propane && typeof data.storm_propane === "object" ? data.storm_propane : null;
 if (!sp || sp.error || sp.needed == null) return { svg: "", height: 0 };
 const n = v => (typeof v === "number" && isFinite(v)) ? v : null;
-const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = s => String(s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
 const gal = n(sp.gallons), usd = n(sp.full_cost_usd);
 const wg = sp.with_gaming && typeof sp.with_gaming === "object" ? sp.with_gaming : null;
 const through = sp.through_label ? String(sp.through_label) : "";
@@ -4090,8 +4294,11 @@ return { svg: "", height: 0 };
 }
 }
 function shedCountdownPanel(data, top) {
+if (oak346GenRunning(data)) return oak346RunPlanPanel(data, top);
 var api = shedCountdownTick(null);
+var yurtHeld = oak346YurtHeld(data);
 var items = Array.isArray(data.shed_countdowns) ? data.shed_countdowns.filter(function(it) {
+if (yurtHeld && oak346YurtStop(it)) return false;
 return it && typeof it === "object";
 }).slice() : [];
 if (!items.length) return {svg:"", height:0};
@@ -4845,9 +5052,11 @@ let UNLOCK_H = 0;
 const TOP = 446 + LOWER_SHIFT + 134 + PILL_SPACE;
 const sf = data.gaming_shortfall_kwh && typeof data.gaming_shortfall_kwh === "object" ? data.gaming_shortfall_kwh : null;
 const plan = data.gaming_unlock_plan && typeof data.gaming_unlock_plan === "object" ? data.gaming_unlock_plan : null;
-const opts = Array.isArray(data.gaming_unlock_options) ? data.gaming_unlock_options : [];
+const yurtHeldU = oak346YurtHeld(data);
+const genRunU = oak346GenRunning(data);
+const opts = (Array.isArray(data.gaming_unlock_options) ? data.gaming_unlock_options : []).filter((o) => !(yurtHeldU && oak346YurtStop(o)));
 const byPcs = data.gaming_hours_by_pcs && typeof data.gaming_hours_by_pcs === "object" ? data.gaming_hours_by_pcs : null;
-if (sf || plan || byPcs) {
+if (sf || plan || byPcs || genRunU) {
 const kwh = (v) => (num(v) == null ? "n/a" : (Math.round(num(v) * 10) / 10).toFixed(1));
 const hrs = (v) => (num(v) == null ? "n/a" : String(Math.round(num(v) * 10) / 10));
 const pcHrs = (v) => {
@@ -4857,6 +5066,11 @@ return hrs(h) + "h" + (cap != null && h >= cap ? "+" : "");
 };
 const lines = [];
 const NO_GAME_RED = "#ff6b6b";
+if (genRunU) {
+const gU = data.generator || {};
+lines.push({ t: "Gaming tonight is covered by the generator" + (gU.stop_at_pt ? " until " + String(gU.stop_at_pt) : " while it runs"), c: "#8fd19e", s: 11, w: 700 });
+if (gU.yurt_plan) oak346Wrap(String(gU.yurt_plan), 58).forEach((t) => lines.push({ t: t, c: "#ffd8a8", s: 10.5, w: 600 }));
+} else {
 if (sf) lines.push({ t: "2 h session needs " + kwh(sf["2h"]) + " kWh more  \u00b7  1 h needs " + kwh(sf["1h"]) + " kWh", c: "#e6edf3", s: 11, w: 700 });
 if (byPcs) lines.push({ t: [1, 2, 3, 4].map((n) => n + (n === 1 ? " PC " : " PCs ") + pcHrs(byPcs[String(n)])).join("  \u00b7  "), c: "#8fd19e", s: 10.5, w: 600, parts: [1, 2, 3, 4].flatMap((n) => {
 const v = byPcs[String(n)], h = num(v);
@@ -4910,6 +5124,7 @@ const saved = o.conditional ? "if printing" : (num(o.kwh_saved_horizon) == null 
 const ok = o.needs_ok ? "  \u00b7 needs OK" : "";
 lines.push({ t: "\u2022 " + flowShedName(o.label || o.key, "Hot Water Shed") + ": " + saved + ok, c: o.needs_ok ? "#f2cc60" : "#c9d1d9", s: 10.5, w: 500, opt: true });
 });
+}
 const headH = 22;
 const lineH = 16;
 UNLOCK_H = headH + lines.length * lineH + 10;
@@ -4939,7 +5154,7 @@ const svg = "<svg viewBox='0 0 390 " + (446 + 24 + PILL_SPACE + LOWER_SHIFT + 13
 paths + "<g class='harvest-shifted' transform='translate(0 24)'>" + "<g transform='translate(0 " + (LOWER_SHIFT + PILL_SPACE) + ")'>" + lowerPaths + lower + labels + "</g>" + "</g>" +
 harvestSolar + "<g class='harvest-shifted' transform='translate(0 24)'>" + harvestRest + "</g>" +
 "<g class='harvest-shifted' transform='translate(0 24)'>" + balanceSvg + rvFridgeIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + rabbitHeaterIndicator(data, LOWER_SHIFT + PILL_SPACE + 287) + budget + unlock + targetPanel.svg + shedPanel.svg + stormPanel.svg + "</g></svg>";
-const css = "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
+const css = OAK346_GPW_CSS + "body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}" +
 ".hd{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}" +
 ".hd h1{font-size:19px;margin:0}.hd .t{color:#8b949e;font-size:12px;margin-top:1px}" +
 ".x{display:inline-block;min-width:34px;height:34px;line-height:34px;text-align:center;border-radius:17px;background:#21262d;color:#c9d1d9;text-decoration:none;font-size:18px;border:1px solid #30363d}" +
@@ -4962,6 +5177,7 @@ const foot = "<div class='ft'>\u2248 marks estimates: Wildcat 1 standby draw, Pr
 return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
 "<title>Power flow</title><style>" + css + "</style></head><body>" +
 "<div class='hd'><div><h1>Power flow</h1><div class='t'>Feed " + fvEsc(data.updated_pt || "?") + " PT</div></div><a class='x' href='farmview://close' aria-label='Close'>\u2715</a></div>" +
+oak346GenPanel(data) +
 "<div class='dg'>" + svg + "</div>" + legend + foot + (shedPanel.height ? "<script>(function(){var tick=" + shedCountdownTick.toString() + ";function run(){tick(document);}run();setInterval(run,1000);document.addEventListener('visibilitychange',run);})();</scr" + "ipt>" : "") + "</body></html>";
 }
 // ---------- Animated Pearl mine screen (Dec 28, 2026) ----------
@@ -18650,7 +18866,7 @@ Script.complete();
 // >>> PRLNET-OAK239 BEGIN (PRL NET tap summary; installed by /workspace/oak239/install_prl_net.py)
 // Read-only screen opened by tapping the PRL NET bar. Renders data.prl_net from the public feed.
 function pnEsc(s) {
-return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&" + "quot;");
+return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, "&" + "quot;");
 }
 function pnNum(v, d, prefix, sign, suffix) {
 const n = num(v);
@@ -18698,7 +18914,7 @@ function buildPrlNetHtml(data) {
 const d = data || {};
 const c = d.prl_net || null;
 const o = ["<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><style>" + PN_CSS + "</style></head><body><div class='wrap'>"];
-o.push("<h1>PRL &amp; BTC trading summary</h1>");
+o.push("<h1>PRL & BTC trading summary</h1>");
 if (!c) {
 const sf = d.safetrade || {};
 o.push("<div class='sub'>Trading details are not in the feed yet</div>");
