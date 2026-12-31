@@ -19628,5 +19628,927 @@ checkForUpdate();
 
 })();
 </script>
+<script id="pf-dog-wildlife-script">
+/* Power flow: wildlife exclusion and the Great Pyrenees guard. Visual only. */
+(function () {
+  "use strict";
+  if (window.pfDogWildlife) return;
+  var api = window.pfMotion;
+  if (!api) return;
+
+  var NS = "http://www.w3.org/2000/svg";
+  var FENCES = ".property-animal-perimeter,.property-chicken-pen,.property-turkey-pen," +
+    ".tour-dog-enclosure,.tour-free-range,.pf-coop-run,.property-chicken-coop,.property-chicken-trailer";
+  var media = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var S = null, tracked = [], controller = null, frame = 0, lastFrame = 0;
+  var clock = 0, cooldownUntil = 1, nextVisit = 6, memory = null;
+  var counts = {chases:0, barks:0, blocked:0, redirected:0, corrected:0};
+  var TRIGGER = 30, COOLDOWN = 20, BARK = 1.5;
+
+  var css = ".pf-dog-wildlife-bark{pointer-events:none;user-select:none;-webkit-user-select:none}" +
+    ".pf-dog-wildlife-bark[data-hidden='true']{display:none}" +
+    ".pf-dog-wildlife-legacy-bark,.pf-dog-wildlife-disabled{display:none!important}";
+  var style = document.createElement("style");
+  style.id = "pf-dog-wildlife-style";
+  style.textContent = css;
+  (document.head || document.documentElement).appendChild(style);
+
+  function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+  function dist(a,b){return Math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y));}
+  function I(){return {a:1,b:0,c:0,d:1,e:0,f:0};}
+  function cp(m){return {a:m.a,b:m.b,c:m.c,d:m.d,e:m.e,f:m.f};}
+  function ap(m,x,y){return {x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f};}
+  function mul(A,B){
+    return {a:A.a*B.a+A.c*B.b,b:A.b*B.a+A.d*B.b,
+      c:A.a*B.c+A.c*B.d,d:A.b*B.c+A.d*B.d,
+      e:A.a*B.e+A.c*B.f+A.e,f:A.b*B.e+A.d*B.f+A.f};
+  }
+  function inv(m){
+    var det=m.a*m.d-m.b*m.c;
+    if(!det)return I();
+    return {a:m.d/det,b:-m.b/det,c:-m.c/det,d:m.a/det,
+      e:(m.c*m.f-m.d*m.e)/det,f:(m.b*m.e-m.a*m.f)/det};
+  }
+  function reduced(){return !!(media&&media.matches);}
+  function lite(){
+    var h=document.documentElement,b=document.body;
+    return !!(api.lite||window.pfLiteMode||window.liteMode||
+      h.classList.contains("pf-lite")||h.classList.contains("lite-mode")||
+      (b&&(b.classList.contains("pf-lite")||b.classList.contains("lite-mode"))));
+  }
+  function shown(e){
+    if(!e||!e.isConnected)return false;
+    for(var p=e;p&&p.nodeType===1;p=p.parentElement){
+      if(p.getAttribute("display")==="none"||(p.style&&p.style.display==="none"))return false;
+      if(p.id==="diagram")break;
+    }
+    return true;
+  }
+  function inside(p,z){return p.x>z.x+.001&&p.x<z.r-.001&&p.y>z.y+.001&&p.y<z.b-.001;}
+  function overlap(a,b){return a.x<b.r-.01&&a.r>b.x+.01&&a.y<b.b-.01&&a.b>b.y+.01;}
+  function contains(a,b){return a.x<=b.x+.1&&a.y<=b.y+.1&&a.r>=b.r-.1&&a.b>=b.b-.1;}
+  function hit(p,q,z){
+    var lo=0,hi=1;
+    var x0=z.x+.01,x1=z.r-.01,y0=z.y+.01,y1=z.b-.01;
+    var dx=q.x-p.x,dy=q.y-p.y;
+    if(x0>=x1||y0>=y1)return false;
+    if(Math.abs(dx)<1e-9){if(p.x<=x0||p.x>=x1)return false;}
+    else{
+      var a=(x0-p.x)/dx,b=(x1-p.x)/dx;
+      if(a>b){var t=a;a=b;b=t;}
+      lo=Math.max(lo,a);hi=Math.min(hi,b);
+      if(lo>=hi)return false;
+    }
+    if(Math.abs(dy)<1e-9){if(p.y<=y0||p.y>=y1)return false;}
+    else{
+      var c=(y0-p.y)/dy,d=(y1-p.y)/dy;
+      if(c>d){var u=c;c=d;d=u;}
+      lo=Math.max(lo,c);hi=Math.min(hi,d);
+      if(lo>=hi)return false;
+    }
+    return hi>lo;
+  }
+  function rectDistance(a,b){
+    var dx=Math.max(0,a.x-b.r,b.x-a.r),dy=Math.max(0,a.y-b.b,b.y-a.b);
+    return Math.sqrt(dx*dx+dy*dy);
+  }
+
+  function track(a){
+    if(a&&tracked.indexOf(a)<0)tracked.push(a);
+  }
+  function geom(a){
+    if(!S||!a||!a.pf)return null;
+    var r=a.pf;
+    if(r.dw&&r.dw.scene===S)return r.dw;
+    var parent=r.s.layer.parent;
+    if(!parent||parent.ownerSVGElement!==S.svg)return null;
+    var pm=parent.getScreenCTM();if(!pm)return null;
+    var m=mul(S.screenInv,pm);
+    var p0=ap(r.m,r.X(0),r.Y(0)),px=ap(r.m,r.X(1),r.Y(0)),py=ap(r.m,r.X(0),r.Y(1));
+    var q0=ap(m,p0.x,p0.y),qx=ap(m,px.x,px.y),qy=ap(m,py.x,py.y);
+    var t={a:qx.x-q0.x,b:qx.y-q0.y,c:qy.x-q0.x,d:qy.y-q0.y,e:q0.x,f:q0.y};
+    var art=mul(m,r.m),sc=a.scale||1;
+    var g={scene:S,m:t,inv:inv(t),
+      hw:Math.max(4,Math.abs(art.a)*28*sc+Math.abs(art.c)*0*sc),
+      top:Math.max(4,Math.abs(art.d)*40*sc),
+      bottom:Math.max(1,Math.abs(art.d)*2.4*sc),
+      zones:[],last:null,run:null};
+    // In an unrotated scene the animal extends upward from its feet.
+    g.hw=Math.max(4,(Math.abs(art.a)+Math.abs(art.b))*28*sc);
+    S.zones.forEach(function(z){
+      g.zones.push({x:z.x-g.hw-2,r:z.r+g.hw+2,y:z.y-g.bottom-2,b:z.b+g.top+2,fence:z});
+    });
+    r.dw=g;
+    return g;
+  }
+  function point(a,x,y){
+    var g=geom(a);if(!g)return null;
+    return ap(g.m,x==null?a.x:x,y==null?a.y:y);
+  }
+  function body(a,p){
+    var g=geom(a);
+    return {x:p.x-g.hw,r:p.x+g.hw,y:p.y-g.top,b:p.y+g.bottom};
+  }
+  function setPoint(a,p){
+    var g=geom(a),v=ap(g.inv,p.x,p.y);
+    a.x=v.x;a.y=v.y;
+  }
+  function free(a,p){
+    var z=geom(a).zones;
+    for(var i=0;i<z.length;i++)if(inside(p,z[i]))return false;
+    return true;
+  }
+  function clear(a,p,q){
+    if(!free(a,q))return false;
+    var z=geom(a).zones;
+    for(var i=0;i<z.length;i++)if(hit(p,q,z[i]))return false;
+    return true;
+  }
+  function inScene(a,p,margin){
+    var r=body(a,p),v=S.bounds,m=margin==null?3:margin;
+    return r.x>=v.x+m&&r.r<=v.r-m&&r.y>=v.y+m&&r.b<=v.b-m;
+  }
+  function nearestFence(a,p){
+    var b=body(a,p),best=null,bd=Infinity;
+    for(var i=0;i<S.zones.length;i++){
+      var d=rectDistance(b,S.zones[i]);
+      if(d<bd){bd=d;best=S.zones[i];}
+    }
+    return {z:best,d:bd};
+  }
+  function ground(a){
+    return a.kind!=="hawk"&&a.kind!=="owl"&&a.kind!=="woodpecker";
+  }
+  function outside(a,p){
+    var g=geom(a),candidates=[];
+    candidates.push(p);
+    // Candidate escape points are intersections with the union boundary.
+    var xs=[p.x],ys=[p.y];
+    g.zones.forEach(function(z){
+      xs.push(z.x-2,z.r+2);ys.push(z.y-2,z.b+2);
+    });
+    xs.forEach(function(x){candidates.push({x:x,y:p.y});});
+    ys.forEach(function(y){candidates.push({x:p.x,y:y});});
+    xs.forEach(function(x){ys.forEach(function(y){candidates.push({x:x,y:y});});});
+    var best=null,bestScore=Infinity;
+    candidates.forEach(function(c){
+      if(!free(a,c))return;
+      var score=dist(c,p)+(inScene(a,c)?0:10000);
+      if(score<bestScore){best=c;bestScore=score;}
+    });
+    return best||p;
+  }
+
+  // Project a blocked step onto the boundary on the side the animal came from.
+  function slide(a,from,to){
+    var g=geom(a),p={x:to.x,y:to.y};
+    for(var pass=0;pass<3;pass++){
+      var changed=false;
+      for(var i=0;i<g.zones.length;i++){
+        var z=g.zones[i];
+        if(!inside(p,z)&&!hit(from,p,z))continue;
+        var cs=[];
+        if(from.x<=z.x+.02)cs.push({x:z.x,y:clamp(to.y,z.y,z.b)});
+        if(from.x>=z.r-.02)cs.push({x:z.r,y:clamp(to.y,z.y,z.b)});
+        if(from.y<=z.y+.02)cs.push({x:clamp(to.x,z.x,z.r),y:z.y});
+        if(from.y>=z.b-.02)cs.push({x:clamp(to.x,z.x,z.r),y:z.b});
+        var best=null,bestD=Infinity;
+        cs.forEach(function(c){
+          if(!inScene(a,c,0)&&inScene(a,from,0))return;
+          if(!clear(a,from,c))return;
+          // Limit the slide to the distance of the intended step.
+          var step=dist(from,to),d=dist(from,c);
+          if(d>step&&d>0)c={x:from.x+(c.x-from.x)*step/d,y:from.y+(c.y-from.y)*step/d};
+          var score=dist(c,to);
+          if(score<bestD){best=c;bestD=score;}
+        });
+        p=best||{x:from.x,y:from.y};
+        changed=true;
+      }
+      if(!changed)break;
+    }
+    return clear(a,from,p)?p:{x:from.x,y:from.y};
+  }
+
+  function constrain(a){
+    if(!S||!a||!a.pf)return;
+    track(a);
+    var g=geom(a);if(!g)return;
+    var p=point(a);
+    if(!g.last){
+      if(!free(a,p)){
+        p=outside(a,p);setPoint(a,p);
+        a.sx=a.tx=a.x;a.sy=a.ty=a.y;a.progress=null;a.wait=1;
+        counts.corrected++;
+      }
+      g.last={x:p.x,y:p.y};
+      return;
+    }
+    if(Math.abs(p.x-g.last.x)<1e-8&&Math.abs(p.y-g.last.y)<1e-8)return;
+    if(!clear(a,g.last,p)){
+      counts.blocked++;
+      var s=slide(a,g.last,p);
+      setPoint(a,s);
+      p=s;
+      if(!g.run){
+        // Steer onward around the nearest corner instead of stopping against the fence.
+        a.progress=null;a.wait=.4;
+        steerAround(a,p);
+      }
+      counts.redirected++;
+    }
+    g.last={x:p.x,y:p.y};
+  }
+
+  function nativeMove(a,p,speed){
+    var g=geom(a),v=ap(g.inv,p.x,p.y),from=point(a),d=dist(from,p);
+    a.sx=a.x;a.sy=a.y;a.tx=v.x;a.ty=v.y;a.progress=0;
+    a.duration=Math.max(.6,d/Math.max(speed,1));
+    if(Math.abs(p.x-from.x)>.5)a.dir=p.x>from.x?1:-1;
+  }
+
+  // Visibility graph around exclusion rectangles, used only when choosing a route.
+  function wildlifeRoute(a,from,to){
+    if(clear(a,from,to))return [to];
+    var nodes=[from,to],g=geom(a);
+    g.zones.forEach(function(z){
+      [[z.x-3,z.y-3],[z.r+3,z.y-3],[z.r+3,z.b+3],[z.x-3,z.b+3]].forEach(function(v){
+        var p={x:v[0],y:v[1]};
+        if(inScene(a,p)&&free(a,p))nodes.push(p);
+      });
+    });
+    return shortest(nodes,function(p,q){return clear(a,p,q);});
+  }
+  function shortest(nodes,visible,weight){
+    var n=nodes.length,cost=[],prev=[],used=[];
+    for(var i=0;i<n;i++){cost.push(Infinity);prev.push(-1);used.push(false);}
+    cost[0]=0;
+    for(var k=0;k<n;k++){
+      var u=-1;
+      for(var j=0;j<n;j++)if(!used[j]&&(u<0||cost[j]<cost[u]))u=j;
+      if(u<0||cost[u]===Infinity)break;
+      if(u===1)break;
+      used[u]=true;
+      for(var v=0;v<n;v++){
+        if(used[v]||u===v)continue;
+        var base=dist(nodes[u],nodes[v]);
+        if(cost[u]+base>=cost[v])continue;
+        if(!visible(nodes[u],nodes[v]))continue;
+        var c=cost[u]+(weight?weight(nodes[u],nodes[v],base,u):base);
+        if(c<cost[v]){cost[v]=c;prev[v]=u;}
+      }
+    }
+    if(cost[1]===Infinity)return null;
+    var out=[],at=1;
+    while(at>0){out.unshift({x:nodes[at].x,y:nodes[at].y});at=prev[at];}
+    return out;
+  }
+  function startRun(a,path,type,speed){
+    var g=geom(a);
+    g.run={path:path,type:type,speed:speed,elapsed:0};
+    a.progress=null;a.sx=a.tx=a.x;a.sy=a.ty=a.y;a.wait=1;
+    a.fleeing=type==="flee";
+  }
+  function steerAround(a,p){
+    var g=geom(a),best=null,bestD=Infinity;
+    var target=a.tx!=null&&a.ty!=null?ap(g.m,a.tx,a.ty):p;
+    g.zones.forEach(function(z){
+      if(p.x<z.x-5||p.x>z.r+5||p.y<z.y-5||p.y>z.b+5)return;
+      [[z.x-3,z.y-3],[z.r+3,z.y-3],[z.r+3,z.b+3],[z.x-3,z.b+3]].forEach(function(v){
+        var c={x:v[0],y:v[1]};
+        if(!inScene(a,c)||!clear(a,p,c)||dist(p,c)<2)return;
+        var score=dist(p,c)+dist(c,target);
+        if(score<bestD){best=c;bestD=score;}
+      });
+    });
+    if(best&&!reduced())startRun(a,[best],"steer",14);
+  }
+
+  function advanceRun(a,dt){
+    var g=a.pf&&a.pf.dw;if(!g||!g.run)return;
+    var run=g.run,p=point(a);
+    run.elapsed+=dt;
+    // Native movement must not compete with a controlled approach or escape.
+    a.progress=null;a.wait=1;
+    var remaining=0,prev=p;
+    for(var i=0;i<run.path.length;i++){remaining+=dist(prev,run.path[i]);prev=run.path[i];}
+    var speed=run.speed*Math.min(1,.25+run.elapsed*4)*Math.min(1,.35+remaining/18);
+    var budget=dt*speed,moved=false;
+    while(budget>1e-6&&run.path.length){
+      var q=run.path[0],d=dist(p,q);
+      var n=d<=budget?{x:q.x,y:q.y}:{x:p.x+(q.x-p.x)*budget/d,y:p.y+(q.y-p.y)*budget/d};
+      if(!clear(a,p,n)){run.path=[];break;}
+      if(Math.abs(n.x-p.x)>.01)a.dir=n.x>p.x?1:-1;
+      p=n;moved=true;
+      if(d<=budget){budget-=d;run.path.shift();}else budget=0;
+    }
+    setPoint(a,p);
+    a.sx=a.tx=a.x;a.sy=a.ty=a.y;
+    if(!run.path.length){
+      g.run=null;a.fleeing=false;a.wait=3+Math.random()*3;
+    }
+    if(moved)render(a);
+  }
+
+  function approach(a,force){
+    if(!S||!a||!a.pf||reduced()||!ground(a)||a.leaving)return false;
+    var g=geom(a);if(!g||g.run)return false;
+    if(!force&&(S.mode!=="idle"||clock<cooldownUntil||clock<nextVisit))return false;
+    var p=point(a),candidates=[];
+    S.zones.forEach(function(z){
+      [.15,.32,.5,.68,.85].forEach(function(f){
+        var x=z.x+(z.r-z.x)*f,y=z.y+(z.b-z.y)*f;
+        candidates.push({x:z.x-g.hw-12,y:y+g.top*.45});
+        candidates.push({x:z.r+g.hw+12,y:y+g.top*.45});
+        candidates.push({x:x,y:z.y-g.bottom-12});
+        candidates.push({x:x,y:z.b+g.top+12});
+      });
+    });
+    candidates=candidates.filter(function(c){
+      if(!inScene(a,c)||!free(a,c))return false;
+      var b=body(a,c);
+      return !S.cards.some(function(card){return overlap(b,card);});
+    });
+    candidates.sort(function(x,y){return dist(x,p)-dist(y,p);});
+    for(var i=0;i<candidates.length&&i<12;i++){
+      var c=candidates[i];
+      if(!force&&dist(c,p)>280)break;
+      var route=force?wildlifeRoute(a,p,c):(clear(a,p,c)?[c]:null);
+      if(route){
+        startRun(a,route,"approach",force?65:(lite()?16:22));
+        nextVisit=clock+COOLDOWN;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function flee(a){
+    if(!S||!a||!a.pf)return false;
+    var g=geom(a);if(!g)return false;
+    var p=point(a),b=body(a,p),near=nearestFence(a,p),z=near.z;
+    if(!z)return false;
+    var cx=(z.x+z.r)/2,cy=(z.y+z.b)/2;
+    var nx=0,ny=0;
+    if(b.r<=z.x+.1)nx=-(z.x-b.r+.1);
+    else if(b.x>=z.r-.1)nx=b.x-z.r+.1;
+    if(b.b<=z.y+.1)ny=-(z.y-b.b+.1);
+    else if(b.y>=z.b-.1)ny=b.y-z.y+.1;
+    var len=Math.sqrt(nx*nx+ny*ny);
+    if(!len){nx=p.x-cx;ny=p.y-cy;len=Math.sqrt(nx*nx+ny*ny)||1;}
+    var angle=Math.atan2(ny/len,nx/len);
+    var best=null,bestScore=-Infinity;
+    for(var k=0;k<16;k++){
+      var th=angle+k*Math.PI/8,dx=Math.cos(th),dy=Math.sin(th);
+      for(var j=0;j<4;j++){
+        var length=[120,90,60,35][j];
+        var c={x:p.x+dx*length,y:p.y+dy*length*.85};
+        // Trim the ray at the scene edge so animals near an edge can still escape.
+        var v=S.bounds;
+        c.x=clamp(c.x,v.x+g.hw+4,v.r-g.hw-4);
+        c.y=clamp(c.y,v.y+g.top+4,v.b-g.bottom-4);
+        if(!clear(a,p,c))continue;
+        var cb=body(a,c),fd=nearestFence(a,c).d;
+        var increase=fd-near.d,travel=dist(p,c);
+        if(travel<8||increase<4)continue;
+        var covered=S.cards.some(function(card){return overlap(cb,card);});
+        var score=increase*2+travel*.45-(covered?100:0);
+        if(score>bestScore){bestScore=score;best=c;}
+      }
+    }
+    a.dwCalm=clock+10;
+    if(best){
+      startRun(a,[best],"flee",lite()?75:90);
+      if(Math.abs(best.x-p.x)>.5)a.dir=best.x>p.x?1:-1;
+      render(a);
+      return true;
+    }
+    a.progress=null;a.wait=3;
+    return false;
+  }
+
+  function dogAllowed(p){
+    var d=S.dog,z=d.area;
+    if(p.x<z.x-.02||p.x>z.r+.02||p.y<z.y-.02||p.y>z.b+.02)return false;
+    for(var i=0;i<d.obstacles.length;i++)if(inside(p,d.obstacles[i]))return false;
+    return true;
+  }
+  function dogClear(p,q){
+    var d=S.dog;
+    if(!dogAllowed(p)||!dogAllowed(q))return false;
+    for(var i=0;i<d.obstacles.length;i++)if(hit(p,q,d.obstacles[i]))return false;
+    return true;
+  }
+  function project(p,z){return {x:clamp(p.x,z.x,z.r),y:clamp(p.y,z.y,z.b)};}
+  function onPerimeter(p,z){
+    return Math.abs(p.x-z.x)<.1||Math.abs(p.x-z.r)<.1||
+      Math.abs(p.y-z.y)<.1||Math.abs(p.y-z.b)<.1;
+  }
+  function sameEdge(p,q,z){
+    return (Math.abs(p.x-z.x)<.1&&Math.abs(q.x-z.x)<.1)||
+      (Math.abs(p.x-z.r)<.1&&Math.abs(q.x-z.r)<.1)||
+      (Math.abs(p.y-z.y)<.1&&Math.abs(q.y-z.y)<.1)||
+      (Math.abs(p.y-z.b)<.1&&Math.abs(q.y-z.b)<.1);
+  }
+  function dogRoute(target,chase){
+    var d=S.dog,z=d.area,from={x:d.x,y:d.y};
+    if(!chase&&dogClear(from,target))return [target];
+    var nodes=[from,target,
+      {x:z.x,y:z.y},{x:z.r,y:z.y},{x:z.r,y:z.b},{x:z.x,y:z.b}];
+    function add(p){
+      if(dogAllowed(p))nodes.push(p);
+    }
+    // Join the inner perimeter from home.
+    [[from.x,z.y],[z.r,from.y],[from.x,z.b],[z.x,from.y],
+     [target.x,z.y],[z.r,target.y],[target.x,z.b],[z.x,target.y]].forEach(function(v){
+      add({x:clamp(v[0],z.x,z.r),y:clamp(v[1],z.y,z.b)});
+    });
+    d.obstacles.forEach(function(o){
+      [[o.x-1,o.y-1],[o.r+1,o.y-1],[o.r+1,o.b+1],[o.x-1,o.b+1]].forEach(function(v){
+        add({x:v[0],y:v[1]});
+      });
+      [o.x-1,o.r+1].forEach(function(x){add({x:x,y:z.y});add({x:x,y:z.b});});
+      [o.y-1,o.b+1].forEach(function(y){add({x:z.x,y:y});add({x:z.r,y:y});});
+    });
+    // Nodes must all be valid; the starting and ending nodes are reserved indices.
+    var valid=nodes.filter(function(p,i){return i<2||dogAllowed(p);});
+    var route=shortest(valid,dogClear,function(p,q,base,u){
+      if(!chase||sameEdge(p,q,z))return base;
+      return base*(u===0?1.15:3)+ (u===0?0:30);
+    });
+    if(route)return route;
+    // Fall back only within the outer fence; this is a convex rectangle.
+    var safe=project(target,z);
+    return [safe];
+  }
+  function dogTarget(a){
+    var d=S.dog,z=d.area,p=point(a),b=body(a,p);
+    var cx=p.x,cy=(b.y+b.b)/2;
+    var f=S.main;
+    var wanted={x:clamp(cx,z.x,z.r),y:clamp(cy,z.y,z.b)};
+    var sides=[];
+    if(b.r<=f.x+.1)sides.push({d:f.x-b.r,p:{x:z.x,y:wanted.y}});
+    if(b.x>=f.r-.1)sides.push({d:b.x-f.r,p:{x:z.r,y:wanted.y}});
+    if(b.b<=f.y+.1)sides.push({d:f.y-b.b,p:{x:wanted.x,y:z.y}});
+    if(b.y>=f.b-.1)sides.push({d:b.y-f.b,p:{x:wanted.x,y:z.b}});
+    sides.sort(function(x,y){return x.d-y.d;});
+    var preferred=sides.length?sides[0].p:wanted;
+    if(dogAllowed(preferred))return preferred;
+
+    // If an inner pen occupies that spot, use the nearest reachable inner fence point.
+    var candidates=[];
+    var horizontal=[cx,z.x,z.r],vertical=[cy,z.y,z.b];
+    for(var i=1;i<12;i++){
+      horizontal.push(z.x+(z.r-z.x)*i/12);
+      vertical.push(z.y+(z.b-z.y)*i/12);
+    }
+    d.obstacles.forEach(function(o){
+      horizontal.push(o.x-1,o.r+1);vertical.push(o.y-1,o.b+1);
+    });
+    horizontal.forEach(function(x){
+      x=clamp(x,z.x,z.r);
+      candidates.push({x:x,y:z.y},{x:x,y:z.b});
+    });
+    vertical.forEach(function(y){
+      y=clamp(y,z.y,z.b);
+      candidates.push({x:z.x,y:y},{x:z.r,y:y});
+    });
+    var animal={x:cx,y:cy};
+    candidates=candidates.filter(dogAllowed);
+    candidates.sort(function(x,y){return dist(x,animal)-dist(y,animal);});
+    return candidates.length?candidates[0]:{x:d.x,y:d.y};
+  }
+
+  function drawDog(){
+    if(!S||!S.dog)return;
+    var d=S.dog,L=mul(d.inv,{a:d.face,b:0,c:0,d:1,e:d.x-d.face*d.original.x,f:d.y-d.original.y});
+    L=mul(L,d.parentM);
+    var value="matrix("+[L.a,L.b,L.c,L.d,L.e,L.f].map(function(v){return +v.toFixed(5);}).join(" ")+") "+(d.transform||"");
+    if(value!==d.last){d.el.setAttribute("transform",value);d.last=value;}
+    if(S.mode==="bark"){
+      var b=S.bubble,v=S.bounds;
+      var x=clamp(d.x-b.w/2,v.x+3,v.r-b.w-3);
+      var y=d.y-d.h/2-b.h-3;
+      // Prefer below the dog if the bubble would cover a reading card.
+      var br={x:x,y:y,r:x+b.w,b:y+b.h};
+      if(S.cards.some(function(c){return overlap(br,c);})){
+        var below={x:x,y:d.y+d.h/2+3,r:x+b.w,b:d.y+d.h/2+3+b.h};
+        if(below.b<v.b&&!S.cards.some(function(c){return overlap(below,c);}))y=below.y;
+      }
+      y=clamp(y,v.y+3,v.b-b.h-3);
+      // Build a parent-local transform for an upright bubble in scene units.
+      var M=mul(d.inv,{a:1,b:0,c:0,d:1,e:x,f:y});
+      var t="matrix("+[M.a,M.b,M.c,M.d,M.e,M.f].join(" ")+")";
+      if(t!==b.last){b.el.setAttribute("transform",t);b.last=t;}
+    }
+  }
+  function bubble(show){
+    if(S&&S.bubble)S.bubble.el.setAttribute("data-hidden",show?"false":"true");
+  }
+  function moveDog(dt,speed){
+    var d=S.dog,p={x:d.x,y:d.y},remaining=0,prev=p;
+    for(var i=0;i<d.path.length;i++){remaining+=dist(prev,d.path[i]);prev=d.path[i];}
+    d.elapsed+=dt;
+    var budget=dt*speed*Math.min(1,.3+d.elapsed*3)*Math.min(1,.25+remaining/22);
+    while(budget>1e-6&&d.path.length){
+      var q=d.path[0],dd=dist(p,q);
+      var n=dd<=budget?{x:q.x,y:q.y}:{x:p.x+(q.x-p.x)*budget/dd,y:p.y+(q.y-p.y)*budget/dd};
+      n=project(n,d.area);
+      if(Math.abs(n.x-p.x)>.01)d.face=n.x>p.x?1:-1;
+      p=n;
+      if(dd<=budget){budget-=dd;d.path.shift();}else budget=0;
+    }
+    d.x=p.x;d.y=p.y;
+    drawDog();
+    return !d.path.length;
+  }
+  function beginReturn(){
+    bubble(false);
+    S.mode="return";S.timer=0;
+    var d=S.dog;
+    d.path=dogRoute({x:d.home.x,y:d.home.y},false);
+    d.elapsed=0;S.target=null;
+  }
+
+  function update(dt){
+    if(!S||reduced()||document.hidden||dt<=0)return;
+    if(!S.svg.isConnected){detach();return;}
+    if(lite()){
+      S.pending+=dt;
+      if(S.pending<1/30-.001)return;
+      dt=S.pending;S.pending=0;
+    }else if(S.pending){dt+=S.pending;S.pending=0;}
+    // Subdivide unusually long frames to keep collision checks reliable.
+    while(dt>0){
+      var step=Math.min(dt,.1);
+      tick(step);dt-=step;
+    }
+  }
+  function tick(dt){
+    if(!S)return;
+    clock+=dt;
+    for(var i=tracked.length-1;i>=0;i--){
+      var a=tracked[i];
+      if(!a.pf){
+        if(!a.g||!a.g.isConnected)tracked.splice(i,1);
+        continue;
+      }
+      advanceRun(a,dt);
+    }
+    var d=S.dog;if(!d)return;
+    if(S.mode==="idle"){
+      S.scan-=dt;
+      if(S.scan>0||clock<cooldownUntil)return;
+      S.scan=lite()?.35:.15;
+      var best=null,bestD=Infinity;
+      for(var j=0;j<tracked.length;j++){
+        var w=tracked[j];
+        if(!w.pf||!ground(w)||w.leaving||w.fleeing||(w.dwCalm||0)>clock)continue;
+        if(w.fade!=null&&w.fade<.5)continue;
+        var wp=point(w);if(!wp)continue;
+        var nd=nearestFence(w,wp).d;
+        if(nd<=TRIGGER&&nd<bestD){best=w;bestD=nd;}
+      }
+      if(best){
+        S.target=best;S.mode="run";S.timer=0;d.elapsed=0;
+        d.path=dogRoute(dogTarget(best),true);
+        cooldownUntil=clock+COOLDOWN;
+        counts.chases++;
+      }
+      return;
+    }
+    S.timer+=dt;
+    if(S.mode==="run"){
+      if(S.target&&(!S.target.pf||S.target.leaving)){beginReturn();return;}
+      if(moveDog(dt,lite()?125:145)){
+        S.mode="bark";S.timer=0;counts.barks++;
+        var t=S.target;
+        if(t&&t.pf){
+          var tp=point(t);
+          if(Math.abs(tp.x-d.x)>2)d.face=tp.x>d.x?1:-1;
+          flee(t);
+        }
+        bubble(true);drawDog();
+      }
+    }else if(S.mode==="bark"){
+      if(S.timer>=BARK-1e-8)beginReturn();
+    }else if(S.mode==="return"){
+      if(moveDog(dt,lite()?38:42)){
+        S.mode="idle";S.timer=0;
+        cooldownUntil=Math.max(cooldownUntil,clock+COOLDOWN);
+        nextVisit=Math.max(nextVisit,cooldownUntil);
+      }
+    }
+  }
+
+  function legacyGuard(){
+    try{return api.guardDebug?api.guardDebug().guard:null;}catch(e){return null;}
+  }
+  function detach(){
+    if(!S)return;
+    if(S.dog){
+      var d=S.dog;
+      memory={x:d.x-S.main.x,y:d.y-S.main.y,w:S.main.r-S.main.x,h:S.main.b-S.main.y,
+        homeX:d.home.x-S.main.x,homeY:d.home.y-S.main.y,face:d.face};
+      if(d.transform==null)d.el.removeAttribute("transform");
+      else d.el.setAttribute("transform",d.transform);
+    }
+    if(S.bubble&&S.bubble.el.parentNode)S.bubble.el.parentNode.removeChild(S.bubble.el);
+    tracked.forEach(function(a){
+      if(a.pf&&a.pf.dw){
+        if(a.pf.dw.run){a.progress=null;a.wait=2;a.fleeing=false;}
+        a.pf.dw=null;
+      }
+    });
+    S=null;
+  }
+
+  function attach(){
+    detach();
+    var svg=document.querySelector("#diagram svg.upper");if(!svg)return;
+    var sm=svg.getScreenCTM();if(!sm)return;
+    var si=inv(sm),vb=svg.viewBox.baseVal;
+    function rect(e){
+      var r=e.getBoundingClientRect();
+      var ps=[ap(si,r.left,r.top),ap(si,r.right,r.top),ap(si,r.left,r.bottom),ap(si,r.right,r.bottom)];
+      return {x:Math.min(ps[0].x,ps[1].x,ps[2].x,ps[3].x),
+        y:Math.min(ps[0].y,ps[1].y,ps[2].y,ps[3].y),
+        r:Math.max(ps[0].x,ps[1].x,ps[2].x,ps[3].x),
+        b:Math.max(ps[0].y,ps[1].y,ps[2].y,ps[3].y)};
+    }
+    var zones=[],allFences=[];
+    Array.prototype.forEach.call(svg.querySelectorAll(FENCES),function(e){
+      if(!shown(e))return;
+      var cs=getComputedStyle(e);
+      if(cs.display==="none"||cs.visibility==="hidden")return;
+      var z=rect(e);
+      if(z.r-z.x>1&&z.b-z.y>1){z.el=e;allFences.push(z);}
+    });
+    if(!allFences.length)return;
+    allFences.forEach(function(z,i){
+      var enclosed=allFences.some(function(o,j){
+        return j!==i&&contains(o,z)&&(!contains(z,o)||j<i);
+      });
+      if(!enclosed)zones.push(z);
+    });
+    var yard=svg.querySelector(".property-animal-perimeter");
+    var main=allFences.filter(function(z){return z.el===yard;})[0]||zones[0];
+    var cards=[];
+    Array.prototype.forEach.call(svg.querySelectorAll(".battery-bank,.pf-solar-info"),function(e){
+      if(shown(e)){var r=rect(e);if(r.r>r.x&&r.b>r.y)cards.push(r);}
+    });
+    S={svg:svg,screenInv:si,bounds:{x:vb.x,y:vb.y,r:vb.x+vb.width,b:vb.y+vb.height},
+      zones:zones,allFences:allFences,main:main,cards:cards,mode:"idle",timer:0,
+      dog:null,target:null,bubble:null,scan:0,pending:0};
+
+    // Take over the guard already present in the Dec 31 page, if it exists.
+    var old=legacyGuard(),legacyPosition=null;
+    if(old){
+      old.mode="idle";old.cooldown=Infinity;old.target=null;
+      old.zones=[];old.nextVisit=Infinity;
+      if(old.bubble)old.bubble.el.classList.add("pf-dog-wildlife-legacy-bark");
+      if(old.dog){
+        var od=old.dog,sr=svg.getBoundingClientRect();
+        if(Math.hypot(od.x-od.original.x,od.y-od.original.y)>.5)
+          legacyPosition=ap(si,sr.left+od.x,sr.top+od.y);
+        od.source.setAttribute("transform",od.originalTransform);
+        od.x=od.original.x;od.y=od.original.y;
+        od.path=[];
+        od.face=1;
+      }
+    }
+
+    var dog=svg.querySelector(".property-great-pyrenees");
+    if(dog&&shown(dog)&&getComputedStyle(dog).visibility!=="hidden"){
+      var dr=rect(dog),pm=dog.parentNode.getScreenCTM();
+      if(pm&&dr.r>dr.x&&dr.b>dr.y){
+        var parentM=mul(si,pm),w=dr.r-dr.x,h=dr.b-dr.y;
+        var area={x:main.x+w/2+2,y:main.y+h/2+2,r:main.r-w/2-2,b:main.b-h/2-2};
+        if(area.r<area.x)area.x=area.r=(main.x+main.r)/2;
+        if(area.b<area.y)area.y=area.b=(main.y+main.b)/2;
+        var original={x:(dr.x+dr.r)/2,y:(dr.y+dr.b)/2};
+        // The dog's existing resting place is beside property-dog-house.
+        var home=project(original,area),house=svg.querySelector(".property-dog-house");
+        var obstacles=[];
+        function obstacle(e){
+          if(!e||!shown(e))return;
+          var r=rect(e);if(r.r<=r.x||r.b<=r.y)return;
+          var o={x:r.x-w/2,y:r.y-h/2,r:r.r+w/2,b:r.b+h/2};
+          if(!o||inside(home,o))return;
+          obstacles.push(o);
+        }
+        if(house&&shown(house)){
+          var hr=rect(house);
+          var nearHome=rectDistance(dr,hr)<Math.max(40,w);
+          if(!nearHome){
+            var homeCandidates=[
+              {x:hr.r+w/2+4,y:hr.b-h/2},
+              {x:hr.x-w/2-4,y:hr.b-h/2},
+              {x:(hr.x+hr.r)/2,y:hr.y-h/2-4},
+              {x:(hr.x+hr.r)/2,y:hr.b+h/2+4}
+            ].map(function(p){return project(p,area);});
+            homeCandidates.sort(function(a,b){return dist(a,original)-dist(b,original);});
+            home=homeCandidates[0];
+          }
+        }
+        // Keep the dog out of the turkey enclosure and elevated coop structures.
+        Array.prototype.forEach.call(svg.querySelectorAll(".property-turkey-pen,.pf-coop-run,.property-chicken-pen"),obstacle);
+        obstacle(house);
+
+        var start={x:original.x,y:original.y};
+        if(legacyPosition)start=legacyPosition;
+        if(memory&&Math.abs(memory.w-(main.r-main.x))<3&&Math.abs(memory.h-(main.b-main.y))<3)
+          start={x:main.x+memory.x,y:main.y+memory.y};
+        start=project(start,area);
+        S.dog={el:dog,transform:dog.getAttribute("transform"),parentM:parentM,inv:inv(parentM),
+          original:original,w:w,h:h,area:area,home:home,x:start.x,y:start.y,
+          face:1,path:[],elapsed:0,obstacles:obstacles,last:""};
+        // Remove obstacles that contain a restored starting position.
+        S.dog.obstacles=obstacles.filter(function(o){return !inside(start,o);});
+        var scale=Math.sqrt(sm.a*sm.a+sm.b*sm.b)||1;
+        var bw=(window.innerWidth<650?38:46)/scale,bh=(window.innerWidth<650?19:22)/scale;
+        var be=document.createElementNS(NS,"g");
+        be.setAttribute("class","pf-dog-wildlife-bark");
+        be.setAttribute("data-hidden","true");
+        be.setAttribute("aria-hidden","true");
+        be.setAttribute("pointer-events","none");
+        be.innerHTML="<rect x='1' y='1' width='"+(bw-2)+"' height='"+(bh-2)+"' rx='"+(5/scale)+
+          "' fill='#fff8e8' stroke='#514b3d' stroke-width='"+(1/scale)+"'/>"+
+          "<text x='"+(bw/2)+"' y='"+(bh*.69)+"' text-anchor='middle' font-family='Arial,sans-serif' font-size='"+
+          ((window.innerWidth<650?11:13)/scale)+"' font-weight='700' fill='#29251e'>Woof!</text>";
+        dog.parentNode.insertBefore(be,dog.nextSibling);
+        S.bubble={el:be,w:bw,h:bh,last:""};
+        if(dist(start,home)>1&&!reduced())beginReturn();
+        else drawDog();
+      }
+    }
+
+    if(api.guardDebug){
+      var debug=api.guardDebug();
+      (debug.animals||[]).forEach(function(r){track(r.a);});
+    }
+    tracked=tracked.filter(function(a){return a.pf||(a.g&&a.g.isConnected);});
+    tracked.forEach(function(a){
+      if(a.pf&&geom(a)){
+        constrain(a);
+        var g=geom(a);
+        if(a.progress!=null&&a.tx!=null&&!clear(a,point(a),point(a,a.tx,a.ty))){
+          a.progress=null;a.wait=1;
+          steerAround(a,point(a));
+        }
+        render(a);
+      }
+    });
+    ensureLoop();
+  }
+
+  var oldDraw=api.drawAnimal,oldAdd=api.addAnimal,oldRemove=api.removeAnimal;
+  var oldMount=api.mount,oldUnmount=api.unmount;
+  var oldRegister=api.registerWildlife,oldUnregister=api.unregisterWildlife;
+  function render(a){
+    constrain(a);
+    return oldDraw.call(api,a);
+  }
+  api.drawAnimal=function(a){return render(a);};
+  api.addAnimal=function(a,X,Y){
+    // Initial hidden placement is corrected by legacy guard or immediately afterward.
+    var result=oldAdd.apply(this,arguments);
+    track(a);
+    if(S&&a.pf)render(a);
+    ensureLoop();
+    return result;
+  };
+  api.removeAnimal=function(a){
+    var result=oldRemove.apply(this,arguments);
+    var i=tracked.indexOf(a);if(i>=0)tracked.splice(i,1);
+    return result;
+  };
+  api.fenceSafe=function(a,x,y){
+    if(!S||!a||!a.pf)return true;
+    var g=geom(a);if(!g)return true;
+    var p=point(a),q=point(a,x,y);
+    if(clear(a,p,q))return true;
+    // Let the next interpolated step reach drawAnimal, which slides it along the fence.
+    if(a.progress!=null&&a.sx!=null&&a.tx!=null&&free(a,p)){
+      var u=a.progress,e=u*u*(3-2*u);
+      var nx=a.sx+(a.tx-a.sx)*e,ny=a.sy+(a.ty-a.sy)*e;
+      if(Math.abs(nx-x)<1e-7&&Math.abs(ny-y)<1e-7&&u>0&&dist(p,q)<30)return true;
+    }
+    return false;
+  };
+  api.approachFence=function(a){return approach(a,false);};
+  api.unmount=function(){
+    detach();
+    return oldUnmount.apply(this,arguments);
+  };
+  api.mount=function(){
+    detach();
+    var result=oldMount.apply(this,arguments);
+    attach();
+    return result;
+  };
+  function hook(w){
+    if(!w||w.__pfDogWildlifeHook)return;
+    var original=w.tick;
+    if(typeof original!=="function")return;
+    w.__pfDogWildlifeHook=true;
+    w.tick=function(dt){
+      var result=original.apply(this,arguments);
+      if(controller===w)update(dt);
+      return result;
+    };
+  }
+  api.registerWildlife=function(w){
+    controller=w;hook(w);
+    var result=oldRegister.apply(this,arguments);
+    ensureLoop();
+    return result;
+  };
+  api.unregisterWildlife=function(w){
+    if(controller===w)controller=null;
+    var result=oldUnregister.apply(this,arguments);
+    ensureLoop();
+    return result;
+  };
+
+  // If installed after the wildlife controller was registered, use a fallback loop.
+  function loop(now){
+    frame=0;
+    if(controller||document.hidden||reduced()){lastFrame=0;return;}
+    var dt=lastFrame?Math.max(0,(now-lastFrame)/1000):0;
+    lastFrame=now;
+    if(!S){
+      if(document.querySelector("#diagram svg.upper .property-animal-perimeter")&&legacyGuard())attach();
+    }else update(dt);
+    ensureLoop();
+  }
+  function ensureLoop(){
+    if(controller){
+      if(frame){cancelAnimationFrame(frame);frame=0;}
+      lastFrame=0;return;
+    }
+    if(!frame&&!document.hidden&&!reduced())frame=requestAnimationFrame(loop);
+  }
+  function motionChange(){
+    if(frame){cancelAnimationFrame(frame);frame=0;}
+    lastFrame=0;
+    if(reduced()&&S){
+      bubble(false);
+      if(S.mode!=="idle"&&S.dog){
+        // Freeze in place; resume by returning home when motion is enabled again.
+        S.paused=true;
+      }
+      tracked.forEach(function(a){
+        if(a.pf&&a.pf.dw&&a.pf.dw.run){
+          a.pf.dw.run=null;a.progress=null;a.fleeing=false;a.wait=2;
+        }
+      });
+    }else if(S&&S.paused){
+      S.paused=false;
+      if(S.dog)beginReturn();
+    }
+    ensureLoop();
+  }
+  if(media){
+    if(media.addEventListener)media.addEventListener("change",motionChange);
+    else if(media.addListener)media.addListener(motionChange);
+  }
+  document.addEventListener("visibilitychange",function(){
+    lastFrame=0;
+    if(document.hidden&&frame){cancelAnimationFrame(frame);frame=0;}
+    else ensureLoop();
+  });
+
+  window.pfDogWildlife={
+    refresh:attach,
+    // Smoothly send an existing animal toward the fence; useful for a visual test.
+    forceApproach:function(index){
+      if(!S||reduced())return false;
+      var list=tracked.filter(function(a){return a.pf&&ground(a)&&!a.leaving;});
+      if(index!=null)return approach(list[index]||null,true);
+      for(var i=0;i<list.length;i++)if(approach(list[i],true))return true;
+      return false;
+    },
+    debug:function(){
+      return {scene:S,clock:clock,cooldownUntil:cooldownUntil,counts:counts,
+        animals:tracked.filter(function(a){return !!a.pf;}).map(function(a){
+          var p=S?point(a):null;
+          return {a:a,p:p,rect:p?body(a,p):null};
+        })};
+    }
+  };
+
+  function init(){
+    if(!S){
+      var hasMotion=!!document.querySelector("#diagram .pf-motion-layer");
+      if(hasMotion||legacyGuard())attach();
+    }
+    ensureLoop();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+  else init();
+})();
+
+</script>
 </body>
 </html>
