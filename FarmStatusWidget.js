@@ -885,13 +885,60 @@ dc.setTextAlignedCenter();
 dc.drawTextInRect(txt, new Rect(bx, by + bh / 2 - fs * 0.62, bw, fs * 1.3));
 return dc.getImage();
 }
-function addBankSocText(row, value, size, color) {
+function fwbVerticalBattery(value, color) {
+const dc = new DrawContext();
+dc.size = new Size(108, 135);
+dc.opaque = false;
+dc.respectScreenScale = true;
+const c = color || C.bright;
+const p = Math.max(0, Math.min(100, Number(value) || 0));
+function box(x, y, w, h, r) {
+const path = new Path();
+const pts = [[x + w - r, y + r, -90], [x + w - r, y + h - r, 0], [x + r, y + h - r, 90], [x + r, y + r, 180]];
+pts.forEach((q, i) => { for (let j = 0; j <= 4; j++) {
+const a = (q[2] + j * 22.5) * Math.PI / 180;
+const pt = new Point(q[0] + r * Math.cos(a), q[1] + r * Math.sin(a));
+if (i === 0 && j === 0)
+path.move(pt);
+else
+path.addLine(pt);
+} });
+path.closeSubpath();
+return path;
+}
+dc.setFillColor(c);
+dc.addPath(box(38, 0, 32, 9, 3));
+dc.fillPath();
+dc.addPath(box(2, 7, 104, 127, 18));
+dc.fillPath();
+dc.setFillColor(new Color("#161B22"));
+dc.addPath(box(8, 13, 92, 115, 13));
+dc.fillPath();
+if (p > 0) {
+const hex = c.hex;
+dc.setFillColor(hex ? new Color(hex, .38) : c);
+const h = Math.max(2, 111 * p / 100);
+dc.addPath(box(10, 126 - h, 88, h, Math.min(10, h / 2)));
+dc.fillPath();
+}
+const t = String(Math.round(p));
+const size = t.length >= 3 ? 42 : 54;
+dc.setTextColor(Color.white());
+dc.setTextAlignedCenter();
+dc.setFont(Font.heavySystemFont(size));
+dc.drawTextInRect(t, new Rect(8, 73 - size * .98, 92, size * 1.3));
+dc.setFont(Font.boldSystemFont(26));
+dc.drawTextInRect("%", new Rect(8, 113 - 26 * .98, 92, 32));
+return dc.getImage();
+}
+function addBankSocText(row, value, size, color, useVertical) {
 const txt = bankSocText(value);
 row.addSpacer();
 if (!txt) return;
 if (typeof DrawContext === "function") {
 try {
-const img = row.addImage(batteryPctIcon(num(value), color));
+const vertical = useVertical === true;
+const img = row.addImage(vertical ? fwbVerticalBattery(num(value), color) : batteryPctIcon(num(value), color));
 img.imageSize = new Size(34, 16);
 img.imageOpacity = 1;
 return;
@@ -16948,158 +16995,264 @@ row.addSpacer();
 }
 // Restore __FARM_P_OWNER__'s original large home-screen layout, fitted to the available height.
 function fwbRestoreLarge(target, recorded) {
-const root=recorded.fwbNode;
-for(const k of ["backgroundGradient","backgroundColor","url","refreshAfterDate"]) {
- if(root.props[k]!==undefined)target[k]=root.props[k];
+const root = recorded.fwbNode;
+for (const k of ["backgroundGradient", "backgroundColor", "url", "refreshAfterDate"]) {
+if (root.props[k] !== undefined)
+target[k] = root.props[k];
 }
-let sw=402,sh=874;
-try {const z=Device.screenSize();if(z&&z.width){sw=Number(z.width);sh=Number(z.height)||sh;}}catch(e){}
-const smaller=Math.min(sw,sh);
-const H=smaller>=428?382:smaller>=414?379:smaller>=402?365:smaller>=393?354:smaller>=390?354:329;
-const clone=n=>({kind:n.kind,value:n.value,props:Object.assign({},n.props),calls:n.calls?[...n.calls]:[],children:(n.children||[]).map(clone)});
-const txt=n=>String(n.kind==="text"?(n.props.text!==undefined?n.props.text:n.value):"");
-const first=n=>{const a=fwbCollect(n).find(t=>txt(t).trim());return a?txt(a).trim():"";};
-const isH=n=>n.calls.some(c=>c[0]==="layoutHorizontally");
-const padOf=n=>{let p=[0,0,0,0];for(const c of n.calls)if(c[0]==="setPadding")p=c[1].slice();return p;};
-const setPad=(n,p)=>{n.calls=n.calls.filter(c=>c[0]!=="setPadding"&&c[0]!=="useDefaultPadding");n.calls.push(["setPadding",p]);};
-const filler=n=>n.kind==="stack"&&!n.props.backgroundColor&&!n.props.url&&n.children.length>0&&n.children.every(c=>c.kind==="spacer"&&c.value==null);
-
-const sections=root.children.filter(n=>n.kind!=="spacer").map(clone);
-const footer=sections[sections.length-1];
-const battery=sections.find(n=>/^(WILDCAT|WILDCAT.*)$/i.test(first(n)));
-
-for(const n of sections) {
- if(n.kind!=="stack")continue;
- const rows=n.children.filter(c=>c.kind==="stack");
-  if(fwbCollect(n).some(t=>/^(Generator today|Transfer savings)/.test(txt(t)))&&!isH(n)&&rows.length===2) {
-   const a=rows[0],b=rows[1];
-   for(const t of fwbCollect(n)) {
-     let v=txt(t);
-     v=v.replace(/^Generator today:/,"Gen:").replace(/^Generator today /,"Gen ")
-        .replace(/^Transfer savings/,"Saved").replace(" today","")
-        .replace("lifetime saved ","lifetime ");
-     t.value=v;
-     if(t.props.text!==undefined)t.props.text=v;
-   }
-   const items=[];
-   for(const r of [a,b]) {
-     if(items.length)items.push({kind:"spacer",value:null,props:{},calls:[],children:[]});
-     for(const c of r.children)if(!(c.kind==="spacer"&&c.value==null))items.push(c);
-   }
-   n.calls=n.calls.filter(c=>c[0]!=="layoutVertically"&&c[0]!=="layoutHorizontally");
-   n.calls.push(["layoutHorizontally",[]],["centerAlignContent",[]]);
-   n.props.spacing=3;
-   n.children=items;
- }
+let sw = 402, sh = 874;
+try {
+const z = Device.screenSize();
+if (z && z.width) {
+sw = Number(z.width);
+sh = Number(z.height) || sh;
 }
-
-function estimate(scale,mode) {
- let total=0;
- function process(n,section) {
-   if(!n)return 0;
-   if(!n.orig){n.orig={props:Object.assign({},n.props),calls:n.calls.map(c=>[c[0],c[1].slice()]),children:n.children.slice()};}
-   n.props=Object.assign({},n.orig.props);
-   n.calls=n.orig.calls.map(c=>[c[0],c[1].slice()]);
-   n.children=n.orig.children.slice();
-   if(n.kind==="spacer")return n.value==null?0:Math.min(Number(n.value)||0,1);
-   if(n.kind==="text") {
-     const info=fwbFontInfo.get(n.props.font);
-     let size=info?info[1]:12;
-     const main=section==="top"&&size>=18;
-     const bank=section==="battery"&&size>=16;
-     if(info) {
-       let z;
-       if(section==="footer")z=Math.min(size,size>=16?14:12);
-       else if(main)z=Math.max(13,size*Math.min(1,scale+.04));
-       else if(bank)z=Math.max(12,size*Math.min(1,scale+.08));
-       else z=Math.max(7,size*scale);
-       size=Math.round(z*2)/2;
-       n.props.font=Font[info[0]](size);
-     }
-     n.props.lineLimit=1;
-     if(n.props.minimumScaleFactor===undefined||n.props.minimumScaleFactor>.5)n.props.minimumScaleFactor=.5;
-     return size*1.2;
-   }
-   if(n.kind==="image") {
-     const z=n.props.imageSize;
-     if(!z)return 10;
-     let h=z.height;
-     const batteryIcon=section==="battery"&&z.width===34&&z.height===16;
-     if(batteryIcon) {
-       // Keep the battery percentage at least as large as in the original layout.
-       n.props.imageSize=new Size(36,17);
-       return 17;
-     }
-     if(section==="footer")return h;
-     const cap=Math.max(9,14*scale);
-     if(h>cap) {
-       h=Math.round(cap*2)/2;
-       n.props.imageSize=new Size(z.width*h/z.height,h);
-     }
-     return h;
-   }
-   n.props.spacing=n.props.spacing&&isH(n)?Math.min(n.props.spacing,5):0;
-   if(n.props.backgroundColor) {
-      const p=padOf(n);
-      const v=scale>=.85?Math.min(p[0],2):scale>=.75?Math.min(p[0],1):0;
-      setPad(n,[v,Math.min(p[1],5),Math.min(p[2],v),Math.min(p[3],5)]);
-      if(n.props.cornerRadius>6)n.props.cornerRadius=6;
-   }
-   if(!isH(n)) {
-     n.children=n.children.filter(c=>c.kind!=="spacer"&&!filler(c)&&!(c.kind==="image"&&c.props.imageSize&&c.props.imageSize.height<=1));
-   }
-   const hs=n.children.map(c=>process(c,section));
-   const p=padOf(n);
-   let h=isH(n)?Math.max(0,...hs):hs.reduce((a,b)=>a+b,0);
-   if(n.props.size&&n.props.size.height>0) {
-     const z=n.props.size;
-     if(section!=="footer")n.props.size=new Size(z.width,Math.min(z.height,Math.max(h,1)));
-     h=section==="footer"?Math.max(h,z.height):Math.min(z.height,Math.max(h,1));
-   }
-   return h+p[0]+p[2];
- }
- let heights=[];
- sections.forEach((n,i)=>{
-   const f=first(n);
-   let kind="";
-   if(n===footer)kind="footer";
-   else if(n===battery)kind="battery";
-   else if(i===2&&f==="FARM")kind="top";
-   heights.push(process(n,kind));
- });
- total=8+heights.reduce((a,b)=>a+b,0)+Math.max(0,sections.length-1);
- return total;
 }
-let total=0,scale=.95;
-for(;scale>=.55;scale-=.025) {
- total=estimate(scale);
- if(total<=H-8)break;
+catch (e) { }
+const smaller = Math.min(sw, sh);
+const H = smaller >= 428 ? 382 : smaller >= 414 ? 379 : smaller >= 402 ? 365 : smaller >= 393 ? 354 : smaller >= 390 ? 354 : 329;
+const clone = n => ({ kind: n.kind, value: n.value, props: Object.assign({}, n.props), calls: n.calls ? [...n.calls] : [], children: (n.children || []).map(clone) });
+const txt = n => String(n.kind === "text" ? (n.props.text !== undefined ? n.props.text : n.value) : "");
+const first = n => { const a = fwbCollect(n).find(t => txt(t).trim()); return a ? txt(a).trim() : ""; };
+const isH = n => n.calls.some(c => c[0] === "layoutHorizontally");
+const padOf = n => { let p = [0, 0, 0, 0]; for (const c of n.calls)
+if (c[0] === "setPadding")
+p = c[1].slice(); return p; };
+const setPad = (n, p) => { n.calls = n.calls.filter(c => c[0] !== "setPadding" && c[0] !== "useDefaultPadding"); n.calls.push(["setPadding", p]); };
+const filler = n => n.kind === "stack" && !n.props.backgroundColor && !n.props.url && n.children.length > 0 && n.children.every(c => c.kind === "spacer" && c.value == null);
+const sections = root.children.filter(n => n.kind !== "spacer").map(clone);
+const footer = sections[sections.length - 1];
+const battery = sections.find(n => /^(WILDCAT|WILDCAT.*)$/i.test(first(n)));
+for (const n of sections) {
+if (n.kind !== "stack")
+continue;
+const rows = n.children.filter(c => c.kind === "stack");
+if (fwbCollect(n).some(t => /^(Generator today|Transfer savings)/.test(txt(t))) && !isH(n) && rows.length === 2) {
+const a = rows[0], b = rows[1];
+for (const t of fwbCollect(n)) {
+let v = txt(t);
+v = v.replace(/^Generator today:/, "Gen:").replace(/^Generator today /, "Gen ")
+.replace(/^Transfer savings/, "Saved").replace(" today", "")
+.replace("lifetime saved ", "lifetime ");
+t.value = v;
+if (t.props.text !== undefined)
+t.props.text = v;
 }
-target.spacing=0;
-target.setPadding(4,8,4,8);
-function copy(parent,n) {
- if(n.kind==="spacer") {
-   if(n.value==null)parent.addSpacer();else parent.addSpacer(n.value);
-   return;
- }
- let d;
- if(n.kind==="stack") {
-   d=parent.addStack();
-   d.spacing=0;
-   for(const c of n.calls)d[c[0]].apply(d,c[1]);
- }else if(n.kind==="text")d=parent.addText(fwbSafe(txt(n)));
- else if(n.kind==="image")d=parent.addImage(n.value);
- else if(n.kind==="date")d=parent.addDate(n.value);
- if(!d)return;
- for(const k of Object.keys(n.props)) {
-   if(n.props[k]===undefined)continue;
-   d[k]=k==="text"?fwbSafe(n.props[k]):n.props[k];
- }
- if(n.kind==="stack")for(const c of n.children)copy(d,c);
+const items = [];
+for (const r of [a, b]) {
+if (items.length)
+items.push({ kind: "spacer", value: null, props: {}, calls: [], children: [] });
+for (const c of r.children)
+if (!(c.kind === "spacer" && c.value == null))
+items.push(c);
 }
-sections.forEach((n,i)=>{
- if(i)target.addSpacer(1);
- copy(target,n);
+n.calls = n.calls.filter(c => c[0] !== "layoutVertically" && c[0] !== "layoutHorizontally");
+n.calls.push(["layoutHorizontally", []], ["centerAlignContent", []]);
+n.props.spacing = 3;
+n.children = items;
+}
+}
+const fullW = fwbWidth("large") - 12;
+const makeStack = (h, children) => ({ kind: "stack", value: null, props: { spacing: h ? 3 : 0 }, calls: [[h ? "layoutHorizontally" : "layoutVertically", []], ...(h ? [["centerAlignContent", []]] : [])], children });
+if (battery)
+for (const card of battery.children.filter(c => c.kind === "stack")) {
+const rows = card.children.filter(c => c.kind === "stack" && !filler(c));
+if (rows.length < 4)
+continue;
+const [title, rate, volts, energy] = rows;
+const idx = volts.children.findIndex(c => c.kind === "image" && c.props.imageSize && c.props.imageSize.width === 34 && c.props.imageSize.height === 16);
+if (idx < 0)
+continue;
+const bt = volts.children[idx];
+bt.verticalBattery = true;
+volts.children = [...volts.children.slice(0, idx), ...volts.children.slice(idx + 1)].filter(c => c.kind !== "spacer");
+const t1 = fwbCollect(title)[0], t2 = fwbCollect(rate)[0], t3 = fwbCollect(volts)[0];
+if (t1)
+t1.bankRole = "title";
+if (t2)
+t2.bankRole = "rate";
+if (t3)
+t3.bankRole = "voltage";
+const intake = rate.children.find(c => c.kind === "text" && /^In /.test(txt(c)));
+if (intake) {
+rate.children = rate.children.filter(c => c !== intake);
+title.children.push(intake);
+for (const im of title.children) if (im.kind === "image") im.titleIcon = true;
+}
+const left = makeStack(false, [rate, volts]);
+const body = makeStack(true, [left, { kind: "spacer", value: null, props: {}, calls: [], children: [] }, bt]);
+body.props.spacing = 1;
+setPad(body, [1, 0, 1, 0]);
+const out = [];
+for (const c of card.children) {
+if (c === rate)
+out.push(body);
+else if (c !== volts)
+out.push(c);
+}
+card.children = out;
+}
+const topSection = sections[2];
+const rigSections = sections.filter((n, i) => n.kind === "stack" && isH(n) && i > 2 && n !== battery && n.children.filter(c => c.kind === "stack").length === 2 && n.children.filter(c => c.kind === "stack").every(c => !isH(c) && c.props.backgroundColor));
+function estimate(scale, mode) {
+let total = 0;
+function process(n, section) {
+if (!n)
+return 0;
+if (!n.orig) {
+n.orig = { props: Object.assign({}, n.props), calls: n.calls.map(c => [c[0], c[1].slice()]), children: n.children.slice() };
+}
+n.props = Object.assign({}, n.orig.props);
+n.calls = n.orig.calls.map(c => [c[0], c[1].slice()]);
+n.children = n.orig.children.slice();
+if (n.kind === "spacer")
+return n.value == null ? 0 : Math.min(Number(n.value) || 0, 1);
+if (n.kind === "text") {
+const info = fwbFontInfo.get(n.props.font);
+let size = info ? info[1] : 12;
+const main = section === "top" && size >= 18;
+const bank = n.bankRole;
+if (info) {
+let z;
+if (section === "footer")
+z = Math.min(size, size >= 16 ? 14 : 12);
+else if (main)
+z = Math.max(13, size * Math.min(1, scale + .02));
+else if (bank === "voltage")
+z = 15;
+else if (bank === "rate")
+z = 10;
+else if (bank === "title")
+z = 9;
+else if (section === "secondary")
+z = Math.max(7, size * scale);
+else
+z = Math.max(7, size * scale);
+size = Math.round(z * 2) / 2;
+n.props.font = Font[info[0]](size);
+}
+n.props.lineLimit = 1;
+if (n.props.minimumScaleFactor === undefined || n.props.minimumScaleFactor > .5)
+n.props.minimumScaleFactor = .5;
+return size * 1.2;
+}
+if (n.kind === "image") {
+const z = n.props.imageSize;
+if (!z)
+return 10;
+let h = z.height;
+const batteryIcon = section === "battery" && n.verticalBattery === true;
+if (batteryIcon) {
+n.props.imageSize = new Size(36, 45);
+return 45;
+}
+if (section === "footer")
+return h;
+if (n.titleIcon) {
+n.props.imageSize = new Size(9, 9);
+return 9;
+}
+const cap = Math.max(9, 14 * scale);
+if (h > cap) {
+h = Math.round(cap * 2) / 2;
+n.props.imageSize = new Size(z.width * h / z.height, h);
+}
+return h;
+}
+n.props.spacing = n.props.spacing && isH(n) ? Math.min(n.props.spacing, 5) : 0;
+if (n.props.backgroundColor) {
+const p = padOf(n);
+const v = scale >= .85 ? Math.min(p[0], 2) : scale >= .75 ? Math.min(p[0], 1) : 0;
+const side = section === "battery" ? 2 : 4;
+const vertical = section === "secondary" ? 0 : section === "top" ? 1 : (scale < .75 ? Math.min(p[0], 1) : v);
+setPad(n, [vertical, Math.min(p[1], side), vertical, Math.min(p[3], side)]);
+if (n.props.cornerRadius > 6)
+n.props.cornerRadius = 6;
+}
+if (!isH(n)) {
+n.children = n.children.filter(c => c.kind !== "spacer" && !filler(c) && !(c.kind === "image" && c.props.imageSize && c.props.imageSize.height <= 1));
+}
+const hs = n.children.map(c => process(c, section));
+const p = padOf(n);
+let h = isH(n) ? Math.max(0, ...hs) : hs.reduce((a, b) => a + b, 0);
+if (n.props.size && n.props.size.height > 0) {
+const z = n.props.size;
+if (section !== "footer")
+n.props.size = new Size(z.width, Math.min(z.height, Math.max(h, 1)));
+h = section === "footer" ? Math.max(h, z.height) : Math.min(z.height, Math.max(h, 1));
+}
+return h + p[0] + p[2];
+}
+let heights = [];
+sections.forEach((n, i) => {
+const f = first(n);
+let kind = "";
+if (n === footer)
+kind = "footer";
+else if (n === battery)
+kind = "battery";
+else if (i === 2 && f === "FARM")
+kind = "top";
+else if (i > 2 && !rigSections.includes(n) && n !== footer)
+kind = "secondary";
+heights.push(process(n, kind));
+});
+total = 8 + heights.reduce((a, b) => a + b, 0) + Math.max(0, sections.length - 1);
+return total;
+}
+let total = 0, scale = .775;
+for (; scale >= .55; scale -= .025) {
+total = estimate(scale);
+if (total <= H - 8)
+break;
+}
+for (const row of [topSection, battery, ...rigSections]) {
+if (!row)
+continue;
+const cards = row.children.filter(c => c.kind === "stack");
+const gap = 4;
+row.props.spacing = gap;
+const cw = Math.floor((fullW - gap * (cards.length - 1)) / cards.length);
+cards.forEach((c, i) => { c.props.size = new Size(i === cards.length - 1 ? fullW - gap * (cards.length - 1) - cw * (cards.length - 1) : cw, 0); });
+}
+target.spacing = 0;
+target.setPadding(4, 6, 4, 6);
+function copy(parent, n) {
+if (n.kind === "spacer") {
+if (n.value == null)
+parent.addSpacer();
+else
+parent.addSpacer(n.value);
+return;
+}
+let d;
+if (n.kind === "stack") {
+d = parent.addStack();
+d.spacing = 0;
+for (const c of n.calls)
+d[c[0]].apply(d, c[1]);
+}
+else if (n.kind === "text")
+d = parent.addText(fwbSafe(txt(n)));
+else if (n.kind === "image")
+d = parent.addImage(n.value);
+else if (n.kind === "date")
+d = parent.addDate(n.value);
+if (!d)
+return;
+for (const k of Object.keys(n.props)) {
+if (n.props[k] === undefined)
+continue;
+d[k] = k === "text" ? fwbSafe(n.props[k]) : n.props[k];
+}
+if (n.kind === "stack")
+for (const c of n.children)
+copy(d, c);
+}
+sections.forEach((n, i) => {
+if (i)
+target.addSpacer(total < H - 14 ? 2 : 1);
+copy(target, n);
 });
 }
 function fwbRenderCompact(target, recorded, data, family) {
@@ -17689,17 +17842,12 @@ const rigs = data.rigs || {};
 const hdr = w.addStack();
 hdr.layoutHorizontally();
 hdr.centerAlignContent();
-// Top-left: FARM, then one status symbol per rig in the rig-tile order
-// (Yurt, Print Room, Wildcat 1, Wildcat 2). This replaces the single eco/bolt
-// symbol and the rig-count pill. The bottom-right eco leaf is unchanged.
 const title = hdr.addText("FARM");
 title.font = fwbF(3,14);
 title.textColor = Color.white();
 title.lineLimit = 1;
 title.minimumScaleFactor = 0.8;
 hdr.addSpacer(2);
-// Header rig symbols stay one text run, except the drawn Yurt heat-waves icon,
-// which is inserted in its place (Yurt is first) without adding a row.
 const rigSymList = rigStatusSymbols(data);
 if (rigSymList.indexOf(HEAT_WAVES) >= 0 || rigSymList.indexOf(SINGLE_LEAF) >= 0) {
 let buf = [];
@@ -17733,8 +17881,6 @@ hdr.addSpacer(1);
 const farmEffPower = num(data.farm_power_kw);
 let farmEffPool = poolShareData && num(poolShareData.hashrate) != null
 ? num(poolShareData.hashrate) / 1e15 : null;
-// Deliberately stopped Wildcats are excluded immediately; the pool's 1-hour
-// average still contains hashrate from before those stops.
 const stoppedWildcats = ["wildcat1", "wildcat2"].filter(k => {
 const r = ((data && data.rigs) || {})[k] || {};
 return r.online === false && r.miner_stopped === true;
@@ -17766,32 +17912,18 @@ farmEffT.font = fwbF(2,10.5);
 farmEffT.textColor = farmEffColor;
 farmEffT.lineLimit = 1;
 farmEffT.minimumScaleFactor = 0.7;
-// Mining power %: share of full mining power across all four rigs (Yurt, Print Room,
-// Wildcat 1, Wildcat 2). Each card counts its power limit relative to 250W (capped at 250),
-// and counts 0 when it is not hashing: the whole rig if it is offline/stopped or its
-// HiveOS hashrate is 0, or an individual card whose limit is 0. 100% = every card at
-// 250W and hashing. Denominator is always 24 cards x 250W.
 const miningPct = miningPowerPct(data);
 if (miningPct != null) {
 hdr.addSpacer(1);
-// Drawn pickaxe marks this top-bar percentage as the rigs' power-limit share.
-// 12 pt so it reads as the same yellow pickaxe used on the battery cards.
 addPickaxeIcon(hdr, 12);
 const mpT = hdr.addText(Math.round(miningPct) + "%");
 mpT.font = fwbF(2,10.5);
-// Eco power-saving mode uses the same green as the eco leaves, including when
-// this percentage would otherwise be amber. Same condition as the bottom-right
-// eco leaf: feed eco_mode, and the power-save readout starts with the bolt.
 const psForEco = powerSaveDisplay(data);
 const ecoPowerShown = data.eco_mode === true && String(psForEco.text || "").indexOf("⚡") === 0;
 mpT.textColor = ecoPowerShown ? C.greenBright : (miningPct >= 95 ? C.greenBright : (miningPct >= 60 ? C.text : C.amber));
 mpT.lineLimit = 1;
 mpT.minimumScaleFactor = 0.7;
 }
-// Card-weighted average of each rig's current hashrate as a percentage of its historical high.
-// Weights are card counts: Yurt 7, Print Room 4, Wildcat 1 6, Wildcat 2 7 (24 cards).
-// Offline or stopped rigs count as 0%, matching the mining power percentage.
-// All four rigs stay included. Per-rig percentages are unchanged.
 const headerHashWeights = { yurt: 7, printroom: 4, wildcat1: 6, wildcat2: 7 };
 let headerHashWeighted = 0;
 let headerHashWeight = 0;
@@ -17820,28 +17952,20 @@ ahT.minimumScaleFactor = 0.7;
 }
 hdr.addSpacer();
 if (num(data.btc_price_usd) != null) {
-// Tap only the BTC price to open the Tangem app and stay there (custom scheme tangem://redirect).
 const btcWrap = hdr.addStack();
 btcWrap.layoutHorizontally();
 btcWrap.centerAlignContent();
 btcWrap.url = TANGEM_WALLET_URL;
 const btc = btcWrap.addText("BTC $" + commas(data.btc_price_usd));
-// Header is tight when the refresh mark ("✓new") is showing, and iOS was
-// clipping the price ("BTC $48,2…"). Smaller type plus a lower scale floor
-// keeps the full price readable without dropping the refresh mark.
 btc.font = fwbF(2,9);
 btc.textColor = new Color("#F2A900");
 btc.lineLimit = 1;
 btc.minimumScaleFactor = 0.55;
 hdr.addSpacer(2);
 }
-// After a manual refresh, the header time is followed by a short result note for 30 min
-// (e.g. "9:43 AM ✓10:01", "✓10:01 new", "✕10:01", "AI✓10:01").
 const refreshNote = refreshStatusNote(Date.now());
-// With a refresh mark, drop AM/PM from the feed time so "✓new" and "AI✓" still fit.
 const feedClock = String(data.updated_pt || "");
 const feedClockShown = feedClock.replace(/\s?[AP]M$/, "");
-// Keep the refresh mark, but use a thin gap so the BTC price is not clipped.
 const upd = hdr.addText((cached ? "Cached " : "") + feedClockShown + (refreshNote ? " " + compactRefreshMark(refreshNote.text) : ""));
 upd.font = fwbF(0,10);
 const feedAgeMin = feedAgeMinutes(data);
@@ -17850,7 +17974,6 @@ if (refreshNote && !(feedAgeMin != null && feedAgeMin > fvStaleLimit())) upd.tex
 upd.lineLimit = 1;
 upd.minimumScaleFactor = 0.6;
 w.addSpacer(3);
-// Precompute nighttime sunrise status so a red shortfall can also surface in the alert bar
 const pvNowKw = num(data.wildcat_pv_kw) ?? 0;
 const srInfo = (data.weather_is_day === false && pvNowKw <= 0.05) ? nextSunriseInfo(new Date()) : null;
 const srStatus = sunriseStatus(data, srInfo);
@@ -17869,9 +17992,6 @@ alertBar.centerAlignContent();
 alertBar.backgroundColor = new Color(bothAlerts ? "#5C1A1B" : alert.bg);
 alertBar.cornerRadius = 8;
 alertBar.setPadding(3, 9, 3, 9);
-// Miner update: small "⬆" at the left end of the alert bar, only while the feed says a
-// newer OneZeroMiner release relevant to the CMP 170HX Pearl rigs is available in HiveOS.
-// Hidden otherwise, so the bar is unchanged. Its own tap shows which update it is.
 const minerUpd = minerUpdateInfo(data);
 if (minerUpd) {
 const muSlot = alertBar.addStack();
@@ -17885,7 +18005,6 @@ muSlot.url = minerUpdateTapUrl(minerUpd);
 alertBar.addSpacer(6);
 }
 if (bothAlerts) {
-// Same single bar, two separately tappable sides. Compact trim text keeps both readable.
 const offlineSide = alertBar.addStack();
 offlineSide.layoutHorizontally();
 offlineSide.centerAlignContent();
@@ -17918,9 +18037,6 @@ alertBar.addSpacer();
 const alertTap = dynamicAlertTap(data, alert, srStatus, feedAgeMin, cached);
 if (alertTap) alertBar.url = alertTap.url;
 }
-// Grok weekly usage: compact rounded percent used, immediately left of the chat icon.
-// Hidden when the feed has no value, or when the weekly reset has passed without a
-// newer reading. No tap target of its own, so the alert bar keeps its existing tap.
 const grokUsageShown = grokUsageText(data);
 if (grokUsageShown && grokUsageRunoutText(data)) {
 alertBar.addSpacer(6);
@@ -17948,7 +18064,6 @@ usageSlot.addSpacer();
 alertBar.addSpacer(6);
 let gu;
 if (grokUsageShown.charAt(0) === '$') {
-// Reserve enough width for the dollar amount when the alert text is long.
 let creditWidth = 2;
 for (const ch of grokUsageShown) creditWidth += ch === '.' ? 3.5 : 7.3;
 const creditSlot = alertBar.addStack();
@@ -17966,10 +18081,6 @@ gu.textColor = new Color("#C9D1D9");
 gu.lineLimit = 1;
 gu.minimumScaleFactor = 0.8;
 }
-// Chat with Oakley: small icon at the right end of the always-visible alert bar.
-// Opens Oakley's chat in the Grok Bot app. Its own tap target; the rest of the bar
-// keeps its existing tap. The link is a placeholder in the published copy and is
-// filled in by the loader on the iPhone.
 {
 alertBar.addSpacer(grokUsageShown ? 3 : 6);
 const chatSlot = alertBar.addStack();
@@ -17980,8 +18091,6 @@ addGrokLogoIcon(chatSlot, 15);
 chatSlot.url = "scriptable:///run/" + encodeURIComponent(alertThisScriptName()) + "?v=1&view=oakleychat";
 }
 w.addSpacer(3);
-// Accepted-shares percentage drawn inside a handshake symbol on the FARM tile
-// (Dec 28, 2026). Two cuffed arms come in from the left and right and clasp in a
 // wide rounded body; the left thumb rests over the top of the clasp and the right
 // hand's fingertips curl under the bottom. Solid health color (same thresholds as
 // the old text: green >= 99%, amber >= 95%, red below, gray when unknown) with a
@@ -18387,7 +18496,7 @@ voltT.font = fwbF(3,16);
 voltT.textColor = opts.voltColor;
 voltT.lineLimit = 1;
 voltT.minimumScaleFactor = 0.55;
-addBankSocText(voltRow, opts.soc, 12, opts.socColor);
+addBankSocText(voltRow, opts.soc, 12, opts.socColor, fwbCompact && fwbFamily === "large");
 card.addSpacer(1);
 const foot = card.addStack();
 foot.layoutHorizontally();
@@ -18435,7 +18544,7 @@ const h2oLiveOn = swPt.h2o_heater_on === true;
 const pfSc = (data.power_flow && data.power_flow.shed_charger && typeof data.power_flow.shed_charger === "object") ? data.power_flow.shed_charger : {};
 const shedChgOn = (num(pfSc.ac_kw) != null && num(pfSc.ac_kw) > 0.02) || (num(pfSc.dc_kw) != null && num(pfSc.dc_kw) > 0.02);
 addBankCard({
-label: "WILDCAT",
+label: "Wildcat",
 switchSymbols: xferLiveOn ? [{ type: "xfer", dir: "out", palette: "wc_ps" }] : [],
 labelColor: bankModeLabelColor(data, "wildcat"),
 intake: wIn,
