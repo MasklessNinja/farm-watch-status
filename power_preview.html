@@ -11709,13 +11709,13 @@ function propertyLayout(svg, L, area, bottomY, wide) {
         var st=make(back,"style",{});
         st.textContent=
           ".battery-title[data-title-state='charging']{fill:#62e392!important;-webkit-animation:batteryTitleGreen 2s ease-in-out infinite;animation:batteryTitleGreen 2s ease-in-out infinite}"+
-          ".battery-title[data-title-state='discharging']{fill:#f5b27c!important;-webkit-animation:batteryTitleOrange 3s ease-in-out infinite;animation:batteryTitleOrange 3s ease-in-out infinite}"+
+          ".battery-title[data-title-state='discharging']{fill:#6cb4ff!important;-webkit-animation:batteryTitleOrange 3s ease-in-out infinite;animation:batteryTitleOrange 3s ease-in-out infinite}"+
           ".battery-title[data-title-state='low']{fill:#ff7777!important;-webkit-animation:batteryTitleRed 2s ease-in-out infinite;animation:batteryTitleRed 2s ease-in-out infinite}"+
           "@keyframes batteryTitleGreen{0%,100%{fill:#62d98b;stroke:#0d1117}50%{fill:#b0ffc9;stroke:#168b45}}"+
-          "@keyframes batteryTitleOrange{0%,100%{fill:#efb88e;stroke:#0d1117}50%{fill:#ffc99f;stroke:#75451f}}"+
+          "@keyframes batteryTitleOrange{0%,100%{fill:#6cb4ff;stroke:#0d1117}50%{fill:#9dccff;stroke:#1d4e89}}"+
           "@keyframes batteryTitleRed{0%,100%{fill:#f56f6f;stroke:#0d1117}50%{fill:#ffaaaa;stroke:#b72f36}}"+
           "@-webkit-keyframes batteryTitleGreen{0%,100%{fill:#62d98b;stroke:#0d1117}50%{fill:#b0ffc9;stroke:#168b45}}"+
-          "@-webkit-keyframes batteryTitleOrange{0%,100%{fill:#efb88e;stroke:#0d1117}50%{fill:#ffc99f;stroke:#75451f}}"+
+          "@-webkit-keyframes batteryTitleOrange{0%,100%{fill:#6cb4ff;stroke:#0d1117}50%{fill:#9dccff;stroke:#1d4e89}}"+
           "@-webkit-keyframes batteryTitleRed{0%,100%{fill:#f56f6f;stroke:#0d1117}50%{fill:#ffaaaa;stroke:#b72f36}}"+
           "@media(prefers-reduced-motion:reduce){.battery-title{-webkit-animation:none!important;animation:none!important}}";
       })();
@@ -14462,7 +14462,7 @@ var coldGround=Math.max(YT.b+12,yb.b+12);
 
         // Matching pulsing borders on all three main battery cards.
         (function(){
-          var colors={charging:"#62e392",discharging:"#f5b27c",low:"#ff7777"};
+          var colors={charging:"#62e392",discharging:"#6cb4ff",low:"#ff7777"};
           L.banks.forEach(function(b){
             var key=b.el.getAttribute("data-bank");
             if(["wildcat","yurt","printroom"].indexOf(key)<0)return;
@@ -22407,6 +22407,1952 @@ window.pfPreviewLayout={apply:apply,restore:restore};
 })();
 
 </script>
+<script id="pf-positions-v2-script">
+/* Restore homestead positions and arrange the lower-left pad. */
+(function () {
+  "use strict";
+  if (window.pfPositionsV2) return;
+
+  var NS = "http://www.w3.org/2000/svg";
+  var state = null, svg = null, timer = 0, observer = null, hooks = [];
+  var depth = 0, destroyed = false, suspended = false, lastError = null, mode = "scene";
+
+  // Measured 052457e artwork. Mapping uses each scene's own origin, not the page header.
+  var REF = {
+    tablet: {
+      scene: [12, 270, 756, 1132],
+      generator: [250.5, 753.4, 294.0, 783.5],
+      propane: [156.1, 757.0, 229.1, 783.5],
+      wagon: [133.0, 805.1, 205.0, 838.9],
+      dryer: [163.8, 797.5, 174.2, 807.1],
+      array: [437.1, 668.3, 686.7, 745.8],
+      climbing: [438.7, 675.8, 686.0, 745.6]
+    },
+    phone: {
+      scene: [12, 496, 390, 1983.9],
+      generator: [127.1, 1008.2, 162.4, 1035.9],
+      propane: [65.8, 1005.3, 119.8, 1028.0],
+      wagon: [73.7, 1054.7, 110.2, 1074.1],
+      dryer: [89.3, 1046.8, 94.6, 1056.8],
+      array: [201.9, 888.5, 380.0, 964.2],
+      climbing: [203.0, 895.8, 379.5, 963.9]
+    }
+  };
+
+  function arr(x) { return Array.prototype.slice.call(x || []); }
+  function n(v) { return Number(v.toFixed(3)); }
+  function box(e) {
+    var r = e.getBoundingClientRect();
+    return {x:r.left, y:r.top, r:r.right, b:r.bottom, w:r.width, h:r.height,
+      cx:r.left+r.width/2, cy:r.top+r.height/2};
+  }
+  function vis(e) {
+    if (!e || !e.isConnected || e.closest("defs,mask,clipPath,symbol")) return false;
+    for (var p=e; p && p.nodeType===1; p=p.parentElement) {
+      var c=getComputedStyle(p);
+      if (c.display==="none" || c.visibility==="hidden") return false;
+      if (p===svg) break;
+    }
+    var b=box(e);
+    return b.w>0 || b.h>0;
+  }
+  function all(q, root) { return arr((root||svg).querySelectorAll(q)).filter(vis); }
+  function one(q) {
+    var list=all(q);
+    return list.filter(function(e){return !e.closest(".scene-weather-readings");})[0] || list[0] || null;
+  }
+  function overlap(a,b,t) {
+    t=t||0;
+    return !!a && !!b && Math.min(a.r,b.r)-Math.max(a.x,b.x)>t && Math.min(a.b,b.b)-Math.max(a.y,b.y)>t;
+  }
+  function union(es) {
+    var bs=es.filter(Boolean).map(function(e){return e.getBoundingClientRect?box(e):e;});
+    if(!bs.length) return null;
+    var x=Math.min.apply(null,bs.map(function(b){return b.x;}));
+    var y=Math.min.apply(null,bs.map(function(b){return b.y;}));
+    var r=Math.max.apply(null,bs.map(function(b){return b.r;}));
+    var b=Math.max.apply(null,bs.map(function(v){return v.b;}));
+    return {x:x,y:y,r:r,b:b,w:r-x,h:b-y,cx:(x+r)/2,cy:(y+b)/2};
+  }
+  function set(e,a,v) {
+    if(!e) return;
+    var before=e.getAttribute(a);
+    if(v===null)e.removeAttribute(a); else e.setAttribute(a,String(v));
+    state.changes.push({type:"attr",e:e,a:a,before:before,after:e.getAttribute(a)});
+  }
+  function opacity(e,v) {
+    if(!e)return;
+    var before=e.getAttribute("style");
+    e.style.setProperty("opacity",String(v),"important");
+    state.changes.push({type:"attr",e:e,a:"style",before:before,after:e.getAttribute("style")});
+  }
+  function remove(e) {
+    if(!e || !e.parentNode)return;
+    state.changes.push({type:"remove",e:e,parent:e.parentNode,next:e.nextSibling});
+    e.parentNode.removeChild(e);
+  }
+  function make(parent,tag,attrs) {
+    var e=document.createElementNS(NS,tag);
+    for(var k in attrs||{})e.setAttribute(k,String(attrs[k]));
+    parent.appendChild(e);
+    return e;
+  }
+  function own(parent,tag,attrs) {
+    attrs=attrs||{};
+    attrs["data-pf-positions-v2"]="";
+    var e=make(parent,tag,attrs);
+    state.changes.push({type:"create",e:e});
+    return e;
+  }
+  function restore() {
+    if(!state)return;
+    var s=state;state=null;
+    for(var i=s.changes.length-1;i>=0;i--){
+      var c=s.changes[i];
+      if(c.type==="create"){
+        if(c.e.parentNode)c.e.parentNode.removeChild(c.e);
+      }else if(c.type==="remove"){
+        if(!c.e.parentNode){
+          var next=c.next;
+          while(next && next.parentNode!==c.parent)next=next.nextSibling;
+          c.parent.insertBefore(c.e,next||null);
+        }
+      }else if(c.e.getAttribute(c.a)===c.after){
+        if(c.before===null)c.e.removeAttribute(c.a);else c.e.setAttribute(c.a,c.before);
+      }
+    }
+  }
+
+  function mat(a,b,c,d,e,f) {
+    var m=svg.createSVGMatrix();
+    m.a=a;m.b=b;m.c=c;m.d=d;m.e=e;m.f=f;
+    return m;
+  }
+  function ms(m){return "matrix("+[m.a,m.b,m.c,m.d,m.e,m.f].map(function(v){return Number(v.toFixed(6));}).join(" ")+")";}
+  function screen(e,m) {
+    if(!e || !e.parentNode || !e.parentNode.getScreenCTM)return;
+    var p=e.parentNode.getScreenCTM();
+    if(!p || Math.abs(p.a*p.d-p.b*p.c)<1e-12)return;
+    var l=p.inverse().multiply(m).multiply(p);
+    set(e,"transform",ms(l)+" "+(e.getAttribute("transform")||""));
+  }
+  function shift(e,dx,dy){if(e && (Math.abs(dx)>.001||Math.abs(dy)>.001))screen(e,mat(1,0,0,1,dx,dy));}
+  function move(e,x,y){if(!e)return;var b=box(e);shift(e,x-b.x,y-b.y);}
+  function fit(e,t) {
+    if(!e || !t)return;
+    var b=box(e);if(!b.w||!b.h)return;
+    var sx=(t[2]-t[0])/b.w,sy=(t[3]-t[1])/b.h;
+    screen(e,mat(sx,0,0,sy,t[0]-b.x*sx,t[1]-b.y*sy));
+  }
+  function scaleAbout(e,s,x,y){if(e)screen(e,mat(s,0,0,s,x-x*s,y-y*s));}
+  function point(e,x,y,inverse) {
+    var m=e.getScreenCTM();
+    if(!m)return [x,y];
+    if(inverse)m=m.inverse();
+    return [m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f];
+  }
+  function drawLine(e,pts) {
+    if(!e)return;
+    var d=pts.map(function(p,i){
+      var q=point(e,p[0],p[1],true);
+      return (i?"L":"M")+n(q[0])+" "+n(q[1]);
+    }).join(" ");
+    set(e,"d",d);
+  }
+  function ends(e) {
+    try{
+      var a=e.getPointAtLength(0),b=e.getPointAtLength(e.getTotalLength());
+      return [point(e,a.x,a.y,false),point(e,b.x,b.y,false)];
+    }catch(_){return null;}
+  }
+  function layer(cls,before) {
+    var g=own(svg,"g",{"class":cls,"pointer-events":"none"});
+    if(before){
+      while(before.parentNode && before.parentNode!==svg)before=before.parentNode;
+      if(before.parentNode===svg)svg.insertBefore(g,before);
+    }
+    return make(g,"g",{transform:ms(svg.getScreenCTM().inverse())});
+  }
+
+  function apply() {
+    if(destroyed)return false;
+    clearTimer();
+    restore();
+    svg=document.querySelector("#diagram svg.upper");
+    if(!svg || !svg.getScreenCTM || !svg.getScreenCTM())return false;
+    state={changes:[]};
+    lastError=null;
+    try{
+      layout();
+      return true;
+    }catch(err){
+      lastError=String(err && err.stack || err);
+      restore();
+      if(window.console)console.error("Positions v2:",err);
+      return false;
+    }finally{
+      if(observer)observer.takeRecords();
+    }
+  }
+
+  function layout() {
+    var sr=svg.getBoundingClientRect();
+    var phone=window.innerWidth<650;
+    var k=sr.width/744;
+    var ref=phone?REF.phone:REF.tablet;
+    var sx=sr.width/(ref.scene[2]-ref.scene[0]);
+    var sy=sr.height/(ref.scene[3]-ref.scene[1]);
+
+    function target(key) {
+      var b=ref[key];
+      if(mode==="absolute" && !phone)return b.slice();
+      return b.map(function(v,i){
+        return i%2===0 ? sr.left+(v-ref.scene[0])*sx : sr.top+(v-ref.scene[1])*sy;
+      });
+    }
+
+    var cardEls=all(".battery-bank").map(function(c){
+      var casing=c.querySelector(".battery-casing");
+      return casing && vis(casing)?casing:c;
+    }).concat(all(".pf-lower-info,.battery-balance-box"));
+    function cards(){return cardEls.map(box);}
+
+    var labels=all("text").filter(function(t){
+      return !t.closest(".battery-bank,.pf-lower-info");
+    });
+    function text(t){return (t.textContent||"").trim();}
+    function label(re){return labels.filter(function(t){return re.test(text(t));})[0]||null;}
+    function rig(name) {
+      var g=all(".load-group").filter(function(e){
+        var icon=e.querySelector("[aria-label]");
+        var a=icon&&icon.getAttribute("aria-label")||"";
+        return text(e).indexOf(name+":")===0 || a.indexOf(name+" ")===0;
+      })[0];
+      return g||null;
+    }
+    function stateFor(l) {
+      if(!l)return null;
+      var q=l.nextElementSibling;
+      return q && q.classList.contains("octi-state") && vis(q)?q:null;
+    }
+
+    var ps=one(".property-power-shed");
+    var print=one(".property-print-shed");
+    var barn=one(".property-rabbits-shed");
+    var gen=one(".portable-generator");
+    var tanks=one(".large-solar > .farm-gas-plant > .farm-gas-tanks")||one(".farm-gas-tanks");
+    var wagon=one(".property-power-wagon");
+    var dryer=one(".property-small-dryer");
+    var rv=one(".rvi-root");
+    var oldPs=ps?box(ps):null,oldPrint=print?box(print):null;
+    var printRig=rig("PRINT");
+    var printIcon=printRig?(printRig.querySelector(".octi-root")||printRig.querySelector(".custom-load-icon")||printRig):null;
+
+    // Restore the generator area and the Power Station solar array.
+    fit(gen,target("generator"));
+    fit(tanks,target("propane"));
+    fit(wagon,target("wagon"));
+    fit(dryer,target("dryer"));
+
+    var array=one('.solar-array[data-bank="printroom"] > .solar-panels');
+    var wall=array&&array.querySelector(".property-climbing-wall")||one(".property-climbing-wall");
+    if(array){
+      redrawPanels(array);
+      fit(array,target("array"));
+      if(wall)fit(wall,target("climbing"));
+    }else if(wall){
+      fit(wall,target("climbing"));
+    }
+
+    // Power Station: small downward move, plain wall facing the viewer.
+    if(ps){
+      var desired=phone?8:16*k;
+      if(phone){
+        // On the phone the restored propane and generator sit higher relative to this shed.
+        // Keep the shed's horizontal position and move it below the Power Wagon.
+        var lower=union([wagon,dryer]);
+        if(lower && lower.r>oldPs.x && lower.x<oldPs.r){
+          desired=Math.max(desired,lower.b+3-oldPs.y);
+          if(print)desired=Math.min(desired,Math.max(8,oldPrint.y-oldPs.h-4-oldPs.y));
+        }
+      }else if(wagon){
+        var wb=box(wagon);
+        if(wb.r>oldPs.x && wb.x<oldPs.r && wb.b>oldPs.y){
+          desired=Math.max(desired,Math.min(24*k,wb.b+2-oldPs.y));
+        }
+        if(print && oldPs.b+desired>oldPrint.y-2){
+          // Print Room will be to the left; retain a small gap where possible.
+          desired=Math.min(desired,Math.max(16*k,oldPrint.y-2-oldPs.b));
+        }
+      }
+      shift(ps,0,desired);
+      var inverter=one(".property-schneider-xw");
+      shift(inverter,0,desired);
+      set(ps,"data-view","south-side");
+      arr(ps.querySelectorAll(".property-shed-door,[class*='door'],[class*='window']")).forEach(function(e){
+        set(e,"display","none");
+      });
+    }
+
+    // Print Room takes the former d54a80f RV position, leaving room for a tree to its left.
+    var printName=label(/^Print Room$/);
+    var psName=one(".pf-power-shed-label")||labels.filter(function(t){
+      return t.closest(".property-foreground-labels") && text(t)==="Power Station";
+    })[0];
+    var trees=all(".pf-labeled-tree");
+    function treeFor(kind,index) {
+      var found=trees.filter(function(t){
+        var q=t.nextElementSibling;
+        return q && q.classList.contains("property-oak-"+kind);
+      })[0];
+      if(found)return found;
+      found=trees.filter(function(t){
+        var p=t.parentElement;
+        var q=p&&p.nextElementSibling;
+        return q&&q.classList.contains("property-oak-"+kind);
+      })[0];
+      return found||trees[index]||null;
+    }
+    var psTree=treeFor("power",0),printTree=treeFor("print",1);
+    if(trees.length===2){
+      // Trees are created in this order: Power Station, then Print Room.
+      if(!psTree||!printTree||psTree===printTree){psTree=trees[0];printTree=trees[1];}
+    }
+
+    if(print){
+      var pb=box(print);
+      var baseScene=phone?[12,536,390,2023.9]:[12,297,756,1167];
+      var baseRV=phone?[17,1182.3,68.9,1205.2]:[17,949.8,119.3,989.5];
+      var baseBottom=sr.top+(baseRV[3]-baseScene[1])*sr.height/(baseScene[3]-baseScene[1]);
+      if(phone){
+        var gs=one(".property-extra-ground");
+        if(gs)baseBottom=box(gs).y+19;
+      }
+      // Preserve the existing front-road alignment when the Print Room is already on this row.
+      var bottom=Math.abs(pb.b-baseBottom)<(phone?28:45)?pb.b:baseBottom;
+      var treeW=phone?38:70;
+      var px=sr.left+(phone?12:22)+treeW;
+      // Keep the building close to the center of the former RV location.
+      var formerCenter=sr.left+((baseRV[0]+baseRV[2])/2-baseScene[0])*sr.width/(baseScene[2]-baseScene[0]);
+      var maxCenter=formerCenter+(phone?29:60);
+      if(px+pb.w/2>maxCenter)px=maxCenter-pb.w/2;
+      move(print,px,bottom-pb.h);
+    }
+
+    var P=ps?box(ps):null, R=print?box(print):null;
+    var rightLimit=one('.battery-bank[data-bank="printroom"]');
+    var limit=rightLimit?box(rightLimit).x-4:sr.left+sr.width*.52;
+
+    if(ps && psTree){
+      var tl=psName?box(psName):null;
+      var tw=Math.max(phone?62:104,tl?tl.w+(phone?8:16):0);
+      var tx=P.r+(phone?2:4);
+      tw=Math.min(tw,Math.max(40,limit-tx));
+      var th=phone?43:72;
+      fit(psTree,[tx,P.b-th,tx+tw,P.b]);
+      if(psName){
+        var cb=box(psName);
+        move(psName,tx+tw/2-cb.w/2,P.b-th+th*.34-cb.h/2);
+      }
+    }
+
+    if(print){
+      if(printTree){
+        var left=sr.left+(phone?3:4);
+        var right=R.x-1;
+        var pth=phone?39:66;
+        // Extend the background canopy slightly behind the building to support the full name.
+        if(!phone && printName)right=Math.max(right,Math.min(R.x+R.w*.12,left+box(printName).w+10));
+        fit(printTree,[left,R.b-pth,right,R.b]);
+      }
+      if(printName){
+        var nb=box(printName),tb=printTree?box(printTree):null;
+        if(tb && nb.w<=tb.w+8){
+          move(printName,Math.max(sr.left+2,tb.cx-nb.w/2),tb.y+tb.h*.34-nb.h/2);
+        }else{
+          // If the left-side tree is narrower than the text, put the name above the building.
+          var nx=Math.max(sr.left+4,R.cx-nb.w/2);
+          if(P && P.b>R.y-nb.h-1 && P.y<R.y && nx+nb.w>P.x && nx<P.r)nx=P.r+4;
+          move(printName,nx,R.y-nb.h-1);
+        }
+      }
+
+      var pl=label(/^Print\s*[·:]/);
+      if(!pl)pl=label(/^Print\s+/);
+      if(pl===printName)pl=null;
+      var pst=stateFor(pl);
+      if(printRig){
+        var ib=box(printIcon);
+        var ix=R.r+(phone?4:8);
+        var labelOnRight=printName && box(printName).x>=R.r-1;
+        var iy=R.b-ib.h-(phone?1:2);
+        if(labelOnRight)iy=Math.min(R.b-ib.h,Math.max(iy,box(printName).b+1));
+        shift(printRig,ix-ib.x,iy-ib.y);
+        ib=box(printIcon);
+        if(pl){
+          var lw=box(pl);
+          move(pl,ib.r+(phone?3:6),ib.cy-lw.h*(pst?1:.5));
+          if(pst)move(pst,ib.r+(phone?3:6),box(pl).b);
+        }
+      }
+    }
+
+    // Generator labels stay next to the restored equipment and out of cards.
+    var gasLabels=all(".farm-gas-label").filter(function(t){return /^(GENERATOR|Propane)/i.test(text(t));});
+    var gLabel=gasLabels.filter(function(t){return /^GENERATOR/i.test(text(t));})[0];
+    var pLabel=gasLabels.filter(function(t){return /^Propane/i.test(text(t));})[0];
+    if(gen && tanks){
+      var gas=union([gen,tanks]);
+      var present=[gLabel,pLabel].filter(Boolean);
+      var totalWidth=present.reduce(function(sum,t){return sum+box(t).w;},0)+Math.max(0,present.length-1)*10;
+      if(phone){
+        var yy=gas.y-2;
+        present.slice().reverse().forEach(function(t){
+          var b=box(t);yy-=b.h+1;
+          move(t,Math.max(sr.left+8,Math.min(gas.x,limit-b.w)),yy);
+        });
+      }else{
+        var startX=Math.max(sr.left+16,Math.min(gas.x,limit-totalWidth));
+        present.forEach(function(t){
+          var b=box(t);
+          move(t,startX,gas.y-b.h-5);
+          startX+=b.w+10;
+        });
+      }
+    }
+    var wagonName=label(/^Power Wagon$/),wagonInfo=label(/^~\s*14\s*kWh$/);
+    if(wagon){
+      var w=box(wagon);
+      if(phone){
+        // Both labels sit together to the right of the wagon.
+        var labelsTop=w.b-29;
+        [wagonName,wagonInfo].forEach(function(t,i){
+          if(t)move(t,w.r+5,labelsTop+i*14);
+        });
+      }else{
+        var wh=wagonName?box(wagonName).h:16;
+        if(wagonName)move(wagonName,Math.max(sr.left+8,w.x-box(wagonName).w-5),w.cy-wh);
+        if(wagonInfo)move(wagonInfo,Math.max(sr.left+8,w.x-box(wagonName||wagonInfo).w-5),w.cy+1);
+      }
+    }
+
+    // One RV, enlarged by 25%, at the bottom-left.
+    arr(svg.querySelectorAll(".tour-unused-rv,[data-scene-object='unused-rv']")).forEach(remove);
+
+    var ground=one(".property-extra-ground");
+    var bottomRoad=phone?(ground?box(ground).b-10:sr.bottom-18):sr.bottom-22;
+    // Use the actual bottom road when one is present.
+    var roadSample=findRoad(function(p){
+      return p[0]>sr.left+sr.width*.08 && p[0]<sr.left+sr.width*.3 &&
+        p[1]>(phone?(ground?box(ground).b-35:sr.bottom-35):sr.bottom-45);
+    });
+    if(roadSample)bottomRoad=roadSample;
+
+    var oldRv=rv?box(rv):null;
+    if(rv){
+      var rb=box(rv);
+      var factor=1.25;
+      var nx=sr.left+(phone?5:10),ny=bottomRoad-(phone?5:9)-rb.h*factor;
+      screen(rv,mat(factor,0,0,factor,nx-rb.x*factor,ny-rb.y*factor));
+
+      // Enlarge the existing window cats slightly within their windows.
+      var cats=rv.querySelectorAll(".property-rv-cat > g");
+      arr(cats).forEach(function(c,i){
+        var s=[1.25,1.05,1.15][i]||1;
+        var tr=c.getAttribute("transform")||"";
+        set(c,"transform",tr.replace(/scale\([^)]*\)/,function(v){
+          var a=parseFloat(v.slice(6));
+          return "scale("+n(a*s)+")";
+        }));
+      });
+
+      rb=box(rv);
+      var fridge=all(".rv-fridge-indicator text").filter(function(t){return /^RV fridge/i.test(text(t));})[0]||label(/^RV fridge/i);
+      var power=one(".rv-power-label");
+      if(fridge){
+        var fb=box(fridge);
+        move(fridge,rb.x,rb.y-fb.h-2);
+        if(power){
+          var pwb=box(power);
+          move(power,rb.x,rb.y-fb.h-pwb.h-3);
+        }
+      }
+    }
+
+    // Replace the temporary container drawings with two detailed, slanted containers.
+    arr(svg.querySelectorAll(".pf-shipping-containers,.tour-containers,.pf-preview-containers,[class*='container-slant']")).forEach(function(e){
+      set(e,"display","none");
+    });
+    var firstCard=cardEls[0]||null;
+    var V=rv?box(rv):{x:sr.left+10,r:sr.left+130,y:bottomRoad-55,b:bottomRoad-8,h:47,cx:sr.left+70,cy:bottomRoad-30};
+    var cont=layer("pf-positions-v2-containers pf-positions-v2-container-slant",firstCard);
+    var cx0=V.r+(phone?7:14);
+    var ck=phone?.64:Math.max(.75,Math.min(1.15,k*1.12));
+    var available=(barn?box(barn).x:sr.left+sr.width*.52)-cx0-(phone?5:10);
+
+    function container(x,y,white,angle) {
+      var g=make(cont,"g",{"class":"pf-positions-v2-container "+(white?"pf-container-white":"pf-container-red"),
+        transform:"translate("+n(x)+" "+n(y)+") rotate("+angle+") scale("+n(ck)+")"});
+      make(g,"title",{}).textContent=white?"White shipping container":"Red shipping container";
+      var body=white?"#eeeae0":"#b83d32";
+      var top=white?"#fffdf5":"#d65a45";
+      var side=white?"#c9c3b5":"#8f2d27";
+      var rib=white?"#aaa397":"#812b25";
+      make(g,"ellipse",{cx:40,cy:27,rx:44,ry:3.5,fill:"#342b22",opacity:".35"});
+      make(g,"path",{d:"M0 6 L9 0 H83 L75 6 Z",fill:top,stroke:"#493c31","stroke-width":1,"stroke-linejoin":"round"});
+      make(g,"path",{d:"M75 6 L83 0 V20 L75 26 Z",fill:side,stroke:"#493c31","stroke-width":1,"stroke-linejoin":"round"});
+      make(g,"rect",{x:0,y:6,width:75,height:20,rx:1,fill:body,stroke:"#493c31","stroke-width":1.1});
+      var d="";
+      for(var i=5;i<64;i+=5)d+="M"+i+" 8V24 ";
+      make(g,"path",{d:d,fill:"none",stroke:rib,"stroke-width":1.2});
+      make(g,"path",{d:"M1 7H74M1 25H74M65 7V25M69 8V24M72 8V24",fill:"none",stroke:white?"#8f897e":"#702820","stroke-width":.8});
+    }
+    var separation=Math.min(90*ck,Math.max(50*ck,available-88*ck));
+    var c1y=bottomRoad-(phone?35:62);
+    // Put the white container slightly behind the red one.
+    container(cx0,c1y,true,-9);
+    container(cx0+separation,c1y+(phone?7:12),false,-9);
+
+    // Embankment along the lower pad, above the bottom road.
+    var emb=layer("pf-positions-v2-pad",one(".property-buildings")||firstCard);
+    var embEnd=Math.min((barn?box(barn).x:sr.left+sr.width*.5)-4,cx0+separation+88*ck);
+    make(emb,"path",{"class":"pf-positions-v2-embankment",
+      d:"M"+n(sr.left+5)+" "+n(bottomRoad-(phone?3:5))+
+        " Q"+n((sr.left+embEnd)/2)+" "+n(bottomRoad-(phone?5:8))+
+        " "+n(embEnd)+" "+n(bottomRoad-(phone?3:5)),
+      fill:"none",stroke:"#8c704b","stroke-width":phone?2:4,"stroke-linecap":"round"});
+
+    // Only add a short front-road connection if another layout left the Print Room without one.
+    if(print){
+      var hasRoad=hasFrontRoad(R);
+      if(!hasRoad){
+        var roads=layer("pf-positions-v2-print-road",one(".property-buildings")||firstCard);
+        var yy=R.b+(phone?8:12);
+        var rd="M"+n(sr.left+(phone?10:22))+" "+n(yy)+" L"+n(Math.min(limit,R.r+sr.width*.3))+" "+n(yy);
+        make(roads,"path",{d:rd,fill:"none",stroke:"#6d5940","stroke-width":phone?10:14,"stroke-linecap":"round"});
+        make(roads,"path",{d:rd,fill:"none",stroke:"#bea477","stroke-width":phone?7:11,"stroke-linecap":"round"});
+      }
+    }
+
+    // A pre-existing phone layout error placed this RV refrigerator advisory over the RV.
+    // Return only that advisory label to its own dashboard row.
+    if(phone){
+      arr(svg.querySelectorAll(".shed-row > .shed-label")).forEach(function(t){
+        if(!/^Unplug RV fridge/i.test(text(t)) || !vis(t))return;
+        var row=t.parentElement.querySelector(":scope > rect");
+        if(!row)return;
+        var lb=box(t),rb2=box(row);
+        if(lb.b<rb2.y && rv && (overlap(lb,box(rv),0)||overlap(lb,union(all(".rv-fridge-indicator text")),0))){
+          var value=t.parentElement.querySelector(".shed-value");
+          var saving=t.parentElement.querySelector(".shed-saving");
+          move(t,saving?box(saving).x:rb2.x+8,value?box(value).y:rb2.y+7);
+        }
+      });
+    }
+
+    arrangeWildcatRigs(phone,k);
+
+    // Reconnect distribution wiring to the relocated buildings.
+    if(ps && print){
+      var panels=all(".property-breaker-panel");
+      function panel(re){return panels.filter(function(e){return re.test((e.getAttribute("aria-label")||"")+" "+(e.textContent||""));})[0]||null;}
+      var main=panel(/Power Station/i),sub=panel(/Print Room/i),bp=panel(/Rabbit barn/i);
+      if(main)shift(main,P.x-oldPs.x,P.y-oldPs.y);
+      if(sub)move(sub,R.r-2,R.b-(phone?12:18));
+      var M=main?box(main):P, S=sub?box(sub):R;
+      var start=main?[M.cx,M.b]:[P.x,P.cy];
+      var end=sub?[S.cx,S.cy]:[R.r,R.cy];
+
+      arr(svg.querySelectorAll(".property-distribution-0")).forEach(function(e){
+        drawLine(e,[start,[start[0],P.b+5*k],[S.r+5*k,P.b+5*k],[S.r+5*k,end[1]],end]);
+      });
+      if(barn){
+        var B=bp?box(bp):box(barn);
+        arr(svg.querySelectorAll(".property-distribution-1")).forEach(function(e){
+          var mid=Math.min(V.y-30*k,R.b+35*k);
+          drawLine(e,[end,[end[0],mid],[B.cx-10*k,mid],[B.cx-10*k,B.cy],[B.cx,B.cy]]);
+        });
+      }
+      if(rv){
+        arr(svg.querySelectorAll(".property-distribution-rv,.property-distribution-rv-flow")).forEach(function(e){
+          var side=R.r+2;
+          // Route down beside the Print Room, then to the RV's right-hand area.
+          drawLine(e,[[P.cx,P.b],[P.cx,P.b+4*k],[Math.max(P.cx,side),P.b+4*k],
+            [Math.max(P.cx,side),V.y-25*k],[V.r-8*k,V.y-25*k],[V.r-8*k,V.y]]);
+        });
+      }
+      var printWire=svg.querySelector("#p-ps-pr");
+      if(printWire && printIcon){
+        var pi=box(printIcon);
+        drawLine(printWire,[[R.r,R.cy],[pi.x,pi.cy]]);
+      }
+    }
+    if(ps && gen){
+      var gasWire=svg.querySelector("#farm-gas-path");
+      if(gasWire){
+        var G=box(gen);
+        drawLine(gasWire,[[G.cx,G.b],[G.cx,G.b+5*k],[P.cx,G.b+5*k],[P.cx,P.y+3*k]]);
+      }
+    }
+    // Keep the existing power-station connections attached; do not redraw wires
+    // belonging to the Wildcat, Hot Water Shed or yurt areas.
+
+    // Remove distant remnant of the old lower-pad propane line.
+    arr(svg.querySelectorAll(".property-propane-link")).filter(vis).forEach(function(e){
+      if(tanks && gen){
+        var T=box(tanks),G2=box(gen);
+        drawLine(e,[[T.r-2,T.b],[G2.x+2,G2.b]]);
+      }
+    });
+
+    // The cards remain above the scenery. Fade only relocated scenery that competes with them.
+    var faded=[array,gen,tanks,wagon,dryer,ps,print,rv,psTree,printTree];
+    var cs=cards();
+    faded.forEach(function(e){
+      if(!e)return;
+      if(cs.some(function(c){return overlap(box(e),c,1);})){
+        var current=parseFloat(getComputedStyle(e).opacity);
+        opacity(e,Math.min(isFinite(current)?current:1,.42));
+      }
+    });
+    var contOuter=cont.parentNode;
+    if(cs.some(function(c){return overlap(box(contOuter),c,1);}))opacity(contOuter,.42);
+  }
+
+  function redrawPanels(array) {
+    // Increase the apparent southward tilt of each panel group, then restore the outer bounds.
+    arr(array.querySelectorAll(".property-hillside-row")).forEach(function(row){
+      var modules=arr(row.querySelectorAll(".solar-module"));
+      modules.forEach(function(m){
+        var pts=(m.getAttribute("points")||"").trim().split(/[\s,]+/).map(Number);
+        if(pts.length!==8 || pts.some(isNaN))return;
+        // Extend the viewer-facing edge slightly downward while keeping the rear edge anchored.
+        set(m,"points",[pts[0],pts[1],pts[2],pts[3],pts[4],pts[5]+.7,pts[6],pts[7]+.7].map(n).join(" "));
+      });
+    });
+
+    var rack=array.querySelector(".property-climbing-panels");
+    if(rack){
+      arr(rack.children).forEach(remove);
+      var g=own(rack,"g",{"class":"pf-positions-v2-south-panels","data-panel-count":"33"});
+      make(g,"title",{}).textContent="33 south-facing solar panels behind the climbing wall";
+      // Quadrilateral corners: rear-left, rear-right, front-right, front-left.
+      var q=[[178,101],[331,97],[325,121],[166,125]];
+      function at(u,v){
+        var top=[q[0][0]+(q[1][0]-q[0][0])*u,q[0][1]+(q[1][1]-q[0][1])*u];
+        var bot=[q[3][0]+(q[2][0]-q[3][0])*u,q[3][1]+(q[2][1]-q[3][1])*u];
+        return [top[0]+(bot[0]-top[0])*v,top[1]+(bot[1]-top[1])*v];
+      }
+      function ps(a){return a.map(function(p){return n(p[0])+","+n(p[1]);}).join(" ");}
+      make(g,"polygon",{points:ps(q),fill:"#d7c19e",stroke:"#684624","stroke-width":2,"stroke-linejoin":"round"});
+      make(g,"path",{d:"M166 125 L325 121 L325 126 L166 130 Z",fill:"#bd8d56",stroke:"#684624","stroke-width":1});
+      for(var row=0;row<3;row++){
+        for(var col=0;col<11;col++){
+          var u0=(col+.06)/11,u1=(col+.93)/11,v0=(row+.07)/3,v1=(row+.92)/3;
+          make(g,"polygon",{"class":"solar-module pf-positions-v2-panel",
+            points:ps([at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)]),
+            fill:row===2?"#315b7d":row===1?"#2c4c6c":"#29415c",
+            stroke:"#b6c5d4","stroke-width":.65});
+        }
+      }
+    }
+  }
+
+  function roadPaths() {
+    return arr(svg.querySelectorAll("path,line,polyline")).filter(function(e){
+      if(e.closest("[data-pf-positions-v2],defs,mask,clipPath,.battery-bank"))return false;
+      var names="";
+      for(var p=e;p&&p!==svg;p=p.parentElement)names+=" "+(p.getAttribute("class")||"")+" "+(p.id||"");
+      if(!/(road|driveway)/i.test(names)||/(embankment|coop-pathway|distribution|wire-layer)/i.test(names))return false;
+      return vis(e);
+    });
+  }
+  var sampled=null;
+  function samples() {
+    // Called only during a layout; cache per applied state.
+    if(state && state.samples)return state.samples;
+    var out=[];
+    roadPaths().forEach(function(e){
+      try{
+        var len=e.getTotalLength(),pts=[];
+        var count=Math.max(1,Math.min(250,Math.ceil(len/5)));
+        for(var i=0;i<=count;i++){
+          var p=e.getPointAtLength(len*i/count);
+          pts.push(point(e,p.x,p.y,false));
+        }
+        out.push(pts);
+      }catch(_){}
+    });
+    if(state)state.samples=out;
+    return out;
+  }
+  function findRoad(fn) {
+    var ys=[];
+    samples().forEach(function(pts){
+      for(var i=1;i<pts.length;i++){
+        var a=pts[i-1],b=pts[i];
+        if(Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1])*1.5 && fn(b))ys.push(b[1]);
+      }
+    });
+    if(!ys.length)return null;
+    ys.sort(function(a,b){return a-b;});
+    return ys[Math.floor(ys.length/2)];
+  }
+  function hasFrontRoad(r) {
+    var k=window.innerWidth<650?.523:1;
+    return [.25,.75].every(function(f){
+      var x=r.x+r.w*f;
+      return samples().some(function(pts){
+        for(var i=1;i<pts.length;i++){
+          var a=pts[i-1],b=pts[i];
+          if((a[0]-x)*(b[0]-x)>0 || Math.abs(a[0]-b[0])<.01)continue;
+          var y=a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);
+          if(y>=r.b-5*k && y<=r.b+40*k && Math.abs(a[0]-b[0])>=Math.abs(a[1]-b[1]))return true;
+        }
+        return false;
+      });
+    });
+  }
+
+  function arrangeWildcatRigs(phone,k) {
+    var groups=all(".load-group");
+    var labels=all(".property-foreground-labels text.octi-label");
+    function findRig(num) {
+      return groups.filter(function(g){
+        var t=(g.textContent||"").trim();
+        var icon=g.querySelector("[aria-label]");
+        return t.indexOf("W"+num+":")===0 || (icon&&(icon.getAttribute("aria-label")||"").indexOf("W"+num+" ")===0);
+      })[0]||null;
+    }
+    var g1=findRig(1),g2=findRig(2);
+    if(!g1||!g2)return;
+    var l1=labels.filter(function(t){return /^W1\b/.test((t.textContent||"").trim());})[0];
+    var l2=labels.filter(function(t){return /^W2\b/.test((t.textContent||"").trim());})[0];
+    function st(l){var q=l&&l.nextElementSibling;return q&&q.classList.contains("octi-state")&&vis(q)?q:null;}
+    var s1=st(l1),s2=st(l2);
+    var i1=g1.querySelector(".custom-load-icon")||g1,i2=g2.querySelector(".custom-load-icon")||g2;
+    var a=box(i1),b=box(i2);
+    var wc=svg.querySelector('.battery-bank[data-bank="wildcat"]');
+    var casing=wc&&wc.querySelector(".battery-casing");
+    var source=casing&&vis(casing)?box(casing):wc?box(wc):null;
+
+    if(!phone){
+      // Stagger the status text so the two physical units can sit closer together.
+      // W1 and W2 labels stay in one row when there is room; otherwise place W2's
+      // label and status one line below.
+      var center=(a.cx+b.cx)/2;
+      var gap=5*k;
+      var leftCenter=center-(a.w+gap)/2;
+      var rightCenter=center+(b.w+gap)/2;
+      // Leave a little more room if the labels can sit side by side without overlap.
+      if(l1&&l2){
+        var needed=(box(l1).w+box(l2).w)/2+6;
+        var current=b.cx-a.cx;
+        if(needed<current){
+          leftCenter=center-needed/2;
+          rightCenter=center+needed/2;
+        }
+      }
+      // Bring the units closer than their wide labels would allow by staggering W2.
+      leftCenter=center-(a.w/2+1.5*k);
+      rightCenter=center+(b.w/2+1.5*k);
+      shift(g1,leftCenter-a.cx,0);
+      shift(g2,rightCenter-b.cx,0);
+      a=box(i1);b=box(i2);
+
+      if(l1&&l2){
+        var y1=Math.max(a.b,b.b)+2;
+        var x1=a.cx-box(l1).w+box(l1).w*.65;
+        move(l1,x1,y1);
+        if(s1)move(s1,a.cx-box(s1).w/2,box(l1).b);
+
+        // W2 label starts to the right of W1's label, paired with W2 by its wire.
+        var w2label=box(l2);
+        var right=source?source.r-3:svg.getBoundingClientRect().right-3;
+        var lx=Math.min(right-w2label.w,box(l1).r+5);
+        if(lx>=box(l1).r+3){
+          move(l2,lx,y1);
+          if(s2)move(s2,lx+(w2label.w-box(s2).w)/2,box(l2).b);
+        }
+      }
+    }else{
+      // Phone: retain the stacked arrangement, which allows a shorter center-to-center
+      // distance on the narrow screen, and close the gap between the two units.
+      var trailer=one(".property-wildcat-fifthwheel");
+      var left=trailer?box(trailer).r+5:a.x;
+      var top=Math.min(a.y,b.y);
+      shift(g1,left-a.x,top-a.y);
+      a=box(i1);b=box(i2);
+      shift(g2,left+3-b.x,a.b+1-b.y);
+      a=box(i1);b=box(i2);
+      var tx=Math.max(a.r,b.r)+5;
+      if(l1)move(l1,tx,top-1);
+      if(l2)move(l2,tx,top+(l1?box(l1).h:13));
+      var statusY=top+(l1?box(l1).h:13)+(l2?box(l2).h:13);
+      if(s1)move(s1,tx,statusY);
+      if(s2&&s2!==s1)move(s2,tx,statusY+(s1?box(s1).h:0));
+    }
+
+    [1,2].forEach(function(num){
+      var icon=box(num===1?i1:i2);
+      var paths=arr(svg.querySelectorAll('#p-wc-w'+num+', [data-flow-to="w'+num+'"]'));
+      paths.filter(function(e,idx){return paths.indexOf(e)===idx;}).forEach(function(e){
+        if(e.tagName.toLowerCase()!=="path")return;
+        var ep=ends(e);if(!ep)return;
+        var start=ep[0];
+        // Original origin is the Wildcat battery connection. Keep that vertical origin.
+        var sy=source?source.b:start[1];
+        var end=[icon.cx,icon.y];
+        if(num===1)drawLine(e,[[end[0],sy],end]);
+        else {
+          // Use a short branch from the same Wildcat supply line.
+          var first=box(i1);
+          if(phone && icon.y>=first.b-1){
+            var side=Math.max(first.r,icon.r)+2;
+            drawLine(e,[[first.r-2,sy],[side,sy+Math.max(2,(first.y-sy)*.4)],
+              [side,icon.cy],[icon.r,icon.cy]]);
+          }else{
+            drawLine(e,[[first.cx,sy],[first.cx,sy+Math.max(2,(icon.y-sy)*.35)],
+              [end[0],sy+Math.max(2,(icon.y-sy)*.35)],end]);
+          }
+        }
+      });
+    });
+  }
+
+  function clearTimer(){if(timer){clearTimeout(timer);timer=0;}}
+  function schedule(delay) {
+    if(destroyed||timer)return;
+    timer=setTimeout(function(){
+      timer=0;
+      installHooks();
+      suspended=false;
+      apply();
+    },delay==null?120:delay);
+  }
+  function suspend(){suspended=true;clearTimer();restore();if(observer)observer.takeRecords();}
+  function resume(){suspended=false;return apply();}
+
+  function wrap(obj,name,kind) {
+    if(!obj || typeof obj[name]!=="function" || obj[name].__pfPositionsV2)return;
+    var original=obj[name];
+    var fn=function(){
+      if(destroyed)return original.apply(this,arguments);
+      depth++;
+      try{
+        restore();
+        if(observer)observer.takeRecords();
+        return original.apply(this,arguments);
+      }finally{
+        depth--;
+        if(!destroyed && depth===0){
+          if(kind==="restore"){
+            suspended=true;
+            clearTimer();
+            schedule(1500);
+          }else{
+            suspended=false;
+            apply();
+          }
+        }
+      }
+    };
+    fn.__pfPositionsV2=true;
+    obj[name]=fn;
+    hooks.push({obj:obj,name:name,original:original,fn:fn});
+  }
+  function installHooks() {
+    wrap(window.pfPreviewLayout,"restore","restore");
+    wrap(window.pfPreviewLayout,"apply","apply");
+    wrap(window.pfMotion,"unmount","restore");
+    wrap(window.pfMotion,"mount","apply");
+  }
+
+  function relevant(m) {
+    var t=m.target.nodeType===1?m.target:m.target.parentElement;
+    if(!t)return false;
+    if(t.closest && t.closest("[data-pf-positions-v2]"))return false;
+    if(m.type==="attributes"){
+      return !!(t.matches && t.matches(".rvi-root,.property-power-shed,.property-print-shed,.property-power-wagon,.property-small-dryer,.portable-generator,.solar-panels,.tour-unused-rv"));
+    }
+    var changed=arr(m.addedNodes);
+    return changed.some(function(e){
+      if(e.nodeType!==1 || e.hasAttribute("data-pf-positions-v2"))return false;
+      var q="svg.upper,.rvi-root,.property-power-shed,.property-print-shed,.tour-unused-rv,.pf-preview-containers,.pf-labeled-tree";
+      return e.matches(q)||(e.querySelector&&e.querySelector(q));
+    });
+  }
+
+  function resize(){schedule(180);}
+  function visibility(){if(!document.hidden && !state)schedule(100);}
+
+  function init() {
+    if(destroyed)return;
+    installHooks();
+    apply();
+    if(window.MutationObserver){
+      observer=new MutationObserver(function(ms){
+        if(destroyed||depth)return;
+        for(var i=0;i<ms.length;i++){
+          if(relevant(ms[i])){schedule(suspended?300:180);break;}
+        }
+      });
+      observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,
+        attributeFilter:["transform","display"]});
+    }
+    window.addEventListener("resize",resize);
+    document.addEventListener("visibilitychange",visibility);
+  }
+
+  window.pfPositionsV2={
+    apply:function(){installHooks();return apply();},
+    refresh:function(){installHooks();return apply();},
+    suspend:suspend,
+    resume:resume,
+    setMode:function(value){
+      if(value!=="scene"&&value!=="absolute")throw new Error("Use scene or absolute mode");
+      mode=value;return apply();
+    },
+    debug:function(){
+      return {active:!!state,mode:mode,error:lastError,changes:state?state.changes.length:0};
+    },
+    destroy:function(){
+      destroyed=true;clearTimer();restore();
+      if(observer)observer.disconnect();
+      hooks.forEach(function(h){if(h.obj[h.name]===h.fn)h.obj[h.name]=h.original;});
+      hooks=[];
+      window.removeEventListener("resize",resize);
+      document.removeEventListener("visibilitychange",visibility);
+      delete window.pfPositionsV2;
+    }
+  };
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+  else init();
+})();
+</script>
+<script id="pf-enclosure-v2-script">
+/* Enclosure v2: taller animal yard, barn tie-in, road gates, coop layout behind the barn.
+   Standalone patch. Runs after the page layout and finds elements by class.
+   Exposes window.PF_ENCLOSURE_NOGO for the dog patch. */
+(function () {
+  "use strict";
+  if (window.pfEnclosureV2) return;
+
+  var NS = "http://www.w3.org/2000/svg";
+  var state = null, applying = false, timer = 0, destroyed = false;
+  var hooked = null, savedMotion = null, observer = null;
+
+  function arr(x) { return Array.prototype.slice.call(x || []); }
+  function box(e) {
+    var r = e.getBoundingClientRect();
+    return {x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height,
+            cx: r.left + r.width / 2, cy: r.top + r.height / 2};
+  }
+  function shown(e) {
+    if (!e) return false;
+    for (var p = e; p && p.nodeType === 1; p = p.parentElement) {
+      var c = getComputedStyle(p);
+      if (c.display === "none" || c.visibility === "hidden") return false;
+      if (p.tagName.toLowerCase() === "svg") break;
+    }
+    var b = box(e);
+    return b.w > 0.5 || b.h > 0.5;
+  }
+  function first(svg, q) {
+    var list = arr(svg.querySelectorAll(q));
+    for (var i = 0; i < list.length; i++) if (shown(list[i])) return list[i];
+    return null;
+  }
+  function allShown(svg, q) { return arr(svg.querySelectorAll(q)).filter(shown); }
+  function n(v) { return Math.round(v * 10) / 10; }
+
+  function set(e, a, v) {
+    if (!e || !state) return;
+    state.changes.push({e: e, a: a, value: e.getAttribute(a)});
+    if (v === null) e.removeAttribute(a); else e.setAttribute(a, String(v));
+  }
+  function hide(e) { if (e && shown(e)) set(e, "display", "none"); }
+
+  function transform(e, sx, sy, tx, ty) {
+    if (!e || !e.parentNode || !e.parentNode.getScreenCTM) return;
+    var p = e.parentNode.getScreenCTM();
+    if (!p || Math.abs(p.a * p.d - p.b * p.c) < 1e-12) return;
+    var m = state.svg.createSVGMatrix();
+    m.a = sx; m.d = sy; m.e = tx; m.f = ty;
+    var l = p.inverse().multiply(m).multiply(p);
+    set(e, "transform", "matrix(" + [l.a, l.b, l.c, l.d, l.e, l.f].join(" ") + ") " + (e.getAttribute("transform") || ""));
+  }
+  function fit(e, x, y, w, h) {
+    if (!e) return;
+    var b = box(e);
+    if (!(b.w > 0.2) || !(b.h > 0.2)) return;
+    var sx = w / b.w, sy = h / b.h;
+    transform(e, sx, sy, x - b.x * sx, y - b.y * sy);
+  }
+  function shift(e, dx, dy) { transform(e, 1, 1, dx, dy); }
+  function placeU(e, x, y, h, ax, ay) {
+    if (!e) return null;
+    var b = box(e);
+    if (!(b.h > 0.2)) return null;
+    var s = h / b.h, w = b.w * s;
+    var left = ax === 0.5 ? x - w / 2 : ax === 1 ? x - w : x;
+    var top = ay === 1 ? y - h : ay === 0.5 ? y - h / 2 : y;
+    transform(e, s, s, left - b.x * s, top - b.y * s);
+    return box(e);
+  }
+
+  function restore() {
+    if (!state) return;
+    var s = state; state = null;
+    s.created.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
+    for (var i = s.changes.length - 1; i >= 0; i--) {
+      var c = s.changes[i];
+      if (c.value === null) c.e.removeAttribute(c.a); else c.e.setAttribute(c.a, c.value);
+    }
+    window.PF_ENCLOSURE_NOGO = null;
+  }
+
+  function make(parent, tag, attrs, cls) {
+    var e = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, String(attrs[k])); });
+    if (cls) e.setAttribute("class", cls);
+    parent.appendChild(e);
+    return e;
+  }
+  function screenLayer(svg, cls, before) {
+    var g = document.createElementNS(NS, "g");
+    g.setAttribute("class", cls);
+    g.setAttribute("pointer-events", "none");
+    g.setAttribute("aria-hidden", "true");
+    if (before && before.parentNode === svg) svg.insertBefore(g, before); else svg.appendChild(g);
+    state.created.push(g);
+    var inv = svg.getScreenCTM().inverse();
+    var inner = document.createElementNS(NS, "g");
+    inner.setAttribute("transform", "matrix(" + [inv.a, inv.b, inv.c, inv.d, inv.e, inv.f].join(" ") + ")");
+    g.appendChild(inner);
+    return inner;
+  }
+  function topChild(svg, e) {
+    while (e && e.parentNode !== svg) e = e.parentNode;
+    return e && e.parentNode === svg ? e : null;
+  }
+  function fenceColorOf(enc) {
+    var paths = arr(enc.querySelectorAll("path"));
+    for (var i = 0; i < paths.length; i++) {
+      var s = paths[i].getAttribute("stroke");
+      if (s && s !== "none") return s;
+    }
+    return "#d5d2c4";
+  }
+
+  function ceilingAbove(svg, left, right, currentTop) {
+    var best = -Infinity;
+    var sel = ".battery-bank,.pf-lower-info,.pf-upper-info,.pf-solar-info,[class*='pill'],.solar-array[data-bank='printroom'] > .solar-panels,.property-climbing-wall";
+    arr(svg.querySelectorAll(sel)).forEach(function (e) {
+      if (!shown(e) || e.closest(".pf-enclosure-v2,.pf-enclosure-v2-front")) return;
+      var b = box(e);
+      if (b.w < 4 || b.h < 4) return;
+      if (b.r < left + 4 || b.x > right - 4) return;
+      if (b.b > currentTop + 2) return;
+      if (b.b > best) best = b.b;
+    });
+    arr(svg.querySelectorAll("text")).forEach(function (t) {
+      if (!shown(t) || t.closest(".pf-enclosure-v2,.pf-enclosure-v2-front")) return;
+      var b = box(t);
+      if (b.r < left + 4 || b.x > right - 4) return;
+      if (b.b > currentTop + 2 || b.b < currentTop - 260) return;
+      if (b.b > best) best = b.b;
+    });
+    return best;
+  }
+
+  function drawFence(layer, P, color, phone) {
+    var L = P.left, R = P.right, T = P.top, B = P.bottom;
+    var c = Math.min(phone ? 5 : 8, (R - L) * 0.06, (B - T) * 0.08);
+    var sw = phone ? 1.6 : 1.9;
+    var d = "M" + n(L) + " " + n(P.leftFoot) + " V" + n(T + c) +
+      " Q" + n(L) + " " + n(T) + " " + n(L + c) + " " + n(T) +
+      " H" + n(R - c) +
+      " Q" + n(R) + " " + n(T) + " " + n(R) + " " + n(T + c) +
+      " V" + n(B - c) +
+      " Q" + n(R) + " " + n(B) + " " + n(R - c) + " " + n(B);
+    var gates = P.gates;
+    gates.slice().sort(function (a, b) { return b.x1 - a.x1; }).forEach(function (g) {
+      d += " H" + n(g.x2) + " M" + n(g.x1) + " " + n(B);
+    });
+    d += " H" + n(P.tieX);
+    make(layer, "path", {d: d, fill: "none", stroke: color, "stroke-width": sw, "stroke-linejoin": "round", "stroke-linecap": "round"}, "pf-enc2-fence");
+
+    var fh = phone ? 4 : 6, step = phone ? 4 : 5.5, mesh = "";
+    function horiz(x1, x2, yTop) {
+      for (var q = x1; q < x2 - 1; q += step) {
+        var e = Math.min(x2, q + fh);
+        mesh += "M" + n(q) + " " + n(yTop) + "L" + n(e) + " " + n(yTop + (e - q)) + " ";
+        mesh += "M" + n(q) + " " + n(yTop + fh) + "L" + n(e) + " " + n(yTop + fh - (e - q)) + " ";
+      }
+    }
+    function vert(xp, y1, y2, dir) {
+      var fw = (phone ? 3 : 4.5) * dir;
+      for (var q = y1; q < y2 - 1; q += step) {
+        var e = Math.min(y2, q + step);
+        mesh += "M" + n(xp) + " " + n(q) + "L" + n(xp + fw) + " " + n(e) + " M" + n(xp + fw) + " " + n(q) + "L" + n(xp) + " " + n(e) + " ";
+      }
+    }
+    horiz(L + c, R - c, T);
+    var cuts = gates.slice().sort(function (a, b) { return a.x1 - b.x1; });
+    var sx = P.tieX;
+    cuts.forEach(function (g) { if (g.x1 > sx + 2) horiz(sx, g.x1, B - fh); sx = Math.max(sx, g.x2); });
+    if (R - c > sx + 2) horiz(sx, R - c, B - fh);
+    vert(R, T + c, B - c, -1);
+    if (P.leftFoot > T + c + 2) vert(L, T + c, P.leftFoot, 1);
+    make(layer, "path", {d: mesh, fill: "none", stroke: color, "stroke-width": phone ? 0.5 : 0.7, opacity: 0.5}, "pf-enc2-mesh");
+
+    var posts = "";
+    var count = Math.max(2, Math.round((R - L) / (phone ? 26 : 46)));
+    for (var j = 0; j <= count; j++) {
+      var px = L + (R - L) * j / count;
+      posts += "M" + n(px) + " " + n(T - 1.5) + "V" + n(T + fh + 1) + " ";
+    }
+    var fc = Math.max(2, Math.round((R - P.tieX) / (phone ? 26 : 46)));
+    for (var k = 0; k <= fc; k++) {
+      var fx = P.tieX + (R - P.tieX) * k / fc;
+      var inGate = gates.some(function (g) { return fx > g.x1 + 1 && fx < g.x2 - 1; });
+      if (!inGate) posts += "M" + n(fx) + " " + n(B - fh - 1) + "V" + n(B + 1.5) + " ";
+    }
+    make(layer, "path", {d: posts, fill: "none", stroke: color, "stroke-width": phone ? 1 : 1.3, opacity: 0.9}, "pf-enc2-posts");
+
+    gates.forEach(function (g) {
+      var gp = "M" + n(g.x1) + " " + n(B - fh - 2) + "V" + n(B + 2) + " M" + n(g.x2) + " " + n(B - fh - 2) + "V" + n(B + 2);
+      make(layer, "path", {d: gp, fill: "none", stroke: color, "stroke-width": phone ? 1.6 : 2.2, "stroke-linecap": "round"}, "pf-enc2-gate-post");
+      var leaf = "M" + n(g.x1 + 0.5) + " " + n(B) + " L" + n(g.x2 - 1) + " " + n(B + (phone ? 3 : 4.5));
+      make(layer, "path", {d: leaf, fill: "none", stroke: "#e6e2d2", "stroke-width": phone ? 1.2 : 1.6, "stroke-linecap": "round"}, "pf-enc2-gate");
+    });
+    make(layer, "path", {d: "M" + n(P.tieX) + " " + n(B - fh - 2) + "V" + n(B + 2), fill: "none", stroke: color, "stroke-width": phone ? 1.6 : 2.2, "stroke-linecap": "round"}, "pf-enc2-tie-post");
+  }
+
+  function runRect(layer, b, pad, phone) {
+    make(layer, "rect", {x: n(b.x - pad), y: n(b.y - pad), width: n(b.r - b.x + 2 * pad), height: n(b.b - b.y + 2 * pad), rx: 1.5,
+      fill: "#65734b", "fill-opacity": 0.18, stroke: "#d0d0c3", "stroke-width": phone ? 0.7 : 1, "stroke-opacity": 0.8}, "pf-enc2-run");
+  }
+
+  function apply() {
+    if (destroyed || applying) return;
+    var svg = document.querySelector("#diagram svg.upper");
+    if (!svg || !svg.getScreenCTM || !svg.getScreenCTM()) return;
+    if (state) return;
+    applying = true;
+    try {
+      state = {svg: svg, changes: [], created: []};
+      build(svg);
+    } catch (e) {
+      try { restore(); } catch (e2) {}
+      if (window.console) console.error("enclosure v2", e);
+    } finally {
+      applying = false;
+    }
+  }
+
+  function build(svg) {
+    var phone = window.innerWidth < 650;
+    var enc = first(svg, ".property-animal-perimeter");
+    var barn = first(svg, ".property-rabbits-shed");
+    if (!enc || !barn) { state = null; return; }
+    var eb = box(enc), bb = box(barn);
+    var barnLeft = bb.cx < eb.cx;
+
+    var gap = phone ? 5 : 7;
+    var ceil = ceilingAbove(svg, Math.min(eb.x, bb.x), eb.r, eb.y);
+    var top = eb.y;
+    if (isFinite(ceil) && ceil + gap < top - 1) top = ceil + gap;
+    var bottom = eb.b;
+    var right = eb.r;
+    var left = barnLeft ? Math.min(eb.x, bb.r - (phone ? 0.5 : 1)) : eb.x;
+    if (!barnLeft) right = Math.max(eb.r, bb.x + 1);
+    var W = right - left, H = bottom - top;
+
+    fit(enc, left, top, W, H);
+    var color = fenceColorOf(enc);
+    arr(enc.children).forEach(function (ch, i) { if (i > 0) hide(ch); });
+    var fillPath = enc.children[0];
+    if (fillPath) set(fillPath, "fill-opacity", "0.16");
+
+    var tieY = bb.b - bb.h * 0.09;
+    var tieX = barnLeft ? bb.r : bb.x;
+
+    var m = phone ? 2 : 3;
+    var g2 = phone ? 1.5 : 2.5;
+    var dogH = Math.min(bb.h * 0.30, H * 0.13);
+    var dogBottom = bottom - m;
+    var dogTop = dogBottom - dogH;
+    var frontBottom = dogTop - g2;
+    var frontH = bb.h * 0.24;
+    var frontTop = frontBottom - frontH;
+    var backBottom = frontTop - g2;
+    var rowH = bb.h * 0.42;
+    var backTop = backBottom - rowH;
+    // Keep the upper third open: if the trailer above coop 1 would enter it, shrink the back row.
+    var third = top + H / 3;
+    if (backTop - rowH * 0.7 < third + 2) {
+      var over = (third + 2) - (backTop - rowH * 0.7);
+      rowH = Math.max(bb.h * 0.28, rowH - over);
+      backTop = backBottom - rowH;
+    }
+
+    var u = W / 100;
+    function fx(p) { return barnLeft ? left + p * u : right - p * u; }
+    function span(p1, p2) { var a = fx(p1), b = fx(p2); return [Math.min(a, b), Math.max(a, b)]; }
+
+    var coops = {};
+    allShown(svg, ".property-chicken-coop").forEach(function (e) { coops[e.getAttribute("data-coop")] = e; });
+    var trailer = first(svg, ".property-chicken-trailer");
+    var turkey = first(svg, ".property-turkey-pen");
+    var turkeys = first(svg, ".property-turkeys");
+    var dogHouse = first(svg, ".property-dog-house");
+    var sink = first(svg, ".property-barn-sink");
+    var cooler = first(svg, ".tour-swamp-cooler");
+
+    [".pf-coop-run", ".pf-sized-coop-ramp", ".pf-coop-pathway", ".tour-yard-roof", ".tour-coop-garden", ".tour-dog-enclosure", ".pf-trailer-tongue"].forEach(function (q) {
+      arr(svg.querySelectorAll(q)).forEach(function (e) { if (e.getAttribute("display") !== "none") set(e, "display", "none"); });
+    });
+    arr(svg.querySelectorAll(".pf-coop-number")).forEach(hide);
+
+    var placed = {};
+    function placeBox(e, p1, p2, t, btm) {
+      if (!e) return null;
+      var s = span(p1, p2);
+      fit(e, s[0], t, s[1] - s[0], btm - t);
+      return box(e);
+    }
+    // Left to right from the barn: two chicken coops, turkeys, pathway, coop 2, coop 1.
+    placed[4] = placeBox(coops[4], 15, 26, backTop, backBottom);
+    placed[5] = placeBox(coops[5], 28, 39, backTop, backBottom);
+    placed.turkey = placeBox(turkey, 40.5, 47.5, backTop, backBottom);
+    // Open gap through the coop row, wide enough for the dog, between the turkeys and coop 2.
+    var pathSpan = span(49, 71);
+    placed[2] = placeBox(coops[2], 72, 79, backTop, backBottom);
+    if (turkeys && placed.turkey) {
+      var tp = placed.turkey;
+      fit(turkeys, tp.x + tp.w * 0.08, tp.y + tp.h * 0.12, tp.w * 0.84, tp.h * 0.8);
+    }
+    if (coops[1]) {
+      var ref = span(41, 53);
+      var c1w = (ref[1] - ref[0]) * 1.02;
+      var s1 = span(78, 97);
+      var cx1 = (s1[0] + s1[1]) / 2;
+      var h1 = rowH * 1.32;
+      fit(coops[1], cx1 - c1w / 2, backBottom - h1, c1w, h1);
+      placed[1] = box(coops[1]);
+    }
+    placed[6] = placeBox(coops[6], 15, 26, frontTop, frontBottom);
+    placed[3] = placeBox(coops[3], 72, 79, frontTop, frontBottom);
+
+    if (trailer && placed[1]) {
+      var c1 = placed[1];
+      var trH = Math.min(rowH * 0.62, Math.max(phone ? 8 : 14, (c1.y - top) * 0.45));
+      var trW = c1.w * 1.08;
+      fit(trailer, c1.cx - trW / 2, c1.y - (phone ? 2 : 3) - trH, trW, trH);
+      placed.trailer = box(trailer);
+    }
+
+    if (dogHouse && placed[2]) {
+      placed.dogHouse = placeU(dogHouse, placed[2].cx, dogBottom, dogH, 0.5, 1);
+    }
+    if (sink) {
+      placed.sink = placeU(sink, barnLeft ? left + (phone ? 2 : 4) : right - (phone ? 2 : 4), bottom - m + 1, Math.min(dogH * 0.95, bb.h * 0.4), barnLeft ? 0 : 1, 1);
+    }
+    if (cooler) {
+      var cb = box(cooler);
+      var cy = tieY - cb.h - (phone ? 1.5 : 3);
+      var cxp = barnLeft ? bb.r - cb.w * 0.45 : bb.x - cb.w * 0.55;
+      shift(cooler, cxp - cb.x, cy - cb.y);
+    }
+
+    var openBottom = Math.min(backTop, placed.trailer ? placed.trailer.y : backTop) - (phone ? 2 : 3);
+    allShown(svg, ".tour-free-range-tree").forEach(function (t, i) {
+      var tb = box(t);
+      var th = Math.min(tb.h, Math.max(phone ? 10 : 18, (openBottom - top) * 0.55));
+      var px = [22, 48, 72][i] || 22;
+      placeU(t, fx(px), top + (phone ? 3 : 5), th, 0.5, 0);
+    });
+    allShown(svg, ".tour-free-range-chicken").forEach(function (ch, i) {
+      var hb = box(ch);
+      var hh = Math.min(hb.h, phone ? 7 : 12);
+      placeU(ch, fx(i ? 62 : 36), openBottom - (phone ? 1 : 2), hh, 0.5, 1);
+    });
+    var fr = first(svg, ".tour-free-range");
+    if (fr) fit(fr, left + W * 0.03, top + H * 0.03, W * 0.94, Math.max(4, openBottom - top - H * 0.03));
+
+    var buildings = topChild(svg, first(svg, ".property-chicken-coops") || barn);
+    var ground = screenLayer(svg, "pf-enclosure-v2", buildings);
+    var front = screenLayer(svg, "pf-enclosure-v2-front", buildings ? buildings.nextSibling : null);
+
+    make(ground, "path", {d: "M" + n((pathSpan[0] + pathSpan[1]) / 2) + " " + n(backTop - 1) + "V" + n(frontBottom + 1),
+      stroke: "#b49b70", "stroke-opacity": 0.6, "stroke-width": n(phone ? 3 : 5), "stroke-linecap": "round"}, "pf-enc2-pathway");
+
+    var pad = phone ? 1 : 1.5;
+    function unionOf(list) {
+      list = list.filter(Boolean);
+      if (!list.length) return null;
+      return {x: Math.min.apply(null, list.map(function (b) { return b.x; })), y: Math.min.apply(null, list.map(function (b) { return b.y; })),
+              r: Math.max.apply(null, list.map(function (b) { return b.r; })), b: Math.max.apply(null, list.map(function (b) { return b.b; }))};
+    }
+    var leftRun = unionOf([placed[4], placed[5]]);
+    if (leftRun) runRect(ground, leftRun, pad, phone);
+    if (placed[6]) runRect(ground, placed[6], pad, phone);
+    if (placed[2]) runRect(ground, placed[2], pad, phone);
+    if (placed[3]) runRect(ground, placed[3], pad, phone);
+    if (placed[1]) runRect(ground, placed[1], pad, phone);
+
+    if (placed[2]) {
+      var q = placed[2];
+      var rw = q.w * 0.46, rx = q.x + q.w * 0.02;
+      var ryTop = q.y - rowH * 0.02, ryLow = q.y + rowH * 0.42;
+      var roof = "M" + n(rx) + " " + n(ryTop) + " L" + n(rx + rw) + " " + n(ryTop + rowH * 0.08) + " L" + n(rx + rw) + " " + n(ryLow) + " L" + n(rx) + " " + n(ryLow - rowH * 0.06) + " Z";
+      make(front, "path", {d: roof, fill: "#9a5236", stroke: "#5a3324", "stroke-width": phone ? 0.6 : 0.9, "stroke-linejoin": "round"}, "pf-enc2-coop2-roof");
+      var ribs = "";
+      for (var ri = 1; ri < 4; ri++) {
+        var rxx = rx + rw * ri / 4;
+        ribs += "M" + n(rxx) + " " + n(ryTop + rowH * 0.02 * ri) + "L" + n(rxx) + " " + n(ryLow - rowH * 0.015 * (4 - ri)) + " ";
+      }
+      make(front, "path", {d: ribs, fill: "none", stroke: "#c9784f", "stroke-width": phone ? 0.4 : 0.6, opacity: 0.8}, "pf-enc2-coop2-ribs");
+    }
+    if (placed[1]) {
+      var k = placed[1];
+      var tarp = "M" + n(k.x + k.w * 0.04) + " " + n(k.y + k.h * 0.02) + " L" + n(k.r - k.w * 0.02) + " " + n(k.y - k.h * 0.01) +
+        " L" + n(k.r + k.w * 0.01) + " " + n(k.y + k.h * 0.34) + " L" + n(k.x + k.w * 0.36) + " " + n(k.y + k.h * 0.4) +
+        " L" + n(k.x - k.w * 0.01) + " " + n(k.y + k.h * 0.26) + " Z";
+      make(front, "path", {d: tarp, fill: "#2f6fb5", "fill-opacity": 0.88, stroke: "#1d4778", "stroke-width": phone ? 0.6 : 0.9, "stroke-linejoin": "round"}, "pf-enc2-coop1-tarp");
+    }
+
+    if (placed.trailer && placed[1]) {
+      var tr = placed.trailer, cc = placed[1];
+      var rampX = cc.cx - cc.w * 0.1;
+      var rd = "M" + n(rampX) + " " + n(tr.b - 1) + "L" + n(rampX) + " " + n(cc.y + 1);
+      make(front, "path", {d: rd, fill: "none", stroke: "#4c3d2b", "stroke-width": phone ? 3 : 4.5, "stroke-linecap": "butt"}, "pf-enc2-ramp");
+      make(front, "path", {d: rd, fill: "none", stroke: "#d2b78c", "stroke-width": phone ? 1.6 : 2.6}, "pf-enc2-ramp-wood");
+    }
+
+    var gate3 = null;
+    if (placed[3] && placed[1]) {
+      var c3 = placed[3], c1b = placed[1];
+      var wallY = c3.b - (phone ? 0.6 : 1);
+      var gx1 = c3.r + (phone ? 0.5 : 1), gx2 = Math.min(c1b.x - (phone ? 0.5 : 1), gx1 + (phone ? 4 : 7));
+      make(front, "path", {d: "M" + n(c3.r) + " " + n(wallY) + "H" + n(c1b.x), stroke: "#c9ad82", "stroke-width": phone ? 1.4 : 2.2, "stroke-linecap": "round"}, "pf-enc2-wall");
+      make(front, "rect", {x: n(gx1), y: n(c3.y + (c3.b - c3.y) * 0.3), width: n(Math.max(1.5, gx2 - gx1)), height: n((c3.b - c3.y) * 0.66), rx: 0.5,
+        fill: "#80603b", stroke: "#f3e3bd", "stroke-width": phone ? 0.7 : 1}, "pf-enc2-coop3-gate");
+      gate3 = {x1: gx1, x2: gx2};
+      if (placed.trailer) {
+        var t2 = placed.trailer;
+        var tx0 = barnLeft ? t2.x + 1 : t2.r - 1;
+        var ty0 = t2.b - t2.h * 0.15;
+        var aimX = barnLeft ? gx1 - (phone ? 1 : 2) : gx2 + (phone ? 1 : 2);
+        var aimY = c3.y + 1;
+        var dx = aimX - tx0, dy = aimY - ty0;
+        var len = Math.sqrt(dx * dx + dy * dy) || 1;
+        var stub = Math.min(len, phone ? 9 : 16);
+        var tx1 = tx0 + dx / len * stub;
+        var ty1 = ty0 + dy / len * stub;
+        var td = "M" + n(tx0) + " " + n(ty0) + "L" + n(tx1) + " " + n(ty1);
+        make(front, "path", {d: td, fill: "none", stroke: "#3f4038", "stroke-width": phone ? 1.8 : 2.6, "stroke-linecap": "round"}, "pf-enc2-tongue");
+        make(front, "path", {d: td, fill: "none", stroke: "#e0d8c2", "stroke-width": phone ? 0.9 : 1.3, "stroke-linecap": "round"}, "pf-enc2-tongue-light");
+      }
+    }
+    if (placed[1]) {
+      var c1g = placed[1];
+      make(front, "rect", {x: n(c1g.cx - c1g.w * 0.22), y: n(c1g.b - (phone ? 1 : 1.5)), width: n(c1g.w * 0.44), height: n(phone ? 2.6 : 4), rx: 0.5,
+        fill: "#80603b", stroke: "#f3e3bd", "stroke-width": phone ? 0.7 : 1}, "pf-enc2-coop1-gate");
+    }
+
+    var gw = phone ? 9 : 16;
+    var gBarn = barnLeft ? {x1: left + W * 0.06, x2: left + W * 0.06 + gw} : {x1: right - W * 0.06 - gw, x2: right - W * 0.06};
+    var gFar = placed[1] ? {x1: placed[1].cx - gw / 2, x2: placed[1].cx + gw / 2} : {x1: right - W * 0.2, x2: right - W * 0.2 + gw};
+    var leftFoot = barnLeft ? bb.y + bb.h * 0.2 : bottom;
+    drawFence(front, {left: left, right: right, top: top, bottom: bottom, tieX: tieX, leftFoot: leftFoot,
+      gates: [gBarn, gFar]}, color, phone);
+
+    function rb(b) { return b ? [n(b.x), n(b.y), n(b.r), n(b.b)] : null; }
+    var nogo = {
+      coordinateSpace: "viewport",
+      enclosure: [n(left), n(top), n(right), n(bottom)],
+      barn: rb(box(barn)),
+      coops: [1, 2, 3, 4, 5, 6].map(function (i) { return placed[i] ? rb(placed[i]) : null; }).filter(Boolean),
+      doghouse: dogHouse && shown(dogHouse) ? rb(box(dogHouse)) : null,
+      trailer: trailer && shown(trailer) ? rb(box(trailer)) : null,
+      turkeyPen: turkey && shown(turkey) ? rb(box(turkey)) : null,
+      sink: sink && shown(sink) ? rb(box(sink)) : null,
+      openTop: [n(left), n(top), n(right), n(openBottom)],
+      frontStrip: [n(left), n(frontBottom), n(right), n(bottom)],
+      gates: [gBarn, gFar].map(function (g) { return [n(g.x1), n(bottom), n(g.x2), n(bottom)]; })
+    };
+    nogo.all = [nogo.barn].concat(nogo.coops, [nogo.doghouse, nogo.trailer, nogo.turkeyPen]).filter(Boolean);
+    window.PF_ENCLOSURE_NOGO = nogo;
+  }
+
+  function schedule(delay) {
+    if (destroyed || timer) return;
+    timer = setTimeout(function () { timer = 0; restore(); apply(); }, delay || 80);
+  }
+
+  function installHooks() {
+    var motion = window.pfMotion;
+    if (motion && motion !== hooked && typeof motion.mount === "function") {
+      hooked = motion;
+      var oldMount = motion.mount, oldUnmount = motion.unmount;
+      var newMount = function () {
+        restore();
+        apply();
+        return oldMount.apply(this, arguments);
+      };
+      var newUnmount = function () {
+        restore();
+        return oldUnmount ? oldUnmount.apply(this, arguments) : undefined;
+      };
+      newMount.__pfEnclosureV2 = true;
+      newUnmount.__pfEnclosureV2 = true;
+      motion.mount = newMount;
+      if (oldUnmount) motion.unmount = newUnmount;
+      savedMotion = {motion: motion, oldMount: oldMount, oldUnmount: oldUnmount, newMount: newMount, newUnmount: newUnmount};
+    }
+  }
+
+  function init() {
+    if (destroyed) return;
+    installHooks();
+    apply();
+    [300, 900, 1800].forEach(function (d) { setTimeout(function () { if (!destroyed) { installHooks(); if (!state) apply(); } }, d); });
+    window.addEventListener("resize", function () { schedule(120); });
+    if (window.MutationObserver) {
+      observer = new MutationObserver(function () {
+        if (!hooked || hooked !== window.pfMotion) installHooks();
+        var svg = document.querySelector("#diagram svg.upper");
+        if (svg && !svg.querySelector(".pf-enclosure-v2") && !applying) schedule(150);
+      });
+      observer.observe(document.documentElement, {subtree: true, childList: true});
+    }
+  }
+
+  window.pfEnclosureV2 = {
+    apply: function () { restore(); apply(); },
+    restore: restore,
+    nogo: function () { return window.PF_ENCLOSURE_NOGO; },
+    destroy: function () {
+      destroyed = true;
+      restore();
+      if (observer) observer.disconnect();
+      if (savedMotion) {
+        if (savedMotion.motion.mount === savedMotion.newMount) savedMotion.motion.mount = savedMotion.oldMount;
+        if (savedMotion.motion.unmount === savedMotion.newUnmount) savedMotion.motion.unmount = savedMotion.oldUnmount;
+      }
+      delete window.pfEnclosureV2;
+    }
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+  window.addEventListener("load", function () { installHooks(); if (!state) apply(); });
+})();
+
+</script>
+<script id="pf-barn-orient-script">
+/* Barn doors face away from the coops (left). Road side is a plain wall.
+   Sink sits just left of the barn, outside the fence. */
+(function () {
+  "use strict";
+  if (window.pfBarnOrient) return;
+  var saved = [];
+  function box(e) {
+    var r = e.getBoundingClientRect();
+    return {x:r.left, y:r.top, r:r.right, b:r.bottom, w:r.width, h:r.height, cx:r.left+r.width/2, cy:r.top+r.height/2};
+  }
+  function set(e, a, v) {
+    if (!e) return;
+    saved.push({e:e, a:a, v:e.getAttribute(a)});
+    if (v === null) e.removeAttribute(a); else e.setAttribute(a, String(v));
+  }
+  function shift(e, dx, dy) {
+    if (!e || !e.parentNode || !e.parentNode.getScreenCTM) return;
+    var p = e.parentNode.getScreenCTM();
+    if (!p || Math.abs(p.a * p.d - p.b * p.c) < 1e-12) return;
+    var m = e.ownerSVGElement.createSVGMatrix();
+    m.a = 1; m.d = 1; m.e = dx; m.f = dy;
+    var l = p.inverse().multiply(m).multiply(p);
+    set(e, "transform", "matrix(" + [l.a, l.b, l.c, l.d, l.e, l.f].join(" ") + ") " + (e.getAttribute("transform") || ""));
+  }
+  function restore() {
+    for (var i = saved.length - 1; i >= 0; i--) {
+      var c = saved[i];
+      if (c.a === "__html") c.e.innerHTML = c.v;
+      else if (c.v === null) c.e.removeAttribute(c.a);
+      else c.e.setAttribute(c.a, c.v);
+    }
+    saved = [];
+  }
+  function orientBarn(barn) {
+    if (!barn || barn.getAttribute("data-pf-barn-oriented") === "1") return;
+    saved.push({e:barn, a:"__html", v:barn.innerHTML});
+    var brown = "#4a3a2c", sage = "#8f9a78", side = "#788565", seam = "#7d8969";
+    barn.innerHTML =
+      "<ellipse cx='62' cy='97' rx='58' ry='3' fill='#101713' opacity='.45'/>" +
+      "<path d='M8 42L28 48V94L8 90Z' fill='" + side + "' stroke='" + brown + "' stroke-width='1.5'/>" +
+      "<path d='M28 36L46 16L78 6L108 18L118 38V96H28Z' fill='" + sage + "' stroke='" + brown + "' stroke-width='1.5'/>" +
+      "<path d='M40 40V94M50 40V94M60 40V94M70 40V94M80 40V94M90 40V94M100 40V94M110 40V94' fill='none' stroke='" + seam + "' stroke-width='1.1'/>" +
+      "<path d='M4 42L24 18L62 4L104 16L122 40L116 44L100 22L62 12L30 24L12 46Z' fill='" + brown + "' stroke='" + brown + "' stroke-width='1.5' stroke-linejoin='round'/>" +
+      "<path d='M62 4H72L124 40L118 45L112 40Z' fill='#5b4635' stroke='" + brown + "' stroke-width='1'/>" +
+      "<path d='M28 40V95H118V40' fill='none' stroke='" + brown + "' stroke-width='3.2' stroke-linejoin='round'/>" +
+      "<rect class='property-shed-vent' x='70' y='16' width='14' height='12' rx='.5' fill='#fffdf5'/>" +
+      "<path d='M72.5 19H81.5M72.5 21.2H81.5M72.5 23.4H81.5' fill='none' stroke='#77766b' stroke-width='1.1'/>" +
+      "<g class='property-barn-peeking-rabbit'>" +
+      "<path class='property-shed-door' d='M11 50L18 48V90L11 92Z' fill='#302a23' stroke='" + brown + "' stroke-width='1.6'/>" +
+      "<path class='property-shed-door' d='M18 48L26 46V88L18 90Z' fill='#3a322a' stroke='" + brown + "' stroke-width='1.6'/>" +
+      "<g fill='#f4efe4' stroke='#51483d' stroke-width='.7'>" +
+      "<ellipse cx='16.2' cy='68' rx='1.6' ry='5' transform='rotate(-12 16.2 68)'/>" +
+      "<ellipse cx='20.4' cy='67.4' rx='1.6' ry='5' transform='rotate(12 20.4 67.4)'/>" +
+      "<ellipse cx='18.4' cy='78' rx='5' ry='3.4'/>" +
+      "<ellipse cx='18.4' cy='74.2' rx='4.2' ry='3.6'/></g>" +
+      "<circle cx='16.8' cy='73.6' r='.7' fill='#211c16'/><circle cx='20' cy='73.4' r='.7' fill='#211c16'/>" +
+      "</g>" +
+      "<path d='M6 96H122' stroke='" + brown + "' stroke-width='3'/>";
+    barn.setAttribute("data-pf-barn-oriented", "1");
+    saved.push({e:barn, a:"data-pf-barn-oriented", v:null});
+  }
+  function placeSink(svg, barn) {
+    var sink = svg.querySelector(".property-barn-sink");
+    if (!sink || !barn) return;
+    var bb = box(barn), sb = box(sink);
+    var phone = window.innerWidth < 650;
+    var targetRight = bb.x - (phone ? 2 : 4);
+    var targetBottom = bb.b - (phone ? 1 : 2);
+    shift(sink, targetRight - sb.r, targetBottom - sb.b);
+  }
+  function nudgeLabel(svg, barn) {
+    if (window.innerWidth >= 650 || !barn) return;
+    var labels = Array.prototype.slice.call(svg.querySelectorAll("text")).filter(function (t) {
+      return (t.textContent || "").trim() === "Rabbit barn";
+    });
+    var bb = box(barn);
+    labels.forEach(function (t) {
+      var lb = box(t);
+      if (!lb.w) return;
+      if (lb.y < bb.b + 2) shift(t, 0, bb.b + 3 - lb.y);
+    });
+  }
+  function apply() {
+    restore();
+    var svg = document.querySelector("#diagram svg.upper");
+    if (!svg) return;
+    var barn = svg.querySelector(".property-rabbits-shed");
+    orientBarn(barn);
+    placeSink(svg, barn);
+    nudgeLabel(svg, barn);
+  }
+  function wrap(obj, name) {
+    if (!obj || typeof obj[name] !== "function" || obj[name].__pfBarn) return;
+    var prev = obj[name];
+    var fn = function () {
+      var out = prev.apply(this, arguments);
+      try { apply(); } catch (e) { if (window.console) console.error("barn orient", e); }
+      return out;
+    };
+    fn.__pfBarn = true;
+    obj[name] = fn;
+  }
+  function install() {
+    wrap(window.pfPreviewLayout, "apply");
+    wrap(window.pfMotion, "mount");
+    wrap(window.pfEnclosureV2, "apply");
+    apply();
+  }
+  window.pfBarnOrient = {apply:apply, restore:restore};
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install);
+  else install();
+  setTimeout(install, 400);
+  setTimeout(apply, 1400);
+})();
+
+</script>
+<script id="pf-roads-v2-script">
+/* SJ Solar Farm roads v2.
+ * Redraws the dirt-road network after the scene layout, using landmark boxes.
+ * Runs after render; finds elements by class. Does not move buildings.
+ */
+(function () {
+  "use strict";
+  if (window.pfRoadsV2) return;
+
+  var NS = "http://www.w3.org/2000/svg";
+  var OWN = "data-pf-roads-v2";
+  var state = null, timer = 0, observer = null, destroyed = false, applying = false, depth = 0;
+  var hooks = [];
+
+  function arr(x) { return Array.prototype.slice.call(x || []); }
+  function box(e) {
+    var r = e.getBoundingClientRect();
+    return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+  }
+  function shown(e) {
+    if (!e) return false;
+    for (var p = e; p && p.nodeType === 1; p = p.parentElement) {
+      var c = getComputedStyle(p);
+      if (c.display === "none" || c.visibility === "hidden") return false;
+      if (p.tagName.toLowerCase() === "svg") break;
+    }
+    var b = box(e);
+    return b.w > 0 || b.h > 0;
+  }
+  function one(svg, q) {
+    var all = arr(svg.querySelectorAll(q));
+    for (var i = 0; i < all.length; i++) if (shown(all[i])) return all[i];
+    return null;
+  }
+  function n(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+
+  function remember(e, a) {
+    if (!state) return;
+    state.changes.push({ e: e, a: a, value: e.getAttribute(a) });
+  }
+  function hide(e) {
+    if (!e || e.getAttribute("display") === "none") return;
+    remember(e, "display");
+    e.setAttribute("display", "none");
+  }
+  function restore() {
+    if (!state) return;
+    var s = state;
+    state = null;
+    s.created.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
+    for (var i = s.changes.length - 1; i >= 0; i--) {
+      var c = s.changes[i];
+      if (c.value === null) c.e.removeAttribute(c.a); else c.e.setAttribute(c.a, c.value);
+    }
+  }
+
+  function screenLayer(svg, cls, before) {
+    var g = document.createElementNS(NS, "g");
+    g.setAttribute("class", cls);
+    g.setAttribute(OWN, "1");
+    g.setAttribute("pointer-events", "none");
+    if (before && before.parentNode === svg) svg.insertBefore(g, before); else svg.appendChild(g);
+    state.created.push(g);
+    var inv = svg.getScreenCTM().inverse();
+    var inner = document.createElementNS(NS, "g");
+    inner.setAttribute("transform", "matrix(" + [inv.a, inv.b, inv.c, inv.d, inv.e, inv.f].join(" ") + ")");
+    g.appendChild(inner);
+    return inner;
+  }
+  function path(parent, d, stroke, width, cls, opacity) {
+    var p = document.createElementNS(NS, "path");
+    p.setAttribute("d", d);
+    p.setAttribute("fill", "none");
+    p.setAttribute("stroke", stroke);
+    p.setAttribute("stroke-width", width);
+    p.setAttribute("stroke-linecap", "round");
+    p.setAttribute("stroke-linejoin", "round");
+    if (opacity != null) p.setAttribute("opacity", opacity);
+    if (cls) p.setAttribute("class", cls);
+    parent.appendChild(p);
+    return p;
+  }
+  function curve(pts) {
+    if (pts.length < 3) return pts.map(function (p, i) { return (i ? "L" : "M") + n(p[0]) + " " + n(p[1]); }).join(" ");
+    var d = "M" + n(pts[0][0]) + " " + n(pts[0][1]);
+    for (var i = 1; i < pts.length - 1; i++) {
+      var mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      d += "Q" + n(pts[i][0]) + " " + n(pts[i][1]) + " " + n(mx) + " " + n(my);
+    }
+    var last = pts[pts.length - 1];
+    d += "L" + n(last[0]) + " " + n(last[1]);
+    return d;
+  }
+  function line(pts) {
+    return pts.map(function (p, i) { return (i ? "L" : "M") + n(p[0]) + " " + n(p[1]); }).join(" ");
+  }
+
+  /* Old road drawings replaced by this network. */
+  var OLD = [
+    ".pf-preview-roads",
+    ".pf-main-roads",
+    ".pf-positions-v2-print-road",
+    ".pf-van-spot",
+    ".scn-footpath",
+    ".pf-entry-central", ".pf-entry-central-edge",
+    ".tour-wildcat-loop", ".tour-wildcat-loop-edge",
+    ".tour-wildcat-return", ".tour-wildcat-return-edge",
+    ".tour-wildcat-right-branch", ".tour-wildcat-right-branch-edge",
+    ".tour-yurt-front", ".tour-yurt-front-edge",
+    ".tour-yurt-parking-link", ".tour-yurt-parking-link-edge",
+    ".property-bottom-road", ".property-bottom-road-edge",
+    ".property-driveway", ".property-driveway-edge",
+    ".property-driveway-spur", ".property-driveway-spur-edge",
+    ".property-dirt-road"
+  ].join(",");
+
+  function apply() {
+    if (destroyed || applying) return;
+    var svg = document.querySelector("#diagram svg.upper");
+    if (!svg || !svg.getScreenCTM || !svg.getScreenCTM()) return;
+    applying = true;
+    try {
+      restore();
+      state = { svg: svg, changes: [], created: [] };
+      var phone = window.innerWidth < 650;
+      var sr = svg.getBoundingClientRect();
+      if (!sr.width || !sr.height) { restore(); return; }
+
+      arr(svg.querySelectorAll(OLD)).forEach(function (e) {
+        if (e.closest && e.closest("[" + OWN + "]")) return;
+        hide(e);
+      });
+
+      var yurt = one(svg, ".scn-yurt");
+      var enc = one(svg, ".property-animal-perimeter");
+      var print = one(svg, ".property-print-shed");
+      var up90 = one(svg, ".tour-wildcat-uphill-90");
+      var wild = one(svg, ".property-wildcat-fifthwheel");
+      var wall = one(svg, ".property-climbing-wall");
+      var ground = one(svg, ".property-extra-ground");
+      var van = one(svg, ".tour-van");
+      var yb = yurt ? box(yurt) : null;
+      var eb = enc ? box(enc) : null;
+      var pb = print ? box(print) : null;
+      var ub = up90 ? box(up90) : null;
+      var wb = wild ? box(wild) : null;
+      var cb = wall ? box(wall) : null;
+      var vb = van ? box(van) : null;
+      var gb = ground ? box(ground) : null;
+
+      var buildings = svg.querySelector(".property-buildings");
+      var layer = screenLayer(svg, "pf-roads-v2", buildings);
+
+      var sw = phone ? 6.5 : 10.5;
+      function road(pts, w, cls, smooth) {
+        var d = smooth === false ? line(pts) : curve(pts);
+        path(layer, d, "#6d5940", w + (phone ? 2 : 3), cls ? cls + "-edge" : null, 0.85);
+        path(layer, d, "#bea477", w, cls || null, 0.92);
+      }
+
+      // Farm ground ends above the phone's lower dashboard, which lives in the same svg.
+      var farmBottom = gb ? gb.b : sr.bottom;
+      var bottomY = phone ? farmBottom - 10 : Math.min(sr.bottom - 22, farmBottom - 8);
+      var leftX = sr.left + (phone ? 9 : 21);
+      var rightX = sr.right - (phone ? 6 : 10);
+      var frontYurt = yb ? yb.b + (phone ? 7 : 12) : sr.top + sr.height * 0.5;
+      var yurtRight = yb ? yb.r + (phone ? 9 : 16) : sr.left + sr.width * 0.45;
+      var below90 = ub ? ub.b + (phone ? 9 : 15) : sr.top + sr.height * 0.12;
+      var printFront = pb ? pb.b + (phone ? 7 : 12) : bottomY - 120;
+      var coopFront = eb ? eb.b + (phone ? 7 : 12) : bottomY - 18;
+
+      // 1-2. Bottom road: enters bottom right, runs right-to-left close to the bottom edge,
+      // in front of the enclosure fence, curves up the left side and passes below the yurt.
+      var main = [
+        [sr.right - 1, bottomY],
+        [sr.left + sr.width * 0.75, bottomY],
+        [sr.left + sr.width * 0.45, bottomY],
+        [sr.left + sr.width * 0.2, bottomY - 1],
+        [leftX + (phone ? 12 : 22), bottomY - (phone ? 5 : 8)],
+        [leftX, bottomY - (phone ? 18 : 30)],
+        [leftX - 1, (bottomY + frontYurt) / 2],
+        [leftX + 2, frontYurt + (phone ? 30 : 50)],
+        [leftX + (phone ? 8 : 14), frontYurt + (phone ? 8 : 12)],
+        [yb ? yb.x - (phone ? 4 : 8) : leftX + 40, frontYurt],
+        [yb ? yb.cx : sr.left + sr.width * 0.3, frontYurt],
+        [yurtRight - (phone ? 4 : 8), frontYurt]
+      ];
+      road(main, sw, "pf-roads-v2-main");
+
+      // Short road in front of the Print Room, joined to the left-side road. It stops
+      // just past the building so it does not run across the middle of the property.
+      if (pb) {
+        var spurEnd = Math.min(pb.r + (phone ? 10 : 18), pb.r + 30);
+        road([
+          [leftX + 1, printFront],
+          [pb.x, printFront],
+          [pb.cx, printFront],
+          [spurEnd, printFront]
+        ], sw * 0.85, "pf-roads-v2-print-front");
+      }
+
+      // 3. Sweep up the yurt's right side, across below the 90-panel array, loop toward Wildcat.
+      var loopEndX = wb ? wb.cx + (phone ? 4 : 8) : (ub ? ub.cx - 20 : sr.left + sr.width * 0.6);
+      var loopEndY = wb ? wb.y - (phone ? 6 : 10) : below90 + 110;
+      var upper = [
+        [yurtRight - (phone ? 4 : 8), frontYurt],
+        [yurtRight, frontYurt - (phone ? 14 : 24)],
+        [yurtRight + (phone ? 3 : 6), (frontYurt + below90) / 2 + (phone ? 10 : 20)],
+        [yurtRight + (phone ? 10 : 18), below90 + (phone ? 10 : 18)],
+        [ub ? ub.x - (phone ? 6 : 10) : sr.left + sr.width * 0.5, below90],
+        [ub ? ub.cx : sr.left + sr.width * 0.62, below90 - 1],
+        [ub ? ub.r + (phone ? 4 : 8) : sr.left + sr.width * 0.78, below90 + 3],
+        [ub ? ub.r + (phone ? 14 : 26) : sr.left + sr.width * 0.84, below90 + (phone ? 16 : 26)],
+        [ub ? ub.r + (phone ? 4 : 8) : sr.left + sr.width * 0.8, below90 + (phone ? 40 : 66)],
+        [(loopEndX + (ub ? ub.r : sr.left + sr.width * 0.78)) / 2, (loopEndY + below90 + 70) / 2],
+        [loopEndX, loopEndY]
+      ];
+      road(upper, sw * 0.85, "pf-roads-v2-upper");
+
+      // Branch from the upper road, down the right, then in front of the Power Station panels.
+      var psFront = cb ? cb.b + (phone ? 7 : 12) : sr.top + sr.height * 0.58;
+      var branchStartX = ub ? ub.r + (phone ? 8 : 16) : sr.left + sr.width * 0.82;
+      var toPs = [
+        [branchStartX, below90 + (phone ? 10 : 18)],
+        [rightX - (phone ? 4 : 8), below90 + (phone ? 28 : 46)],
+        [rightX, (below90 + psFront) / 2],
+        [rightX - 2, psFront - (phone ? 8 : 14)],
+        [cb ? Math.min(cb.r - 2, rightX - 6) : rightX - 20, psFront],
+        [cb ? cb.cx : sr.left + sr.width * 0.72, psFront],
+        [cb ? cb.x + (phone ? 4 : 8) : sr.left + sr.width * 0.56, psFront]
+      ];
+      road(toPs, sw * 0.75, "pf-roads-v2-ps-branch");
+
+      // 4. Far-right road down the right edge, outside the coops, joining the road
+      // along the front of the coop area, which continues to the bottom road.
+      var joinY = Math.min(bottomY - (phone ? 2 : 4), Math.max(coopFront, eb ? eb.b + (phone ? 6 : 10) : coopFront));
+      if (joinY > bottomY - 2) joinY = bottomY - 2;
+      var far = [
+        [rightX, below90 + (phone ? 24 : 40)],
+        [rightX, sr.top + (farmBottom - sr.top) * 0.42],
+        [rightX, eb ? (eb.y + sr.top) / 2 + (eb.y - sr.top) * 0.15 : sr.top + sr.height * 0.6],
+        [rightX, eb ? eb.y - (phone ? 4 : 8) : sr.top + sr.height * 0.7],
+        [rightX, joinY - (phone ? 12 : 20)],
+        [rightX - (phone ? 4 : 6), joinY],
+        [eb ? eb.r : sr.right - 20, joinY],
+        [eb ? eb.cx : sr.left + sr.width * 0.75, joinY + 1],
+        [eb ? eb.x + (phone ? 4 : 8) : sr.left + sr.width * 0.55, joinY + 1]
+      ];
+      road(far, sw * 0.8, "pf-roads-v2-far-right");
+      // Link the coop-front road down to the bottom road at the right, so the route is continuous.
+      road([
+        [rightX - (phone ? 4 : 6), joinY],
+        [rightX - (phone ? 10 : 16), (joinY + bottomY) / 2],
+        [rightX - (phone ? 22 : 36), bottomY]
+      ], sw * 0.75, "pf-roads-v2-far-right-link");
+
+      // Small embankment along the bottom road, below the lower-left pad.
+      var embEnd = eb ? Math.min(eb.x - 10, sr.left + sr.width * 0.48) : sr.left + sr.width * 0.46;
+      path(layer, "M" + n(sr.left + 6) + " " + n(bottomY + sw * 0.75) +
+        " Q" + n((sr.left + embEnd) / 2) + " " + n(bottomY + sw * 0.95) +
+        " " + n(embEnd) + " " + n(bottomY + sw * 0.7),
+        "#8d7350", phone ? 1.6 : 2.4, "pf-roads-v2-embankment", 0.8);
+
+      // 5. Van parking spot on the left, connected to the left-side road.
+      if (vb) {
+        var padX = vb.x - (phone ? 3 : 5);
+        var padY = vb.y - (phone ? 3 : 4);
+        var padW = vb.w + (phone ? 8 : 12);
+        var padH = vb.h + (phone ? 6 : 8);
+        var pad = document.createElementNS(NS, "rect");
+        pad.setAttribute("class", "pf-roads-v2-van-parking");
+        pad.setAttribute("x", n(padX));
+        pad.setAttribute("y", n(padY));
+        pad.setAttribute("width", n(padW));
+        pad.setAttribute("height", n(padH));
+        pad.setAttribute("rx", phone ? 2 : 3);
+        pad.setAttribute("fill", "#b59a72");
+        pad.setAttribute("fill-opacity", "0.42");
+        pad.setAttribute("stroke", "#8a7354");
+        pad.setAttribute("stroke-width", "1");
+        layer.appendChild(pad);
+        var linkY = vb.cy;
+        road([
+          [padX + 1, linkY],
+          [leftX, linkY + (phone ? 2 : 4)]
+        ], sw * 0.6, "pf-roads-v2-van-access", false);
+      }
+    } catch (e) {
+      try { console.error("roads v2", e); } catch (_) {}
+    } finally {
+      applying = false;
+      if (observer) observer.takeRecords();
+    }
+  }
+
+  function clearTimer() { if (timer) { clearTimeout(timer); timer = 0; } }
+  function schedule(delay) {
+    if (destroyed || timer) return;
+    timer = setTimeout(function () {
+      timer = 0;
+      installHooks();
+      apply();
+    }, delay == null ? 140 : delay);
+  }
+
+  function wrap(obj, name) {
+    if (!obj || typeof obj[name] !== "function" || obj[name].__pfRoadsV2) return;
+    var original = obj[name];
+    var fn = function () {
+      if (destroyed) return original.apply(this, arguments);
+      depth++;
+      var result;
+      try { result = original.apply(this, arguments); }
+      finally {
+        depth--;
+        if (!destroyed && depth === 0) schedule(name === "restore" ? 60 : 30);
+      }
+      return result;
+    };
+    fn.__pfRoadsV2 = true;
+    obj[name] = fn;
+    hooks.push({ obj: obj, name: name, original: original, fn: fn });
+  }
+  function installHooks() {
+    wrap(window.pfPreviewLayout, "apply");
+    wrap(window.pfPreviewLayout, "restore");
+    wrap(window.pfPositionsV2, "apply");
+    wrap(window.pfEnclosureV2, "apply");
+    wrap(window.pfMotion, "mount");
+    wrap(window.pfMotion, "unmount");
+  }
+
+  function relevant(m) {
+    var t = m.target && m.target.nodeType === 1 ? m.target : (m.target && m.target.parentElement);
+    if (t && t.closest && t.closest("[" + OWN + "]")) return false;
+    if (m.type === "childList") {
+      var nodes = arr(m.addedNodes).concat(arr(m.removedNodes));
+      return nodes.some(function (e) {
+        if (e.nodeType !== 1) return false;
+        if (e.hasAttribute && e.hasAttribute(OWN)) return false;
+        return true;
+      });
+    }
+    return true;
+  }
+
+  function init() {
+    if (destroyed) return;
+    installHooks();
+    apply();
+    schedule(400);
+    schedule(1200);
+    if (window.MutationObserver) {
+      observer = new MutationObserver(function (ms) {
+        if (destroyed || applying) return;
+        for (var i = 0; i < ms.length; i++) {
+          if (relevant(ms[i])) { schedule(160); break; }
+        }
+      });
+      observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["transform", "display", "class"] });
+    }
+    window.addEventListener("resize", function () { schedule(180); });
+  }
+
+  window.pfRoadsV2 = {
+    apply: function () { installHooks(); apply(); },
+    refresh: function () { installHooks(); apply(); },
+    destroy: function () {
+      destroyed = true;
+      clearTimer();
+      restore();
+      if (observer) observer.disconnect();
+      hooks.forEach(function (h) { if (h.obj[h.name] === h.fn) h.obj[h.name] = h.original; });
+      hooks = [];
+      delete window.pfRoadsV2;
+    }
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+
+</script>
 <script id="pf-dog-v2-script">
 /* Power flow: safe Great Pyrenees chases and wildlife outside the animal fence. */
 (function () {
@@ -22420,6 +24366,8 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     ".property-chicken-coop", ".property-chicken-trailer", ".property-turkey-pen",
     ".property-dog-house", ".pf-coop-run", ".pf-sized-coop-ramp",
     ".pf-coop-connecting-wall", ".pf-front-coop-gate", ".pf-coop1-south-gate",
+    ".pf-enc2-run", ".pf-enc2-ramp", ".pf-enc2-wall", ".pf-enc2-coop1-tarp",
+    ".pf-enc2-coop2-roof", ".pf-enc2-coop3-gate", ".pf-enc2-coop1-gate", ".pf-enc2-tongue",
     ".pf-coop-pathway", ".tour-yard-roof", ".tour-trailer-tarp",
     ".property-barn-sink", ".tour-swamp-cooler", ".tour-barn-heater",
     ".scn-yurt", ".scene-yurt", ".property-yurt", ".property-wildcat-fifthwheel",
@@ -22427,7 +24375,7 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     ".tour-van", ".tour-suv", "[data-dog-obstacle]", "[data-dog-no-go]"
   ].join(",");
   var FENCES = ".property-animal-perimeter,.property-chicken-pen,.property-turkey-pen," +
-    ".tour-dog-enclosure,.tour-free-range,.pf-coop-run,.property-chicken-coop,.property-chicken-trailer";
+    ".tour-dog-enclosure,.tour-free-range,.pf-coop-run,.pf-enc2-run,.property-chicken-coop,.property-chicken-trailer";
   var DOG = ".property-great-pyrenees,.tour-dog,.property-dog";
   var HOUSE = ".property-dog-house,.tour-dog-house,.property-doghouse";
   var old = window.pfDogWildlife || null;
@@ -22923,6 +24871,8 @@ window.pfPreviewLayout={apply:apply,restore:restore};
       vals.push([a.x,a.y,b.x,b.y].map(function(v){return Math.round(v*2)/2;}).join(","));
     }
     add(S.fence);
+    var replacement=svg.querySelector(".pf-enc2-fence");
+    if(replacement)add(replacement);
     S.elements.forEach(add);
     S.fenceElements.forEach(function(e){if(S.elements.indexOf(e)<0)add(e);});
     S.cardElements.forEach(add);
@@ -22981,7 +24931,21 @@ window.pfPreviewLayout={apply:apply,restore:restore};
       var o={x:p.x-w/2,y:p.y-h/2,r:p.r+w/2,b:p.b+h/2,name:p.name};
       if(overlap(o,{x:area.x,y:area.y,r:area.r+.01,b:area.b+.01}))blocked.push(o);
     });
-    S.polygon=outline(fence,svg);
+    // Enclosure v2 redraws a rectangular perimeter over the original ground outline.
+    var newFence=svg.querySelector(".pf-enc2-fence");
+    if(newFence&&shown(newFence)){
+      var nf=rect(newFence,svg);
+      if(valid(nf)){
+        f={x:Math.min(f.x,nf.x),y:Math.min(f.y,nf.y),r:Math.max(f.r,nf.r),b:Math.max(f.b,nf.b)};
+        // Use the intersection for the dog, and the union for wildlife exclusion.
+        S.wildlifeFence=f;
+        f={x:Math.max(S.main.x,nf.x),y:Math.max(S.main.y,nf.y),r:Math.min(S.main.r,nf.r),b:Math.min(S.main.b,nf.b)};
+        S.main=f;
+        area={x:f.x+w/2+margin,y:f.y+h/2+margin,r:f.r-w/2-margin,b:f.b-h/2-margin};
+        S.possible=area.r>=area.x&&area.b>=area.y;
+      }
+      S.polygon=null;
+    }else S.polygon=outline(fence,svg);
     outsideStrips(S.polygon,f).forEach(function(p){
       var o={x:p.x-w/2,y:p.y-h/2-.3,r:p.r+w/2,b:p.b+h/2+.3,name:p.name};
       if(overlap(o,{x:area.x,y:area.y,r:area.r+.01,b:area.b+.01}))blocked.push(o);
@@ -22991,6 +24955,7 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     S.fenceElements=fences;
     var zones=[];
     fences.forEach(function(e){var b=rect(e,svg);if(valid(b))zones.push(b);});
+    if(S.wildlifeFence)zones.push(S.wildlifeFence);
     S.zones=zones.filter(function(z,i){return !zones.some(function(o,j){return j!==i&&contains(o,z)&&(!contains(z,o)||j<i);});});
     S.cardElements=[];
     S.cards=cards();
@@ -23078,10 +25043,101 @@ window.pfPreviewLayout={apply:apply,restore:restore};
       "font-size":(window.innerWidth<650?10:12)/sx,"font-weight":"700",fill:"#29251e"},be);
     tx.textContent="Woof!";
     S.bubble={el:be,w:bw,h:bh,rect:null};
+    restoreChase(preserve);
     counts.layouts++;
     S.signature=signature();
     guardWildlife(true);
     ensure();
+  }
+
+  function snapshot(){
+    var d=S.dog;
+    return {svg:S.svg,p:{x:d.x,y:d.y},face:d.face,main:S.main,mode:S.mode,timer:S.timer,
+      side:S.side,fled:S.fled,target:S.target,visitor:S.visitor,path:d.path.slice(),
+      elapsed:d.elapsed,runSpeed:d.runSpeed,returnSpeed:d.returnSpeed,nativeFlight:S.nativeFlight};
+  }
+  function restoreChase(oldState){
+    if(!oldState||!S||!S.possible||reduced()||oldState.svg!==S.svg||!oldState.mode||oldState.mode==="idle")return;
+    var d=S.dog;
+    if(!allowed(oldState.p))return;
+    var f=S.main,of=oldState.main;
+    var same=Math.abs(f.x-of.x)<.5&&Math.abs(f.y-of.y)<.5&&Math.abs(f.r-of.r)<.5&&Math.abs(f.b-of.b)<.5;
+    d.x=oldState.p.x;d.y=oldState.p.y;d.face=oldState.face;
+    S.side=oldState.side;S.fled=oldState.fled;
+    var mode=oldState.mode,v=null,t=oldState.target,destination=oldState.path.length?oldState.path[oldState.path.length-1]:null;
+
+    if(oldState.visitor){
+      var ov=oldState.visitor;
+      v=createVisitor(ov.kind);
+      v.x=ov.x;v.y=ov.y;v.dir=ov.dir;v.opacity=ov.opacity;
+      if(!ov.fleeing){
+        if(!same){
+          // Move the waiting visitor to the corresponding point outside the new fence.
+          var horizontal=S.side==="top"||S.side==="bottom";
+          if(horizontal){
+            var fr=(ov.x-of.x)/Math.max(1,of.r-of.x);
+            v.x=f.x+(f.r-f.x)*clamp(fr,.1,.9);
+            v.y=S.side==="top"?f.y-v.h/2-unit(20,"y"):f.b+v.h/2+unit(20,"y");
+          }else{
+            var fy=(ov.y-of.y)/Math.max(1,of.b-of.y);
+            v.y=f.y+(f.b-f.y)*clamp(fy,.1,.9);
+            v.x=S.side==="left"?f.x-v.w/2-unit(20):f.r+v.w/2+unit(20);
+          }
+        }
+        var relocated=null;
+        if(visitorClear(v,v,v)){
+          var qb=centered(v,v.w,v.h),qt=quickTarget(qb,S.side);
+          if(qt&&route({x:d.x,y:d.y},qt))relocated={p:{x:v.x,y:v.y},side:S.side,target:qt};
+        }
+        if(!relocated){
+          var choice=chooseVisitor(v,null);
+          if(!choice){remove(v.el);beginReturn();drawDog();return;}
+          v.x=choice.p.x;v.y=choice.p.y;S.side=choice.side;
+          if(S.side==="left")v.dir=1;
+          else if(S.side==="right")v.dir=-1;
+          relocateDestination(choice.target);
+        }else relocateDestination(relocated.target);
+      }else{
+        if(!visitorClear(v,v,v)){remove(v.el);v=null;}
+        else{
+          v.fleeing=true;
+          var q=escapePath(v,{x:v.x,y:v.y},function(c){return centered(c,v.w,v.h);},
+            function(a,b){return visitorClear(v,a,b);},S.side);
+          v.flight={from:{x:v.x,y:v.y},to:q||{x:v.x,y:v.y},time:0,duration:.7};
+        }
+      }
+      if(v)drawVisitor(v);
+      S.visitor=v;
+      if(oldState.target===ov)t=v;
+    }
+
+    function relocateDestination(p){destination=p;}
+    if(mode==="return"){
+      beginReturn();
+      d.elapsed=oldState.elapsed;
+      return;
+    }
+    if(!t||(!t.v2Visitor&&!t.pf)){beginReturn();drawDog();return;}
+    S.target=t;S.mode=mode;S.timer=oldState.timer;
+    if(mode==="bark"){
+      if(same&&allowed(oldState.p)){
+        d.path=[];faceTarget();showBubble(true);drawDog();return;
+      }
+      // The fence moved while barking. Run to its new inner edge before barking again.
+      var bt=targetBody(t),nt=bt&&targetFor(bt,S.side);
+      destination=nt&&nt.p;
+      S.mode=mode="run";S.timer=0;
+      if(!t.fleeing)S.fled=false;
+    }
+    if(!destination)destination=quickTarget(targetBody(t),S.side);
+    if(!destination){
+      var tt=targetFor(targetBody(t),S.side);
+      destination=tt&&tt.p;
+    }
+    var np=destination&&route({x:d.x,y:d.y},destination);
+    if(!np){beginReturn();drawDog();return;}
+    d.path=np;d.elapsed=oldState.elapsed;d.runSpeed=oldState.runSpeed||Math.max(130,pathLength()/3.8);
+    drawDog();
   }
 
   function drawDog(){
@@ -23169,6 +25225,13 @@ window.pfPreviewLayout={apply:apply,restore:restore};
   }
   function nativeOutside(a,p){
     var g=nativeGeometry(a),prev=g.last;
+    // A repositioned or respawned animal may appear on another outside edge.
+    // Its destination must still be entirely outside every fenced animal area.
+    if(prev&&prev!==p&&wildlifeClear(a,p,p)&&(a.pf.v2Reposition||dist(prev,p)>unit(100))){
+      delete a.pf.v2Reposition;
+      g.last={x:p.x,y:p.y};
+      return false;
+    }
     if(prev&&wildlifeClear(a,prev,p)){g.last={x:p.x,y:p.y};return false;}
     var bad=false;
     for(var i=0;i<S.zones.length;i++){
@@ -23514,12 +25577,16 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     if(!S||!S.possible||!a||!a.pf||reduced())return false;
     if(S.mode!=="idle")return false;
     removeVisitor();
+    if(S.nativeFlight&&S.nativeFlight.a===a&&manualExisting){
+      S.nativeFlight.a.fleeing=false;
+      S.nativeFlight=null;
+    }
     var g=nativeGeometry(a,true);if(!g)return false;
     var p=nativePoint(a),b=nativeBody(a,p),side=sideOf(b);
     var t=targetFor(b,side);if(!t)return false;
     var d=S.dog,path=route({x:d.x,y:d.y},t.p);
     if(!path)return false;
-    S.target=a;S.side=side;S.mode="run";S.timer=0;d.elapsed=0;d.path=path;
+    S.trackedAnimal=null;S.retargeted=false;S.target=a;S.side=side;S.mode="run";S.timer=0;d.elapsed=0;d.path=path;
     S.cards=cards();counts.chases++;ensure();
     return true;
   }
@@ -23664,6 +25731,21 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     }else if(S.mode==="run"){
       var t=S.target;
       if(!t||(!t.v2Visitor&&(!t.pf||t.leaving))){beginReturn();return;}
+      if(!t.v2Visitor&&manualExisting){
+        var moving=targetBody(t);
+        if(moving){
+          var movingSide=sideOf(moving),mc=center(moving);
+          if(!S.trackedAnimal||S.trackedAnimal.t!==t){
+            S.trackedAnimal={t:t,x:mc.x,y:mc.y,side:S.side,time:S.timer};
+          }else if(S.timer-S.trackedAnimal.time>=.2&&
+              (movingSide!==S.side||dist(mc,S.trackedAnimal)>Math.max(d.w,d.h)*.35)){
+            var nextTarget=targetFor(moving,movingSide);
+            var nextPath=nextTarget&&route({x:d.x,y:d.y},nextTarget.p);
+            S.trackedAnimal={t:t,x:mc.x,y:mc.y,side:movingSide,time:S.timer};
+            if(nextPath){S.side=movingSide;d.path=nextPath;}
+          }
+        }
+      }
       if(!d.runSpeed)d.runSpeed=130;
       var moved=moveDog(dt,Math.max(d.runSpeed,pathLength()/4.5));
       if(moved<0){beginReturn();return;}
@@ -23714,7 +25796,7 @@ window.pfPreviewLayout={apply:apply,restore:restore};
   function rebuild(forceOld){
     if(destroyed)return;
     if(layoutTimer){clearTimeout(layoutTimer);layoutTimer=0;}
-    var preserve=S&&S.dog&&S.possible?{svg:S.svg,p:{x:S.dog.x,y:S.dog.y},face:S.dog.face}:null;
+    var preserve=S&&S.dog&&S.possible?snapshot():null;
     detach();
     suspended=false;
     if(forceOld&&oldRefresh)oldRefresh();
@@ -23728,7 +25810,7 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     var svg=S.svg;
     var currentFence=svg.querySelector(".property-animal-perimeter");
     var currentDog=svg.querySelector(DOG);
-    var changed=currentFence!==S.fence||currentDog!==S.dog||signature()!==S.signature;
+    var changed=currentFence!==S.fence||currentDog!==S.dog.el||signature()!==S.signature;
     if(!changed&&force){
       var es=structures(svg,currentDog,currentFence);
       changed=es.length!==S.elements.length||es.some(function(e,i){return e!==S.elements[i];});
@@ -23817,7 +25899,13 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     if(destroyed)return;
     layoutTimer=setTimeout(function(){
       layoutTimer=0;
-      if(depth===0&&suspended)resume();
+      if(depth===0&&suspended){
+        awaitingMount=false;
+        suspended=false;
+        var p=pendingPreserve;pendingPreserve=null;
+        if(!S)attach(p);
+        ensure();
+      }
     },delay==null?1200:delay);
   }
   function wrap(obj,name,before,after){
@@ -23841,11 +25929,11 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     hooks.push({obj:obj,name:name,original:original,wrapped:fn});
   }
   function beforeLayout(){
-    var saved=S&&S.dog&&S.possible?{svg:S.svg,p:{x:S.dog.x,y:S.dog.y},face:S.dog.face}:pendingPreserve;
+    var saved=S&&S.dog&&S.possible?snapshot():pendingPreserve;
     detach();suspended=true;pendingPreserve=saved||null;
     return saved;
   }
-  var pendingPreserve=null;
+  var pendingPreserve=null,awaitingMount=false;
   function afterLayout(){
     if(depth>0)return;
     // If called from a later enclosure wrapper, a short timer also picks up its final changes.
@@ -23857,8 +25945,8 @@ window.pfPreviewLayout={apply:apply,restore:restore};
   function installHooks(){
     var api=window.pfMotion;
     if(api){
-      wrap(api,"unmount",beforeLayout,function(){scheduleResume(1500);ensure();});
-      wrap(api,"mount",beforeLayout,afterLayout);
+      wrap(api,"unmount",function(){var v=beforeLayout();awaitingMount=true;return v;},function(){scheduleResume(1500);ensure();});
+      wrap(api,"mount",function(){var v=beforeLayout();awaitingMount=false;return v;},afterLayout);
       if(typeof api.drawAnimal==="function"&&!api.drawAnimal.__pfDogV2){
         var original=api.drawAnimal;
         var wrapped=function(a){
@@ -23896,7 +25984,7 @@ window.pfPreviewLayout={apply:apply,restore:restore};
       }
     }
     // Layout patches may be called independently of pfMotion.
-    ["pfPreviewLayout","pfEnclosureV2","pfCoopsRv"].forEach(function(key){
+    ["pfPreviewLayout","pfEnclosureV2","pfCoopsRv","pfPositionsV2"].forEach(function(key){
       var obj=window[key];
       if(!obj||typeof obj!=="object")return;
       ["apply","restore","refresh"].forEach(function(name){
@@ -23905,6 +25993,7 @@ window.pfPreviewLayout={apply:apply,restore:restore};
           if(depth>0)return;
           // Nested layout calls finish before rebuilding.
           if(name==="restore"){scheduleResume(150);return;}
+          if(awaitingMount){scheduleResume(1500);return;}
           afterLayout();
         });
       });
@@ -23990,6 +26079,11 @@ window.pfPreviewLayout={apply:apply,restore:restore};
         if(S&&S.mode==="idle"){
           removeVisitor();showBubble(false);S.target=null;
           nextVisit=clock;
+          if(S.nativeFlight){
+            if(S.nativeFlight.a)S.nativeFlight.a.fleeing=false;
+            S.nativeFlight=null;
+          }
+          nativeAnimals().forEach(function(a){if(a.pf)a.pf.v2Reposition=true;});
         }
       };
     }
