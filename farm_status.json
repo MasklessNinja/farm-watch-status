@@ -5,13 +5,13 @@
   "farm_ph_text": "0.00 PH",
   "rigs_online": 0,
   "rigs_status": "0/4",
-  "farm_max_c": 76,
-  "yurt_max_c": 76,
-  "yurt_intake_c": 27,
-  "yurt_temp_text": "76°C (in 27°)",
-  "printroom_max_c": 65,
-  "wildcat1_max_c": 53,
-  "wildcat2_max_c": 71,
+  "farm_max_c": null,
+  "yurt_max_c": null,
+  "yurt_intake_c": null,
+  "yurt_temp_text": "n/a",
+  "printroom_max_c": null,
+  "wildcat1_max_c": null,
+  "wildcat2_max_c": null,
   "wildcat_v": 50,
   "wildcat_v_num": 51.2,
   "wildcat1_v": 51.2,
@@ -23,14 +23,14 @@
   "printroom_v_iso": "2026-12-30T19:18:35-08:00",
   "printroom_v_source": "shunt",
   "printroom_v_stale": false,
-  "Farm": "0 0.0PH $12 9PRL+\nY2:76° 31/31 1.41",
-  "summary_line": "0 0.0PH $12 9PRL+\nY2:76° 31/31 1.41",
-  "temps_line": "Y76° PR65° W1:53° W2:71°",
+  "Farm": "0 0.0PH $11 8PRL+\nn/a 31/31 1.41",
+  "summary_line": "0 0.0PH $11 8PRL+\nn/a 31/31 1.41",
+  "temps_line": "Yn/a PRn/a W1:n/a W2:n/a",
   "volts_line": "W:50% PR:48% Y:41%",
-  "daily_usd": 12.2,
-  "prl_24h": 8.8,
-  "prl_24h_exact": 8.83549688,
-  "prl_24h_basis": "herominers_rolling_24h_balance_plus_payments",
+  "daily_usd": 11.3,
+  "prl_24h": 8.2,
+  "prl_24h_exact": 8.17297085,
+  "prl_24h_basis": "herominers_actual_payouts_24h",
   "prl_price": 1.41,
   "prl_price_num": 1.41,
   "prl_sell_signal": false,
@@ -39,21 +39,21 @@
   "farm_used_kwh": 31,
   "farm_power_kw": 0.0,
   "wildcat_batt_kw": -3.9,
-  "slot_earnings": "$12/d",
+  "slot_earnings": "$11/d",
   "slot_rigs": "0/4 0.0P",
-  "slot_yurt": "Y76°",
+  "slot_yurt": "Y n/a",
   "slot_solar": "0.0kW",
   "slot_batt": 50,
   "slot_pr_v": 48,
   "slot_prl": "$1.41",
   "solar_line": "PV 0.0kW (20.6kWh) | W50% PR48%",
-  "rigs_line": "0/4 0.0PH | Y76° P65° W53°/71°",
-  "earnings_line": "$12/d (8.8 PRL @ $1.41)",
+  "rigs_line": "0/4 0.0PH | Yn/a Pn/a Wn/a/n/a",
+  "earnings_line": "$11/d (8.2 PRL @ $1.41)",
   "rigs": {
     "yurt": {
-      "max_c": 76,
-      "hot_gpu": 2,
-      "intake_c": 27,
+      "max_c": null,
+      "hot_gpu": null,
+      "intake_c": null,
       "pl_text": "160W",
       "power_limits_w": [
         160,
@@ -82,8 +82,8 @@
       "hashrate_24h_avg_source": "hiveos",
       "earnings_share": 1.0,
       "earnings_basis": "hiveos_24h_avg_x_uptime",
-      "daily_usd": 12.2,
-      "prl_24h": 8.8,
+      "daily_usd": 11.3,
+      "prl_24h": 8.2,
       "sdge_daily_cost_usd": 14.8,
       "stop_kind": "intentional",
       "stop_reason": "generator_economics",
@@ -100,12 +100,16 @@
       "lost_24h_cause": "eco",
       "hashrate_high_ph": 1.408,
       "hashrate_high_at_pt": "2026-12-25 12:10 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_max_c": 76,
+      "last_intake_c": 27,
+      "last_temperature_iso": "2026-12-30T16:52:24-08:00",
+      "temperature_stale": true
     },
     "printroom": {
-      "max_c": 65,
-      "hot_gpu": 2,
-      "intake_c": 19,
+      "max_c": null,
+      "hot_gpu": null,
+      "intake_c": null,
       "pl_text": "160W",
       "power_limits_w": [
         160,
@@ -163,11 +167,15 @@
       "lost_24h_cause": "storm",
       "hashrate_high_ph": 0.8243,
       "hashrate_high_at_pt": "2026-12-27 08:37 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_max_c": 65,
+      "last_intake_c": 19,
+      "last_temperature_iso": "2026-12-28T14:53:00-08:00",
+      "temperature_stale": true
     },
     "wildcat1": {
-      "max_c": 53,
-      "hot_gpu": 1,
+      "max_c": null,
+      "hot_gpu": null,
       "intake_c": null,
       "pl_text": "160W",
       "power_limits_w": [
@@ -218,12 +226,15 @@
       "lost_24h_cause": "hold",
       "hashrate_high_ph": 1.231,
       "hashrate_high_at_pt": "2026-12-28 08:33 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_max_c": 53,
+      "last_temperature_iso": "2026-12-28T16:22:00-08:00",
+      "temperature_stale": true
     },
     "wildcat2": {
-      "max_c": 71,
-      "hot_gpu": 0,
-      "intake_c": 5,
+      "max_c": null,
+      "hot_gpu": null,
+      "intake_c": null,
       "pl_text": "160W",
       "power_limits_w": [
         160,
@@ -274,7 +285,11 @@
       "lost_24h_cause": "hold",
       "hashrate_high_ph": 1.431,
       "hashrate_high_at_pt": "2026-12-25 16:46 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_max_c": 71,
+      "last_intake_c": 5,
+      "last_temperature_iso": "2026-12-28T16:22:00-08:00",
+      "temperature_stale": true
     }
   },
   "prl_sell_target": 1.48,
@@ -1295,8 +1310,8 @@
     "from_pt": "7:21 PM",
     "mining": {
       "avg_ph": 1.1,
-      "prl": 8.8,
-      "usd": 12.2,
+      "prl": 8.2,
+      "usd": 11.3,
       "price": 1.41,
       "kwh": 31.0,
       "uptime_pct": 23.5,
@@ -1304,7 +1319,7 @@
       "eff_th_w": 0.852,
       "sdge_rate": 0.477,
       "sdge_cost": 14.8,
-      "earn_per_kwh": 0.394,
+      "earn_per_kwh": 0.365,
       "rigs": [
         {
           "k": "yurt",
@@ -1313,8 +1328,8 @@
           "up_pct": 94.9,
           "mode": "160W heat",
           "kwh": 31.1,
-          "prl": 8.8,
-          "usd": 12.2,
+          "prl": 8.2,
+          "usd": 11.3,
           "lost_usd": 3.03,
           "cause": "eco + hold",
           "cause_kind": "eco"
@@ -2618,105 +2633,105 @@
   "mine_gpu_cards": {
     "yurt": [
       {
-        "temp_c": 73.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 64.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 76.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 61.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 68.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 73.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 74.0,
+        "temp_c": null,
         "power_w": null
       }
     ],
     "printroom": [
       {
-        "temp_c": 64.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 62.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 65.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 64.0,
+        "temp_c": null,
         "power_w": null
       }
     ],
     "wildcat1": [
       {
-        "temp_c": 45.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 53.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 48.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 44.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 43.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 49.0,
+        "temp_c": null,
         "power_w": null
       }
     ],
     "wildcat2": [
       {
-        "temp_c": 71.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 67.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 66.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 66.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 60.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 69.0,
+        "temp_c": null,
         "power_w": null
       },
       {
-        "temp_c": 64.0,
+        "temp_c": null,
         "power_w": null
       }
     ]
