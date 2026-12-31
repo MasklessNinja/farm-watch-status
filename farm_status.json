@@ -1,6 +1,6 @@
 {
-  "updated_pt": "10:18 PM",
-  "updated_iso": "2026-12-30T22:18:39-08:00",
+  "updated_pt": "10:39 PM",
+  "updated_iso": "2026-12-30T22:39:59-08:00",
   "farm_ph": 0,
   "farm_ph_text": "0.00 PH",
   "rigs_online": 0,
@@ -18,37 +18,37 @@
   "wildcat2_v": 52.4,
   "wildcat_pv_w": "0k",
   "wildcat_pv_w_num": 0,
-  "printroom_v": 50,
+  "printroom_v": 49,
   "printroom_v_num": 53.1,
   "printroom_v_iso": "2026-12-30T20:54:57-08:00",
   "printroom_v_source": "shunt",
   "printroom_v_stale": true,
-  "Farm": "0 0.0PH $11 8PRL+\nn/a 31/27 1.41",
-  "summary_line": "0 0.0PH $11 8PRL+\nn/a 31/27 1.41",
+  "Farm": "0 0.0PH $9 7PRL-\nn/a 31/26 1.38",
+  "summary_line": "0 0.0PH $9 7PRL-\nn/a 31/26 1.38",
   "temps_line": "Yn/a PRn/a W1:n/a W2:n/a",
-  "volts_line": "W:46% PR:50% Y:41%",
-  "daily_usd": 10.6,
-  "prl_24h": 7.6,
-  "prl_24h_exact": 7.63887029,
-  "prl_24h_basis": "herominers_rolling_24h_balance_plus_payments",
-  "prl_price": 1.41,
-  "prl_price_num": 1.41,
+  "volts_line": "W:46% PR:49% Y:41%",
+  "daily_usd": 9.4,
+  "prl_24h": 7.0,
+  "prl_24h_exact": 6.9625486,
+  "prl_24h_basis": "herominers_actual_payouts_24h",
+  "prl_price": 1.38,
+  "prl_price_num": 1.38,
   "prl_sell_signal": false,
   "wildcat_pv_kw": 0.0,
   "wildcat_pv_today_kwh": 21,
-  "farm_used_kwh": 27,
+  "farm_used_kwh": 26,
   "farm_power_kw": 0.0,
   "wildcat_batt_kw": -0.1,
-  "slot_earnings": "$11/d",
+  "slot_earnings": "$9/d",
   "slot_rigs": "0/4 0.0P",
   "slot_yurt": "Y n/a",
   "slot_solar": "0.0kW",
   "slot_batt": 46,
-  "slot_pr_v": 50,
-  "slot_prl": "$1.41",
-  "solar_line": "PV 0.0kW (20.6kWh) | W46% PR50%",
+  "slot_pr_v": 49,
+  "slot_prl": "$1.38",
+  "solar_line": "PV 0.0kW (20.6kWh) | W46% PR49%",
   "rigs_line": "0/4 0.0PH | Yn/a Pn/a Wn/a/n/a",
-  "earnings_line": "$11/d (7.6 PRL @ $1.41)",
+  "earnings_line": "$9/d (7.0 PRL @ $1.38)",
   "rigs": {
     "yurt": {
       "max_c": null,
@@ -67,7 +67,7 @@
       "gpus": 7,
       "online": false,
       "hashrate_ph": 0.0,
-      "daily_kwh": 27.27,
+      "daily_kwh": 26.32,
       "daily_kwh_source": "hiveos_metrics",
       "power_source": "hiveos_metrics",
       "power_w": 0,
@@ -76,31 +76,35 @@
       "fan_min_pct": 70,
       "fan_max_pct": 100,
       "restarts_24h": 2,
-      "downtime_24h_h": 4.2,
+      "downtime_24h_h": 4.5,
       "hashrate_24h_ph": 0.0,
-      "hashrate_24h_avg_ph": 0.965,
+      "hashrate_24h_avg_ph": 0.931,
       "hashrate_24h_avg_source": "hiveos",
       "earnings_share": 1.0,
       "earnings_basis": "hiveos_24h_avg_x_uptime",
-      "daily_usd": 10.6,
-      "prl_24h": 7.6,
-      "sdge_daily_cost_usd": 12.7,
+      "daily_usd": 9.4,
+      "prl_24h": 7.0,
+      "sdge_daily_cost_usd": 12.4,
       "stop_kind": "intentional",
       "stop_reason": "generator_economics",
-      "shutdown_lost_usd": 2.66,
-      "shutdown_hours": 4.17,
+      "shutdown_lost_usd": 2.82,
+      "shutdown_hours": 4.53,
       "shutdown_since_iso": "2026-12-30T18:08:10-08:00",
       "shutdown_baseline_ph": 1.36,
       "downtime_24h_source": "recorded_offline_intervals",
-      "lost_24h_usd": 4.6,
-      "lost_24h_prl": 3.33,
+      "lost_24h_usd": 4.69,
+      "lost_24h_prl": 3.47,
       "lost_24h_baseline_ph": 1.36,
-      "lost_24h_missing_ph_hrs": 9.8172,
+      "lost_24h_missing_ph_hrs": 10.2344,
       "lost_24h_cause_label": "hold + eco",
       "lost_24h_cause": "hold",
       "hashrate_high_ph": 1.408,
       "hashrate_high_at_pt": "2026-12-25 12:10 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_temperature_iso": "2026-12-30T16:52:24-08:00",
+      "last_max_c": 76,
+      "last_intake_c": 27,
+      "temperature_stale": true
     },
     "printroom": {
       "max_c": null,
@@ -139,13 +143,13 @@
       "sdge_daily_cost_usd": 0.0,
       "stop_kind": "intentional",
       "stop_reason": "manual_hold",
-      "shutdown_lost_usd": 30.23,
-      "shutdown_hours": 80.66,
+      "shutdown_lost_usd": 29.71,
+      "shutdown_hours": 81.02,
       "shutdown_since_iso": "2026-12-27T13:39:00-08:00",
       "shutdown_baseline_ph": 0.8,
-      "storm_lost_usd": 29.65,
-      "storm_lost_prl": 22.15,
-      "storm_lost_hours": 80.66,
+      "storm_lost_usd": 29.78,
+      "storm_lost_prl": 22.24,
+      "storm_lost_hours": 81.02,
       "storm_loss_start_iso": "2026-12-27T13:39:00-08:00",
       "storm_loss_paused": false,
       "storm_loss_frozen": false,
@@ -163,7 +167,11 @@
       "lost_24h_cause": "storm",
       "hashrate_high_ph": 0.8243,
       "hashrate_high_at_pt": "2026-12-27 08:37 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_temperature_iso": "2026-12-28T14:53:00-08:00",
+      "last_max_c": 65,
+      "last_intake_c": 19,
+      "temperature_stale": true
     },
     "wildcat1": {
       "max_c": null,
@@ -205,12 +213,12 @@
       "daily_usd": 0.0,
       "prl_24h": 0.0,
       "sdge_daily_cost_usd": 0.0,
-      "shutdown_lost_usd": 29.69,
-      "shutdown_hours": 52.81,
+      "shutdown_lost_usd": 29.24,
+      "shutdown_hours": 53.16,
       "shutdown_since_iso": "2026-12-28T17:30:08-08:00",
       "shutdown_baseline_ph": 1.2,
       "downtime_24h_source": "recorded_offline_intervals",
-      "lost_24h_usd": 13.49,
+      "lost_24h_usd": 13.2,
       "lost_24h_prl": 9.76,
       "lost_24h_baseline_ph": 1.2,
       "lost_24h_missing_ph_hrs": 28.8,
@@ -218,7 +226,10 @@
       "lost_24h_cause": "hold",
       "hashrate_high_ph": 1.231,
       "hashrate_high_at_pt": "2026-12-28 08:33 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_temperature_iso": "2026-12-28T16:22:00-08:00",
+      "last_max_c": 53,
+      "temperature_stale": true
     },
     "wildcat2": {
       "max_c": null,
@@ -261,12 +272,12 @@
       "daily_usd": 0.0,
       "prl_24h": 0.0,
       "sdge_daily_cost_usd": 0.0,
-      "shutdown_lost_usd": 34.69,
-      "shutdown_hours": 52.88,
+      "shutdown_lost_usd": 34.16,
+      "shutdown_hours": 53.24,
       "shutdown_since_iso": "2026-12-28T17:25:35-08:00",
       "shutdown_baseline_ph": 1.4,
       "downtime_24h_source": "recorded_offline_intervals",
-      "lost_24h_usd": 15.74,
+      "lost_24h_usd": 15.4,
       "lost_24h_prl": 11.39,
       "lost_24h_baseline_ph": 1.4,
       "lost_24h_missing_ph_hrs": 33.6,
@@ -274,12 +285,16 @@
       "lost_24h_cause": "hold",
       "hashrate_high_ph": 1.431,
       "hashrate_high_at_pt": "2026-12-25 16:46 PT",
-      "hashrate_pct_of_high": 0.0
+      "hashrate_pct_of_high": 0.0,
+      "last_temperature_iso": "2026-12-28T16:22:00-08:00",
+      "last_max_c": 71,
+      "last_intake_c": 5,
+      "temperature_stale": true
     }
   },
   "prl_sell_target": 1.48,
-  "prl_change_24h_pct": 1.5,
-  "btc_price_usd": 51171,
+  "prl_change_24h_pct": -1.4,
+  "btc_price_usd": 51125,
   "wildcat1_pv_kw": 0.0,
   "wildcat1_pv_today_kwh": 12.7,
   "wildcat2_pv_kw": 0.0,
@@ -288,26 +303,26 @@
   "weather_now_f": 50,
   "weather_hi_f": 50,
   "weather_lo_f": 45,
-  "weather_sky_pct": 96,
+  "weather_sky_pct": 97,
   "weather_short": "Chance Rain Showers",
   "weather_is_day": false,
-  "sdge_rate_kwh": 0.4706,
-  "sdge_daily_cost_usd": 12.7,
+  "sdge_rate_kwh": 0.4693,
+  "sdge_daily_cost_usd": 12.4,
   "sdge_tier1_rate_kwh": 0.41299,
   "sdge_tier2_rate_kwh": 0.52,
   "rig_kwh_basis": "HiveOS worker Stats daily kWh (exact, per rig)",
-  "prl_net_hashrate_eh": 105.51,
-  "prl_net_hashrate_text": "105.5 EH/s",
-  "prl_net_difficulty": 4610987402649,
+  "prl_net_hashrate_eh": 111.28,
+  "prl_net_hashrate_text": "111.3 EH/s",
+  "prl_net_difficulty": 4613486418425,
   "prl_net_difficulty_text": "4.61T",
-  "prl_luck_24h_pct": 122,
-  "prl_block_reward": 2057.45,
-  "prl_daily_emission": 896847,
-  "prl_daily_emission_text": "897k/d",
-  "downtime_24h_rig_hours": 76.4,
-  "uptime_24h_pct": 20.5,
-  "lost_24h_usd": 42.96,
-  "lost_24h_prl": 31.03,
+  "prl_luck_24h_pct": 145,
+  "prl_block_reward": 2057.41,
+  "prl_daily_emission": 905925,
+  "prl_daily_emission_text": "906k/d",
+  "downtime_24h_rig_hours": 76.7,
+  "uptime_24h_pct": 20.1,
+  "lost_24h_usd": 42.42,
+  "lost_24h_prl": 31.17,
   "steve_trade_pending_approval": false,
   "steve_trade_pending_summary": null,
   "steve_trade_pending_since_iso": null,
@@ -324,25 +339,25 @@
   "next_cloud_detail": "Thu 2026-12-31: sky avg 95%, max 97%, PoP max 94%, Rain Showers",
   "prl_high_24h": 1.45,
   "prl_low_24h": 1.382,
-  "wildcat_hours_to_cutoff": 3.2,
+  "wildcat_hours_to_cutoff": 2.9,
   "printroom_hours_to_cutoff": null,
-  "wildcat_cutoff_eta_pt": "~3.2h to 49V",
+  "wildcat_cutoff_eta_pt": "~2.9h to 49V",
   "printroom_cutoff_eta_pt": null,
   "safetrade": {
-    "updated_at": "2026-12-30T20:56:00-08:00",
-    "total_usd": 297.14,
-    "total_btc": 0.00578262,
-    "pnl_usd": -10.53,
-    "pnl_pct": -3.42,
+    "updated_at": "2026-12-30T22:38:00-08:00",
+    "total_usd": 292.8,
+    "total_btc": 0.0057236,
+    "pnl_usd": -14.89,
+    "pnl_pct": -4.84,
     "open_orders": 4,
     "pearl": 128.61113082,
     "qtc": 5.581516,
     "qtc_symbol": "QTC",
     "noid": 0.00279,
-    "pearl_usd_live": 181.34,
-    "qtc_usd_live": 116.31,
+    "pearl_usd_live": 177.48,
+    "qtc_usd_live": 116.65,
     "noid_usd": 0.0005,
-    "total_usd_live": 297.65
+    "total_usd_live": 294.13
   },
   "sats_previous_day": 27845,
   "sats_previous_date": "2026-12-29",
@@ -360,14 +375,14 @@
   "eco_mode_reason": "power_save_reduce",
   "yurt_heat_mode": true,
   "yurt_heat_cap_w": 160,
-  "solar_pv_read_iso": "2026-12-30T20:53-08:00",
-  "solar_elev_deg": -50.3,
+  "solar_pv_read_iso": "2026-12-30T22:35-08:00",
+  "solar_elev_deg": -70.9,
   "solar_clear_kw": 0.0,
-  "solar_sky_factor": 0.289,
+  "solar_sky_factor": 0.279,
   "solar_expected_kw": 0.0,
   "solar_ratio": null,
   "solar_curtailed": false,
-  "solar_curtail_reason": "eg4_stale",
+  "solar_curtail_reason": "no_curtailment",
   "solar_forecast_ratio": null,
   "solar_color": "neutral",
   "solar_radiance_pct": null,
@@ -380,17 +395,17 @@
   "wildcat_hours_to_full": null,
   "wildcat_full_text": "Not charging",
   "wildcat_full_cal_iso": "2026-12-30T20:56-08:00",
-  "printroom_soc_est_pct": 49.7,
+  "printroom_soc_est_pct": 49.0,
   "printroom_hours_to_full": null,
   "printroom_full_text": "Not charging",
   "printroom_full_cal_iso": "2026-12-30T20:54-08:00",
-  "yurt_eod_soc_pct": 45.9,
-  "yurt_hours_to_cutoff": 450.5,
+  "yurt_eod_soc_pct": 45.6,
+  "yurt_hours_to_cutoff": 450.1,
   "yurt_sunrise_soc_pct": 40.1,
   "yurt_full_cal_iso": "2026-12-30T20:53-08:00",
   "yurt_shunt_v": 39.5,
   "yurt_shunt_v_iso": "2026-12-30T20:53-08:00",
-  "yurt_soc_est_pct": 40.9,
+  "yurt_soc_est_pct": 40.8,
   "yurt_hours_to_full": null,
   "yurt_full_text": "Not charging",
   "wildcat_batt_rate_kw": -0.03,
@@ -399,28 +414,28 @@
   "wildcat_hours_to_empty": null,
   "wildcat_rate_hours_to_full": null,
   "wildcat_rate_time_text": "steady",
-  "wildcat_batt_rate_window_min": 27.5,
-  "wildcat_batt_rate_samples": 11,
+  "wildcat_batt_rate_window_min": 28.5,
+  "wildcat_batt_rate_samples": 7,
   "wildcat_batt_rate_reset_iso": "2026-12-30T09:40-08:00",
   "wildcat_batt_rate_basis": "calibrated_wildcat_standby; fallback: Wildcat shunt older than 60 minutes",
   "wildcat_batt_rate_cal_iso": "2026-12-30T20:56-08:00",
   "printroom_batt_rate_kw": -1.755,
   "printroom_batt_rate_w": -1755,
   "printroom_batt_direction": "discharging",
-  "printroom_hours_to_empty": 25.5,
+  "printroom_hours_to_empty": 25.1,
   "printroom_rate_hours_to_full": null,
   "printroom_rate_time_text": "~25h to empty",
-  "printroom_batt_rate_window_min": 27.5,
-  "printroom_batt_rate_samples": 13,
+  "printroom_batt_rate_window_min": 29.6,
+  "printroom_batt_rate_samples": 8,
   "printroom_batt_rate_reset_iso": "2026-12-30T19:53-08:00",
   "printroom_batt_rate_basis": "estimated after generator stopped at 9:01 PM; heat pump 1.25 kW + house 0.39 kW",
   "printroom_batt_rate_cal_iso": "2026-12-30T20:54-08:00",
   "yurt_batt_rate_kw": -0.025,
   "yurt_batt_rate_w": -25,
   "yurt_batt_direction": "discharging",
-  "yurt_hours_to_empty": 446.6,
+  "yurt_hours_to_empty": 445.5,
   "yurt_rate_hours_to_full": null,
-  "yurt_rate_time_text": "~447h to empty",
+  "yurt_rate_time_text": "~446h to empty",
   "yurt_batt_rate_window_min": 0.0,
   "yurt_batt_rate_samples": 1,
   "yurt_batt_rate_reset_iso": "2026-12-30T19:21-08:00",
@@ -441,8 +456,8 @@
   "proj_24h_usd": 0.0,
   "proj_24h_prl": 0.0,
   "proj_24h_hashrate_ph": 0.0,
-  "proj_24h_prl_per_ph": 8.137,
-  "proj_24h_network_factor": 0.9993,
+  "proj_24h_prl_per_ph": 8.134,
+  "proj_24h_network_factor": 0.9988,
   "proj_24h_yield_days": [
     "2026-12-28",
     "2026-12-29",
@@ -467,8 +482,8 @@
   ],
   "downtime_24h_unintentional_h": {},
   "lost_24h_basis": "normal_full_power_v1",
-  "lost_24h_prl_per_ph_day": 8.137,
-  "lost_24h_price": 1.41,
+  "lost_24h_prl_per_ph_day": 8.134,
+  "lost_24h_price": 1.38,
   "miner_update_available": false,
   "miner_update_name": "OneZeroMiner",
   "miner_installed_version": "1.8.7",
@@ -485,7 +500,7 @@
   "power_save_tap_action": "reduce_power",
   "power_save_feasible": true,
   "power_save_reduce_ceiling_w": 160,
-  "power_save_reduce_hold_until_iso": "2027-01-05T08:33-08:00",
+  "power_save_reduce_hold_until_iso": "2027-01-05T08:40-08:00",
   "power_save_reduce_rigs": [
     {
       "key": "wildcat1",
@@ -553,7 +568,7 @@
     }
   ],
   "weather_plan_text": "Hold 160W",
-  "weather_plan_hold_until_iso": "2027-01-05T08:33-08:00",
+  "weather_plan_hold_until_iso": "2027-01-05T08:40-08:00",
   "weather_plan_schedule": [
     {
       "date": "2026-12-31",
@@ -567,7 +582,7 @@
       "wildcat_day_w": 160,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-00:03 160"
+        "00:10-00:10 160"
       ]
     },
     {
@@ -582,7 +597,7 @@
       "wildcat_day_w": 160,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-00:03 160"
+        "00:10-00:10 160"
       ]
     },
     {
@@ -597,7 +612,7 @@
       "wildcat_day_w": 160,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-00:03 160"
+        "00:10-00:10 160"
       ]
     },
     {
@@ -612,7 +627,7 @@
       "wildcat_day_w": 160,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-00:03 160"
+        "00:10-00:10 160"
       ]
     },
     {
@@ -627,7 +642,7 @@
       "wildcat_day_w": 160,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-00:03 160"
+        "00:10-00:10 160"
       ]
     },
     {
@@ -642,10 +657,10 @@
       "wildcat_day_w": 220,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-08:33 160",
-        "08:33-08:48 190",
-        "08:48-15:33 220",
-        "15:33-00:03 160"
+        "00:10-08:40 160",
+        "08:40-15:25 220",
+        "15:25-15:40 190",
+        "15:40-00:10 160"
       ]
     },
     {
@@ -660,10 +675,9 @@
       "wildcat_day_w": 250,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-08:18 160",
-        "08:18-15:33 250",
-        "15:33-15:48 190",
-        "15:48-00:03 160"
+        "00:10-08:10 160",
+        "08:10-15:40 250",
+        "15:40-00:10 160"
       ]
     },
     {
@@ -678,10 +692,10 @@
       "wildcat_day_w": 250,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-08:18 160",
-        "08:18-15:33 250",
-        "15:33-15:48 220",
-        "15:48-00:03 160"
+        "00:10-08:10 160",
+        "08:10-08:25 220",
+        "08:25-15:40 250",
+        "15:40-00:10 160"
       ]
     },
     {
@@ -696,10 +710,10 @@
       "wildcat_day_w": 250,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-08:18 160",
-        "08:18-15:33 250",
-        "15:33-15:48 220",
-        "15:48-00:03 160"
+        "00:10-08:10 160",
+        "08:10-15:40 250",
+        "15:40-15:55 190",
+        "15:55-00:10 160"
       ]
     },
     {
@@ -714,10 +728,10 @@
       "wildcat_day_w": 250,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-08:18 160",
-        "08:18-15:33 250",
-        "15:33-15:48 220",
-        "15:48-00:03 160"
+        "00:10-08:10 160",
+        "08:10-15:40 250",
+        "15:40-15:55 190",
+        "15:55-00:10 160"
       ]
     },
     {
@@ -732,10 +746,9 @@
       "wildcat_day_w": 250,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-08:18 160",
-        "08:18-15:33 250",
-        "15:33-15:48 220",
-        "15:48-00:03 160"
+        "00:10-08:10 160",
+        "08:10-15:40 250",
+        "15:40-00:10 160"
       ]
     },
     {
@@ -750,11 +763,10 @@
       "wildcat_day_w": 220,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-08:18 160",
-        "08:18-08:33 190",
-        "08:33-15:33 220",
-        "15:33-15:48 190",
-        "15:48-00:03 160"
+        "00:10-08:25 160",
+        "08:25-08:40 190",
+        "08:40-15:40 220",
+        "15:40-00:10 160"
       ]
     },
     {
@@ -769,9 +781,10 @@
       "wildcat_day_w": 220,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-08:18 160",
-        "08:18-15:18 220",
-        "15:18-00:03 160"
+        "00:10-08:10 160",
+        "08:10-15:10 220",
+        "15:10-15:25 190",
+        "15:25-00:10 160"
       ]
     },
     {
@@ -786,11 +799,11 @@
       "wildcat_day_w": 250,
       "wildcat_night_w": 160,
       "wildcat_segments": [
-        "00:03-08:18 160",
-        "08:18-08:33 220",
-        "08:33-15:33 250",
-        "15:33-15:48 220",
-        "15:48-17:00 160"
+        "00:10-08:10 160",
+        "08:10-08:25 190",
+        "08:25-08:40 220",
+        "08:40-15:40 250",
+        "15:40-17:00 160"
       ]
     }
   ],
@@ -799,13 +812,13 @@
   "weather_plan_applied_iso": null,
   "weather_plan_soc_start": {
     "wildcat": 45.9,
-    "printroom": 49.7,
-    "whs": 40.9
+    "printroom": 49.0,
+    "whs": 40.8
   },
   "weather_plan_min_pct": {
     "wildcat": 45.5,
-    "printroom": 15.9,
-    "whs": 40.1
+    "printroom": 16.2,
+    "whs": 40.0
   },
   "weather_plan_wildcat_reserve": {
     "wildcat_reserve_pct": 40.0,
@@ -813,15 +826,15 @@
     "transfer_reserve_pct": 20.0,
     "transfer_reserve_kwh": 12.0,
     "reserve_kwh": 24.0,
-    "power_station_soc_pct": 49.7,
+    "power_station_soc_pct": 49.0,
     "cloudy_days_ahead": 5,
     "active": true,
     "sunny_immediate_clip_relief_pct": 0.0,
     "sunny_clip_transfer_credit_max": 0.85,
-    "why": "Power Station at 50%; 5 cloudy days in the 14-day forecast; Power Station low with multi-day clouds ahead"
+    "why": "Power Station at 49%; 5 cloudy days in the 14-day forecast; Power Station low with multi-day clouds ahead"
   },
   "bank_depletion": {
-    "made_iso": "2026-12-30T22:18-08:00",
+    "made_iso": "2026-12-30T22:40-08:00",
     "horizon_days": 14,
     "empty_threshold_pct": 0,
     "empty_label": "0% SOC (battery empty)",
@@ -829,11 +842,11 @@
     "generator_charger_off": false,
     "generator_charger_off_until_iso": null,
     "basis": "Forecast solar and current usage, with the Power Transfer policy actually in effect, and the 36V shed charger stopped once the Power Station is empty; the Hot Water Shed charger was manually turned off and stays off for the entire forecast. The Yurt rig is off (planned pause), so it is not counted as a Hot Water Shed load. The Hot Water Shed discharges only 25 W for the idle 36V water-heater inverter.",
-    "transfer_assumption": "Automatic storm refill applies until Jan 5 12:00 PM PT, while both Wildcat rigs remain off at the breaker. A refill can start at any hour and in any weather when the Power Station is below 40%, Wildcat is at least 42%, and Wildcat is at least 8 points above the Power Station. It stops when Wildcat reaches 40%, the Power Station reaches 70%, or Wildcat is at or below Power Station + 2. A fresh Wildcat voltage at or below 50.8 V stops it; starting requires more than 51.4 V when a fresh voltage is available. No transfer while the generator runs. Manual holds and voltage-cutoff holds pause automatic transfers. Refills use about 3.5 kW, day or night, matching the measured transfer rate. Between refills, standing daytime auto-balance still applies: 10:00 AM-3:30 PM PT, only while Wildcat PV is at least 1.5 kW and Wildcat is above about 50%. Storm refills end at Jan 5 12:00 PM PT. Next projected refill starts: Thu Dec 31 5:18 AM PT. The 36V shed charger stops in this projection once the Power Station is empty. Evening gaming allowance stays at 1.5 kW from 6:30 to 10:30 PM PT (about 6 kWh a night). The measured Power Station baseline is the median of recent non-transfer loads, and that median is an overnight reading after gaming ends; evening gaming readings of 4 kW or more were excluded as spikes, so the allowance is not already counted in the baseline.",
+    "transfer_assumption": "Automatic storm refill applies until Jan 5 12:00 PM PT, while both Wildcat rigs remain off at the breaker. A refill can start at any hour and in any weather when the Power Station is below 40%, Wildcat is at least 42%, and Wildcat is at least 8 points above the Power Station. It stops when Wildcat reaches 40%, the Power Station reaches 70%, or Wildcat is at or below Power Station + 2. A fresh Wildcat voltage at or below 50.8 V stops it; starting requires more than 51.4 V when a fresh voltage is available. No transfer while the generator runs. Manual holds and voltage-cutoff holds pause automatic transfers. Refills use about 3.5 kW, day or night, matching the measured transfer rate. Between refills, standing daytime auto-balance still applies: 10:00 AM-3:30 PM PT, only while Wildcat PV is at least 1.5 kW and Wildcat is above about 50%. Storm refills end at Jan 5 12:00 PM PT. Next projected refill starts: Thu Dec 31 5:40 AM PT. The 36V shed charger stops in this projection once the Power Station is empty. Evening gaming allowance stays at 1.5 kW from 6:30 to 10:30 PM PT (about 6 kWh a night). The measured Power Station baseline is the median of recent non-transfer loads, and that median is an overnight reading after gaming ends; evening gaming readings of 4 kW or more were excluded as spikes, so the allowance is not already counted in the baseline.",
     "override_active": false,
     "override_stop_reason": null,
     "override_stop_iso": null,
-    "projected_transfer_hours": 45.44,
+    "projected_transfer_hours": 45.58,
     "storm_refill": {
       "enabled": true,
       "until_iso": "2027-01-05T12:00-08:00",
@@ -841,129 +854,129 @@
       "projected_hours": 19.75,
       "events": [
         {
-          "iso": "2026-12-31T05:18-08:00",
+          "iso": "2026-12-31T05:40-08:00",
           "action": "start",
           "reason": "Power Station low and Wildcat has enough charge",
           "wildcat_soc_pct": 45.6,
-          "power_station_soc_pct": 37.6
+          "power_station_soc_pct": 37.3
         },
         {
-          "iso": "2026-12-31T06:18-08:00",
+          "iso": "2026-12-31T06:40-08:00",
           "action": "stop",
           "reason": "Wildcat reached 40%",
           "wildcat_soc_pct": 39.7,
-          "power_station_soc_pct": 39.6
+          "power_station_soc_pct": 39.4
         },
         {
-          "iso": "2026-12-31T09:48-08:00",
+          "iso": "2026-12-31T09:40-08:00",
           "action": "start",
           "reason": "Power Station low and Wildcat has enough charge",
-          "wildcat_soc_pct": 46.0,
-          "power_station_soc_pct": 37.1
+          "wildcat_soc_pct": 45.4,
+          "power_station_soc_pct": 37.4
         },
         {
-          "iso": "2026-12-31T11:18-08:00",
+          "iso": "2026-12-31T10:55-08:00",
+          "action": "stop",
+          "reason": "Wildcat <= Power Station + 2",
+          "wildcat_soc_pct": 44.5,
+          "power_station_soc_pct": 43.3
+        },
+        {
+          "iso": "2026-12-31T20:25-08:00",
+          "action": "start",
+          "reason": "Power Station low and Wildcat has enough charge",
+          "wildcat_soc_pct": 65.6,
+          "power_station_soc_pct": 39.8
+        },
+        {
+          "iso": "2026-12-31T23:55-08:00",
           "action": "stop",
           "reason": "Wildcat <= Power Station + 2",
           "wildcat_soc_pct": 45.0,
+          "power_station_soc_pct": 43.4
+        },
+        {
+          "iso": "2027-01-01T03:55-08:00",
+          "action": "start",
+          "reason": "Power Station low and Wildcat has enough charge",
+          "wildcat_soc_pct": 44.9,
+          "power_station_soc_pct": 36.7
+        },
+        {
+          "iso": "2027-01-01T04:55-08:00",
+          "action": "stop",
+          "reason": "Wildcat reached 40%",
+          "wildcat_soc_pct": 39.0,
+          "power_station_soc_pct": 38.7
+        },
+        {
+          "iso": "2027-01-01T09:10-08:00",
+          "action": "start",
+          "reason": "Power Station low and Wildcat has enough charge",
+          "wildcat_soc_pct": 42.8,
+          "power_station_soc_pct": 33.7
+        },
+        {
+          "iso": "2027-01-01T10:55-08:00",
+          "action": "stop",
+          "reason": "Wildcat <= Power Station + 2",
+          "wildcat_soc_pct": 45.9,
           "power_station_soc_pct": 44.2
         },
         {
-          "iso": "2026-12-31T20:33-08:00",
-          "action": "start",
-          "reason": "Power Station low and Wildcat has enough charge",
-          "wildcat_soc_pct": 64.1,
-          "power_station_soc_pct": 39.9
-        },
-        {
-          "iso": "2027-01-01T00:03-08:00",
-          "action": "stop",
-          "reason": "Wildcat <= Power Station + 2",
-          "wildcat_soc_pct": 43.6,
-          "power_station_soc_pct": 43.5
-        },
-        {
-          "iso": "2027-01-01T05:03-08:00",
-          "action": "start",
-          "reason": "Power Station low and Wildcat has enough charge",
-          "wildcat_soc_pct": 43.3,
-          "power_station_soc_pct": 35.1
-        },
-        {
-          "iso": "2027-01-01T05:48-08:00",
-          "action": "stop",
-          "reason": "Wildcat reached 40%",
-          "wildcat_soc_pct": 38.9,
-          "power_station_soc_pct": 36.6
-        },
-        {
-          "iso": "2027-01-01T09:03-08:00",
-          "action": "start",
-          "reason": "Power Station low and Wildcat has enough charge",
-          "wildcat_soc_pct": 42.4,
-          "power_station_soc_pct": 33.1
-        },
-        {
-          "iso": "2027-01-01T10:48-08:00",
-          "action": "stop",
-          "reason": "Wildcat <= Power Station + 2",
-          "wildcat_soc_pct": 44.4,
-          "power_station_soc_pct": 43.1
-        },
-        {
-          "iso": "2027-01-01T20:33-08:00",
+          "iso": "2027-01-01T20:40-08:00",
           "action": "start",
           "reason": "Power Station low and Wildcat has enough charge",
           "wildcat_soc_pct": 67.0,
-          "power_station_soc_pct": 39.9
+          "power_station_soc_pct": 39.5
         },
         {
-          "iso": "2027-01-02T00:18-08:00",
+          "iso": "2027-01-02T00:25-08:00",
           "action": "stop",
           "reason": "Wildcat <= Power Station + 2",
-          "wildcat_soc_pct": 44.9,
-          "power_station_soc_pct": 43.9
+          "wildcat_soc_pct": 45.0,
+          "power_station_soc_pct": 44.0
         },
         {
-          "iso": "2027-01-02T04:48-08:00",
+          "iso": "2027-01-02T04:55-08:00",
           "action": "start",
           "reason": "Power Station low and Wildcat has enough charge",
-          "wildcat_soc_pct": 44.7,
-          "power_station_soc_pct": 36.4
+          "wildcat_soc_pct": 44.8,
+          "power_station_soc_pct": 36.5
         },
         {
-          "iso": "2027-01-02T05:48-08:00",
+          "iso": "2027-01-02T05:55-08:00",
           "action": "stop",
           "reason": "Wildcat reached 40%",
-          "wildcat_soc_pct": 38.8,
+          "wildcat_soc_pct": 38.9,
           "power_station_soc_pct": 38.5
         },
         {
-          "iso": "2027-01-02T09:18-08:00",
+          "iso": "2027-01-02T09:25-08:00",
           "action": "start",
           "reason": "Power Station low and Wildcat has enough charge",
-          "wildcat_soc_pct": 44.0,
-          "power_station_soc_pct": 35.4
+          "wildcat_soc_pct": 45.1,
+          "power_station_soc_pct": 36.0
         },
         {
-          "iso": "2027-01-02T11:18-08:00",
+          "iso": "2027-01-02T11:25-08:00",
           "action": "stop",
           "reason": "Wildcat <= Power Station + 2",
-          "wildcat_soc_pct": 50.5,
-          "power_station_soc_pct": 49.0
+          "wildcat_soc_pct": 51.5,
+          "power_station_soc_pct": 49.5
         },
         {
-          "iso": "2027-01-03T01:18-08:00",
+          "iso": "2027-01-03T01:25-08:00",
           "action": "start",
           "reason": "Power Station low and Wildcat has enough charge",
-          "wildcat_soc_pct": 75.9,
-          "power_station_soc_pct": 39.6
+          "wildcat_soc_pct": 76.1,
+          "power_station_soc_pct": 39.7
         },
         {
-          "iso": "2027-01-03T05:48-08:00",
+          "iso": "2027-01-03T05:55-08:00",
           "action": "stop",
           "reason": "Wildcat <= Power Station + 2",
-          "wildcat_soc_pct": 49.5,
+          "wildcat_soc_pct": 49.7,
           "power_station_soc_pct": 48.8
         }
       ]
@@ -977,7 +990,7 @@
         "reserve_iso": null,
         "reserve_hours": null,
         "min_soc_pct": 38.8,
-        "min_soc_iso": "2027-01-02T07:03-08:00"
+        "min_soc_iso": "2027-01-02T06:55-08:00"
       },
       "printroom": {
         "label": "Power Station",
@@ -986,8 +999,8 @@
         "empty_hours": null,
         "reserve_iso": null,
         "reserve_hours": null,
-        "min_soc_pct": 33.0,
-        "min_soc_iso": "2027-01-01T08:48-08:00"
+        "min_soc_pct": 33.6,
+        "min_soc_iso": "2027-01-01T08:40-08:00"
       },
       "yurt": {
         "label": "Hot Water Shed",
@@ -996,11 +1009,11 @@
         "empty_hours": null,
         "reserve_iso": null,
         "reserve_hours": null,
-        "min_soc_pct": 40.1,
-        "min_soc_iso": "2026-12-31T07:03-08:00",
+        "min_soc_pct": 40.0,
+        "min_soc_iso": "2026-12-31T06:55-08:00",
         "discharge_kw": 0.025,
-        "hours_left_at_idle": 446.6,
-        "forecast_text": "Hot Water Shed: 25 W idle load, about 447h left at that rate; forecast low 40.1%"
+        "hours_left_at_idle": 445.5,
+        "forecast_text": "Hot Water Shed: 25 W idle load, about 446h left at that rate; forecast low 40.0%"
       }
     }
   },
@@ -1025,12 +1038,12 @@
   "never_stop_rig_ids": [
     10972418
   ],
-  "grok_usage_pct": 31.3,
-  "grok_usage_observed_iso": "2026-12-30T20:57:46-08:00",
+  "grok_usage_pct": 40.1,
+  "grok_usage_observed_iso": "2026-12-30T22:39:19-08:00",
   "grok_usage_reset_iso": "2026-12-30T22:57:00-08:00",
   "grok_usage_runout": {
     "basis": "included",
-    "observed_iso": "2026-12-30T20:57:46-08:00",
+    "observed_iso": "2026-12-30T22:39:19-08:00",
     "reset_iso": "2026-12-30T22:57:00-08:00",
     "state": "lasts"
   },
@@ -1040,7 +1053,7 @@
     "reason": "Night, Wildcat 46% needs reserve. Switch currently OFF",
     "action": "Leave OFF",
     "wildcat_soc_pct": 45.9,
-    "power_station_soc_pct": 49.7,
+    "power_station_soc_pct": 49.0,
     "wildcat_solar_kw": 0.0,
     "wildcat_reserve_floor_pct": 40.0,
     "app_url": "smartlife://",
@@ -1050,7 +1063,7 @@
     "switch_error": null,
     "online": true,
     "h2o_heater_online": true,
-    "switch_updated_pt": "2026-12-30 10:14:53 PM PT"
+    "switch_updated_pt": "2026-12-30 10:36:36 PM PT"
   },
   "wildcat_pv_today_basis": "eg4_daily_pv",
   "printroom_pv_today_kwh": 7.8,
@@ -1058,9 +1071,9 @@
   "printroom_pv_today_detail": {
     "sunrise": "2026-12-30T06:54-08:00",
     "soc_sunrise": 19.4,
-    "soc_now": 49.7,
-    "stored_kwh": 27.25,
-    "load_kwh": 21.72,
+    "soc_now": 49.0,
+    "stored_kwh": 26.62,
+    "load_kwh": 22.22,
     "import_kwh": 36.61,
     "anchors": [
       "08:42",
@@ -1202,11 +1215,11 @@
       ],
       [
         "20:54",
-        "22:18",
-        -2.04,
-        1.97,
+        "22:40",
+        -2.67,
+        2.47,
         0.0,
-        -0.07
+        -0.2
       ]
     ]
   },
@@ -1215,9 +1228,9 @@
   "yurt_pv_today_detail": {
     "sunrise": "2026-12-30T06:54-08:00",
     "soc_sunrise": 25.2,
-    "soc_now": 40.9,
-    "stored_kwh": 4.28,
-    "load_kwh": 2.81,
+    "soc_now": 40.8,
+    "stored_kwh": 4.25,
+    "load_kwh": 2.82,
     "import_kwh": 10.05,
     "anchors": [
       "08:42",
@@ -1296,11 +1309,11 @@
       ],
       [
         "20:53",
-        "22:18",
-        -0.03,
+        "22:40",
+        -0.05,
         0.04,
         0.0,
-        0.01
+        -0.01
       ]
     ]
   },
@@ -1325,25 +1338,25 @@
   "farm_pv_today_kwh": 31.4,
   "farm_pv_today_complete": true,
   "watch_soc_wildcat": 46,
-  "watch_soc_printroom": 50,
+  "watch_soc_printroom": 49,
   "yurt_soc_pct": 41,
   "watch_soc_yurt": 41,
   "watch_solar_kw": 0.0,
-  "quantus_price_usd": 20.839,
-  "quantus_price_updated_iso": "2026-12-30T20:53:40-08:00",
-  "quantus_change_24h_pct": 34.54,
+  "quantus_price_usd": 20.9,
+  "quantus_price_updated_iso": "2026-12-30T22:36:32-08:00",
+  "quantus_change_24h_pct": 37.56,
   "eg4_readings": {
     "wildcat1": {
-      "read_iso": "2026-12-30T20:53-08:00",
+      "read_iso": "2026-12-30T22:35-08:00",
       "battery_v": 52.5,
       "pv_w": 0,
       "battery_charge_w": 0,
-      "battery_discharge_w": 62,
+      "battery_discharge_w": 60,
       "eps_load_w": 57,
       "pv_today_kwh": 12.7
     },
     "wildcat2": {
-      "read_iso": "2026-12-30T20:52-08:00",
+      "read_iso": "2026-12-30T22:35-08:00",
       "battery_v": 52.4,
       "pv_w": 0,
       "battery_charge_w": 0,
@@ -1352,8 +1365,8 @@
       "pv_today_kwh": 7.9
     }
   },
-  "prl_volume_24h_usd": 8037999.22,
-  "prl_volume_24h_updated_iso": "2026-12-31T04:53:35.000Z",
+  "prl_volume_24h_usd": 7718878.93,
+  "prl_volume_24h_updated_iso": "2026-12-31T06:36:14.000Z",
   "h2o_heater_today_kwh": 0.0,
   "water_propane_equiv_today_gal": 0.0,
   "water_propane_equiv_today_usd": 0.0,
@@ -1370,31 +1383,31 @@
   "propane_kwh_per_gal": 4.0,
   "generator_charge_kw": 4.0,
   "summary_24h": {
-    "built_pt": "10:18 PM",
-    "from_pt": "10:18 PM",
+    "built_pt": "10:40 PM",
+    "from_pt": "10:40 PM",
     "mining": {
-      "avg_ph": 0.965,
-      "prl": 7.6,
-      "usd": 10.6,
-      "price": 1.41,
-      "kwh": 27.0,
-      "uptime_pct": 20.5,
-      "lost_usd": 42.96,
-      "eff_th_w": 0.858,
-      "sdge_rate": 0.471,
-      "sdge_cost": 12.7,
-      "earn_per_kwh": 0.393,
+      "avg_ph": 0.931,
+      "prl": 7.0,
+      "usd": 9.4,
+      "price": 1.38,
+      "kwh": 26.0,
+      "uptime_pct": 20.1,
+      "lost_usd": 42.42,
+      "eff_th_w": 0.859,
+      "sdge_rate": 0.469,
+      "sdge_cost": 12.4,
+      "earn_per_kwh": 0.362,
       "rigs": [
         {
           "k": "yurt",
           "n": "Yurt",
-          "avg_ph": 0.965,
-          "up_pct": 82.6,
+          "avg_ph": 0.931,
+          "up_pct": 81.1,
           "mode": "160W heat",
-          "kwh": 27.3,
-          "prl": 7.6,
-          "usd": 10.6,
-          "lost_usd": 4.6,
+          "kwh": 26.3,
+          "prl": 7.0,
+          "usd": 9.4,
+          "lost_usd": 4.69,
           "cause": "hold + eco",
           "cause_kind": "hold"
         },
@@ -1420,7 +1433,7 @@
           "kwh": 0.0,
           "prl": 0.0,
           "usd": 0.0,
-          "lost_usd": 13.49,
+          "lost_usd": 13.2,
           "cause": "manual hold",
           "cause_kind": "hold"
         },
@@ -1433,7 +1446,7 @@
           "kwh": 0.0,
           "prl": 0.0,
           "usd": 0.0,
-          "lost_usd": 15.74,
+          "lost_usd": 15.4,
           "cause": "manual hold",
           "cause_kind": "hold"
         }
@@ -1464,7 +1477,7 @@
         {
           "k": "printroom",
           "n": "Print Room",
-          "now": 50.0,
+          "now": 49.0,
           "ago": 41,
           "ago_pt": "9:45 PM",
           "ago_day": "yday",
@@ -1509,10 +1522,10 @@
       "yurt_peak_kw": 2.2,
       "yurt_peak_pt": "12:37 PM"
     },
-    "net_kwh": 4.4,
+    "net_kwh": 5.4,
     "events": [
       {
-        "t": "10:18 PM",
+        "t": "10:40 PM",
         "e": "Print Room on manual hold all 24h (since Dec 27 1:39 PM)"
       },
       {
@@ -1586,7 +1599,7 @@
   "shed_charger_basis": "calibrated_from_dark_shunt",
   "shed_charger_note": "PS → shed charger ≈ 16.3 kWh today",
   "storm_propane": {
-    "made_iso": "2026-12-30T22:18-08:00",
+    "made_iso": "2026-12-30T22:40-08:00",
     "needed": false,
     "through_iso": null,
     "through_label": null,
@@ -1628,10 +1641,10 @@
       "cost_label": "full operating cost: propane incl. tax plus oil, parts, wear, battery and tax",
       "cold": "Forecast lows stay around 37-50F; full tanks can supply 6 kW, but vapor supply falls as small tanks drain, so swap or refill tanks when output drops. No cold fuel penalty is applied (none published)."
     },
-    "elapsed_s": 0.15
+    "elapsed_s": 0.18
   },
   "power_flow": {
-    "built_pt": "10:18 PM",
+    "built_pt": "10:40 PM",
     "solar": {
       "wildcat_kw": 0.0,
       "printroom_kw": 0.0,
@@ -1640,7 +1653,7 @@
       "night": true,
       "printroom_approx": true,
       "yurt_approx": true,
-      "wildcat_approx": true
+      "wildcat_approx": false
     },
     "banks": {
       "wildcat": {
@@ -1660,20 +1673,20 @@
           "reserve_iso": null,
           "reserve_hours": null,
           "min_soc_pct": 38.8,
-          "min_soc_iso": "2027-01-02T07:03-08:00"
+          "min_soc_iso": "2027-01-02T06:55-08:00"
         },
-        "voltage_v": 52.4,
-        "voltage_iso": "2026-12-30T20:56:03-08:00",
-        "voltage_time_pt": "8:56 PM",
-        "voltage_source": "shunt",
+        "voltage_v": 52.45,
+        "voltage_iso": "2026-12-30T22:35:00-08:00",
+        "voltage_time_pt": "10:35 PM",
+        "voltage_source": "eg4",
         "capacity_kwh": 60.0,
         "stored_kwh": 27.54
       },
       "printroom": {
-        "soc_pct": 49.7,
+        "soc_pct": 49.0,
         "rate_kw": -1.755,
         "direction": "discharging",
-        "hours_to_empty": 25.5,
+        "hours_to_empty": 25.1,
         "hours_to_full": null,
         "time_text": "~25h to empty",
         "rate_approx": true,
@@ -1685,15 +1698,15 @@
           "empty_hours": null,
           "reserve_iso": null,
           "reserve_hours": null,
-          "min_soc_pct": 33.0,
-          "min_soc_iso": "2027-01-01T08:48-08:00"
+          "min_soc_pct": 33.6,
+          "min_soc_iso": "2027-01-01T08:40-08:00"
         },
         "voltage_v": 53.08,
         "voltage_iso": "2026-12-30T20:54:57-08:00",
         "voltage_time_pt": "8:54 PM",
         "voltage_source": "shunt",
         "capacity_kwh": 90.0,
-        "stored_kwh": 44.73,
+        "stored_kwh": 44.1,
         "post_generator_estimate": {
           "heat_pump_kw": 1.25,
           "house_kw": 0.391,
@@ -1712,12 +1725,12 @@
         }
       },
       "yurt": {
-        "soc_pct": 40.9,
+        "soc_pct": 40.8,
         "rate_kw": -0.025,
         "direction": "discharging",
-        "hours_to_empty": 446.6,
+        "hours_to_empty": 445.5,
         "hours_to_full": null,
-        "time_text": "~447h to empty",
+        "time_text": "~446h to empty",
         "rate_approx": true,
         "rate_basis": "Hot Water Shed charger and Yurt rig inverter off; solar minus 25 W water-heater inverter idle load",
         "depletion": {
@@ -1727,18 +1740,18 @@
           "empty_hours": null,
           "reserve_iso": null,
           "reserve_hours": null,
-          "min_soc_pct": 40.1,
-          "min_soc_iso": "2026-12-31T07:03-08:00",
+          "min_soc_pct": 40.0,
+          "min_soc_iso": "2026-12-31T06:55-08:00",
           "discharge_kw": 0.025,
-          "hours_left_at_idle": 446.6,
-          "forecast_text": "Hot Water Shed: 25 W idle load, about 447h left at that rate; forecast low 40.1%"
+          "hours_left_at_idle": 445.5,
+          "forecast_text": "Hot Water Shed: 25 W idle load, about 446h left at that rate; forecast low 40.0%"
         },
         "voltage_v": 39.5,
         "voltage_iso": "2026-12-30T20:53:16-08:00",
         "voltage_time_pt": "8:53 PM",
         "voltage_source": "shunt",
         "capacity_kwh": 27.3,
-        "stored_kwh": 11.166
+        "stored_kwh": 11.138
       }
     },
     "rigs": {
@@ -1803,25 +1816,25 @@
   "prl_net": {
     "v": 2,
     "as_of": "2026-12-30T19:08:56-08:00",
-    "built": "2026-12-30T22:18:48-08:00",
+    "built": "2026-12-30T22:40:08-08:00",
     "holdings": {
-      "as_of": "2026-12-30T20:56:00-08:00",
-      "wallet_usd": 297.14,
-      "wallet_btc": 0.00578262,
+      "as_of": "2026-12-30T22:38:00-08:00",
+      "wallet_usd": 292.8,
+      "wallet_btc": 0.0057236,
       "prl": 128.61113082,
       "prl_free": 3.33093082,
       "prl_locked": 125.2802,
-      "prl_usd": 182.26,
+      "prl_usd": 178.17,
       "qtc": 5.581516,
-      "qtc_usd": 114.88,
+      "qtc_usd": 114.63,
       "st_btc": 0.0,
       "st_usdt": 0.0,
       "tangem_btc": 0.09437957,
       "tangem_as_of": "2026-12-28T21:47:00-08:00",
-      "today_pnl_usd": -10.53,
-      "today_pnl_pct": -3.42,
-      "prl_price": 1.4199,
-      "btc_price": 51171.0
+      "today_pnl_usd": -14.89,
+      "today_pnl_pct": -4.84,
+      "prl_price": 1.3884,
+      "btc_price": 51125.0
     },
     "strategy": {
       "stance": "HOLD / DCA",
@@ -2095,8 +2108,8 @@
     "pnl": {
       "source": "SafeTrade PNL analysis (All Accounts, USD)",
       "as_of": "2026-12-30T19:08:56-08:00",
-      "btc_price_usd": 51171.0,
-      "btc_price_as_of": "2026-12-30T22:18:41-08:00",
+      "btc_price_usd": 51125.0,
+      "btc_price_as_of": "2026-12-30T22:40:00-08:00",
       "ranges": [
         {
           "label": "Last 7 Days",
@@ -2105,7 +2118,7 @@
           "end_date": "2026-12-30",
           "safetrade_cumulative_pnl_usd": -61.41,
           "safetrade_period_pnl_usd": -82.97,
-          "safetrade_pnl_btc_converted": -0.00120009,
+          "safetrade_pnl_btc_converted": -0.00120117,
           "kryptex": {
             "rows": 8,
             "first_date": "2026-12-23",
@@ -2123,7 +2136,7 @@
           "end_date": "2026-12-30",
           "safetrade_cumulative_pnl_usd": 250.68,
           "safetrade_period_pnl_usd": 229.12,
-          "safetrade_pnl_btc_converted": 0.00489887,
+          "safetrade_pnl_btc_converted": 0.00490328,
           "kryptex": {
             "rows": 30,
             "first_date": "2026-12-01",
@@ -2141,7 +2154,7 @@
           "end_date": "2026-12-30",
           "safetrade_cumulative_pnl_usd": 270.41,
           "safetrade_period_pnl_usd": 248.85,
-          "safetrade_pnl_btc_converted": 0.00528444,
+          "safetrade_pnl_btc_converted": 0.00528919,
           "kryptex": {
             "rows": 75,
             "first_date": "2026-10-15",
@@ -2306,7 +2319,7 @@
     "window_per_bank": 10,
     "min_samples": 3,
     "method": "Rolling MAE of predicted vs measured shunt SOC (last 10 readings per bank)",
-    "updated_iso": "2026-12-30T22:18:47-08:00",
+    "updated_iso": "2026-12-30T22:40:06-08:00",
     "banks": {
       "wildcat": {
         "label": "Wildcat",
@@ -2544,26 +2557,26 @@
     }
   },
   "herominers_pipeline": {
-    "fetched_iso": "2026-12-30T22:18:11-08:00",
+    "fetched_iso": "2026-12-30T22:39:11-08:00",
     "stale": false,
     "reward_scheme": "pps+",
-    "confirmed_prl": 0.80048041,
-    "unconfirmed_prl": 5.619e-05,
-    "pending_blocks": 2,
+    "confirmed_prl": 0.80048936,
+    "unconfirmed_prl": 4.724e-05,
+    "pending_blocks": 1,
     "maturity_depth": 100,
-    "block_seconds": 198.21,
+    "block_seconds": 196.22,
     "next_maturing_block": {
-      "height": 164337,
-      "confirmations": 98,
-      "remaining_blocks": 2,
-      "estimated_mature_iso": "2026-12-30T22:25:25-08:00"
+      "height": 164350,
+      "confirmations": 93,
+      "remaining_blocks": 7,
+      "estimated_mature_iso": "2026-12-30T23:03:01-08:00"
     },
     "min_payout_prl": 1.0,
     "payout_held_back": null,
     "last_matured_block": {
-      "height": 164320,
-      "time_iso": "2026-12-30T16:33:11-08:00",
-      "reward_prl": 2058.03641418
+      "height": 164337,
+      "time_iso": "2026-12-30T17:18:27-08:00",
+      "reward_prl": 2058.01124292
     },
     "last_payment": {
       "time_iso": "2026-12-30T16:22:56-08:00",
@@ -2584,7 +2597,7 @@
     "next_payout_estimate_prl": null
   },
   "vault_exchange": {
-    "updated_at": "2026-12-30T20:56:00-08:00",
+    "updated_at": "2026-12-30T22:38:00-08:00",
     "cap_prl": 240.0,
     "cap_basis": "about 7 days of full-farm mining at 33.8 PRL/day (Dec 27, 2026)",
     "open_orders": 4.0,
@@ -2722,12 +2735,12 @@
   },
   "btc_conversion": null,
   "btc_conversion_last": null,
-  "wildcat_eg4_v_iso": "2026-12-30T20:52-08:00",
+  "wildcat_eg4_v_iso": "2026-12-30T22:35-08:00",
   "wildcat_shunt_v": 52.4,
   "wildcat_shunt_v_iso": "2026-12-30T20:56:03-08:00",
   "wildcat_shunt_amps": -2.31,
   "wildcat_display_v": 52.4,
-  "wildcat_display_v_source": "shunt",
+  "wildcat_display_v_source": "eg4",
   "wildcat_display_trend": "",
   "mine_gpu_cards": {
     "yurt": [
@@ -2835,16 +2848,16 @@
       }
     ]
   },
-  "prl_round_effort_pct": 247.2,
-  "prl_luck_last10_pct": 110.5,
+  "prl_round_effort_pct": 5.9,
+  "prl_luck_last10_pct": 134.4,
   "prl_latest_block": {
-    "height": 164403,
+    "height": 164442,
     "status": "pending",
-    "effort_pct": 55.8
+    "effort_pct": 321.1
   },
-  "prl_diff_baseline": 4598803383456.0,
-  "prl_diff_change_24h_pct": 0.6,
-  "prl_diff_history_n": 263,
+  "prl_diff_baseline": 4598812555528.0,
+  "prl_diff_change_24h_pct": 0.5,
+  "prl_diff_history_n": 264,
   "solar_forecast_scale": 0.674,
   "solar_forecast_scale_basis": {
     "method": "energy",
@@ -2852,12 +2865,12 @@
     "actual_kwh": 20.6,
     "expected_kwh": 32.52,
     "raw_ratio": 0.674,
-    "reading_iso": "2026-12-30T20:53-08:00",
+    "reading_iso": "2026-12-30T22:35-08:00",
     "scale": 0.674
   },
   "solar_forecast_mppt_share": 0.1524,
   "gaming_hours_tonight": 6.0,
-  "gaming_budget_text": "Gaming tonight: up to 6 h for all 4 PCs (Power Station 50%, Wildcat 46%; tomorrow cloudy, 5 cloudy days ahead). Turn Power Transfer on while you play; stop at Wildcat 20% or when the banks even out.",
+  "gaming_budget_text": "Gaming tonight: up to 6 h for all 4 PCs (Power Station 49%, Wildcat 46%; tomorrow cloudy, 5 cloudy days ahead). Turn Power Transfer on while you play; stop at Wildcat 20% or when the banks even out.",
   "gaming_budget_basis": {
     "gaming_on_generator": {
       "source": "storm_propane.with_gaming",
@@ -2872,9 +2885,9 @@
     },
     "power_transfer_on": true,
     "inputs": {
-      "calculated_at": "2026-12-30T22:18:50-08:00",
-      "feed_updated_at": "2026-12-30T22:18:39-08:00",
-      "power_station_soc_pct": 49.7,
+      "calculated_at": "2026-12-30T22:40:09-08:00",
+      "feed_updated_at": "2026-12-30T22:39:59-08:00",
+      "power_station_soc_pct": 49.0,
       "wildcat_soc_pct": 45.9,
       "soc_sources": {
         "wildcat": "wildcat_soc_est_pct",
@@ -2885,7 +2898,7 @@
       "power_station_rate_kw": -1.755,
       "wildcat_rate_kw": -0.03,
       "gaming_kw": 2.0,
-      "gaming_start": "2026-12-30T22:18-08:00",
+      "gaming_start": "2026-12-30T22:40-08:00",
       "next_sunrise": "2026-12-31T06:54-08:00",
       "horizon_end": "2027-01-05T06:55-08:00",
       "power_station_base_kw": 1.403,
@@ -2928,33 +2941,33 @@
     },
     "hours_without_transfer": 0.0,
     "sunrise_without_gaming": {
-      "power_station_pct": 39.3,
-      "wildcat_pct": 39.3
+      "power_station_pct": 39.2,
+      "wildcat_pct": 39.2
     },
     "sunrise_with_gaming": {
-      "power_station_pct": 30.6,
-      "wildcat_pct": 30.6
+      "power_station_pct": 30.5,
+      "wildcat_pct": 30.5
     },
     "projected_sunrises": {
       "2026-12-31": {
-        "power_station_pct": 30.6,
-        "wildcat_pct": 30.6
+        "power_station_pct": 30.5,
+        "wildcat_pct": 30.5
       },
       "2027-01-01": {
         "power_station_pct": 30.9,
         "wildcat_pct": 30.9
       },
       "2027-01-02": {
-        "power_station_pct": 34.5,
-        "wildcat_pct": 34.5
+        "power_station_pct": 34.7,
+        "wildcat_pct": 34.7
       },
       "2027-01-03": {
-        "power_station_pct": 47.3,
-        "wildcat_pct": 47.3
+        "power_station_pct": 47.5,
+        "wildcat_pct": 47.5
       },
       "2027-01-04": {
-        "power_station_pct": 73.7,
-        "wildcat_pct": 73.7
+        "power_station_pct": 73.8,
+        "wildcat_pct": 73.8
       },
       "2027-01-05": {
         "power_station_pct": 84.9,
@@ -2962,10 +2975,10 @@
       }
     },
     "minimum_pct": {
-      "wildcat": 29.8,
-      "printroom": 29.8
+      "wildcat": 29.7,
+      "printroom": 29.7
     },
-    "projected_transfer_sent_kwh": 115.86,
+    "projected_transfer_sent_kwh": 115.96,
     "baseline_shortfall": null,
     "forecast": [
       {
@@ -2974,15 +2987,15 @@
         "sky_pct": 88,
         "wildcat_solar_kwh": 0.0,
         "power_station_solar_kwh": 0.0,
-        "power_station_load_kwh": 2.37,
-        "wildcat_load_kwh": 0.05
+        "power_station_load_kwh": 1.87,
+        "wildcat_load_kwh": 0.04
       },
       {
         "date": "2026-12-31",
         "class": "cloudy",
         "sky_pct": 96,
-        "wildcat_solar_kwh": 20.43,
-        "power_station_solar_kwh": 17.73,
+        "wildcat_solar_kwh": 20.52,
+        "power_station_solar_kwh": 17.81,
         "power_station_load_kwh": 33.67,
         "wildcat_load_kwh": 0.71
       },
@@ -2990,8 +3003,8 @@
         "date": "2027-01-01",
         "class": "cloudy",
         "sky_pct": 98,
-        "wildcat_solar_kwh": 23.15,
-        "power_station_solar_kwh": 20.09,
+        "wildcat_solar_kwh": 23.24,
+        "power_station_solar_kwh": 20.17,
         "power_station_load_kwh": 33.67,
         "wildcat_load_kwh": 0.71
       },
@@ -3037,8 +3050,8 @@
     "observed_kw": 1.3,
     "observed_at_f": 45.0,
     "minimum_pct": {
-      "wildcat": 33.1,
-      "printroom": 33.1
+      "wildcat": 33.0,
+      "printroom": 33.0
     },
     "baseline_shortfall": null
   },
@@ -3050,7 +3063,7 @@
       "status": "deficit",
       "text": "+16.5 kWh before critical",
       "failure_time": null,
-      "calculated_at": "2026-12-30T22:18:58-08:00",
+      "calculated_at": "2026-12-30T22:40:17-08:00",
       "forecast_case": "cloudy_weaker_solar",
       "solar_safety_factor": 0.9,
       "next_sunrise_iso": "2026-12-31T06:54-08:00",
@@ -3061,24 +3074,24 @@
         "power_station": {
           "label": "Power Station",
           "capacity_kwh": 90.0,
-          "start_soc_pct": 49.7,
-          "lowest_kwh": 34.643,
-          "lowest_soc_pct": 38.49,
-          "lowest_iso": "2026-12-31T08:18-08:00",
+          "start_soc_pct": 49.0,
+          "lowest_kwh": 34.62,
+          "lowest_soc_pct": 38.47,
+          "lowest_iso": "2026-12-31T08:10-08:00",
           "floor_kwh": 22.5,
           "floor_pct": 25.0,
           "source": "heat_pump_auto.EMERGENCY_PS; heat pump auto-stops",
           "margin_kwh": 12.1,
-          "solar_recovery_iso": "2026-12-31T08:18-08:00",
+          "solar_recovery_iso": "2026-12-31T08:10-08:00",
           "solar_recovery_reached": true
         },
         "wildcat": {
           "label": "Wildcat",
           "capacity_kwh": 60.0,
           "start_soc_pct": 45.9,
-          "lowest_kwh": 23.095,
-          "lowest_soc_pct": 38.49,
-          "lowest_iso": "2026-12-31T08:18-08:00",
+          "lowest_kwh": 23.08,
+          "lowest_soc_pct": 38.47,
+          "lowest_iso": "2026-12-31T08:10-08:00",
           "floor_kwh": 24.0,
           "floor_pct": 40.0,
           "source": "charge_hold.json storm_refill_transfer",
@@ -3087,16 +3100,16 @@
           "lvd_v": 49.0,
           "lvd_pct": 10.0,
           "margin_kwh": -1.0,
-          "solar_recovery_iso": "2026-12-31T08:18-08:00",
+          "solar_recovery_iso": "2026-12-31T08:10-08:00",
           "solar_recovery_reached": true,
           "margin_to_lvd_kwh": 17.0
         },
         "hot_water_shed": {
           "label": "Hot Water Shed",
           "capacity_kwh": 27.3,
-          "start_soc_pct": 40.9,
-          "lowest_kwh": 10.949,
-          "lowest_soc_pct": 40.11,
+          "start_soc_pct": 40.8,
+          "lowest_kwh": 10.93,
+          "lowest_soc_pct": 40.04,
           "lowest_iso": "2026-12-31T07:00-08:00",
           "floor_kwh": 5.46,
           "floor_pct": 20.0,
@@ -3118,24 +3131,24 @@
           "power_station": {
             "label": "Power Station",
             "capacity_kwh": 90.0,
-            "start_soc_pct": 49.7,
-            "lowest_kwh": 26.781,
-            "lowest_soc_pct": 29.76,
-            "lowest_iso": "2026-12-31T08:18-08:00",
+            "start_soc_pct": 49.0,
+            "lowest_kwh": 26.758,
+            "lowest_soc_pct": 29.73,
+            "lowest_iso": "2026-12-31T08:10-08:00",
             "floor_kwh": 22.5,
             "floor_pct": 25.0,
             "source": "heat_pump_auto.EMERGENCY_PS; heat pump auto-stops",
             "margin_kwh": 4.2,
-            "solar_recovery_iso": "2026-12-31T08:18-08:00",
+            "solar_recovery_iso": "2026-12-31T08:10-08:00",
             "solar_recovery_reached": true
           },
           "wildcat": {
             "label": "Wildcat",
             "capacity_kwh": 60.0,
             "start_soc_pct": 45.9,
-            "lowest_kwh": 17.854,
-            "lowest_soc_pct": 29.76,
-            "lowest_iso": "2026-12-31T08:18-08:00",
+            "lowest_kwh": 17.839,
+            "lowest_soc_pct": 29.73,
+            "lowest_iso": "2026-12-31T08:10-08:00",
             "floor_kwh": 24.0,
             "floor_pct": 40.0,
             "source": "charge_hold.json storm_refill_transfer",
@@ -3144,16 +3157,16 @@
             "lvd_v": 49.0,
             "lvd_pct": 10.0,
             "margin_kwh": -6.2,
-            "solar_recovery_iso": "2026-12-31T08:18-08:00",
+            "solar_recovery_iso": "2026-12-31T08:10-08:00",
             "solar_recovery_reached": true,
             "margin_to_lvd_kwh": 11.8
           },
           "hot_water_shed": {
             "label": "Hot Water Shed",
             "capacity_kwh": 27.3,
-            "start_soc_pct": 40.9,
-            "lowest_kwh": 10.949,
-            "lowest_soc_pct": 40.11,
+            "start_soc_pct": 40.8,
+            "lowest_kwh": 10.93,
+            "lowest_soc_pct": 40.04,
             "lowest_iso": "2026-12-31T07:00-08:00",
             "floor_kwh": 5.46,
             "floor_pct": 20.0,
@@ -3170,7 +3183,7 @@
       },
       "audit": {
         "passed": true,
-        "sum_of_unrounded_bank_margins_kwh": 16.727,
+        "sum_of_unrounded_bank_margins_kwh": 16.67,
         "starting_soc_matches_feed": true,
         "gaming_hours_tonight": 6.0,
         "shared_gaming_hours": 6.0,
@@ -3180,16 +3193,16 @@
     },
     "gaming_4pc": {
       "label": "4 PCs · 2 h",
-      "kwh": 9.5,
+      "kwh": 9.4,
       "status": "surplus",
-      "text": "+9.5 kWh",
+      "text": "+9.4 kWh",
       "failure_time": null
     },
     "pcs": 4,
     "session_hours": 2,
     "gaming_kw": 2.0,
-    "gaming_start_iso": "2026-12-30T22:18-08:00",
-    "gaming_end_iso": "2026-12-31T00:18-08:00",
+    "gaming_start_iso": "2026-12-30T22:40-08:00",
+    "gaming_end_iso": "2026-12-31T00:40-08:00",
     "horizon_end_iso": "2027-01-05T06:55-08:00",
     "reserve_pct": 20.0,
     "banks": [
@@ -3223,7 +3236,7 @@
       "icon": "heat",
       "kw": 1.25,
       "duty": "while it would otherwise run",
-      "kwh_saved_horizon": 160.8,
+      "kwh_saved_horizon": 160.3,
       "needs_ok": false,
       "hours_by_pcs": {
         "1": 48.0,
@@ -3240,7 +3253,7 @@
       "icon": "charger",
       "kw": 0.993,
       "duty": "off while Hot Water Shed stays above 20%",
-      "kwh_saved_horizon": 127.7,
+      "kwh_saved_horizon": 127.35,
       "needs_ok": false,
       "hours_by_pcs": {
         "1": 48.0,
@@ -3256,14 +3269,14 @@
       "key": "rv_fridge_off",
       "label": "Unplug RV fridge",
       "icon": "fridge",
-      "kw": 0.125,
+      "kw": 0.15,
       "duty": "estimated average; already included in measured load",
-      "kwh_saved_horizon": 16.1,
+      "kwh_saved_horizon": 19.2,
       "needs_ok": false,
       "hours_by_pcs": {
         "1": 48.0,
-        "2": 33.5,
-        "3": 21.5,
+        "2": 44.0,
+        "3": 22.0,
         "4": 6.5
       },
       "shortfall_1h_kwh": 0.0,
@@ -3325,7 +3338,7 @@
       "kw": 1.25,
       "status": "not_needed",
       "deadline_iso": null,
-      "min_pct_now": 49.7,
+      "min_pct_now": 49.0,
       "min_pct_deadline": null,
       "text": "Heat pump is ON (~1.25 kW). OK to keep running; turning it off is not needed now.",
       "past_point": false,
@@ -3351,10 +3364,10 @@
       "label": "Unplug RV fridge (est.)",
       "icon": "fridge",
       "needs_ok": false,
-      "kw": 0.125,
+      "kw": 0.15,
       "status": "not_needed",
       "deadline_iso": null,
-      "min_pct_now": 39.4,
+      "min_pct_now": 39.5,
       "min_pct_deadline": null,
       "text": "Unplug RV fridge (est.): not needed; reserves are projected to hold.",
       "past_point": false,
@@ -3377,7 +3390,7 @@
     "forecast": {
       "power_station": {
         "pct": 54.3,
-        "kwh": 48.8,
+        "kwh": 48.9,
         "capacity_kwh": 90.0
       },
       "wildcat": {
@@ -3386,7 +3399,7 @@
         "capacity_kwh": 60.0
       },
       "water_heater_shed": {
-        "pct": 71.7,
+        "pct": 71.8,
         "kwh": 19.6,
         "capacity_kwh": 27.3
       }
@@ -3401,7 +3414,7 @@
           "mode": "power_station",
           "power_station_pct": 25,
           "wildcat_pct": 54.3,
-          "water_heater_shed_pct": 71.7,
+          "water_heater_shed_pct": 71.8,
           "combined_kwh": 55.1,
           "power_transfer_on": true,
           "minimum_pct": {
@@ -3413,7 +3426,7 @@
           "mode": "both",
           "power_station_pct": 36,
           "wildcat_pct": 36.0,
-          "water_heater_shed_pct": 71.7,
+          "water_heater_shed_pct": 71.8,
           "combined_kwh": 54.0,
           "power_transfer_on": true,
           "minimum_pct": {
@@ -3434,7 +3447,7 @@
           "mode": "power_station",
           "power_station_pct": 26,
           "wildcat_pct": 54.3,
-          "water_heater_shed_pct": 71.7,
+          "water_heater_shed_pct": 71.8,
           "combined_kwh": 56.0,
           "power_transfer_on": true,
           "minimum_pct": {
@@ -3446,7 +3459,7 @@
           "mode": "both",
           "power_station_pct": 37,
           "wildcat_pct": 37.0,
-          "water_heater_shed_pct": 71.7,
+          "water_heater_shed_pct": 71.8,
           "combined_kwh": 55.5,
           "power_transfer_on": true,
           "minimum_pct": {
@@ -3467,7 +3480,7 @@
           "mode": "power_station",
           "power_station_pct": 27,
           "wildcat_pct": 54.3,
-          "water_heater_shed_pct": 71.7,
+          "water_heater_shed_pct": 71.8,
           "combined_kwh": 56.9,
           "power_transfer_on": true,
           "minimum_pct": {
@@ -3479,7 +3492,7 @@
           "mode": "both",
           "power_station_pct": 38,
           "wildcat_pct": 38.0,
-          "water_heater_shed_pct": 71.7,
+          "water_heater_shed_pct": 71.8,
           "combined_kwh": 57.0,
           "power_transfer_on": true,
           "minimum_pct": {
@@ -3500,7 +3513,7 @@
           "mode": "power_station",
           "power_station_pct": 29,
           "wildcat_pct": 54.3,
-          "water_heater_shed_pct": 71.7,
+          "water_heater_shed_pct": 71.8,
           "combined_kwh": 58.7,
           "power_transfer_on": true,
           "minimum_pct": {
@@ -3512,7 +3525,7 @@
           "mode": "both",
           "power_station_pct": 39,
           "wildcat_pct": 39.0,
-          "water_heater_shed_pct": 71.7,
+          "water_heater_shed_pct": 71.8,
           "combined_kwh": 58.5,
           "power_transfer_on": true,
           "minimum_pct": {
@@ -3554,7 +3567,7 @@
       ]
     },
     "max_hours": 48.0,
-    "calculated_at": "2026-12-30T22:18:50-08:00",
+    "calculated_at": "2026-12-30T22:40:09-08:00",
     "floor_pct": {
       "printroom": 20.0,
       "wildcat": 20.0
@@ -3589,7 +3602,7 @@
     "oil_interval_months": 1,
     "oil_due_in_h": 16.89,
     "oil_due_date": "2027-01-30",
-    "updated_iso": "2026-12-30T22:18:58-08:00",
+    "updated_iso": "2026-12-30T22:40:17-08:00",
     "stop_iso_effective": "2026-12-30T21:01:00-08:00",
     "empty_at_iso": null,
     "empty_at_pt": null,
@@ -3694,7 +3707,7 @@
     "on": true,
     "kw": 1.25,
     "source": "heat pump device",
-    "checked_iso": "2026-12-30T22:18:58-08:00",
+    "checked_iso": "2026-12-30T22:40:17-08:00",
     "automatic": false
   },
   "gaming_shared_runtime": {
@@ -4400,7 +4413,7 @@
     }
   },
   "heat_pump_forecast": {
-    "hours": 128.6,
+    "hours": 128.2,
     "reaches_floor": false,
     "floor_pct": 25.0,
     "forecast_case": "cloudy_weaker_solar",
@@ -4410,11 +4423,11 @@
   "keep_off_savings": {
     "rv_fridge_off": {
       "label": "Unplug RV fridge",
-      "kw": 0.125,
-      "kwh_per_day": 3.0,
+      "kw": 0.15,
+      "kwh_per_day": 3.6,
       "bank": "power_station",
       "bank_capacity_kwh": 90.0,
-      "pct_per_day": 3.333333,
+      "pct_per_day": 4.0,
       "extra_4pc_hours": 0.5,
       "scenario_baseline_4pc_hours": 6.0,
       "scenario_4pc_hours": 6.5,
@@ -4424,29 +4437,32 @@
       "hypothetical": false,
       "scenario": "current",
       "label_state": "Current savings",
-      "forecast_horizon_h": 128.602778,
-      "kwh_saved_horizon": 16.075347,
+      "forecast_horizon_h": 128.2475,
+      "kwh_saved_horizon": 19.237125,
       "pct_per_day_unit": "percentage points",
-      "basis": "Unplug RV fridge: 0.125 kW average from gaming_rv_fridge.json: 3 kWh/day estimate for the old Dometic fridge in the 1989 Allegro; 3.000 kWh/day over 24 hours = 3.33% of the Power Station's 90 kWh. Extra four-PC gaming hours: reran gaming_budget.calculate, the shared four-PC forecast, with and without this load: 6 h → 6.5 h. The fridge is already included in the Power Station load.",
+      "basis": "Unplug RV fridge: 0.150 kW average from gaming_rv_fridge.json: 3.6 kWh/day estimate for the old Dometic fridge in the 1989 Allegro; 3.600 kWh/day over 24 hours = 4.00% of the Power Station's 90 kWh. Extra four-PC gaming hours: reran gaming_budget.calculate, the shared four-PC forecast, with and without this load: 6 h → 6.5 h. The fridge is already included in the Power Station load.",
       "current_savings": {
-        "kw": 0.125,
-        "kwh_per_day": 3.0,
-        "pct_per_day": 3.333333,
+        "kw": 0.15,
+        "kwh_per_day": 3.6,
+        "pct_per_day": 4.0,
         "extra_4pc_hours": 0.5
       },
       "config": {
         "enabled": true,
-        "kwh_per_day": 3.0,
-        "on": true
+        "kwh_per_day": 3.6,
+        "on": true,
+        "running_w": 300,
+        "duty_cycle_est": 0.5,
+        "source": "Dec 30 2026: ~300 W when running (measured on an old 1000 W inverter); duty cycle estimated 50% in winter, unverified"
       },
       "fridge_config": {
         "enabled": true,
         "on": true,
-        "kwh_per_day": 3.0,
-        "average_kw": 0.125,
+        "kwh_per_day": 3.6,
+        "average_kw": 0.15,
         "bank": "power_station"
       },
-      "text": "saves ~3.3% of Power Station/day (~3.0 kWh)"
+      "text": "saves ~4.0% of Power Station/day (~3.6 kWh)"
     },
     "shed_charger_off": {
       "label": "Hot Water Shed charger off",
@@ -4464,8 +4480,8 @@
       "hypothetical": true,
       "scenario": "if_running",
       "label_state": "If running",
-      "forecast_horizon_h": 128.602778,
-      "kwh_saved_horizon": 127.702558,
+      "forecast_horizon_h": 128.2475,
+      "kwh_saved_horizon": 127.349767,
       "pct_per_day_unit": "percentage points",
       "basis": "If running — Hot Water Shed charger off: 0.993 kW average from running charger estimate from build_watch_status.shed_charger_model (calibrated_from_dark_shunt); 23.832 kWh/day over 24 hours = 26.48% of the Power Station's 90 kWh. Extra four-PC gaming hours: reran gaming_budget.calculate, the shared four-PC forecast, with and without this load: 0 h → 6 h. Charger delivers 0.910 kW DC to the Hot Water Shed; turning it off stops that input, so the Yurt rig then relies on the shed battery and its solar. Assumes the charger would otherwise run continuously.",
       "current_savings": {
@@ -4493,8 +4509,8 @@
       "hypothetical": true,
       "scenario": "if_running",
       "label_state": "If running",
-      "forecast_horizon_h": 128.602778,
-      "kwh_saved_horizon": 127.702558,
+      "forecast_horizon_h": 128.2475,
+      "kwh_saved_horizon": 127.349767,
       "pct_per_day_unit": "percentage points",
       "basis": "If running — Hot Water Shed charger + Yurt stop: 0.993 kW average from running charger estimate from build_watch_status.shed_charger_model (calibrated_from_dark_shunt); 23.832 kWh/day over 24 hours = 26.48% of the Power Station's 90 kWh. Extra four-PC gaming hours: reran gaming_budget.calculate, the shared four-PC forecast, with and without this load: 0 h → 6 h. Yurt rig: 1.261 kW AC (last recorded running Yurt reading at Dec 30 4:53 PM PT) × 1.125 DC per AC = 1.419 kW from the Hot Water Shed. Savings are listed separately for each bank because the charger transfers energy between them; they must not be added together. The main figures are for Power Station. The Hot Water Shed figure is the Yurt load removed; compare with turning off only the charger. The separate 25 W water-heater inverter idle load remains. Stopping the Yurt rig requires approval.",
       "current_savings": {
@@ -4550,8 +4566,8 @@
       "hypothetical": false,
       "scenario": "current",
       "label_state": "Current savings",
-      "forecast_horizon_h": 128.602778,
-      "kwh_saved_horizon": 160.753472,
+      "forecast_horizon_h": 128.2475,
+      "kwh_saved_horizon": 160.309375,
       "pct_per_day_unit": "percentage points",
       "basis": "Heat pump off: 1.250 kW average from feed heat_pump_kw_est; 30.000 kWh/day over 24 hours = 33.33% of the Power Station's 90 kWh. Extra four-PC gaming hours: reran gaming_budget.calculate, the shared four-PC forecast, with and without this load: 6 h → 48 h+. The forecast stops at 48 hours, so this gain is a minimum. Electricity is counted directly; COP 2.9 describes heat delivered (about 3.62 kW thermal) and is not divided again. Assumes the current estimated draw continues for 24 hours.",
       "current_savings": {
@@ -4580,8 +4596,8 @@
       "hypothetical": true,
       "scenario": "if_running",
       "label_state": "If running",
-      "forecast_horizon_h": 128.602778,
-      "kwh_saved_horizon": 182.439116,
+      "forecast_horizon_h": 128.2475,
+      "kwh_saved_horizon": 181.93511,
       "pct_per_day_unit": "percentage points",
       "basis": "If running — Stop Yurt rig: 1.419 kW average from last recorded running Yurt reading at Dec 30 4:53 PM PT; 34.047 kWh/day over 24 hours = 124.71% of the Hot Water Shed's 27.3 kWh. Extra four-PC gaming hours: reran gaming_budget.calculate, the shared four-PC forecast, with and without this load: 6 h → 6 h. Stopping a Hot Water Shed load gives no separate gaming gain: the shared gaming forecast ignores Hot Water Shed energy.",
       "current_savings": {
@@ -4598,6 +4614,6 @@
     "ok": true,
     "fails": 0,
     "warns": 1,
-    "checked_iso": "2026-12-30T22:18:59-08:00"
+    "checked_iso": "2026-12-30T22:42:21-08:00"
   }
 }
