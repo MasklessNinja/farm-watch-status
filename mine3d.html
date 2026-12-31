@@ -567,9 +567,9 @@ var CAMERAS = {
     target: { x: 42, y: 3, z: 18 }
   },
   depot: {
-    // South side view so all four parked consists and their separate sidings are visible.
-    pos: { x: -90, y: 26, z: 54 },
-    target: { x: -92, y: 1.2, z: 10 }
+    // Straight-on yard view so all four parked cars sit on their own sidings.
+    pos: { x: -42, y: 18, z: 12 },
+    target: { x: -94, y: 2, z: 12 }
   }
 };
 var TOUR_STOPS = [
@@ -580,7 +580,7 @@ var TOUR_STOPS = [
   { label: "SafeTrade Vault", pos: { x: 22, y: 14, z: 44 }, target: { x: 24, y: 3, z: 18 }, hold: 4.5 },
   { label: "BTC Refinery", pos: { x: 56, y: 14, z: 44 }, target: { x: 54, y: 3, z: 18 }, hold: 4.5 },
   { label: "Tangem Cold Vault", pos: { x: 86, y: 14, z: 44 }, target: { x: 84, y: 3, z: 18 }, hold: 4.5 },
-  { label: "Rail Depot", pos: { x: -90, y: 26, z: 54 }, target: { x: -92, y: 1.2, z: 10 }, hold: 4.5 }
+  { label: "Rail Depot", pos: { x: -42, y: 18, z: 12 }, target: { x: -94, y: 2, z: 12 }, hold: 4.5 }
 ];
 
 // core/dataFeed.js
@@ -827,8 +827,9 @@ function parseSnapshot(raw) {
   const cloud = skyPct != null ? Math.max(0, Math.min(1, skyPct / 100)) : 0.35;
   let rain = 0;
   if (/heavy rain|storm|downpour/.test(lowShort)) rain = 0.85;
-  else if (/rain showers likely|rain/.test(lowShort)) rain = 0.5;
-  else if (/slight chance|chance rain|drizzle|sprinkle/.test(lowShort)) rain = 0.22;
+  else if (/chance|slight chance|drizzle|sprinkle/.test(lowShort) && /rain|shower/.test(lowShort)) rain = 0.16;
+  else if (/rain showers likely|showers likely/.test(lowShort)) rain = 0.42;
+  else if (/\brain\b|\bshowers\b/.test(lowShort)) rain = 0.36;
   const fog = /fog|mist/.test(lowShort) ? 0.32 : cloud * 0.06;
   const wind = /wind|gust|breez/.test(lowShort) ? 0.65 : 0.2 + cloud * 0.2;
   const hourPT = getPacificHour(d);
@@ -1054,7 +1055,49 @@ function markMeshesThatMoved(root, before) {
   });
   return dynamic;
 }
+var mapAverageCache = /* @__PURE__ */ new Map();
+function averageMapColor(map) {
+  if (!map || !map.image) return null;
+  if (mapAverageCache.has(map.uuid)) return mapAverageCache.get(map.uuid);
+  const img = map.image;
+  let avg = null;
+  try {
+    if (typeof document !== "undefined" && img.width && img.height) {
+      const canvas = document.createElement("canvas");
+      const w = Math.min(32, img.width);
+      const h = Math.min(32, img.height);
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 8) continue;
+        r += data[i];
+        g += data[i + 1];
+        b += data[i + 2];
+        n++;
+      }
+      if (n) avg = { r: r / n / 255, g: g / n / 255, b: b / n / 255 };
+    }
+  } catch (e) {
+    avg = null;
+  }
+  mapAverageCache.set(map.uuid, avg);
+  return avg;
+}
 function materialColor(material) {
+  if (material && material.map && material.color && material.color.getHex() === 16777215) {
+    const avg = averageMapColor(material.map);
+    if (avg) {
+      return {
+        r: avg.r * material.color.r,
+        g: avg.g * material.color.g,
+        b: avg.b * material.color.b
+      };
+    }
+  }
   if (material && material.color) return material.color;
   return { r: 1, g: 1, b: 1 };
 }
@@ -1102,6 +1145,8 @@ function bakeVertexColoredMeshes(THREE2, root, dynamic) {
     for (const child of node.children) {
       if (!canMerge(child, dynamic)) continue;
       const mat = child.material;
+      if (mat.map || mat.normalMap || mat.roughnessMap || mat.bumpMap || mat.emissiveMap || mat.onBeforeCompile !== THREE2.Material.prototype.onBeforeCompile) continue;
+      if (child.name === "TerrainMesh") continue;
       const emissive = mat.emissive && mat.emissive.getHex() !== 0 && (mat.emissiveIntensity == null || mat.emissiveIntensity > 0.15);
       if (mat.transparent && mat.opacity < 0.98) glassList.push(child);
       else if (emissive) glowList.push(child);
@@ -1152,17 +1197,71 @@ function bakeObjectToMeshes(THREE2, object, material) {
   mesh.receiveShadow = true;
   return mesh;
 }
-function subtreeIsStatic(obj, dynamic) {
-  let ok = true;
-  obj.traverse((o) => {
-    if (!ok) return;
-    if (o.isInstancedMesh || o.isSkinnedMesh || o.isSprite || o.isPoints || o.isLine) ok = false;
-    if (o.isMesh && !canMerge(o, dynamic)) ok = false;
+function materialSignature(mat) {
+  if (!mat) return "";
+  return [
+    mat.type || "",
+    mat.color ? mat.color.getHex() : 0,
+    mat.map ? mat.map.uuid : "",
+    mat.normalMap ? mat.normalMap.uuid : "",
+    mat.vertexColors ? 1 : 0,
+    mat.transparent ? 1 : 0,
+    mat.opacity == null ? 1 : mat.opacity,
+    mat.emissive ? mat.emissive.getHex() : 0,
+    mat.emissiveIntensity || 0,
+    mat.side || 0,
+    mat.flatShading ? 1 : 0
+  ].join("|");
+}
+function mergeGroupByMaterial(THREE2, group, dynamic) {
+  group.updateMatrixWorld(true);
+  const inv = group.matrixWorld.clone().invert();
+  const buckets = /* @__PURE__ */ new Map();
+  const meshes = [];
+  group.traverse((child) => {
+    if (child === group) return;
+    if (!canMerge(child, dynamic)) return;
+    let anc = child.parent;
+    let blocked = false;
+    while (anc && anc !== group) {
+      if (dynamic && dynamic.has(anc) || anc.userData && (anc.userData.noMerge || anc.userData.dynamic)) blocked = true;
+      anc = anc.parent;
+    }
+    if (blocked) return;
+    meshes.push(child);
+    const key = materialSignature(child.material) + "|" + (child.castShadow ? 1 : 0) + "|" + (child.receiveShadow ? 1 : 0);
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(child);
   });
-  return ok;
+  let mergedCount = 0;
+  for (const list of buckets.values()) {
+    if (list.length < 2) continue;
+    const geos = [];
+    for (const mesh of list) {
+      const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+      if (!g.getAttribute("normal")) g.computeVertexNormals();
+      const local = inv.clone().multiply(mesh.matrixWorld);
+      g.applyMatrix4(local);
+      geos.push(g);
+    }
+    const mergedGeo = mergeGeometries(THREE2, geos);
+    for (const g of geos) g.dispose();
+    if (!mergedGeo) continue;
+    const proto = list[0];
+    const merged = new THREE2.Mesh(mergedGeo, proto.material);
+    merged.name = (proto.name || "merged") + "_batch";
+    merged.castShadow = proto.castShadow;
+    merged.receiveShadow = proto.receiveShadow;
+    merged.frustumCulled = true;
+    group.add(merged);
+    for (const mesh of list) {
+      if (mesh.parent) mesh.parent.remove(mesh);
+    }
+    mergedCount++;
+  }
+  return mergedCount;
 }
 function flattenStaticSubtrees(THREE2, root, dynamic) {
-  const material = new THREE2.MeshStandardMaterial({ color: 16777215, vertexColors: true, roughness: 0.78, metalness: 0.12 });
   const groups = [];
   root.traverse((o) => {
     if (o !== root && (o.isGroup || o.type === "Group" || o.type === "Object3D") && !o.isMesh) groups.push(o);
@@ -1184,21 +1283,12 @@ function flattenStaticSubtrees(THREE2, root, dynamic) {
   for (const group of groups) {
     if (!group.parent) continue;
     if (group.userData && (group.userData.noMerge || group.userData.dynamic)) continue;
-    const sceneRoot = group.parent && group.parent.type === "Scene";
-    const scenery = /^Tree_/.test(group.name || "") || /^Animal_/.test(group.name || "") || group.name === "Hot Water Shed";
-    if (sceneRoot && !scenery && group.userData && typeof group.userData.update === "function") continue;
-    if (!subtreeIsStatic(group, dynamic)) continue;
     let meshCount = 0;
     group.traverse((o) => {
       if (o.isMesh) meshCount++;
     });
     if (meshCount < 2) continue;
-    const baked = bakeObjectToMeshes(THREE2, group, material);
-    if (!baked) continue;
-    const kids = group.children.slice();
-    for (const kid of kids) group.remove(kid);
-    group.add(baked);
-    flattened++;
+    if (mergeGroupByMaterial(THREE2, group, dynamic) > 0) flattened++;
   }
   return flattened;
 }
@@ -1252,6 +1342,145 @@ function mergeStaticMeshes(THREE2, root, dynamic) {
     }
   }
   return { mergedGroups, removed };
+}
+function unifyStaticMaterials(scene, dynamic) {
+  const canon = /* @__PURE__ */ new Map();
+  scene.traverse((mesh) => {
+    if (!canMerge(mesh, dynamic) || !mesh.material || Array.isArray(mesh.material)) return;
+    const m = mesh.material;
+    const key = [
+      m.type || "",
+      m.color ? m.color.getHex() : 0,
+      m.map ? m.map.uuid : "",
+      m.normalMap ? m.normalMap.uuid : "",
+      m.vertexColors ? 1 : 0,
+      m.transparent ? 1 : 0,
+      m.opacity == null ? 1 : Math.round(m.opacity * 100),
+      m.emissive ? m.emissive.getHex() : 0,
+      Math.round((m.emissiveIntensity || 0) * 20),
+      m.side || 0
+    ].join("|");
+    if (!canon.has(key)) canon.set(key, m);
+    else mesh.material = canon.get(key);
+  });
+}
+function mergeStaticWithinRoots(THREE2, scene, dynamic) {
+  unifyStaticMaterials(scene, dynamic);
+  scene.updateMatrixWorld(true);
+  const roots = scene.children.slice();
+  let merged = 0;
+  for (const root of roots) {
+    if (!root || root.name === "dyn_instance") continue;
+    const buckets = /* @__PURE__ */ new Map();
+    root.traverse((mesh) => {
+      if (!canMerge(mesh, dynamic)) return;
+      if (mesh.name === "TerrainMesh") return;
+      let p = mesh.parent;
+      let blocked = false;
+      while (p && p !== root) {
+        if (dynamic && dynamic.has(p) || p.userData && (p.userData.noMerge || p.userData.dynamic)) blocked = true;
+        p = p.parent;
+      }
+      if (blocked) return;
+      const key = [mesh.material.uuid, mesh.renderOrder || 0].join("|");
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(mesh);
+    });
+    const inv = root.matrixWorld.clone().invert();
+    for (const list of buckets.values()) {
+      if (list.length < 2) continue;
+      const geos = [];
+      for (const mesh of list) {
+        const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+        if (!g.getAttribute("normal")) g.computeVertexNormals();
+        g.applyMatrix4(inv.clone().multiply(mesh.matrixWorld));
+        geos.push(g);
+      }
+      const mergedGeo = mergeGeometries(THREE2, geos);
+      for (const g of geos) g.dispose();
+      if (!mergedGeo) continue;
+      const proto = list[0];
+      const batch = new THREE2.Mesh(mergedGeo, proto.material);
+      batch.name = "static_root_batch";
+      batch.castShadow = list.some((m) => m.castShadow);
+      batch.receiveShadow = list.some((m) => m.receiveShadow);
+      batch.renderOrder = proto.renderOrder;
+      batch.frustumCulled = true;
+      root.add(batch);
+      for (const mesh of list) {
+        if (mesh.parent) mesh.parent.remove(mesh);
+      }
+      merged++;
+    }
+  }
+  return merged;
+}
+function materialPaintKey(mat) {
+  if (!mat) return "";
+  return [
+    mat.type || "",
+    mat.color ? mat.color.getHex() : 0,
+    mat.map ? mat.map.uuid : "",
+    mat.vertexColors ? 1 : 0,
+    mat.transparent ? 1 : 0,
+    mat.opacity == null ? 1 : mat.opacity,
+    mat.emissive ? mat.emissive.getHex() : 0,
+    mat.emissiveIntensity || 0,
+    mat.side || 0
+  ].join("|");
+}
+function releaseDynamicInstances(scene) {
+  const held = scene.userData && scene.userData.dynamicInstances;
+  if (!held) return;
+  for (const batch of held) {
+    for (const src of batch.sources) src.visible = true;
+    if (batch.mesh.parent) batch.mesh.parent.remove(batch.mesh);
+  }
+  scene.userData.dynamicInstances = null;
+}
+function buildDynamicInstances(THREE2, scene) {
+  releaseDynamicInstances(scene);
+  const canon = /* @__PURE__ */ new Map();
+  const buckets = /* @__PURE__ */ new Map();
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.material || Array.isArray(o.material)) return;
+    if (!o.userData || !o.userData.noMerge) return;
+    if (o.name === "TerrainMesh" || /handling-gems/.test(o.name || "")) return;
+    if (o.material.transparent && (o.material.opacity == null || o.material.opacity < 0.98)) return;
+    const paint = o.geometry.uuid + "|" + materialPaintKey(o.material);
+    if (!canon.has(paint)) canon.set(paint, o.material);
+    else o.material = canon.get(paint);
+    if (!buckets.has(paint)) buckets.set(paint, []);
+    buckets.get(paint).push(o);
+  });
+  const held = [];
+  for (const sources of buckets.values()) {
+    if (sources.length < 4) continue;
+    const proto = sources[0];
+    const inst = new THREE2.InstancedMesh(proto.geometry, proto.material, sources.length);
+    inst.name = "dyn_instance";
+    inst.frustumCulled = false;
+    inst.castShadow = false;
+    inst.receiveShadow = false;
+    inst.instanceMatrix.setUsage(THREE2.DynamicDrawUsage);
+    for (const src of sources) src.visible = false;
+    scene.add(inst);
+    held.push({ mesh: inst, sources });
+  }
+  scene.userData.dynamicInstances = held;
+  syncDynamicInstances(scene);
+  return held.length;
+}
+function syncDynamicInstances(scene) {
+  const held = scene.userData && scene.userData.dynamicInstances;
+  if (!held || !held.length) return;
+  scene.updateMatrixWorld(true);
+  for (const batch of held) {
+    for (let i = 0; i < batch.sources.length; i++) {
+      batch.mesh.setMatrixAt(i, batch.sources[i].matrixWorld);
+    }
+    batch.mesh.instanceMatrix.needsUpdate = true;
+  }
 }
 
 // terrain/heightfield.js
@@ -1831,7 +2060,7 @@ function createTerrainTextures(THREE2, quality = "high") {
 // terrain/ground.js
 function createGroundMesh(THREE2, { hf, textures, quality = "high" }) {
   const size = 350;
-  const segMap = { low: 64, med: 96, medium: 96, high: 160 };
+  const segMap = { low: 48, med: 80, medium: 80, high: 160 };
   function buildGeometry(q) {
     const segs = segMap[q] || 180;
     const geo = new THREE2.PlaneGeometry(size, size, segs, segs);
@@ -1852,6 +2081,54 @@ function createGroundMesh(THREE2, { hf, textures, quality = "high" }) {
     }
     geo.computeVertexNormals();
     geo.setAttribute("aSiteMask", new THREE2.BufferAttribute(siteMasks, 4));
+    const nrm = geo.attributes.normal;
+    const colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const y = pos.getY(i);
+      const slope = Math.max(0, 1 - nrm.getY(i));
+      const pad = siteMasks[i * 4];
+      const river = siteMasks[i * 4 + 1];
+      const quarry = siteMasks[i * 4 + 2];
+      const track = siteMasks[i * 4 + 3];
+      let r = 0.46, g = 0.5, b = 0.28;
+      const dirt = Math.min(1, Math.max(slope * 2.4, Math.max(0, (y - 5) / 16)));
+      r = r * (1 - dirt) + 0.52 * dirt;
+      g = g * (1 - dirt) + 0.4 * dirt;
+      b = b * (1 - dirt) + 0.24 * dirt;
+      const rock = Math.min(1, Math.max((slope - 0.16) * 3.2, Math.max(0, (y - 14) / 18)));
+      r = r * (1 - rock) + 0.5 * rock;
+      g = g * (1 - rock) + 0.4 * rock;
+      b = b * (1 - rock) + 0.3 * rock;
+      if (pad > 0.2) {
+        r = 0.5;
+        g = 0.42;
+        b = 0.3;
+      }
+      if (track > 0.25) {
+        r = 0.4;
+        g = 0.37;
+        b = 0.32;
+      }
+      if (quarry > 0.25 && slope > 0.12) {
+        r = 0.55;
+        g = 0.42;
+        b = 0.3;
+      }
+      if (river > 0.25 && y < 1.2) {
+        r = 0.5;
+        g = 0.45;
+        b = 0.34;
+      }
+      if (y < hf.WATER_LEVEL + 0.35) {
+        r = 0.18;
+        g = 0.2;
+        b = 0.19;
+      }
+      colors[i * 3] = r;
+      colors[i * 3 + 1] = g;
+      colors[i * 3 + 2] = b;
+    }
+    geo.setAttribute("color", new THREE2.BufferAttribute(colors, 3));
     return geo;
   }
   const mat = new THREE2.MeshStandardMaterial({
@@ -1859,8 +2136,10 @@ function createGroundMesh(THREE2, { hf, textures, quality = "high" }) {
     roughness: 0.9,
     metalness: 0.04,
     bumpMap: textures.detailBump,
-    bumpScale: 0.18
+    bumpScale: 0.18,
+    vertexColors: false
   });
+  mat.userData.keepPainted = true;
   textures.detailBump.repeat.set(36, 36);
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRockMap = { value: textures.rockMap };
@@ -2176,13 +2455,13 @@ function createQuarries(THREE2, { config, textures, quality = "high", heightAt =
       for (let k = 0; k < sc.count; k++) {
         const u = k / Math.max(1, sc.count - 1) - 0.5;
         dummy.position.set(
-          r.rockPos.x + fx * (sc.along + (rng() - 0.5) * 0.35) + rx * (sc.side + u * sc.span),
-          sc.y + u * sc.span * sc.slopeY + (rng() - 0.5) * 0.2,
-          r.rockPos.z + fz * (sc.along + (rng() - 0.5) * 0.35) + rz * (sc.side + u * sc.span)
+          r.rockPos.x + fx * (sc.along - 1.25 + (rng() - 0.5) * 0.16) + rx * (sc.side + u * sc.span),
+          sc.y + u * sc.span * sc.slopeY + (rng() - 0.5) * 0.12,
+          r.rockPos.z + fz * (sc.along - 1.25 + (rng() - 0.5) * 0.16) + rz * (sc.side + u * sc.span)
         );
         dummy.rotation.set(rng() * Math.PI, faceYaw + (rng() - 0.5) * 0.8, rng() * Math.PI);
-        const s = 0.22 + rng() * 0.24;
-        dummy.scale.set(s * 1.4, s * 0.85, s);
+        const s = 0.14 + rng() * 0.12;
+        dummy.scale.set(s * 1.15, s * 0.7, s);
         dummy.updateMatrix();
         seamMatrices.push(dummy.matrix.clone());
       }
@@ -2196,13 +2475,13 @@ function createQuarries(THREE2, { config, textures, quality = "high", heightAt =
       { along: 0.15, side: 0.2, y: 5.8, scale: 0.82 }
     ];
     for (const cc of clusterCenters) {
-      const cx = r.rockPos.x + fx * cc.along + rx * cc.side;
-      const cz = r.rockPos.z + fz * cc.along + rz * cc.side;
+      const cx = r.rockPos.x + fx * (cc.along - 1.35) + rx * cc.side;
+      const cz = r.rockPos.z + fz * (cc.along - 1.35) + rz * cc.side;
       for (let k = 0; k < 4; k++) {
         dummy.position.set(
-          cx + (rng() - 0.5) * 0.7,
-          cc.y + (rng() - 0.5) * 0.45,
-          cz + (rng() - 0.5) * 0.7
+          cx + (rng() - 0.5) * 0.32,
+          cc.y + (rng() - 0.5) * 0.22,
+          cz + (rng() - 0.5) * 0.32
         );
         const outDir = new THREE2.Vector3(
           fx + (rng() - 0.5) * 0.85,
@@ -2210,8 +2489,8 @@ function createQuarries(THREE2, { config, textures, quality = "high", heightAt =
           fz + (rng() - 0.5) * 0.85
         ).normalize();
         dummy.quaternion.setFromUnitVectors(upVec, outDir);
-        const sc = cc.scale * (0.6 + rng() * 0.7);
-        dummy.scale.set(sc * 0.85, sc, sc * 0.85);
+        const sc = cc.scale * (0.34 + rng() * 0.28);
+        dummy.scale.set(sc * 0.7, sc * 0.72, sc * 0.7);
         dummy.updateMatrix();
         spireMatrices.push(dummy.matrix.clone());
       }
@@ -3117,7 +3396,7 @@ function createFoliageAndBoulders(THREE2, { config, hf, textures, quality = "hig
     const ratio = TIER_RATIO[q] !== void 0 ? TIER_RATIO[q] : 1;
     grassInst.count = q === "low" ? 0 : Math.floor(gCount * ratio);
     shrubInst.count = q === "low" ? 0 : Math.floor(sCount * ratio);
-    boulderInst.count = Math.floor(bCount * ratio);
+    boulderInst.count = Math.floor(bCount * (q === "low" ? 0.22 : ratio));
     const cast = q !== "low";
     shrubInst.castShadow = cast;
     boulderInst.castShadow = cast;
@@ -3199,6 +3478,11 @@ function createRiver(THREE2, { config, quality = "high" }) {
     transparent: true,
     opacity: 0.86
   });
+  const cheapWaterMat = new THREE2.MeshLambertMaterial({
+    color: 1860986,
+    emissive: 670284,
+    emissiveIntensity: 0.28
+  });
   const riverMesh = new THREE2.Mesh(geo, waterMat);
   riverMesh.receiveShadow = true;
   riverMesh.name = "RiverSurface";
@@ -3211,8 +3495,10 @@ function createRiver(THREE2, { config, quality = "high" }) {
     waterMat.emissiveIntensity = 0.2 + 0.07 * Math.sin(elapsed * 1.6);
   }
   function setQuality(q) {
+    riverMesh.material = q === "low" ? cheapWaterMat : waterMat;
     waterMat.normalScale.set(q === "low" ? 0.15 : 0.32, q === "low" ? 0.15 : 0.32);
   }
+  if (quality === "low") setQuality("low");
   return { group, riverMesh, update, setQuality };
 }
 
@@ -3654,7 +3940,7 @@ function generateNaturalSlots(center, count, seedBase, kind) {
   }
   return slots;
 }
-function createGemRenderer(THREE2, { gems, maxPrl = 1200, maxBtc = 600 } = {}) {
+function createGemRenderer(THREE2, { gems, maxPrl = 1200, maxBtc = 600, heightAt = null } = {}) {
   const mats = getHandlingMaterials(THREE2);
   const customPrl = resolveGemAsset(THREE2, gems && (gems.prl || (typeof gems === "function" ? gems : null)), "prl");
   const customBtc = resolveGemAsset(THREE2, gems && (gems.btc || (typeof gems === "function" ? gems : null)), "btc");
@@ -3736,10 +4022,12 @@ function createGemRenderer(THREE2, { gems, maxPrl = 1200, maxBtc = 600 } = {}) {
         const p = it.pos || center;
         const r = it.rot || { x: 0, y: i * 1.1, z: 0 };
         const baseLift = k === "btc" ? 0.05 : 0.16;
+        const ground = typeof heightAt === "function" ? heightAt(p.x, p.z) : 0;
+        const rawY = p.y || ground + baseLift;
         pushGem(
           k,
           p.x,
-          Math.max(baseLift, p.y || baseLift),
+          Math.max(ground + baseLift, Math.min(rawY, ground + 1.55)),
           p.z,
           r.x || 0,
           r.y || 0,
@@ -3762,7 +4050,9 @@ function createGemRenderer(THREE2, { gems, maxPrl = 1200, maxBtc = 600 } = {}) {
     }
     for (let i = 0; i < n; i++) {
       const s = cached[i];
-      pushGem(kind, s.x, s.y, s.z, s.rx, s.ry, s.rz, s.s, i * 7 % 9 / 9 - 0.5);
+      const ground = typeof heightAt === "function" ? heightAt(s.x, s.z) : center.y || 0;
+      const lift = Math.max(0.12, s.y - (center.y || 0));
+      pushGem(kind, s.x, ground + lift, s.z, s.rx, s.ry, s.rz, s.s, i * 7 % 9 / 9 - 0.5);
     }
   }
   function endFrame() {
@@ -4647,7 +4937,8 @@ function createHandling(THREE2, { config = {}, gems = null, options = {} } = {})
   const gemRenderer = createGemRenderer(THREE2, {
     gems,
     maxPrl: options.maxPrl || 1400,
-    maxBtc: options.maxBtc || 700
+    maxBtc: options.maxBtc || 700,
+    heightAt: options.heightAt || null
   });
   group.add(gemRenderer.group);
   const stationHandlers = /* @__PURE__ */ new Map();
@@ -4914,7 +5205,7 @@ function createHandling(THREE2, { config = {}, gems = null, options = {} } = {})
           gemRenderer.pushGem(
             tr.kind || "btc",
             fx + (tx - fx) * p,
-            1.2 + Math.sin(p * Math.PI) * 3.2,
+            1.15 + Math.sin(p * Math.PI) * 0.35,
             fz + (tz - fz) * p,
             0.1,
             elapsed * 2 + i,
@@ -4932,9 +5223,15 @@ function createHandling(THREE2, { config = {}, gems = null, options = {} } = {})
       const p = Math.max(0, Math.min(1, tr.progress || 0));
       const x = f.x + (t.x - f.x) * p;
       const z = f.z + (t.z - f.z) * p;
-      const startY = Math.max(0.8, f.y || 1.2);
-      const endY = Math.max(0.25, t.y || 0.35);
-      const y = startY * (1 - p * p) + endY * (p * p) + Math.sin(p * Math.PI) * 0.28;
+      const groundAt = typeof options.heightAt === "function" ? options.heightAt : function() {
+        return 0;
+      };
+      const startY = Math.max(groundAt(f.x, f.z) + 0.85, f.y || 1.2);
+      const endY = Math.max(groundAt(t.x, t.z) + 0.22, t.y || 0.35);
+      const y = Math.min(
+        Math.max(startY, endY) + 0.28,
+        startY * (1 - p * p) + endY * (p * p) + Math.sin(p * Math.PI) * 0.22
+      );
       gemRenderer.pushGem(
         tr.kind || "prl",
         x,
@@ -6137,13 +6434,16 @@ function detectDevice() {
   const isIPhone = /iPhone|iPod/i.test(ua);
   const isAndroid = /Android/i.test(ua);
   const isOldIPadPro = isIPad && shortSide >= 1e3 && shortSide <= 1040 && longSide >= 1340 && longSide <= 1380;
+  const iosMatch = /(?:iPhone )?OS (\d+)[_\.]/.exec(ua) || /iPadOS (\d+)/.exec(ua);
+  const iosMajor = iosMatch ? Number(iosMatch[1]) : 0;
+  const isOldIPad = isIPad && (isOldIPadPro || iosMajor > 0 && iosMajor <= 16);
   const isMobile = isIPad || isIPhone || isAndroid || w < 820;
-  return { ua, isIPad, isIPhone, isAndroid, isOldIPadPro, isMobile, dpr, w, h };
+  return { ua, isIPad, isIPhone, isAndroid, isOldIPadPro, isOldIPad, iosMajor, isMobile, dpr, w, h };
 }
 function initialQuality(device) {
   const forced = typeof location !== "undefined" && /(?:\?|&)quality=(low|med|high)/.exec(location.search || "");
   if (forced) return forced[1];
-  if (device.isOldIPadPro) return "low";
+  if (device.isOldIPad || device.isOldIPadPro) return "low";
   if (device.isIPhone || device.isAndroid) return "low";
   if (device.isIPad) return "med";
   if (device.isMobile) return "med";
@@ -6151,6 +6451,7 @@ function initialQuality(device) {
 }
 function pixelRatioFor(quality, device) {
   const dpr = device.dpr || 1;
+  if (device && device.isIPad) return 1;
   if (quality === "low") return Math.min(dpr, 1);
   if (quality === "med") return Math.min(dpr, 1.25);
   return Math.min(dpr, 2);
@@ -6490,7 +6791,7 @@ function seededRng5(seed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-function createGemPileManager(THREE2, scene) {
+function createGemPileManager(THREE2, scene, heightAt) {
   const prlGeo = new THREE2.OctahedronGeometry(0.28, 0);
   const prlMat = new THREE2.MeshStandardMaterial({
     color: 3462041,
@@ -6526,7 +6827,8 @@ function createGemPileManager(THREE2, scene) {
       const rad = Math.sqrt(rng()) * rMax;
       const x = pos.x + Math.cos(ang) * rad;
       const z = pos.z + Math.sin(ang) * rad;
-      const y = pos.y + 0.24 + Math.max(0, (1 - rad / 2.6) * (0.28 + layer * 0.28)) + rng() * 0.12;
+      const ground = typeof heightAt === "function" ? heightAt(x, z) : pos.y;
+      const y = ground + 0.18 + Math.max(0, (1 - rad / 2.6) * (0.22 + layer * 0.22)) + rng() * 0.08;
       slots.push({ x, y, z, rx: rng() * Math.PI, ry: rng() * Math.PI, rz: rng() * Math.PI, sc: 0.78 + rng() * 0.44 });
     }
     piles[id] = { inst, slots, maxGems, lastCount: -1 };
@@ -6571,19 +6873,13 @@ function createSoundEngine() {
       ctx = null;
       return;
     }
-    const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    const filt = ctx.createBiquadFilter();
-    filt.type = "lowpass";
-    filt.frequency.value = 340;
+    const bed = ctx.createOscillator();
+    bed.type = "sine";
+    bed.frequency.value = 146;
     windGain = ctx.createGain();
-    windGain.gain.value = 0.035;
-    src.connect(filt).connect(windGain).connect(ctx.destination);
-    src.start();
+    windGain.gain.value = 1e-4;
+    bed.connect(windGain).connect(ctx.destination);
+    bed.start();
   }
   function click(pitch = 160, vol = 0.09) {
     if (!ctx || !enabled) return;
@@ -6593,7 +6889,8 @@ function createSoundEngine() {
     osc.type = "triangle";
     osc.frequency.setValueAtTime(pitch, now);
     osc.frequency.exponentialRampToValueAtTime(48, now + 0.045);
-    g.gain.setValueAtTime(vol, now);
+    g.gain.setValueAtTime(1e-4, now);
+    g.gain.exponentialRampToValueAtTime(vol, now + 8e-3);
     g.gain.exponentialRampToValueAtTime(1e-3, now + 0.05);
     osc.connect(g).connect(ctx.destination);
     osc.start(now);
@@ -6606,9 +6903,9 @@ function createSoundEngine() {
         init();
         if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {
         });
-        if (windGain) windGain.gain.value = 0.035;
+        if (windGain) windGain.gain.setTargetAtTime(0.012, ctx.currentTime, 0.25);
       } else if (windGain) {
-        windGain.gain.value = 1e-4;
+        windGain.gain.setTargetAtTime(1e-4, ctx.currentTime, 0.2);
       }
     },
     update(dt, maxTrainSpeed) {
@@ -6791,7 +7088,7 @@ function bootMine3DInner(externalModules = {}) {
     console.warn("External FX failed, using fallback:", e);
     fx = createPlaceholderFX(THREE, { renderer, scene, camera });
   }
-  renderer.shadowMap.enabled = quality === "high";
+  renderer.shadowMap.enabled = quality === "high" && !device.isIPad;
   scene.traverse(function(o) {
     if (o.name === "FX_Weather" || o.name === "FX_Particles") o.visible = quality === "high";
   });
@@ -6822,6 +7119,10 @@ function bootMine3DInner(externalModules = {}) {
   scene.add(depotMesh);
   facilityMeshes.depot = depotMesh;
   markSelectable(depotMesh, { type: "depot", id: "depot", name: DEPOT.name });
+  const depotLight = new THREE.PointLight(16769720, 1.35, 46, 1.6);
+  depotLight.position.set(DEPOT.pos.x + 8, 7.5, DEPOT.pos.z);
+  depotLight.name = "DepotYardLight";
+  scene.add(depotLight);
   const bridgeS = F.createBridge(THREE, { length: 26 });
   bridgeS.position.set(-7, Math.max(0, heightAt(-20, 26), heightAt(6, 26)), 26);
   bridgeS.rotation.y = Math.PI / 2;
@@ -6837,7 +7138,7 @@ function bootMine3DInner(externalModules = {}) {
   const rng = seededRng5(2026);
   const animals = [];
   const trees = [];
-  const treeTarget = quality === "low" ? 22 : quality === "med" ? 36 : 52;
+  const treeTarget = quality === "low" ? 12 : quality === "med" ? 28 : 52;
   function slopeRise(x, z) {
     const y = heightAt(x, z);
     return Math.hypot(heightAt(x + 1.4, z) - y, heightAt(x, z + 1.4) - y);
@@ -6971,7 +7272,8 @@ function bootMine3DInner(externalModules = {}) {
     options: {
       maxPrl: quality === "low" ? 700 : 1400,
       maxBtc: quality === "low" ? 280 : 700,
-      renderPiles: true
+      renderPiles: true,
+      heightAt: renderedGroundY
     }
   });
   scene.add(handling.group);
@@ -6981,7 +7283,7 @@ function bootMine3DInner(externalModules = {}) {
       o.geometry.type = "PearlCrystalGeometry";
     }
   });
-  const stationGemPiles = createGemPileManager(THREE, scene);
+  const stationGemPiles = createGemPileManager(THREE, scene, renderedGroundY);
   for (const st of STATIONS) {
     if (String(st.unit).toUpperCase() !== "PRL") continue;
     const pileY = renderedGroundY(st.pilePos.x, st.pilePos.z);
@@ -7153,18 +7455,34 @@ function bootMine3DInner(externalModules = {}) {
   let flyAnim = null;
   let tourIndex = 0;
   let tourTimer = 0;
+  let orbitAngle = 0;
+  let orbitRadius = 48;
+  let orbitHeight = 28;
+  let orbitPaused = false;
+  let followParked = false;
   let timeOverride = null;
   let weatherOverride = null;
+  let appliedWeatherKey = "";
+  let demoMode = false;
+  let liveSnapshot = null;
   let currentSnapshot = parseSnapshot(null);
   let lastTrainsMoving = false;
+  let fpsVisible = false;
   const cheapMaterialCache = /* @__PURE__ */ new Map();
-  function lambertFrom(mat) {
+  function lambertFrom(mat, geometry) {
     if (!mat || mat.isShaderMaterial || mat.isMeshBasicMaterial || mat.isMeshLambertMaterial || mat.isPointsMaterial || mat.isLineBasicMaterial || mat.isSpriteMaterial) return mat;
-    if (cheapMaterialCache.has(mat.uuid)) return cheapMaterialCache.get(mat.uuid);
+    if (mat.userData && mat.userData.keepPainted) return mat;
+    const geoColors = !!(geometry && geometry.getAttribute && geometry.getAttribute("color"));
+    const cacheKey = mat.uuid + (geoColors ? ":vc" : "");
+    if (cheapMaterialCache.has(cacheKey)) return cheapMaterialCache.get(cacheKey);
+    const painted = mat.color ? mat.color.clone() : new THREE.Color(16777215);
+    if (!mat.map && !mat.vertexColors && !geoColors && painted.getHex() === 16777215 && mat.emissive && mat.emissive.getHex() !== 0 && (mat.emissiveIntensity == null || mat.emissiveIntensity >= 0.45)) {
+      painted.copy(mat.emissive);
+    }
     const next = new THREE.MeshLambertMaterial({
-      color: mat.color ? mat.color.clone() : new THREE.Color(16777215),
+      color: painted,
       map: mat.map || null,
-      vertexColors: !!mat.vertexColors,
+      vertexColors: !!mat.vertexColors || geoColors,
       transparent: !!mat.transparent,
       opacity: mat.opacity == null ? 1 : mat.opacity,
       side: mat.side,
@@ -7176,7 +7494,7 @@ function bootMine3DInner(externalModules = {}) {
       alphaMap: mat.alphaMap || null,
       flatShading: !!mat.flatShading
     });
-    cheapMaterialCache.set(mat.uuid, next);
+    cheapMaterialCache.set(cacheKey, next);
     return next;
   }
   function applyCheapPresentation(q) {
@@ -7194,30 +7512,96 @@ function bootMine3DInner(externalModules = {}) {
         return;
       }
       const src = o.userData.__origMat;
-      o.material = Array.isArray(src) ? src.map(lambertFrom) : lambertFrom(src);
+      if (o.name === "RiverSurface") return;
+      if (o.name === "TerrainMesh") {
+        if (!cheap) {
+          o.material = src;
+          return;
+        }
+        if (!cheapMaterialCache.has("terrain-lambert")) {
+          cheapMaterialCache.set("terrain-lambert", new THREE.MeshLambertMaterial({
+            color: 16777215,
+            vertexColors: true,
+            fog: true
+          }));
+        }
+        o.material = cheapMaterialCache.get("terrain-lambert");
+        return;
+      }
+      o.material = Array.isArray(src) ? src.map((m) => lambertFrom(m, o.geometry)) : lambertFrom(src, o.geometry);
     });
   }
-  function applyQuality(q, manual) {
-    let next = q || "med";
-    if (device.isOldIPadPro && next === "high") next = "med";
-    if (next === quality && manual) {
-      if (governor) governor.setQuality(quality, true);
-      return;
+  const cheapPropMat = new THREE.MeshLambertMaterial({ color: 16777215, vertexColors: true, fog: true });
+  function setPropCheap(root, cheap, meshName) {
+    if (!root) return;
+    if (cheap) {
+      if (!root.userData.__cheapMesh) {
+        const baked = bakeObjectToMeshes(THREE, root, cheapPropMat);
+        if (baked) {
+          baked.name = meshName;
+          baked.castShadow = false;
+          baked.receiveShadow = false;
+          root.userData.__cheapMesh = baked;
+          root.add(baked);
+        }
+      }
+      root.traverse(function(o) {
+        if (o.isMesh) o.visible = o === root.userData.__cheapMesh;
+      });
+    } else {
+      if (root.userData.__cheapMesh) root.userData.__cheapMesh.visible = false;
+      root.traverse(function(o) {
+        if (o.isMesh && o !== root.userData.__cheapMesh) o.visible = true;
+      });
     }
-    quality = next;
-    renderer.setPixelRatio(pixelRatioFor(quality, device));
-    renderer.shadowMap.enabled = quality === "high";
-    renderer.shadowMap.type = quality === "high" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-    if (fx.setQuality) fx.setQuality(quality === "med" ? "medium" : quality);
-    if (terrain.setQuality) terrain.setQuality(quality === "med" ? "med" : quality);
-    renderer.toneMapping = quality === "high" ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-    if (quality !== "high") scene.environment = null;
+  }
+  function applyCheapScenery(cheap) {
+    for (let i = 0; i < trees.length; i++) setPropCheap(trees[i], cheap, "tree_cheap");
+    for (let i = 0; i < animals.length; i++) setPropCheap(animals[i], cheap, "animal_cheap");
     scene.traverse(function(o) {
-      if (o.name === "FX_Weather" || o.name === "FX_Particles") o.visible = quality === "high";
+      if (o.name === "solar_array" || o.name === "battery_rack") setPropCheap(o, cheap, o.name + "_cheap");
     });
-    if (typeof applyCheapPresentation === "function") applyCheapPresentation(quality);
-    if (typeof regroundProps === "function") regroundProps();
-    if (manual && governor) governor.setQuality(quality, true);
+    scene.traverse(function(o) {
+      if (o.name !== "FX_PowerCable") return;
+      o.userData.hideBeads = quality === "low";
+      o.traverse(function(child) {
+        if (child.isInstancedMesh) child.visible = quality !== "low";
+      });
+    });
+  }
+  let applyingQuality = false;
+  function applyQuality(q, manual) {
+    if (applyingQuality) return;
+    let next = q || "med";
+    if ((device.isOldIPad || device.isOldIPadPro) && next !== "low" && !manual) next = "low";
+    if (device.isIPad && next === "high" && !manual) next = "med";
+    applyingQuality = true;
+    try {
+      quality = next;
+      renderer.shadowMap.enabled = quality === "high" && !device.isIPad;
+      renderer.shadowMap.type = quality === "high" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+      if (fx.setQuality) fx.setQuality(quality === "med" ? "medium" : quality);
+      renderer.setPixelRatio(pixelRatioFor(quality, device));
+      if (terrain.setQuality) terrain.setQuality(quality === "med" ? "med" : quality);
+      renderer.toneMapping = quality === "high" ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+      if (quality !== "high") scene.environment = null;
+      scene.traverse(function(o) {
+        if (o.name === "FX_Weather" || o.name === "FX_Particles") o.visible = quality === "high";
+        if (o.name === "steam_plume") o.visible = quality !== "low";
+        if (o.isPointLight) o.visible = quality !== "low";
+      });
+      if (typeof applyCheapPresentation === "function") applyCheapPresentation(quality);
+      if (typeof applyCheapScenery === "function") applyCheapScenery(quality !== "high");
+      if (typeof regroundProps === "function") regroundProps();
+      try {
+        buildDynamicInstances(THREE, scene);
+      } catch (e) {
+        console.warn("Dynamic instancing skipped:", e);
+      }
+      if (manual && governor) governor.setQuality(quality, true);
+    } finally {
+      applyingQuality = false;
+    }
   }
   const governor = createQualityGovernor({
     quality,
@@ -7225,6 +7609,7 @@ function bootMine3DInner(externalModules = {}) {
       applyQuality(next, false);
     }
   });
+  if (device.isOldIPad || device.isOldIPadPro) governor.setAuto(false);
   function flyTo(pos, target, duration = 1) {
     flyAnim = {
       startMs: performance.now(),
@@ -7235,20 +7620,81 @@ function bootMine3DInner(externalModules = {}) {
       toTarget: new THREE.Vector3(target.x, target.y, target.z)
     };
   }
+  function trainIsMoving(tr) {
+    if (!tr) return false;
+    if ((tr.speed || 0) > 0.35) return true;
+    return /moving|hauling|departing|returning|loading|unloading/.test(String(tr.status || ""));
+  }
+  function pickFollowTrain() {
+    const trains = (sim && sim.state && sim.state() || {}).trains || [];
+    const moving = trains.find(trainIsMoving);
+    if (moving) return { train: moving, parked: false };
+    let best = null;
+    let bestD = Infinity;
+    for (const tr of trains) {
+      if (!tr || !tr.pos) continue;
+      const d = Math.hypot(tr.pos.x - camera.position.x, tr.pos.z - camera.position.z);
+      if (d < bestD) {
+        bestD = d;
+        best = tr;
+      }
+    }
+    return { train: best, parked: true };
+  }
+  function beginOrbit() {
+    const dx = camera.position.x - controls.target.x;
+    const dz = camera.position.z - controls.target.z;
+    orbitRadius = Math.max(18, Math.hypot(dx, dz));
+    orbitHeight = Math.max(10, camera.position.y);
+    orbitAngle = Math.atan2(dx, dz);
+    orbitPaused = false;
+    controls.autoRotate = false;
+  }
+  function stepOrbit(dt) {
+    orbitAngle += Math.max(0, dt) * 0.42;
+    camera.position.x = controls.target.x + Math.sin(orbitAngle) * orbitRadius;
+    camera.position.z = controls.target.z + Math.cos(orbitAngle) * orbitRadius;
+    camera.position.y = orbitHeight;
+  }
+  function goTourStop(index) {
+    const stop = TOUR_STOPS[index];
+    if (!stop) return;
+    cameraMode = "tour";
+    tourIndex = index;
+    tourTimer = 0;
+    flyTo(stop.pos, stop.target, 1.4);
+    ui.toast && ui.toast("Tour: " + stop.label);
+    ui.setMode && ui.setMode("tour");
+  }
   function setCamera(mode) {
     cameraMode = mode || "overview";
+    followParked = false;
+    controls.autoRotate = false;
     if (cameraMode === "overview") {
       const p = window.innerWidth < window.innerHeight * 0.85 ? { x: -54, y: 66, z: 132 } : CAMERAS.overview.pos;
       flyTo(p, CAMERAS.overview.target, 1.3);
+    } else if (cameraMode === "orbit") {
+      beginOrbit();
+      ui.toast && ui.toast("Orbiting");
     } else if (CAMERAS[cameraMode]) {
       flyTo(CAMERAS[cameraMode].pos, CAMERAS[cameraMode].target, 1.3);
     } else if (cameraMode === "tour") {
-      tourIndex = 0;
-      tourTimer = 0;
-      flyTo(TOUR_STOPS[0].pos, TOUR_STOPS[0].target, 1.4);
-      ui.toast && ui.toast("Tour: " + TOUR_STOPS[0].label);
+      goTourStop(0);
     } else if (cameraMode === "follow") {
-      ui.toast && ui.toast("Following active train");
+      const picked = pickFollowTrain();
+      followParked = !!(picked && picked.parked);
+      if (picked && picked.train && picked.train.pos) {
+        const tr = picked.train;
+        const h = tr.heading || 0;
+        flyTo({
+          x: tr.pos.x - Math.sin(h) * 22 + 10,
+          y: 13,
+          z: tr.pos.z - Math.cos(h) * 22 + 12
+        }, { x: tr.pos.x, y: 2, z: tr.pos.z }, 1.1);
+        ui.toast && ui.toast(followParked ? "Following nearest parked train" : "Following active train");
+      } else {
+        ui.toast && ui.toast("No train to follow");
+      }
     }
     ui.setMode && ui.setMode(cameraMode);
   }
@@ -7311,7 +7757,7 @@ function bootMine3DInner(externalModules = {}) {
     return { id: meta.id, name: meta.name, details: {} };
   }
   function focus(id) {
-    cameraMode = "orbit";
+    cameraMode = "focus";
     const rig = RIGS.find((r) => r.id === id);
     if (rig) {
       flyTo({ x: rig.sitePos.x + 18, y: 15, z: rig.sitePos.z + 24 }, { x: rig.sitePos.x - 3, y: 2, z: rig.sitePos.z - 4 }, 1.2);
@@ -7368,6 +7814,13 @@ function bootMine3DInner(externalModules = {}) {
     setSound(on) {
       if (!externalModules.ui) sound.setEnabled(on);
     },
+    setDemo(on) {
+      setDemoMode(!!on);
+    },
+    setFpsVisible(on) {
+      fpsVisible = !!on;
+      if (ui && ui.setFps) ui.setFps(currentFps, fpsVisible);
+    },
     replay(eventId) {
       if (sim && sim.replay) {
         try {
@@ -7378,8 +7831,7 @@ function bootMine3DInner(externalModules = {}) {
       ui.toast && ui.toast("Replaying " + eventId);
     },
     setQuality(q) {
-      quality = q || "med";
-      applyQuality(quality, true);
+      applyQuality(q || "med", true);
     }
   };
   let ui;
@@ -7404,12 +7856,19 @@ function bootMine3DInner(externalModules = {}) {
     const p = eventPoint(e);
     downX = p.clientX;
     downY = p.clientY;
+    orbitPaused = true;
+    controls.autoRotate = false;
     if (cameraMode === "tour" || cameraMode === "overview") {
       flyAnim = null;
       cameraMode = "orbit";
+      beginOrbit();
+      orbitPaused = true;
+      controls.autoRotate = false;
     }
   });
   renderer.domElement.addEventListener(upEvt, (e) => {
+    if (cameraMode === "orbit") beginOrbit();
+    else orbitPaused = false;
     const p = eventPoint(e);
     if (Math.hypot(p.clientX - downX, p.clientY - downY) > 8) return;
     ptr.x = p.clientX / window.innerWidth * 2 - 1;
@@ -7455,15 +7914,91 @@ function bootMine3DInner(externalModules = {}) {
       if (!waiting) break;
     }
   }
-  startFeedPoller((snap, raw, source) => {
-    currentSnapshot = snap;
-    if (currentSnapshot) currentSnapshot.feedSource = source || null;
-    hasLiveFeed = true;
-    ui.update && ui.update(Object.assign({}, snap, { trainsMoving: lastTrainsMoving }));
-    if (snap && snap.weather) {
-      if (timeOverride == null && fx.setTime) fx.setTime(snap.weather.hourPT);
-      if (weatherOverride == null && fx.setWeather) fx.setWeather(snap.weather);
+  function weatherKey(w) {
+    if (!w) return "";
+    return [
+      Math.round((w.cloud || 0) * 20),
+      Math.round((w.rain || 0) * 20),
+      Math.round((w.fog || 0) * 20),
+      Math.round((w.wind || 0) * 20),
+      w.isDay === false ? "n" : "d"
+    ].join(":");
+  }
+  let appliedHour = null;
+  function applyLiveWeather(snap) {
+    if (!snap || !snap.weather) return;
+    if (timeOverride == null && fx.setTime) {
+      const h = snap.weather.hourPT;
+      if (appliedHour == null || Math.abs(appliedHour - h) > 0.02) {
+        appliedHour = h;
+        fx.setTime(h);
+      }
     }
+    if (weatherOverride == null && fx.setWeather) {
+      const key = weatherKey(snap.weather);
+      if (key !== appliedWeatherKey) {
+        appliedWeatherKey = key;
+        fx.setWeather(snap.weather);
+      }
+    }
+  }
+  function makeDemoSnapshot(base) {
+    const src = base || {};
+    const snap = Object.assign({}, src, {
+      demo: true,
+      weather: src.weather,
+      stations: src.stations,
+      generator: src.generator,
+      events: src.events,
+      totals: src.totals
+    });
+    snap.totals = Object.assign({}, src.totals || {}, {
+      farmPh: 6.4,
+      rigsOnline: 4,
+      rigsTotal: 4,
+      watts: 4400,
+      solarW: 1680
+    });
+    snap.rigs = RIGS.map(function(r) {
+      const live = (src.rigs || []).find(function(x) {
+        return x.id === r.id;
+      }) || {};
+      return {
+        id: r.id,
+        name: r.name,
+        status: "mining",
+        hashrate: 1.6,
+        watts: 1100,
+        soc: live.soc != null ? live.soc : 72,
+        solarW: 420,
+        earned24h: live.earned24h,
+        maxC: 68,
+        cards: r.cards,
+        mode: "hybrid"
+      };
+    });
+    return snap;
+  }
+  function setDemoMode(on) {
+    demoMode = !!on;
+    if (demoMode) {
+      currentSnapshot = makeDemoSnapshot(liveSnapshot || currentSnapshot);
+    } else if (liveSnapshot) {
+      currentSnapshot = liveSnapshot;
+    }
+    if (currentSnapshot) currentSnapshot.feedSource = demoMode ? "demo" : currentSnapshot.feedSource || null;
+    ui.update && ui.update(Object.assign({}, currentSnapshot, { trainsMoving: lastTrainsMoving, demo: demoMode }));
+    ui.setDemo && ui.setDemo(demoMode);
+    ui.toast && ui.toast(demoMode ? "Demo: all rigs mining" : "Back to live farm");
+  }
+  startFeedPoller((snap, raw, source) => {
+    liveSnapshot = snap;
+    if (liveSnapshot) liveSnapshot.feedSource = source || null;
+    currentSnapshot = demoMode ? makeDemoSnapshot(liveSnapshot) : liveSnapshot;
+    if (currentSnapshot) currentSnapshot.feedSource = demoMode ? "demo" : source || null;
+    hasLiveFeed = true;
+    ui.update && ui.update(Object.assign({}, currentSnapshot, { trainsMoving: lastTrainsMoving, demo: demoMode }));
+    applyLiveWeather(currentSnapshot);
     if (generatorPlant) {
       const gen = snap && snap.generator || {};
       generatorPlant.visible = !!gen.running;
@@ -7551,8 +8086,9 @@ function bootMine3DInner(externalModules = {}) {
       currentFps = Math.round(fpsFrames / fpsAccum);
       fpsFrames = 0;
       fpsAccum = 0;
+      if (ui && ui.setFps) ui.setFps(currentFps, fpsVisible);
     }
-    if (hasLiveFeed) sim.update(dt, currentSnapshot);
+    if (hasLiveFeed) sim.update(demoMode ? Math.min(1, dt * 2.2) : dt, currentSnapshot);
     const s = sim.state() || {};
     const trains = s.trains || [];
     const machines = {};
@@ -7597,8 +8133,8 @@ function bootMine3DInner(externalModules = {}) {
       tm.loco.rotation.y = tr.heading || 0;
       if (tm.loco.userData && tm.loco.userData.update) tm.loco.userData.update(dt, tr);
       if ((tr.speed || 0) > maxSpeed) maxSpeed = tr.speed;
-      if (tr.status === "moving" || tr.status === "departing" || tr.status === "returning" || tr.status === "loading" || tr.status === "unloading" || tr.status === "hauling") {
-        if (!followTrain || tr.status === "moving" || tr.status === "hauling") followTrain = tr;
+      if (trainIsMoving(tr)) {
+        if (!followTrain || (tr.speed || 0) >= (followTrain.speed || 0)) followTrain = tr;
       }
       if ((tr.speed || 0) > 2 && Math.random() < dt * 4 && fx.emit) {
         fx.emit("smoke", { x: tr.pos.x, y: 3.4, z: tr.pos.z });
@@ -7772,16 +8308,27 @@ function bootMine3DInner(externalModules = {}) {
       camera.position.lerpVectors(flyAnim.fromPos, flyAnim.toPos, ease);
       controls.target.lerpVectors(flyAnim.fromTarget, flyAnim.toTarget, ease);
       if (k >= 1) flyAnim = null;
-    } else if (cameraMode === "follow" && followTrain && followTrain.pos) {
-      const h = followTrain.heading || 0;
-      const desiredTarget = new THREE.Vector3(followTrain.pos.x, 2, followTrain.pos.z);
-      const desiredPos = new THREE.Vector3(
-        followTrain.pos.x - Math.sin(h) * 22 + 10,
-        13,
-        followTrain.pos.z - Math.cos(h) * 22 + 12
-      );
-      camera.position.lerp(desiredPos, 1 - Math.exp(-dt * 2.8));
-      controls.target.lerp(desiredTarget, 1 - Math.exp(-dt * 4.5));
+    } else if (cameraMode === "follow") {
+      if (!followTrain || !followTrain.pos) {
+        const picked = pickFollowTrain();
+        followTrain = picked && picked.train;
+        followParked = !!(picked && picked.parked);
+      } else if (trainIsMoving(followTrain)) {
+        followParked = false;
+      }
+      if (followTrain && followTrain.pos) {
+        const h = followTrain.heading || 0;
+        const desiredTarget = new THREE.Vector3(followTrain.pos.x, 2, followTrain.pos.z);
+        const desiredPos = new THREE.Vector3(
+          followTrain.pos.x - Math.sin(h) * 22 + 10,
+          13,
+          followTrain.pos.z - Math.cos(h) * 22 + 12
+        );
+        camera.position.lerp(desiredPos, 1 - Math.exp(-dt * 2.8));
+        controls.target.lerp(desiredTarget, 1 - Math.exp(-dt * 4.5));
+      }
+    } else if (cameraMode === "orbit" && !orbitPaused && !flyAnim) {
+      stepOrbit(dt);
     } else if (cameraMode === "tour") {
       tourTimer += dt;
       const stop = TOUR_STOPS[tourIndex];
@@ -7793,7 +8340,8 @@ function bootMine3DInner(externalModules = {}) {
         ui.toast && ui.toast("Tour: " + next.label);
       }
     }
-    controls.update();
+    controls.update(dt);
+    syncDynamicInstances(scene);
     if (fx.update) fx.update(dt);
     if (fx.render) fx.render(dt);
     else renderer.render(scene, camera);
@@ -7837,19 +8385,37 @@ function bootMine3DInner(externalModules = {}) {
     mergeStaticMeshes(THREE, scene, dynamic);
     bakeVertexColoredMeshes(THREE, scene, dynamic);
     flattenStaticSubtrees(THREE, scene, dynamic);
+    mergeStaticWithinRoots(THREE, scene, dynamic);
     regroundProps();
   } catch (e) {
     console.warn("Static mesh merge skipped:", e);
   }
   applyCheapPresentation(quality);
+  applyCheapScenery(quality !== "high");
   renderer.toneMapping = quality === "high" ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
   if (quality !== "high") scene.environment = null;
+  scene.traverse(function(o) {
+    if (o.name === "steam_plume") o.visible = quality !== "low";
+    if (o.isPointLight) o.visible = quality !== "low";
+  });
+  try {
+    buildDynamicInstances(THREE, scene);
+  } catch (e) {
+    console.warn("Dynamic instancing skipped:", e);
+  }
   requestAnimationFrame(tick);
   window.__mine3d = {
     scene,
     state: () => sim.state(),
     snapshot: () => currentSnapshot,
     setCamera,
+    setTourStop: function(labelOrIndex) {
+      const idx = typeof labelOrIndex === "number" ? labelOrIndex : TOUR_STOPS.findIndex(function(s) {
+        return s.label === labelOrIndex;
+      });
+      goTourStop(idx);
+    },
+    setDemo: setDemoMode,
     frame: function(pos, target) {
       if (!pos || !target) return;
       flyTo(pos, target, 0.8);
@@ -7870,11 +8436,16 @@ function bootMine3DInner(externalModules = {}) {
       quality,
       pixelRatio: renderer.getPixelRatio(),
       cameraMode,
+      demo: demoMode,
+      weather: fx.getState ? fx.getState() : null,
+      weatherKey: appliedWeatherKey,
       trees: trees.length,
       animals: animals.length,
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       cameraPos: { x: +camera.position.x.toFixed(1), y: +camera.position.y.toFixed(1), z: +camera.position.z.toFixed(1) },
+      cameraTarget: { x: +controls.target.x.toFixed(1), y: +controls.target.y.toFixed(1), z: +controls.target.z.toFixed(1) },
+      audioPeak: ui && ui.audioPeak ? ui.audioPeak() : 0,
       modules: externalModules.readyList || Object.keys(externalModules).filter((k) => !!externalModules[k]),
       handling: handling.getStats ? handling.getStats() : null,
       stationGems: (currentSnapshot.stations || []).map(function(st) {
@@ -8335,6 +8906,7 @@ function createLocomotive(THREE2, opts = {}) {
     group.add(tl);
   }
   const steamGroup = new THREE2.Group();
+  steamGroup.name = "steam_plume";
   group.add(steamGroup);
   const puffGeo = new THREE2.IcosahedronGeometry(0.22, 1);
   const puffs = [];
@@ -11787,6 +12359,36 @@ var SKY_FRAG = (
   }
 `
 );
+var SKY_FRAG_CHEAP = (
+  /* glsl */
+  `
+  uniform vec3 uSunDir;
+  uniform vec3 uZenithColor;
+  uniform vec3 uHorizonColor;
+  uniform vec3 uGroundColor;
+  uniform vec3 uSunColor;
+  uniform float uSunElevation;
+  uniform float uCloudCover;
+  uniform float uRain;
+  varying vec3 vWorldDir;
+
+  void main() {
+    vec3 dir = normalize(vWorldDir);
+    float y = dir.y;
+    float elev = max(y, 0.0);
+    vec3 sky = mix(uZenithColor, uHorizonColor, pow(1.0 - elev, 0.82));
+    float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+    float sunVis = smoothstep(-0.08, 0.05, uSunElevation);
+    sky += uSunColor * pow(sunDot, 36.0) * 0.42 * sunVis * (1.0 - uCloudCover * 0.7);
+    float storm = clamp(uCloudCover * 0.55 + uRain * 0.55, 0.0, 1.0);
+    sky = mix(sky, mix(uHorizonColor, vec3(0.34, 0.38, 0.44), 0.45), storm * 0.5);
+    if (y < 0.0) {
+      sky = mix(uHorizonColor, uGroundColor, smoothstep(0.0, -0.25, y));
+    }
+    gl_FragColor = vec4(sky, 1.0);
+  }
+`
+);
 var STAR_VERT = (
   /* glsl */
   `
@@ -11869,10 +12471,11 @@ function createSkyAndLights(THREE2, { scene, renderer, quality = "high" } = {}) 
     uTime: { value: 0 },
     uFogDensity: { value: 25e-4 }
   };
-  const skyGeo = new THREE2.SphereGeometry(520, 40, 24);
+  const skyCheap = quality === "low" || quality === "mobile" || quality === 0 || quality === "medium" || quality === "med" || quality === 1;
+  const skyGeo = new THREE2.SphereGeometry(520, skyCheap ? 24 : 40, skyCheap ? 16 : 24);
   const skyMat = new THREE2.ShaderMaterial({
     vertexShader: SKY_VERT,
-    fragmentShader: SKY_FRAG,
+    fragmentShader: skyCheap ? SKY_FRAG_CHEAP : SKY_FRAG,
     uniforms,
     side: THREE2.BackSide,
     depthWrite: false,
@@ -12102,14 +12705,14 @@ function createSkyAndLights(THREE2, { scene, renderer, quality = "high" } = {}) 
     const moonElev = uniforms.uMoonDir.value.y;
     const moonFactor = Math.max(0, Math.min(1, (moonElev + 0.02) / 0.35)) * (1 - sunIntensity * 0.9);
     moonLight.color.copy(C.moonCol);
-    moonLight.intensity = moonFactor * 0.72 * (1 - state.cloud * 0.5);
+    moonLight.intensity = moonFactor * 1.05 * (1 - state.cloud * 0.35);
     moonLight.position.copy(uniforms.uMoonDir.value).multiplyScalar(110);
     moonLight.castShadow = !sunLight.castShadow && moonLight.intensity > 0.12;
     hemiLight.color.copy(zCol).lerp(hCol, 0.45);
     hemiLight.groundColor.copy(gCol).lerp(new THREE2.Color(2634308), (1 - dayFactor) * 0.5);
-    hemiLight.intensity = (0.28 + dayFactor * 0.68) * (1 - state.rain * 0.22);
-    ambientLight.color.copy(hCol).lerp(new THREE2.Color(3822200), (1 - dayFactor) * 0.65);
-    ambientLight.intensity = 0.22 + (1 - dayFactor) * 0.14;
+    hemiLight.intensity = (0.42 + dayFactor * 0.62) * (1 - state.rain * 0.12);
+    ambientLight.color.copy(hCol).lerp(new THREE2.Color(7176092), (1 - dayFactor) * 0.55);
+    ambientLight.intensity = 0.34 + (1 - dayFactor) * 0.22;
     const nightVis = Math.max(0, Math.min(1, (-sunElev + 0.04) / 0.2));
     starUniforms.uOpacity.value = nightVis * (1 - state.cloud * 0.85) * (1 - state.rain * 0.7);
     fog.color.copy(hCol).lerp(new THREE2.Color(14009514), dayFactor * 0.42);
@@ -12121,6 +12724,14 @@ function createSkyAndLights(THREE2, { scene, renderer, quality = "high" } = {}) 
   function update(dt, camera) {
     uniforms.uTime.value += dt;
     starUniforms.uTime.value += dt;
+    const k = 1 - Math.exp(-Math.max(0, dt) * 1.6);
+    let weatherMoved = false;
+    for (const key of ["cloud", "rain", "fog", "wind"]) {
+      const next = state[key] + (weatherTarget[key] - state[key]) * k;
+      if (Math.abs(next - state[key]) > 4e-4) weatherMoved = true;
+      state[key] = next;
+    }
+    if (weatherMoved) recomputeAtmosphere();
     if (camera) {
       skyMesh.position.copy(camera.position);
       stars.position.copy(camera.position);
@@ -12147,18 +12758,33 @@ function createSkyAndLights(THREE2, { scene, renderer, quality = "high" } = {}) 
     recomputeAtmosphere();
     updateEnvironment(false);
   }
+  const weatherTarget = { cloud: state.cloud, rain: state.rain, fog: state.fog, wind: state.wind };
   function setWeather({ cloud, rain, fog: fogAmt, wind } = {}) {
-    if (typeof cloud === "number") state.cloud = Math.max(0, Math.min(1, cloud));
-    if (typeof rain === "number") state.rain = Math.max(0, Math.min(1, rain));
-    if (typeof fogAmt === "number") state.fog = Math.max(0, Math.min(1, fogAmt));
-    if (typeof wind === "number") state.wind = Math.max(0, Math.min(1, wind));
-    recomputeAtmosphere();
-    updateEnvironment(false);
+    if (typeof cloud === "number") weatherTarget.cloud = Math.max(0, Math.min(1, cloud));
+    if (typeof rain === "number") weatherTarget.rain = Math.max(0, Math.min(1, rain));
+    if (typeof fogAmt === "number") weatherTarget.fog = Math.max(0, Math.min(1, fogAmt));
+    if (typeof wind === "number") weatherTarget.wind = Math.max(0, Math.min(1, wind));
+    if (!state._weatherReady) {
+      state.cloud = weatherTarget.cloud;
+      state.rain = weatherTarget.rain;
+      state.fog = weatherTarget.fog;
+      state.wind = weatherTarget.wind;
+      state._weatherReady = true;
+      recomputeAtmosphere();
+      updateEnvironment(false);
+    }
   }
   function setQuality(q) {
     skyQuality = q === "low" || q === "mobile" || q === 0 ? "low" : q === "medium" || q === "med" || q === 1 ? "medium" : "high";
     if (skyQuality !== "high") scene.environment = null;
     else updateEnvironment(true);
+    const cheapSky = skyQuality !== "high";
+    const nextFrag = cheapSky ? SKY_FRAG_CHEAP : SKY_FRAG;
+    if (skyMat.fragmentShader !== nextFrag) {
+      skyMat.fragmentShader = nextFrag;
+      skyMat.needsUpdate = true;
+    }
+    stars.visible = skyQuality === "high";
     const mapSize = q === "low" ? 512 : q === "medium" ? 1024 : 2048;
     const moonSize = q === "low" ? 256 : 512;
     if (sunLight.shadow.mapSize.x !== mapSize) {
@@ -12347,18 +12973,31 @@ function createWeather(THREE2, { scene, sky, emit }) {
   const tmpShad = new THREE2.Color();
   const tmpRim = new THREE2.Color();
   let splashAccum = 0;
+  const weatherTarget = { cloud: state.cloud, rain: state.rain, fog: state.fog, wind: state.wind };
   function setWeather({ cloud, rain, fog, wind } = {}) {
-    if (typeof cloud === "number") state.cloud = Math.max(0, Math.min(1, cloud));
-    if (typeof rain === "number") state.rain = Math.max(0, Math.min(1, rain));
-    if (typeof fog === "number") state.fog = Math.max(0, Math.min(1, fog));
-    if (typeof wind === "number") state.wind = Math.max(0, Math.min(1, wind));
+    if (typeof cloud === "number") weatherTarget.cloud = Math.max(0, Math.min(1, cloud));
+    if (typeof rain === "number") weatherTarget.rain = Math.max(0, Math.min(1, rain));
+    if (typeof fog === "number") weatherTarget.fog = Math.max(0, Math.min(1, fog));
+    if (typeof wind === "number") weatherTarget.wind = Math.max(0, Math.min(1, wind));
+    if (!state._weatherReady) {
+      state.cloud = weatherTarget.cloud;
+      state.rain = weatherTarget.rain;
+      state.fog = weatherTarget.fog;
+      state.wind = weatherTarget.wind;
+      state._weatherReady = true;
+    }
   }
   function setQuality(q) {
     state.quality = q;
-    state.maxActiveDrops = q === "low" ? 500 : q === "medium" ? 1200 : maxDrops;
-    state.maxActivePuffs = q === "low" ? Math.min(100, puffData.length) : q === "medium" ? Math.min(180, puffData.length) : puffData.length;
+    state.maxActiveDrops = q === "low" ? 72 : q === "medium" ? 280 : maxDrops;
+    state.maxActivePuffs = q === "low" ? Math.min(18, puffData.length) : q === "medium" ? Math.min(64, puffData.length) : puffData.length;
   }
   function update(dt, camera) {
+    const k = 1 - Math.exp(-Math.max(0, dt) * 1.6);
+    state.cloud += (weatherTarget.cloud - state.cloud) * k;
+    state.rain += (weatherTarget.rain - state.rain) * k;
+    state.fog += (weatherTarget.fog - state.fog) * k;
+    state.wind += (weatherTarget.wind - state.wind) * k;
     const camX = camera ? camera.position.x : 0;
     const camY = camera ? camera.position.y : 10;
     const camZ = camera ? camera.position.z : 0;
@@ -13114,10 +13753,10 @@ function createParticleSystem(THREE2, { scene, sky }) {
   }
   function setQuality(q) {
     qualityScale = q === "low" ? 0.45 : q === "medium" ? 0.75 : 1;
-    softPool.setLimit(q === "low" ? 350 : q === "medium" ? 850 : 1400);
-    glowPool.setLimit(q === "low" ? 200 : q === "medium" ? 500 : 800);
-    dLimit = q === "low" ? 60 : q === "medium" ? 130 : maxDebris;
-    const pr = Math.min(window.devicePixelRatio || 1, q === "low" ? 1.25 : 2);
+    softPool.setLimit(q === "low" ? 64 : q === "medium" ? 220 : 1400);
+    glowPool.setLimit(q === "low" ? 40 : q === "medium" ? 140 : 800);
+    dLimit = q === "low" ? 12 : q === "medium" ? 36 : maxDebris;
+    const pr = Math.min(window.devicePixelRatio || 1, 1);
     softPool.uniforms.uPixelRatio.value = pr;
     glowPool.uniforms.uPixelRatio.value = pr;
   }
@@ -13466,7 +14105,7 @@ function createCableFX(THREE2, sky, points, opts = {}) {
   let t = 0;
   function setPower(p) {
     uniforms.uPower.value = Math.max(0, Math.min(2, p));
-    beads.visible = p > 0.05;
+    beads.visible = p > 0.05 && !group.userData.hideBeads;
   }
   function setColor(c) {
     pulseColor.set(c);
@@ -13568,7 +14207,9 @@ function createPostProcessing(THREE2, { renderer, scene, camera, sky }) {
   function applyQuality(q) {
     quality = normalizeQuality(q);
     const dpr = window.devicePixelRatio || 1;
-    const maxPR = quality === "low" ? 1 : quality === "medium" ? 1.25 : 2;
+    const ua = typeof navigator !== "undefined" && navigator.userAgent || "";
+    const isIPad = /iPad/i.test(ua) || typeof navigator !== "undefined" && navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
+    const maxPR = isIPad ? 1 : quality === "low" ? 1 : quality === "medium" ? 1.25 : 2;
     renderer.setPixelRatio(Math.min(dpr, maxPR));
     renderer.toneMapping = quality === "high" ? THREE2.ACESFilmicToneMapping : THREE2.NoToneMapping;
     if (composer && bloomPass) {
@@ -16635,6 +17276,13 @@ var CSS = `
  .pm-stat{padding:2px 8px}
  .pm-sheet{bottom:calc(env(safe-area-inset-bottom,0px) + 78px)}
 }
+.pm-demo{pointer-events:auto;flex:0 0 auto;align-self:center;min-height:44px;border-radius:14px;padding:0 14px;font-size:13px;font-weight:750;letter-spacing:.04em;color:#1b1404;background:#ffc857;border:1px solid #ffe3a1}
+.pm-demo.on{color:#fff;background:#c2410c;border-color:#fdba74}
+.pm-demobar{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + var(--topb) + 8px);pointer-events:auto;display:none;align-items:center;gap:10px;border-radius:14px;padding:8px 10px 8px 14px;background:rgba(154,52,18,.94);border:1px solid rgba(253,186,116,.7);font-weight:750}
+.pm-demobar.show{display:flex}
+.pm-demobar button{min-height:36px;padding:0 12px;border-radius:10px;background:#fff;color:#9a3412;font-weight:750}
+.pm-fps{position:absolute;right:60px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);pointer-events:none;border-radius:10px;padding:6px 10px;font-variant-numeric:tabular-nums;font-weight:700;display:none}
+.pm-fps.show{display:block}
 .pm-chip{min-width:44px;justify-content:center}
 .pm-panel h3 button{min-height:36px}
 .pm-totals{scroll-snap-type:x proximity}
@@ -16669,7 +17317,8 @@ var WEATHERS = [
   ["fog", "Fog"]
 ];
 var missing = (v) => v === null || v === void 0 || v === "" || typeof v === "number" && !Number.isFinite(v);
-var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "\u0026amp;", "<": "\u0026lt;", ">": "\u0026gt;", '"': "\u0026quot;", "'": "\u0026#39;" })[c]);
+var AMP = String.fromCharCode(38);
+var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": AMP + "amp;", "<": AMP + "lt;", ">": AMP + "gt;", '"': AMP + "quot;", "'": AMP + "#39;" })[c]);
 var num2 = (v, d = 0) => Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 function fmtHash(v) {
   const n = Number(v);
@@ -16709,6 +17358,7 @@ var Ambience = class {
     this.weather = "clear";
     this.night = false;
     this.moving = false;
+    this.masterLevel = 0.12;
   }
   ensure() {
     if (this.ctx) return;
@@ -16723,50 +17373,27 @@ var Ambience = class {
     this.ctx = ctx;
     this.master = ctx.createGain();
     this.master.gain.value = 0;
-    this.master.connect(ctx.destination);
-    const len = ctx.sampleRate * 4;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < len; i++) {
-      const w = Math.random() * 2 - 1;
-      last = (last + 0.02 * w) / 1.02;
-      d[i] = last * 3.5;
-    }
-    this.noiseBuf = buf;
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 420;
-    lp.Q.value = 0.7;
-    this.windGain = ctx.createGain();
-    this.windGain.gain.value = 0.35;
-    src.connect(lp);
-    lp.connect(this.windGain);
-    this.windGain.connect(this.master);
-    src.start();
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.07;
-    const lfoG = ctx.createGain();
-    lfoG.gain.value = 180;
-    lfo.connect(lfoG);
-    lfoG.connect(lp.frequency);
-    lfo.start();
-    const rsrc = ctx.createBufferSource();
-    rsrc.buffer = buf;
-    rsrc.loop = true;
-    rsrc.playbackRate.value = 1.7;
-    const hp = ctx.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = 1800;
-    this.rainGain = ctx.createGain();
-    this.rainGain.gain.value = 0;
-    rsrc.connect(hp);
-    hp.connect(this.rainGain);
-    this.rainGain.connect(this.master);
-    rsrc.start();
+    this.analyser = ctx.createAnalyser();
+    this.analyser.fftSize = 256;
+    this.peakBuf = new Uint8Array(this.analyser.fftSize);
+    this.master.connect(this.analyser);
+    this.analyser.connect(ctx.destination);
+    this.bedGain = ctx.createGain();
+    this.bedGain.gain.value = 1e-4;
+    this.bedGain.connect(this.master);
+    const bed = ctx.createOscillator();
+    bed.type = "sine";
+    bed.frequency.value = 146;
+    const bed2 = ctx.createOscillator();
+    bed2.type = "sine";
+    bed2.frequency.value = 219;
+    const bed2g = ctx.createGain();
+    bed2g.gain.value = 0.35;
+    bed.connect(this.bedGain);
+    bed2.connect(bed2g);
+    bed2g.connect(this.bedGain);
+    bed.start();
+    bed2.start();
     this.scheduleCritter();
   }
   setWeather(w, night) {
@@ -16775,115 +17402,69 @@ var Ambience = class {
     if (this.ctx) this.applyWeather();
   }
   applyWeather() {
+    if (!this.ctx || !this.bedGain) return;
     const t = this.ctx.currentTime;
-    const rain = this.weather === "rain" ? 0.5 : this.weather === "storm" ? 0.8 : 0;
-    const wind = this.weather === "storm" ? 0.7 : this.weather === "rain" ? 0.45 : this.weather === "snow" ? 0.5 : 0.32;
-    this.rainGain.gain.setTargetAtTime(rain, t, 0.8);
-    this.windGain.gain.setTargetAtTime(wind, t, 0.8);
+    const bed = this.weather === "storm" ? 0.018 : this.weather === "rain" ? 0.012 : 8e-3;
+    this.bedGain.gain.setTargetAtTime(this.on ? bed : 1e-4, t, 0.4);
   }
   scheduleCritter() {
     if (!this.ctx) return;
-    const delay = 1200 + Math.random() * 3500;
+    const delay = 2800 + Math.random() * 4200;
     this.timer = setTimeout(() => {
-      if (this.on) {
-        if (this.weather === "storm" && Math.random() < 0.25) this.thunder();
-        else if (this.night) this.cricket();
-        else if (this.weather !== "rain" && this.weather !== "snow") this.bird();
-      }
+      if (this.on && this.night) this.cricket();
       this.scheduleCritter();
     }, delay);
   }
-  bird() {
-    const ctx = this.ctx, t0 = ctx.currentTime;
-    const n = 2 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < n; i++) {
-      const t = t0 + i * (0.09 + Math.random() * 0.06);
-      const o = ctx.createOscillator();
-      o.type = "sine";
-      const f = 2600 + Math.random() * 1800;
-      o.frequency.setValueAtTime(f, t);
-      o.frequency.exponentialRampToValueAtTime(f * (1.15 + Math.random() * 0.3), t + 0.04);
-      o.frequency.exponentialRampToValueAtTime(f * 0.85, t + 0.08);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(1e-4, t);
-      g.gain.exponentialRampToValueAtTime(0.06, t + 0.015);
-      g.gain.exponentialRampToValueAtTime(1e-4, t + 0.09);
-      o.connect(g);
-      g.connect(this.master);
-      o.start(t);
-      o.stop(t + 0.1);
-    }
-  }
   cricket() {
     const ctx = this.ctx, t0 = ctx.currentTime;
-    for (let i = 0; i < 4; i++) {
-      const t = t0 + i * 0.045;
+    for (let i = 0; i < 3; i++) {
+      const t = t0 + i * 0.05;
       const o = ctx.createOscillator();
-      o.type = "triangle";
-      o.frequency.value = 4600 + Math.random() * 300;
+      o.type = "sine";
+      o.frequency.value = 3200;
       const g = ctx.createGain();
       g.gain.setValueAtTime(1e-4, t);
-      g.gain.exponentialRampToValueAtTime(0.025, t + 8e-3);
-      g.gain.exponentialRampToValueAtTime(1e-4, t + 0.035);
+      g.gain.exponentialRampToValueAtTime(8e-3, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(1e-4, t + 0.04);
       o.connect(g);
       g.connect(this.master);
       o.start(t);
-      o.stop(t + 0.04);
+      o.stop(t + 0.05);
     }
   }
-  thunder() {
-    const ctx = this.ctx, t = ctx.currentTime + 0.2;
-    const s = ctx.createBufferSource();
-    s.buffer = this.noiseBuf;
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 140;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(1e-4, t);
-    g.gain.exponentialRampToValueAtTime(0.9, t + 0.15);
-    g.gain.exponentialRampToValueAtTime(1e-4, t + 2.8);
-    s.connect(lp);
-    lp.connect(g);
-    g.connect(this.master);
-    s.start(t);
-    s.stop(t + 3);
-  }
-  // clickety-clack: two short metallic/wooden knocks, the rail joint pair
   clack(strength = 1) {
-    if (!this.on || !this.ctx) return;
+    if (!this.on || !this.ctx || !this.moving) return;
     const ctx = this.ctx;
     const base = ctx.currentTime;
+    const amp = 0.045 * Math.max(0.2, Math.min(1, strength));
     [0, 0.11].forEach((off, k) => {
       const t = base + off;
-      const s = ctx.createBufferSource();
-      s.buffer = this.noiseBuf;
-      s.playbackRate.value = 3;
-      const bp = ctx.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.value = k ? 1500 : 1900;
-      bp.Q.value = 1.2;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(1e-4, t);
-      g.gain.exponentialRampToValueAtTime(0.35 * strength, t + 4e-3);
-      g.gain.exponentialRampToValueAtTime(1e-4, t + 0.07);
-      s.connect(bp);
-      bp.connect(g);
-      g.connect(this.master);
-      s.start(t, Math.random() * 2);
-      s.stop(t + 0.09);
       const o = ctx.createOscillator();
       o.type = "sine";
-      o.frequency.setValueAtTime(k ? 180 : 210, t);
-      o.frequency.exponentialRampToValueAtTime(90, t + 0.06);
-      const og = ctx.createGain();
-      og.gain.setValueAtTime(1e-4, t);
-      og.gain.exponentialRampToValueAtTime(0.25 * strength, t + 3e-3);
-      og.gain.exponentialRampToValueAtTime(1e-4, t + 0.08);
-      o.connect(og);
-      og.connect(this.master);
+      o.frequency.setValueAtTime(k ? 168 : 196, t);
+      o.frequency.exponentialRampToValueAtTime(72, t + 0.05);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(1e-4, t);
+      g.gain.exponentialRampToValueAtTime(amp, t + 8e-3);
+      g.gain.exponentialRampToValueAtTime(1e-4, t + 0.07);
+      o.connect(g);
+      g.connect(this.master);
       o.start(t);
-      o.stop(t + 0.09);
+      o.stop(t + 0.08);
     });
+  }
+  setMoving(on) {
+    this.moving = !!on;
+  }
+  peak() {
+    if (!this.analyser || !this.on) return 0;
+    this.analyser.getByteTimeDomainData(this.peakBuf);
+    let peak = 0;
+    for (let i = 0; i < this.peakBuf.length; i++) {
+      const v = Math.abs(this.peakBuf[i] - 128) / 128;
+      if (v > peak) peak = v;
+    }
+    return peak;
   }
   set(on) {
     this.ensure();
@@ -16891,8 +17472,11 @@ var Ambience = class {
     this.on = !!on;
     if (this.on && this.ctx.state === "suspended") this.ctx.resume().catch(() => {
     });
-    this.master.gain.setTargetAtTime(this.on ? 0.8 : 0, this.ctx.currentTime, 0.25);
-    if (this.on) this.applyWeather();
+    const t = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.setValueAtTime(Math.max(1e-4, this.master.gain.value), t);
+    this.master.gain.exponentialRampToValueAtTime(this.on ? this.masterLevel : 1e-4, t + 0.18);
+    this.applyWeather();
   }
 };
 function createUI(root, api = {}) {
@@ -16915,8 +17499,11 @@ function createUI(root, api = {}) {
   host.innerHTML = `
     <div class="pm-top">
       <div class="pm-glass pm-totals" data-el="totals"><div class="pm-brand"><i class="pm-gem"></i></div></div>
+      <button class="pm-demo" data-el="demo" aria-pressed="false">Demo</button>
       <div class="pm-genchip" data-el="gen" hidden></div>
     </div>
+    <div class="pm-demobar" data-el="demoBar"><span>Demo</span><button data-el="demoExit">Back to live</button></div>
+    <div class="pm-glass pm-fps" data-el="fps">FPS --</div>
     <section class="pm-glass pm-left" data-el="left">
       <button class="pm-head" data-el="rigToggle" aria-expanded="true">${ICONS.chev}<span class="pm-title">Rigs</span><span class="pm-sub" data-el="rigSub"></span></button>
       <div class="pm-dots" data-el="dots"></div>
@@ -16935,6 +17522,8 @@ function createUI(root, api = {}) {
       <div class="pm-chips" data-el="wx"></div>
       <div class="pm-lbl"><span>Quality</span></div>
       <div class="pm-chips" data-el="quality"></div>
+      <div class="pm-lbl"><span>FPS readout</span></div>
+      <div class="pm-chips"><button class="pm-chip" data-el="fpsToggle">Show FPS</button></div>
     </div>
     <section class="pm-glass pm-feed collapsed" data-el="feed">
       <button class="pm-head" data-el="feedToggle" aria-expanded="false">${ICONS.chev}<span class="pm-title">Events</span><span class="pm-sub" data-el="feedSub"></span></button>
@@ -16956,7 +17545,7 @@ function createUI(root, api = {}) {
   host.querySelectorAll("[data-el]").forEach((n) => {
     el[n.dataset.el] = n;
   });
-  const state = { snap: { rigs: [], stations: [], events: [], totals: {}, weather: {} }, selected: null, mode: "orbit", sound: false, previewTime: null, previewWeather: null, seenEvents: /* @__PURE__ */ new Set(), feedOpen: false, playing: null };
+  const state = { snap: { rigs: [], stations: [], events: [], totals: {}, weather: {} }, selected: null, mode: "orbit", sound: false, previewTime: null, previewWeather: null, seenEvents: /* @__PURE__ */ new Set(), feedOpen: false, playing: null, demo: false, fpsOn: false };
   const audio = new Ambience();
   const narrow = () => (root.clientWidth || window.innerWidth) < 700;
   el.seg.innerHTML = CAM_MODES.map(([m, l]) => `<button data-mode="${m}" aria-pressed="false">${ICONS[m]}<span>${l}</span></button>`).join("");
@@ -17057,7 +17646,22 @@ function createUI(root, api = {}) {
   el.sound.addEventListener("click", () => {
     setSound(!state.sound);
     call("setSound", state.sound);
-    if (state.sound) audio.clack(0.6);
+  });
+  function setDemoUi(on) {
+    state.demo = !!on;
+    el.demo.classList.toggle("on", state.demo);
+    el.demo.setAttribute("aria-pressed", String(state.demo));
+    el.demo.textContent = state.demo ? "Demo on" : "Demo";
+    el.demoBar.classList.toggle("show", state.demo);
+  }
+  el.demo.addEventListener("click", () => call("setDemo", !state.demo));
+  el.demoExit.addEventListener("click", () => call("setDemo", false));
+  el.fpsToggle.addEventListener("click", () => {
+    state.fpsOn = !state.fpsOn;
+    el.fpsToggle.classList.toggle("on", state.fpsOn);
+    el.fpsToggle.textContent = state.fpsOn ? "Hide FPS" : "Show FPS";
+    el.fps.classList.toggle("show", state.fpsOn);
+    call("setFpsVisible", state.fpsOn);
   });
   function findEntity(sel) {
     if (sel === null || sel === void 0) return null;
@@ -17200,7 +17804,7 @@ function createUI(root, api = {}) {
     renderEvents();
     call("replay", isNaN(Number(id)) || id === "" ? id : (state.snap.events.find((x) => String(x.id) === id) || {}).id ?? id);
     toast("Replaying event");
-    audio.clack(0.8);
+    audio.clack(0.45);
   });
   function renderEvents() {
     const evs = (state.snap.events || []).filter((x) => x && !missing(x.text));
@@ -17319,7 +17923,8 @@ function createUI(root, api = {}) {
     clearTimeout(clackTimer);
     if (!state.sound) return;
     const moving = trainsMoving();
-    if (moving) audio.clack(0.7 + Math.random() * 0.3);
+    audio.setMoving(moving);
+    if (moving) audio.clack(0.45 + Math.random() * 0.2);
     clackTimer = setTimeout(scheduleClack, moving ? 520 + Math.random() * 160 : 1e3);
   }
   function trainsMoving() {
@@ -17374,8 +17979,14 @@ function createUI(root, api = {}) {
   function setTrainsMoving(on) {
     if (!state.snap) state.snap = {};
     state.snap.trainsMoving = !!on;
+    audio.setMoving(!!on);
   }
-  return { update, select, toast, setMode, setTrainsMoving, clack: (s) => audio.clack(s), destroy: () => host.remove() };
+  function setFps(fps, on) {
+    if (typeof on === "boolean") state.fpsOn = on;
+    el.fps.classList.toggle("show", state.fpsOn);
+    el.fps.textContent = "FPS " + (fps == null ? "--" : fps);
+  }
+  return { update, select, toast, setMode, setTrainsMoving, setDemo: setDemoUi, setFps, audioPeak: () => audio.peak(), clack: (s) => audio.clack(s), destroy: () => host.remove() };
 }
 var ui_default = createUI;
 
@@ -19995,7 +20606,7 @@ function buildDarkSteelMaps(THREE2) {
   const rctx = cRough.getContext("2d");
   const bctx = cBump.getContext("2d");
   const rand = mulberry322(44209);
-  ctx.fillStyle = "#2a2f36";
+  ctx.fillStyle = "#7d858f";
   ctx.fillRect(0, 0, S, S);
   rctx.fillStyle = "rgb(140,140,140)";
   rctx.fillRect(0, 0, S, S);
@@ -20056,7 +20667,7 @@ function buildBucketSteelMaps(THREE2) {
   const rctx = cRough.getContext("2d");
   const bctx = cBump.getContext("2d");
   const rand = mulberry322(77312);
-  ctx.fillStyle = "#3f454e";
+  ctx.fillStyle = "#9aa3ad";
   ctx.fillRect(0, 0, S, S);
   rctx.fillStyle = "rgb(130,130,130)";
   rctx.fillRect(0, 0, S, S);
@@ -20405,8 +21016,10 @@ function getEarthmoverMaterials(THREE2, opts = {}) {
       roughnessMap: paintMaps.roughnessMap,
       bumpMap: paintMaps.bumpMap,
       bumpScale: 0.016,
-      metalness: 0.28,
-      roughness: 0.65
+      metalness: 0.22,
+      roughness: 0.58,
+      emissive: new THREE2.Color(colorKey),
+      emissiveIntensity: 0.14
     });
     entry.paints.set(colorKey, paintMat);
   }
@@ -25458,6 +26071,7 @@ function createPlumeEmitter(THREE2, opts = {}) {
     opacity = 0.42
   } = opts;
   const group = new THREE2.Group();
+  group.name = "steam_plume";
   const geom = new THREE2.DodecahedronGeometry(1, 1);
   const baseMat = new THREE2.MeshStandardMaterial({
     color,
