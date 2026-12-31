@@ -1903,6 +1903,40 @@ function rvFridgeIndicator(data, y) {
 
     out += "<rect width='" + n(w) + "' height='" + n(h) + "' fill='" + url("scrim") + "'/>";
 
+    /* Winding gravel footpath and a small footbridge from the generator to the yurt. */
+    (function () {
+      var c = night ? {edge:"#443f39", dirt:"#756851", light:"#918269", stone:"#a49a83", wood:"#967552", woodLight:"#b99a70", dark:"#493c32"} :
+        phase === "day" ? {edge:"#8c7650", dirt:"#cdb58b", light:"#e5d0a6", stone:"#eee0bf", wood:"#a7774c", woodLight:"#d0a16b", dark:"#61452f"} :
+        {edge:"#75604f", dirt:"#ad9273", light:"#c9ac89", stone:"#d4bea0", wood:"#a17350", woodLight:"#c89a6e", dark:"#594132"};
+      out += "<g class='scn-footpath'>";
+      var trail = "M450 300C480 302 493 307 524 303C556 299 560 286 582 278C601 271 615 279 634 271C656 264 700 261 722 267C744 274 747 294 773 298C790 301 803 298 816 293L824 296C809 305 786 308 766 305C738 301 737 280 717 274C695 268 660 272 638 279C617 287 604 280 587 286C568 293 560 308 528 310L450 310Z";
+      path(trail, c.dirt, " stroke='" + c.edge + "' stroke-width='1.2' stroke-linejoin='round'");
+      line("M470 308C500 308 535 309 553 301C570 293 576 283 594 281 M746 295C760 306 793 307 816 299", c.light, 1.2, .65);
+      var stones = [[477,304,4.2,1.7],[500,305,4.5,1.8],[524,304,4.2,1.7],[544,298,4,1.7],
+        [561,289,4,1.6],[579,283,4,1.6],[599,280,4,1.5],[618,277,4,1.5],
+        [734,280,3.8,1.6],[747,291,4,1.7],[766,300,4.5,1.7],[789,301,4.5,1.7],[810,297,4,1.5]];
+      var stonePath = "";
+      for (var si = 0; si < stones.length; si++) {
+        var q = stones[si], qx = q[0], qy = q[1], qw = q[2], qh = q[3];
+        stonePath += "M" + n(qx-qw) + " " + n(qy) + "Q" + n(qx-qw) + " " + n(qy-qh) + " " + n(qx) + " " + n(qy-qh) +
+          "Q" + n(qx+qw) + " " + n(qy-qh) + " " + n(qx+qw) + " " + n(qy) +
+          "Q" + n(qx+qw*.6) + " " + n(qy+qh) + " " + n(qx-qw*.3) + " " + n(qy+qh) + "Z";
+      }
+      path(stonePath, c.stone, " opacity='.82'");
+      path("M510 302h1v1h-1Z M536 307h1v1h-1Z M570 294h1v1h-1Z M610 279h1v1h-1Z M755 299h1v1h-1Z M779 298h1v1h-1Z", "none");
+      path("M531 300L532 300L532 301L531 301Z M554 301L555 301L555 302L554 302Z M590 280L591 280L591 281L590 281Z M607 284L608 284L608 285L607 285Z M752 294L753 294L753 295L752 295Z M778 302L779 302L779 303L778 303Z M801 298L802 298L802 299L801 299Z", c.edge);
+
+      /* Arched timber bridge spans both banks. */
+      path("M623 277Q675 264 733 276L733 280Q675 269 623 281Z", p.dark, " opacity='.65'");
+      path("M620 269Q675 249 733 266L733 274Q675 259 620 277Z", c.wood);
+      path("M620 274Q675 256 733 271L733 275Q675 261 620 278Z", c.dark);
+      line("M628 266L628 275 M636 264L636 273 M644 262L644 271 M652 260L652 269 M660 259L660 268 M668 258L668 267 M676 258L676 267 M684 258L684 267 M692 259L692 268 M700 260L700 269 M708 261L708 270 M716 263L716 272 M724 265L724 273", c.dark, .8, .75);
+      line("M622 260Q677 238 731 257 M622 265Q677 244 731 262", c.woodLight, 1.8);
+      line("M622 258L622 277 M644 250L644 273 M677 245L677 268 M708 249L708 271 M731 256L731 276", c.woodLight, 2.2);
+      path("M645 275L649 274L649 282L645 282Z M706 272L710 273L710 280L706 280Z", c.dark);
+      out += "</g>";
+    })();
+
     /* Small yurt and raised wooden deck on the bank beside the stream. */
     (function () {
       var warm = night || phase === "dusk";
