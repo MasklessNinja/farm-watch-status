@@ -4352,7 +4352,7 @@ try {
 const sp = data && data.storm_propane && typeof data.storm_propane === "object" ? data.storm_propane : null;
 if (!sp || sp.error || sp.needed == null) return { svg: "", height: 0 };
 const n = v => (typeof v === "number" && isFinite(v)) ? v : null;
-const esc = s => String(s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const gal = n(sp.gallons), usd = n(sp.full_cost_usd);
 const wg = sp.with_gaming && typeof sp.with_gaming === "object" ? sp.with_gaming : null;
 const through = sp.through_label ? String(sp.through_label) : "";
@@ -18956,7 +18956,7 @@ Script.complete();
 // >>> PRLNET-OAK239 BEGIN (PRL NET tap summary; installed by /workspace/oak239/install_prl_net.py)
 // Read-only screen opened by tapping the PRL NET bar. Renders data.prl_net from the public feed.
 function pnEsc(s) {
-return String(s == null ? "" : s).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, "&" + "quot;");
+return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&" + "quot;");
 }
 function pnNum(v, d, prefix, sign, suffix) {
 const n = num(v);
@@ -19004,7 +19004,7 @@ function buildPrlNetHtml(data) {
 const d = data || {};
 const c = d.prl_net || null;
 const o = ["<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><style>" + PN_CSS + "</style></head><body><div class='wrap'>"];
-o.push("<h1>PRL & BTC trading summary</h1>");
+o.push("<h1>PRL &amp; BTC trading summary</h1>");
 if (!c) {
 const sf = d.safetrade || {};
 o.push("<div class='sub'>Trading details are not in the feed yet</div>");
