@@ -28648,7 +28648,7 @@ function apply(){
     e.style.setProperty("opacity","1","important");
   });
 
-  enforceApprovedPositions(svg);
+  enforceApprovedPositions(svg); drawWaterHeaterDetails(svg);
   svg.setAttribute("data-pf-aerial-layout","1");
   ready=true;
  }catch(err){
@@ -28694,6 +28694,347 @@ function enforceApprovedPositions(svg){
       screenTransform(w,[1,0,0,1,dx,0]);
    });
  });
+}
+// James, 22:20: connected Hot Water Shed wires and matching electric heater icons.
+function drawWaterHeaterDetails(svg){
+ if(!svg)return;
+ try{
+ var F=frame(svg);if(!(F.w>0&&F.h>0))return;
+ function q(s){return svg.querySelector(s);}
+ var propane=q(".property-extra.instant-water-heater"),ac=q(".whi-tank"),dc=q(".tour-dc-water-tank");
+ var yi=q(".property-yurt-inverter"),wi=q(".property-water-inverter"),panels=q(".property-whs-dc-array");
+ var rig=q('.load-group:has(.load-box[data-load="yr"]) .custom-load-icon');
+ var card=q('.battery-bank[data-bank="yurt"] .pf-battery-border');
+ if(!propane||!ac||!dc||!yi||!wi||!panels||!rig||!card)return;
+ function N(e){
+   var b=e.getBoundingClientRect();
+   var x=(b.left-F.x)/F.w,y=(b.top-F.y)/F.h,r=(b.right-F.x)/F.w,d=(b.bottom-F.y)/F.h;
+   return {x:x,y:y,r:r,b:d,w:r-x,h:d-y,cx:(x+r)/2,cy:(y+d)/2};
+ }
+ var P=calibration(svg);if(!P)return;
+ var I=inv(P);
+ function local(p){
+   var x=F.x+p[0]*F.w,y=F.y+p[1]*F.h;
+   return [I[0]*x+I[2]*y+I[4],I[1]*x+I[3]*y+I[5]];
+ }
+ function boxOfInverter(e){return N(e.querySelector("rect")||e);}
+ var pr=N(propane),a=N(ac),d=N(dc),y1=boxOfInverter(yi),y2=boxOfInverter(wi),pa=N(panels),rg=N(rig),c=N(card);
+ var phone=innerWidth<650;
+ var solar=q("rect.solar-panel[data-water-temps]"),feed={};
+ try{feed=JSON.parse(decodeURIComponent(solar.getAttribute("data-water-temps")||"{}"));}catch(e){}
+ var root=ac.closest(".whi-root");
+ var acOn=typeof feed.on==="boolean"?feed.on:!!(root&&root.classList.contains("whi-on"));
+ var array=q('.solar-array[data-bank="yurt"]'),pv=array?parseFloat(array.getAttribute("data-pv-kw")):0;
+ var dcOn=!!(solar&&solar.getAttribute("data-scene-phase")!=="night"&&isFinite(pv)&&pv>0);
+
+ if(!document.getElementById("pf-hws-heater-style")){
+   var style=document.createElement("style");style.id="pf-hws-heater-style";
+   style.textContent='#diagram svg.upper [data-hws-old="1"],#diagram svg.upper [data-hws-old="1"] *{fill-opacity:0!important;stroke-opacity:0!important}#diagram svg.upper [data-hws-old="1"]{filter:opacity(0)!important}'+
+   '#diagram svg.upper .pf-hws-icon.on .pf-hws-coil{filter:drop-shadow(0 0 1.2px #ff8a1f)}';
+   document.head.appendChild(style);
+ }
+ function old(e){
+ if(!e)return;
+ if(e.getAttribute("data-hws-old")!=="1")e.setAttribute("data-hws-old","1");
+ [e].concat(arr(e.querySelectorAll("*"))).forEach(function(z){
+   if(!z.style)return;
+   if(z.style.getPropertyValue("visibility")!=="hidden")z.style.setProperty("visibility","hidden","important");
+ });
+}
+ if(root)arr(root.children).forEach(function(e){if(e.tagName.toLowerCase()!=="title")old(e);});else old(ac);
+ old(dc);
+ arr(svg.querySelectorAll("#p-ys-yr,#p-ys-hw-output,.property-dc-solar-direct,.tour-cold-hws,.tour-yurt-subpanel-rig,.tour-240v-element")).forEach(old);
+ var plumbing=q(".property-plumbing");
+ if(plumbing){
+   arr(plumbing.querySelectorAll("path")).forEach(function(e){
+     var src=e.getAttribute("data-source");
+     if(src==="cold-tank"||src==="cold-instant")old(e);
+   });
+   // Hide flow duplicates of the two obsolete cold-water branches.
+   arr(plumbing.querySelectorAll(".water-pipe-cold")).forEach(function(e){
+     var src=e.getAttribute("data-source");
+     if(src!=="cold-tank"&&src!=="cold-instant")return;
+     var n=e.nextElementSibling;
+     if(n&&n.classList.contains("water-flow"))old(n);
+   });
+ }
+ var batteryFeed=q("#p-ys-hw");
+ if(batteryFeed&&N(batteryFeed).y<c.y)old(batteryFeed);
+ var propaneLine=q(".tour-instant-propane-line");
+ if(propaneLine){var pl=N(propaneLine);if(pl.b<c.y)old(propaneLine);}
+
+ function readPoints(e){
+   if(!e)return [];
+   var raw=e.getAttribute("d")||"";
+   if(/[^ML0-9eE+.,\s-]/.test(raw))return [];
+   var wrapper=document.createElementNS(NS,"g");
+   if(e.hasAttribute("transform"))wrapper.setAttribute("transform",e.getAttribute("transform"));
+   e.parentNode.appendChild(wrapper);
+   var M=calibration(wrapper);wrapper.remove();if(!M)return [];
+   var nums=(raw.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi)||[]).map(Number),out=[];
+   for(var i=0;i+1<nums.length;i+=2){
+     var x=nums[i],y=nums[i+1];
+     out.push([(M[0]*x+M[2]*y+M[4]-F.x)/F.w,(M[1]*x+M[3]*y+M[5]-F.y)/F.h]);
+   }
+   return out;
+ }
+ function n(v){return +v.toFixed(3);}
+ function path(pts){return pts.map(function(p,i){var l=local(p);return (i?"L":"M")+n(l[0])+","+n(l[1]);}).join(" ");}
+ // Screen-pixel stroke widths are independent of the scene's scaling.
+ var unit=F.w/1000;
+ var wires=[],icons=[];
+ function wire(name,pts,color,dashed,on,title){
+   var attrs=' stroke-dasharray="'+(phone?"4 5":"5 5")+'"' ;
+   wires.push('<path class="pf-hws-wire pf-hws-'+name+'" d="'+path(pts)+'" fill="none" stroke="'+color+'" stroke-width="'+(phone?1.35:1.6)+'" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"'+(dashed?attrs:'')+' data-active="'+(on?"true":"false")+'" opacity="'+(on?1:.88)+'"><title>'+title+'</title></path>');
+ }
+ function iconBox(b){
+   var w=pr.w,h=pr.h;
+   return {x:b.cx-w/2,y:pr.y,r:b.cx+w/2,b:pr.y+h,w:w,h:h,cx:b.cx,cy:pr.y+h/2};
+ }
+ var A=iconBox(a),D=iconBox(d);
+ function heater(kind,b,on){
+   var g=document.createElementNS(NS,"g");
+   arr(propane.children).forEach(function(e){
+     var t=e.tagName.toLowerCase();
+     if(t==="title")return;
+     if(e.getAttribute("display")==="none"||getComputedStyle(e).display==="none")return;
+     g.appendChild(e.cloneNode(true));
+   });
+   var flame=g.querySelector(".instant-flame");
+   var inner=flame&&flame.nextElementSibling,prev=flame&&flame.previousElementSibling;
+   if(prev&&prev.tagName.toLowerCase()==="circle")prev.remove();
+   if(inner&&inner.tagName.toLowerCase()==="path"&&inner.getAttribute("fill")&&inner.getAttribute("fill").toLowerCase()==="#d9f6ff")inner.remove();
+   var coil="M30 37V34C24 33 24 30 30 30S36 27 30 27S24 24 30 24S36 21 30 21V18";
+   var replacement=document.createElementNS(NS,"g");
+   replacement.setAttribute("transform",flame?flame.getAttribute("transform")||"translate(50 0)":"translate(50 0)");
+   replacement.innerHTML=(on?'<circle cx="30" cy="27.5" r="10" fill="#ff6a1a" opacity=".28"/>':'')+
+     '<path class="pf-hws-coil" d="'+coil+'" fill="none" stroke="'+(on?'#ff6424':'#777d82')+'" stroke-width="'+(on?'2.8':'2.2')+'" stroke-linecap="round" stroke-linejoin="round"/>'+
+     (on?'<path d="'+coil+'" fill="none" stroke="#ffc15a" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>':'');
+   if(flame)g.replaceChild(replacement,flame);else g.appendChild(replacement);
+   arr(g.children).forEach(function(e){
+     if(e.tagName.toLowerCase()==="rect"&&e.getAttribute("x")==="14"){
+       e.setAttribute("fill","#f1eee4");e.setAttribute("stroke","#fffaf0");
+     }
+     if(e.tagName.toLowerCase()==="rect"&&e.getAttribute("x")==="20"&&e.getAttribute("y")==="16"){
+       e.setAttribute("fill",on?"#382116":"#252a30");e.setAttribute("stroke","#8d9399");
+     }
+     if(e.tagName.toLowerCase()==="path"&&/^M21 44/.test(e.getAttribute("d")||""))e.setAttribute("stroke","#fffaf0");
+   });
+   var name=kind==="240v"?"240V electric water heater":"DC solar electric water heater";
+   g.setAttribute("class","pf-hws-icon pf-hws-"+kind+(on?" on":" off"));
+   g.setAttribute("data-on",on?"1":"0");
+   g.setAttribute("role","img");
+   g.setAttribute("aria-label",name+" "+(on?"on":"off"));
+   g.setAttribute("pointer-events","none");
+   var title=document.createElementNS(NS,"title");title.textContent=name+" "+(on?"on":"off");g.insertBefore(title,g.firstChild);
+
+   // Map the propane artwork into the replacement heater's existing location.
+   var wrapper=document.createElementNS(NS,"g");
+   wrapper.setAttribute("transform",propane.getAttribute("transform")||"");
+   propane.parentNode.appendChild(wrapper);
+   var M=calibration(wrapper);wrapper.remove();
+   if(!M)return;
+   var sx=b.w/pr.w,sy=b.h/pr.h;
+   var dx=F.x+b.x*F.w-sx*(F.x+pr.x*F.w);
+   var dy=F.y+b.y*F.h-sy*(F.y+pr.y*F.h);
+   var T=mul(I,mul([sx,0,0,sy,dx,dy],M));
+   g.setAttribute("transform","matrix("+T.map(function(v){return +v.toFixed(6);}).join(" ")+")");
+   icons.push(g.outerHTML);
+ }
+ // Center the heater casing, which spans x=14..47 in the propane artwork.
+ heater("240v",A,acOn);heater("dc",D,dcOn);
+
+ var labels={};
+ arr(svg.querySelectorAll(".property-foreground-labels text")).forEach(function(t){
+   var tx=t.textContent.trim();
+   if(tx==="36V inverter")labels.inv=N(t);
+   if(/^36V\s*(→\s*)?Yurt rig$/.test(tx))labels.rig=N(t);
+ });
+ var white="#e2dcf0",gold="#f2dc78",orange="#ff9a42";
+ var yurt=q(".scn-yurt"),yb=yurt?N(yurt):null;
+ var under=Math.max(pr.b,A.b,D.b,y1.b,y2.b)+4/F.h;
+ var above=Math.min(pr.y,A.y,D.y,y1.y,y2.y)-3/F.h;
+ if(!phone&&above<c.b+1.5/F.h)above=(c.b+Math.min(pr.y,A.y,D.y,y1.y,y2.y))/2;
+
+ // The 240V heater is fed by its own inverter; the other tank is fed directly by solar.
+ wire("inverter-240v",[[y2.cx,y2.b],[y2.cx,under],[A.cx,under],[A.cx,A.b-0.002]],acOn?orange:"#d9d2ec",false,acOn,"36V inverter → 240V electric water heater");
+ var solarY=(Math.max(pa.y,D.y)+Math.min(pa.b,D.b))/2;
+ wire("solar-dc",[[pa.r,solarY],[D.x+D.w*.02,solarY]],gold,false,dcOn,"Six DC solar panels → DC solar electric water heater");
+
+ // Keep the well's cold-water supply, ending it at the Hot Water Shed.
+ var cold=readPoints(q(".tour-cold-hws")),shed=q(".property-water-shed");
+ if(cold.length>=3&&shed){
+   var sh=N(shed),left=cold[1][0]||cold[0][0];
+   var pts=[cold[0],cold[1]];
+   // Enter the shed's left wall above the propane cylinder.
+   var cylinder=q(".tour-instant-propane");
+   var entryY=cylinder?(N(cylinder).y+Math.max(sh.y,c.b))/2:sh.cy;
+   if(phone||entryY<=c.y)entryY=sh.y+sh.h*.25;
+   var coldX=.004;
+   pts= [cold[0],[coldX,cold[0][1]],[coldX,entryY],[sh.x+sh.w*.02,entryY]];
+   wire("cold-water",pts,"#58a6ff",false,false,"Well → Hot Water Shed cold water");
+ }
+
+
+ // Actual supply from the Yurt-rig inverter to the rig.
+ var roof=q(".scn-yurt .scn-yurt-roof"),roofB=roof?N(roof):yb;
+ var wall=q(".scn-yurt .scn-yurt-wall"),wallB=wall?N(wall):yb;
+ var yurtTop=yb?Math.min(yb.y,roofB?roofB.y:yb.y):rg.y-.04;
+ var parking=q(".tour-yurt-parking"),park=parking?N(parking):null;
+ var rigOn=yi.getAttribute("data-running")==="true";
+ var rigColor=rigOn?"#83c99c":white;
+ var status=[];
+ arr(svg.querySelectorAll("text")).forEach(function(t){
+   if(t.closest(".battery-bank,defs"))return;
+   var tx=t.textContent.trim();
+   if(/^(Instant|240V)/.test(tx)){
+     var b=N(t);if(b.w>0&&b.x<.05&&b.y>y1.y&&b.y<rg.y)status.push(b);
+   }
+ });
+ var statusRight=status.length?Math.max.apply(null,status.map(function(b){return b.r;})):.136;
+ var statusBottom=status.length?Math.max.apply(null,status.map(function(b){return b.b;})):under;
+
+ if(!phone){
+   var loadRight=0;
+   arr(svg.querySelectorAll("text")).forEach(function(t){
+     var tx=t.textContent.trim();
+     if(!t.closest(".battery-bank")&&/^(≈|Yurt loads|heat·PC)/.test(tx)){
+       var tb=N(t);
+       if(tb.w>0&&tb.x<.22&&tb.y>=yurtTop-8/F.h&&tb.y<rg.cy)loadRight=Math.max(loadRight,tb.r);
+     }
+   });
+   var between=Math.max(rg.r+4/F.w,loadRight+2/F.w);
+   var outside=c.r+4/F.w;
+   var corridor=Math.max(statusBottom+2/F.h,yurtTop-3/F.h);
+   var rigCorridor=((park?park.b:under)+yurtTop)/2;
+   // Keep the two horizontal runs distinct.
+   corridor=Math.max(statusBottom+1.5/F.h,Math.min(corridor,yurtTop));
+   rigCorridor=Math.min(rigCorridor,corridor-5/F.h);
+
+   var sx1=y1.r-y1.w*.22;
+   wire("inverter-rig",[
+     [sx1,y1.b],
+     [sx1,rigCorridor],
+     [between,rigCorridor],
+     [between,rg.cy],
+     [rg.r,rg.cy]
+   ],rigColor,false,rigOn,"36V inverter → Yurt rig");
+
+   if(labels.rig){
+     var lr=labels.rig;
+     wire("label-rig",[
+       [lr.r,lr.cy],
+       [outside,lr.cy],
+       [outside,rigCorridor],
+       [between,rigCorridor],
+       [between,rg.cy],
+       [rg.r,rg.cy]
+     ],white,true,false,"36V → Yurt rig");
+   }
+   if(labels.inv){
+     var li=labels.inv;
+     var leftX=.019;
+     var leftEntry=y1.x+y1.w*.28;
+     var rightEntry=y2.x+y2.w*.28;
+     wire("label-inverter",[
+       [li.x,li.cy],
+       [leftX,li.cy],
+       [leftX,corridor],
+       [rightEntry,corridor],
+       [rightEntry,y2.b]
+     ],white,true,false,"36V inverter → inverter icons");
+     wire("label-inverter-branch",[
+       [leftEntry,corridor],
+       [leftEntry,y1.b]
+     ],white,true,false,"36V inverter");
+   }
+ }else{
+   // Phone labels are below the battery card, directly above the equipment.
+   var phoneRight=Math.max(D.r,yb?yb.r:D.r)+.024;
+   var bottom=yb?yb.b+7/F.h:rg.b+12/F.h;
+   var gapX=(A.r+pa.x)/2;
+   var phoneSupplyY=under+5/F.h;
+   var phoneCross=park?park.b+5/F.h:phoneSupplyY+12/F.h;
+   if(yb)phoneCross=Math.min(phoneCross,yb.y-3/F.h);
+   var supplyX=y1.r-y1.w*.25;
+
+   var labelEndX=rg.cx-rg.w*.22;
+   var supplyEndX=rg.cx+rg.w*.22;
+
+   // Run beneath the equipment, to the right of the heater feed's starting point.
+   // The actual supply shares its final route with the label's dashed wire.
+   wire("label-rig",[
+     [labels.rig?labels.rig.r:phoneRight,labels.rig?labels.rig.cy:phoneSupplyY],
+     [phoneRight,labels.rig?labels.rig.cy:phoneSupplyY],
+     [phoneRight,bottom],
+     [rg.cx,bottom],
+     [rg.cx,rg.b]
+   ],white,true,false,"36V → Yurt rig");
+
+   wire("inverter-rig",[
+     [supplyX,y1.b],
+     [supplyX,phoneSupplyY],
+     [gapX,phoneSupplyY],
+     [gapX,phoneCross],
+     [phoneRight,phoneCross],
+     [phoneRight,bottom],
+     [rg.cx,bottom],
+     [rg.cx,rg.b]
+   ],rigColor,false,rigOn,"36V inverter → Yurt rig");
+
+   if(labels.inv){
+     var pin=labels.inv;
+     var branchY=y1.y-4/F.h;
+     wire("label-inverter",[
+       [pin.r,pin.cy],
+       [y2.cx,pin.cy],
+       [y2.cx,y2.y]
+     ],white,true,false,"36V inverter → inverter icons");
+     wire("label-inverter-branch",[
+       [y2.cx,branchY],
+       [y1.cx,branchY],
+       [y1.cx,y1.y]
+     ],white,true,false,"36V inverter");
+   }
+ }
+
+ function put(id,parts,before){
+   var layer=svg.querySelector("#"+id);
+   if(!layer){
+     layer=document.createElementNS(NS,"g");
+     layer.setAttribute("id",id);
+     layer.setAttribute("pointer-events","none");
+   }
+   if(layer.parentNode!==svg||layer.nextSibling!==before)svg.insertBefore(layer,before);
+   var html=parts.join("");
+   if(layer.__hwsHTML!==html||!layer.children.length){
+     layer.innerHTML=html;layer.__hwsHTML=html;
+   }
+   return layer;
+ }
+
+ // Cut reading labels and battery cards out of the foreground wire layer.
+ function rectMask(b,pad){
+   var p1=local([b.x-pad/F.w,b.y-pad/F.h]),p2=local([b.r+pad/F.w,b.b+pad/F.h]);
+   return '<rect x="'+n(p1[0])+'" y="'+n(p1[1])+'" width="'+n(p2[0]-p1[0])+'" height="'+n(p2[1]-p1[1])+'" fill="#000"/>';
+ }
+ var mask='<defs><mask id="pf-hws-wire-mask" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="20000" height="20000"><rect x="-5000" y="-5000" width="20000" height="20000" fill="#fff"/>';
+ arr(svg.querySelectorAll('.battery-bank .pf-battery-border')).forEach(function(e){mask+=rectMask(N(e),2);});
+ arr(svg.querySelectorAll('text')).forEach(function(t){
+   if(t.closest('defs,.battery-bank'))return;
+   var c1=getComputedStyle(t);
+   if(c1.display==='none'||c1.visibility==='hidden'||+c1.opacity===0)return;
+   var b=N(t);
+   if(b.w>0&&b.h>0&&b.x<.55&&b.r>0&&b.y>.08&&b.y<.56&&t.textContent.trim())mask+=rectMask(b,1);
+ });
+ mask+='</mask></defs>';
+ wires=[mask,'<g mask="url(#pf-hws-wire-mask)">'].concat(wires,['</g>']);
+
+ var propaneTop=propane;
+ while(propaneTop.parentNode&&propaneTop.parentNode!==svg)propaneTop=propaneTop.parentNode;
+ put("pf-hws-wires",wires,propaneTop);
+ put("pf-hws-icons",icons,propaneTop);
+ }catch(err){console.error("Hot Water Shed details",err);}
 }
 function schedule(){
  if(timer)return;
@@ -28747,7 +29088,7 @@ function start(){
      if(Math.abs(b.left-t.x)>1.5||Math.abs(b.top-t.y)>1.5||Math.abs(b.width-t.w)>1.5||Math.abs(b.height-t.h)>1.5){drift=true;return true;}
      return false;
    });
-   enforceApprovedPositions(svg);
+   enforceApprovedPositions(svg); drawWaterHeaterDetails(svg);
    if(!drift){
      arr(svg.querySelectorAll("[data-layout-label]")).some(function(t){
        var b=t.getBoundingClientRect(),last=labelPositions.get(t);
