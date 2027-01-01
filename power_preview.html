@@ -30840,47 +30840,82 @@ function draw(){
   }
   var raw=data[bank],n=(raw===null||raw===undefined||raw==="")?null:Number(raw);
   if(n!==null&&(!isFinite(n)||n<0||n>100))n=null;
+  var upper=arr(svg.querySelectorAll(".pf-upper-readings"));
+  var hs=upper.filter(function(g){return /HOT WATER SHED/.test(g.textContent);})[0];
+  var source=bank==="yurt"?hs:bank==="wildcat"?upper.filter(function(g){return g!==hs;})[0]:svg.querySelector(".pf-lower-info");
+  var readings=source?arr(source.querySelectorAll("text")).filter(function(t){
+   var v=t.textContent.trim();
+   if(!v||/^HOT WATER SHED$/i.test(v)||(bank==="printroom"&&v==="Power Station"))return false;
+   return !t.parentElement.closest("text");
+  }):[];
+  var groups={now:[],today:[],peak:[],record:[],transfer:[],other:[]};
+  readings.forEach(function(t){
+   var v=t.textContent.trim();
+   var k=/^today/i.test(v)?"today":/^peak/i.test(v)?"peak":/^record/i.test(v)?"record":/^transfer/i.test(v)?"transfer":/kW$|^[≈~]?[+-]?[\d.]+\s*[kM]?W$/i.test(v)?"now":"other";
+   if(groups[k].some(function(o){return o.textContent.trim()===v;}))return;
+   groups[k].push(t);
+  });
+
   var number=tile.querySelector(".pf-soc-number"),title=tile.querySelector(".pf-soc-title");
   text(number,n===null?"—":String(Math.round(n))+"%");
   var name=bank==="wildcat"?"WILDCAT":bank==="yurt"?"HOT WATER SHED":"POWER STATION";
   text(title,name);
   var nb=number.getBBox();
-  var measure=number.getBoundingClientRect(),current=number.transform.baseVal.consolidate();
-  var currentScale=current?current.matrix.d:1;
-  var H=base.h+1;
-  var scale=H/(nb.height||100);
+  var w=(bank==="yurt"?(phone?.435:.395):(phone?.435:.395))*F.w;
+  var x=bank==="yurt"?.018*F.w:.982*F.w-w;
+  var pad=phone?4:Math.max(5,Math.min(8,F.w*.007));
+  var gap=phone?5:Math.max(6,F.w*.009);
+  var H=(base.h+1)*(phone?.73:.62);
+  var scale=Math.min(H/(nb.height||100),(w*.40)/Math.max(1,nb.width));
+  H=nb.height*scale;
   var nw=nb.width*scale;
-  var x=(bank==="yurt"?.018:.522)*F.w;
-  var w=(bank==="yurt"?.462:.460)*F.w;
-  var pad=phone?3:Math.max(5,F.w*.006);
-  var H=base.h+1;
-  var tb=title.getBBox();
-  var titleSize=phone?Math.max(10,H*.25):Math.max(12,Math.min(H*.30,F.w<700?17:28));
-  var ts=titleSize/30;
-  var side=nw+tb.width*ts+pad*4<=w;
-  var second=tile.querySelector(".pf-soc-title-second");
-  if(!second){
-   second=title.cloneNode(false);second.setAttribute("class","pf-soc-title pf-soc-title-second");tile.appendChild(second);
+
+  var dataX=x+pad+nw+gap,dataW=x+w-pad-dataX;
+  var font=phone?10.5:Math.max(11,Math.min(16,F.w*.0155));
+
+  var header=tile.querySelector(".pf-soc-header");
+  if(!header){
+   header=make("path",{"class":"pf-soc-header","fill-opacity":".16","pointer-events":"none"});
+   tile.insertBefore(header,tile.querySelector(".pf-soc-track"));
   }
-  var wrapped=false;
-  if(!side&&bank!=="wildcat"){
-   var parts=bank==="yurt"?["HOT WATER","SHED"]:["POWER","STATION"];
-   text(title,parts[0]);text(second,parts[1]);
-   var available=w-nw-pad*4;
-   var longest=Math.max(title.getBBox().width,second.getBBox().width);
-   var wrapScale=Math.min(ts,available/longest);
-   if(wrapScale*30>=10){
-    wrapped=true;side=true;ts=wrapScale;tb=title.getBBox();
-   }else{text(title,name);}
+  var divider=tile.querySelector(".pf-soc-divider");
+  if(!divider){
+   divider=make("line",{"class":"pf-soc-divider","stroke-opacity":".45","stroke-width":1,"pointer-events":"none"});
+   tile.insertBefore(divider,tile.querySelector(".pf-soc-track"));
   }
-  attr(second,"display",wrapped?"inline":"none");
-  var height;
-  if(side){
-   height=H+pad*2;
-  }else{
-   ts=Math.min(ts,(w-pad*2)/Math.max(1,tb.width));
-   height=H+pad*2+tb.height*ts+1;
+
+  var ordered=groups.now.concat(groups.today,groups.peak,groups.record,groups.other,groups.transfer);
+  var copies=arr(tile.querySelectorAll(".pf-soc-data"));
+  while(copies.length<ordered.length){
+   var created=make("text",{"class":"pf-soc-data","text-anchor":"start","font-family":"Arial, Helvetica, sans-serif","font-size":20,"font-weight":700,x:0,y:0});
+   tile.appendChild(created);copies.push(created);
   }
+  while(copies.length>ordered.length)copies.pop().remove();
+
+  var items=ordered.map(function(src,i){
+   var e=copies[i];text(e,src.textContent.trim());
+   var cs=getComputedStyle(src),fill=cs.fill;
+   if(!fill||fill==="none"||fill==="rgb(0, 0, 0)")fill=src.getAttribute("fill")||"#e6edf3";
+   if(e.style.getPropertyValue("fill")!==fill)e.style.setProperty("fill",fill,"important");
+   var b=e.getBBox();
+   return {e:e,src:src,w:b.width*font/20,h:b.height,b:b};
+  });
+  function select(list){return items.filter(function(a){return list.indexOf(a.src)>=0;});}
+  var first=select(groups.now.concat(groups.today));
+  var peak=select(groups.peak),record=select(groups.record);
+  var rows=[];
+  function natural(row){return row.reduce(function(a,v){return a+v.w;},0)+Math.max(0,row.length-1)*pad*1.5;}
+  if(first.length)rows.push(first);
+  if(peak.length&&record.length&&natural(peak.concat(record))<=dataW)rows.push(peak.concat(record));
+  else{peak.concat(record).forEach(function(v){rows.push([v]);});}
+  select(groups.other.concat(groups.transfer)).forEach(function(v){rows.push([v]);});
+
+  var titleSize=phone?10:Math.max(11,Math.min(16,F.w*.015));
+  var tb=title.getBBox(),ts=Math.min(titleSize/30,(w-pad*2)/Math.max(1,tb.width));
+  var headerH=Math.round(titleSize+(phone?6:8));
+  var line=font+(phone?.5:1);
+  var bodyH=Math.max(H,rows.length*line);
+  var height=headerH+bodyH+pad+4;
   var y=(bank==="yurt"?(phone?.045:.05):bank==="wildcat"?(phone?.105:.112):(phone?.64:.61))*F.h;
   if(bank==="printroom"){
    var oldCase=old.querySelectorAll(".battery-casing > rect"),cr=oldCase.length>1?oldCase[1].getBoundingClientRect():old.getBoundingClientRect();
@@ -30889,20 +30924,34 @@ function draw(){
    if(yard){var yr=yard.getBoundingClientRect();if(y+height>yr.top-F.y-4)y=Math.max(.5*F.h,yr.top-F.y-height-4);}
   }
   var c=color(n);
+  if(old.getAttribute("data-title-state")==="discharging"||old.querySelector('.battery-title[data-title-state="discharging"]'))c="#6cb4ff";
   var bg=tile.querySelector(".pf-soc-bg");rect(bg,x,y,w,height);attr(bg,"stroke",c);
-  [title,second].forEach(function(e){if(e.style.getPropertyValue('fill')!==c)e.style.setProperty('fill',c,'important');});
-  if(side){
-   place(number,x+pad+nw/2,y+pad+(H-nb.height*scale)/2,scale);
-   var left=x+pad*2+nw,center=(left+x+w-pad)/2;
-   if(wrapped){
-    var h1=tb.height*ts,h2=second.getBBox().height*ts,gap=4;
-    var top=y+(height-h1-h2-gap)/2;
-    place(title,center,top,ts);place(second,center,top+h1+gap,ts);
-   }else place(title,center,y+(height-tb.height*ts)/2,ts);
-  }else{
-   place(number,x+w/2,y+pad+(H-nb.height*scale)/2,scale);
-   place(title,x+w/2,y+pad+H,ts);
-  }
+  if(title.style.getPropertyValue("fill")!==c)title.style.setProperty("fill",c,"important");
+  var r=Math.min(10,headerH/2);
+  function f(v){return v.toFixed(2);}
+  attr(header,"d","M"+f(x)+","+f(y+headerH)+" V"+f(y+r)+" Q"+f(x)+","+f(y)+" "+f(x+r)+","+f(y)+" H"+f(x+w-r)+" Q"+f(x+w)+","+f(y)+" "+f(x+w)+","+f(y+r)+" V"+f(y+headerH)+" Z");
+  attr(header,"fill",c);
+  attr(divider,"x1",f(x+1));attr(divider,"x2",f(x+w-1));attr(divider,"y1",f(y+headerH));attr(divider,"y2",f(y+headerH));attr(divider,"stroke",c);
+
+  var bodyY=y+headerH+3;
+  place(title,x+pad+tb.width*ts/2,y+(headerH-tb.height*ts)/2,ts);
+  place(number,x+pad+nw/2,bodyY+(bodyH-H)/2,scale);
+  var rowH=bodyH/Math.max(1,rows.length);
+  rows.forEach(function(row,i){
+   var available=dataW-3-Math.max(0,row.length-1)*pad*1.5;
+   var naturalW=row.reduce(function(a,v){return a+v.w;},0);
+   var fit=Math.min(1,available/Math.max(1,naturalW));
+   var cursor=dataX;
+   row.forEach(function(v,j){
+    var sc=font/20*fit;
+    // Keep both readings in a row legible by sharing the available width.
+    var ds=Math.min(sc,rowH/(Math.max(1,v.h)*1.05));
+    var vw=v.b.width*ds,vh=v.b.height*ds;
+    var left=cursor;
+    place(v.e,left+vw/2,bodyY+i*rowH+(rowH-vh)/2,ds);
+    cursor+=vw+pad*1.5;
+   });
+  });
   var track=tile.querySelector(".pf-soc-track"),fill=tile.querySelector(".pf-soc-fill");
   rect(track,x+10,y+height-4,w-20,2);
   rect(fill,x+10,y+height-4,(w-20)*(n===null?0:n/100),2);
@@ -30918,6 +30967,7 @@ function draw(){
 var st=document.createElement("style");st.id="pf-soc-tiles-style";
 st.textContent='html[data-pf-soc-tiles="1"] #diagram svg.upper > .battery-bank{clip-path:circle(0px)!important;-webkit-clip-path:circle(0px)!important;pointer-events:none!important;}';
 document.head.appendChild(st);
+st.textContent+='html[data-pf-soc-tiles="1"]:not([data-pf-layout-mode="1"]) #diagram .pf-upper-readings,html[data-pf-soc-tiles="1"]:not([data-pf-layout-mode="1"]) #diagram .pf-lower-info{clip-path:circle(0px)!important;-webkit-clip-path:circle(0px)!important;pointer-events:none!important;}';
 var installed=false;
 function run(){
  if(!installed&&window.pfAerialLayout&&window.pfAerialLayout.apply){
@@ -30932,7 +30982,9 @@ run();[300,1000,2200,4000,7000,11000].forEach(function(t){setTimeout(run,t);});
 setInterval(function(){if(!document.hidden)run();},700);
 window.addEventListener("resize",function(){setTimeout(run,400);});
 })();
+
 </script><!-- pf-soc-tiles-0214:end -->
+
 
 <!-- pf-fixed-labels-0214:start --><script id="pf-fixed-labels-0214">
 (function(){
@@ -31058,16 +31110,7 @@ function draw(){
  var hw=.482*F.w-hx;
  var hp;
  // The battery tile already names the bank, so avoid a duplicate heading.
- hp=panel("hws",hs,"",.018*F.w,H.b+4,.464*F.w);
-
- // Keep Power Station readings out of the bottom road, Print Room and containers.
- var lower=svg.querySelector(".pf-lower-info"),powerPanel=null;
- if(phone){
-   panel("power",lower,"Power Station",.075*F.w,.555*F.h,.40*F.w);
- }else{
-   powerPanel=panel("power",lower,"Power Station",.085*F.w,.534*F.h,.325*F.w);
- }
-
+ hp=null; var powerPanel=null;
  // Copy individual labels that collide with the new primary tiles.
  function move(t,id,x,y,maxw){
   if(!t||!visible(t,svg))return;
@@ -31108,7 +31151,7 @@ function draw(){
    }
   }else{
    x=.805*F.w;
-   y=.158*F.h+i*.019*F.h;
+   x=(i===0?.60:.79)*F.w;y=W.b+4;
    move(t,id,x,y,.185*F.w);
   }
  });
@@ -31143,21 +31186,6 @@ function draw(){
    }
  }
 
- // Wildcat rig labels and future tank caption must remain outside battery tiles.
- [ws].forEach(function(g){
-  if(!g)return;
-  var texts=arr(g.querySelectorAll("text"));
-  var b=g.getBoundingClientRect();
-  var overlaps=[H,W,P].some(function(t){
-   return Math.min(b.right,F.x+t.r)-Math.max(b.left,F.x+t.x)>1&&Math.min(b.bottom,F.y+t.b)-Math.max(b.top,F.y+t.y)>1;
-  });
-  if(phone&&overlaps){
-    panel("wildcat-solar",g,"",.625*F.w,.218*F.h,.36*F.w);
-  }else if(!phone&&overlaps){
-    panel("wildcat-solar",g,"",.625*F.w,Math.max(.35*F.h,W.b+12),.36*F.w);
-  }
- });
-
  var tank=arr(svg.querySelectorAll("text")).filter(function(t){return t.textContent.trim()==="Future water tank"&&!t.closest("#pf-fixed-labels")&&visible(t,svg);})[0];
  if(tank){
   var tb=tank.getBoundingClientRect();
@@ -31184,7 +31212,9 @@ if(window.pfSocTiles){
 }
 draw();
 })();
+
 </script><!-- pf-fixed-labels-0214:end -->
+
 <!-- pf-wires-connect:start -->
 <script type="application/json" id="pf-wires-connect-data">{"minViewportWidth":650,"anchors":{"hill90":{"selector":".tour-wildcat-uphill-90","name":"Wildcat 90 hillside panels","solid":true},"ground30":{"selector":"#pf-wildcat-ground-30 .tour-hws-ground-30","name":"30 panels below Wildcat","solid":true},"inv1":{"selector":"#pf-wildcat-eg4-icons [data-eg4=\"inverter-1\"]","name":"Wildcat one EG4 6000XP","solid":true},"inv2":{"selector":"#pf-wildcat-eg4-icons [data-eg4=\"inverter-2\"]","name":"Wildcat two EG4 6000XP","solid":true},"cc1":{"selector":"#pf-wildcat-eg4-icons [data-eg4=\"controller-1\"]","name":"EG4 HV charge controller 1","solid":true},"cc2":{"selector":"#pf-wildcat-eg4-icons [data-eg4=\"controller-2\"]","name":"EG4 HV charge controller 2","solid":true},"wildcat":{"layout":"wildcat-trailer","selector":".property-wildcat-fifthwheel","name":"Wildcat trailer battery bank","solid":true},"w1":{"selector":".load-group:has(.load-box[data-load=\"w1\"])","name":"W1 rig","solid":true},"w2":{"selector":".load-group:has(.load-box[data-load=\"w2\"])","name":"W2 rig","solid":true},"ps":{"layout":"power-station","selector":".property-power-shed","name":"Power Station","solid":true},"pr":{"layout":"print-room","selector":".property-print-shed","name":"Print Room","solid":true},"barn":{"layout":"rabbit-barn","selector":".property-rabbits-shed","name":"Rabbit barn","solid":true},"hws":{"layout":"hot-water-shed","selector":".property-water-shed","name":"Hot Water Shed","solid":true},"yurt":{"layout":"yurt","selector":".scn-yurt","name":"Yurt","solid":true},"well":{"layout":"well","selector":".property-well","name":"Well","solid":true},"wagon":{"layout":"power-wagon","selector":".property-power-wagon","name":"Power Wagon","solid":true},"gen":{"layout":"generator","selector":".portable-generator","name":"Generator","solid":true},"genGas":{"layout":"generator-propane","selector":".farm-gas-tanks","name":"Generator propane","solid":true},"rv":{"layout":"rv","selector":".rvi-root","name":"RV","solid":true},"dcPanels":{"layout":"dc-panels","selector":".property-whs-dc-array","name":"Six DC solar panels","solid":true},"hwsSolar":{"layout":"yurt-panels","selector":".solar-array[data-bank=\"yurt\"] .solar-panels","name":"Hot Water Shed hillside solar","solid":true},"instant":{"layout":"instant-heater","selector":".property-extra.instant-water-heater","name":"Instant propane water heater","solid":true},"printRig":{"layout":"print-rig","selector":".load-group[data-pf-print-rig]","name":"Print Room rig","solid":true},"red":{"layout":"container-red","selector":".pf-container-red","name":"Red container","solid":true},"white":{"layout":"container-white","selector":".pf-container-white","name":"White container","solid":true},"van":{"layout":"van","selector":".tour-van","name":"Van","solid":true},"coops":{"layout":"coops","selector":".property-chicken-coops","name":"Chicken coops","solid":true},"dog":{"layout":"dog-house","selector":".property-dog-house","name":"Dog house","solid":true},"hwsLeft":{"selector":".property-yurt-inverter,.property-water-inverter","order":"left","name":"Left 36V inverter","solid":true,"inner":"rect"},"hwsRight":{"selector":".property-yurt-inverter,.property-water-inverter","order":"right","name":"Right 36V inverter","solid":true,"inner":"rect"},"heater240":{"selector":"#pf-hws-icons .pf-hws-240v","name":"240V water heater","solid":true},"heaterDC":{"selector":"#pf-hws-icons .pf-hws-dc","name":"DC water heater","solid":true},"yurtWall":{"selector":".scn-yurt .scn-yurt-wall","name":"Yurt wall"},"yurtPanel":{"selector":".tour-yurt-subpanel","name":"Yurt subpanel"},"yurtRig":{"selector":".load-group:has(.load-box[data-load=\"yr\"]) .custom-load-icon","name":"Yurt rig","solid":true},"mainPanel":{"selector":".property-breaker-panel[aria-label=\"Power Station main panel\"]","name":"Power Station main panel","mounted":true},"printPanel":{"selector":".property-breaker-panel[aria-label=\"Print Room subpanel\"]","name":"Print Room subpanel","mounted":true},"barnPanel":{"selector":".property-breaker-panel[aria-label=\"Rabbit barn subpanel\"]","name":"Rabbit barn subpanel","mounted":true},"stationGround":{"selector":"[data-field=\"station-ground\"]","name":"Power Station ground solar array","solid":true},"stationClimb":{"selector":".property-climbing-panels","name":"Power Station climbing-wall solar array","solid":true}},"connections":[{"id":"hill90-inverter1","selectors":["#pf-wildcat-eg4-wires [data-wire=\"hill90-inverter1\"] path"],"from":"hill90","to":"inv1","circuit":"hill"},{"id":"hill90-controllers","selectors":["#pf-wildcat-eg4-wires [data-wire=\"hill90-controllers\"] path"],"from":"hill90","to":"cc1","circuit":"hill"},{"id":"hill90-controller2","selectors":["#pf-wildcat-eg4-wires [data-wire=\"hill90-controller2\"] path"],"from":"cc1","to":"cc2","circuit":"hill-controllers","note":"Continuation of the hillside feed between the two HV charge controllers."},{"id":"ground30-inverter2","selectors":["#pf-wildcat-eg4-wires [data-wire=\"ground30-inverter2\"] path"],"from":"ground30","to":"inv2"},{"id":"power-transfer","selectors":["#property-transfer-conduit","#p-xfer",".property-trench-bed",".property-trench-flow"],"from":"inv1","to":"ps","circuit":"transfer","heavy":true,"fromSides":["bottom","left"],"toSides":["right","top"]},{"id":"hws-left-yurt-subpanel","selectors":[".pf-hws-inverter-rig"],"from":"hwsLeft","to":"yurtPanel","underDeck":true,"fromSides":["bottom"]},{"id":"yurt-subpanel-rig","selectors":[".tour-yurt-subpanel-rig"],"from":"yurtPanel","to":"yurtRig","restore":true},{"id":"hws-battery-yurt-inverter","selectors":[".property-yurt-inverter-feed"],"from":"hws","to":"hwsLeft","fromSides":["right"],"toSides":["left"]},{"id":"station-ground-solar","selectors":[".tour-dc-station-ground"],"from":"stationGround","to":"ps","fromSides":["left","bottom"],"toSides":["top","right"]},{"id":"station-climbing-solar","selectors":[".tour-dc-station-climbing"],"from":"stationClimb","to":"ps","fromSides":["left","bottom"],"toSides":["top"]},{"id":"station-hws-charger","selectors":["#p-chg"],"from":"ps","to":"hws"},{"id":"station-yurt","selectors":["#p-ps-ho"],"from":"ps","to":"yurtWall"},{"id":"station-print-panel","selectors":[".property-distribution-0"],"from":"mainPanel","to":"printPanel"},{"id":"print-panel-barn","selectors":[".property-distribution-1"],"from":"printPanel","to":"barnPanel","restore":true,"fromSides":["right","bottom"],"toSides":["top","left"]},{"id":"print-room-rig","selectors":["#p-ps-pr"],"from":"pr","to":"printRig"},{"id":"station-rv","selectors":[".property-distribution-rv",".property-distribution-rv-flow"],"from":"ps","to":"rv"},{"id":"generator-station","selectors":["#farm-gas-path","#pf-generator-power-station-2323 path"],"from":"gen","to":"ps"},{"id":"well-yurt","selectors":[".property-well-yurt"],"from":"well","to":"yurt"},{"id":"well-hws","selectors":[".pf-hws-cold-water"],"from":"well","to":"hws"},{"id":"hot-instant","selectors":[".property-plumbing [data-source='instant']"],"from":"instant","to":"yurtWall","plumbing":true},{"id":"hot-tank","selectors":[".property-plumbing [data-source='tank']"],"from":"heater240","to":"yurtWall","plumbing":true}],"hideDuplicates":[{"selector":"#pf-wildcat-eg4-wires [data-wire=\"hill90-trunk\"]","reason":"Redundant partial trunk; each hillside branch now runs directly from the 90 panels."},{"selector":"#pf-wildcat-eg4-wires [data-wire=\"inverter1-transfer\"]","reason":"Redundant stub; the Power Transfer trench now starts directly at Wildcat one."},{"selector":".tour-dc-hws-30","reason":"Duplicate legacy feeder; 30 panels connect to Wildcat two."},{"selector":".tour-dc-wildcat-upper","reason":"Duplicate legacy feeder; 90 panels connect to Wildcat one and both HV charge controllers."}]}</script>
 <script id="pf-wires-connect-script">(function(){
