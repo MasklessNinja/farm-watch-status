@@ -31185,5 +31185,546 @@ if(window.pfSocTiles){
 draw();
 })();
 </script><!-- pf-fixed-labels-0214:end -->
+<!-- pf-wires-connect:start -->
+<script type="application/json" id="pf-wires-connect-data">{"minViewportWidth":650,"anchors":{"hill90":{"selector":".tour-wildcat-uphill-90","name":"Wildcat 90 hillside panels","solid":true},"ground30":{"selector":"#pf-wildcat-ground-30 .tour-hws-ground-30","name":"30 panels below Wildcat","solid":true},"inv1":{"selector":"#pf-wildcat-eg4-icons [data-eg4=\"inverter-1\"]","name":"Wildcat one EG4 6000XP","solid":true},"inv2":{"selector":"#pf-wildcat-eg4-icons [data-eg4=\"inverter-2\"]","name":"Wildcat two EG4 6000XP","solid":true},"cc1":{"selector":"#pf-wildcat-eg4-icons [data-eg4=\"controller-1\"]","name":"EG4 HV charge controller 1","solid":true},"cc2":{"selector":"#pf-wildcat-eg4-icons [data-eg4=\"controller-2\"]","name":"EG4 HV charge controller 2","solid":true},"wildcat":{"layout":"wildcat-trailer","selector":".property-wildcat-fifthwheel","name":"Wildcat trailer battery bank","solid":true},"w1":{"selector":".load-group:has(.load-box[data-load=\"w1\"])","name":"W1 rig","solid":true},"w2":{"selector":".load-group:has(.load-box[data-load=\"w2\"])","name":"W2 rig","solid":true},"ps":{"layout":"power-station","selector":".property-power-shed","name":"Power Station","solid":true},"pr":{"layout":"print-room","selector":".property-print-shed","name":"Print Room","solid":true},"barn":{"layout":"rabbit-barn","selector":".property-rabbits-shed","name":"Rabbit barn","solid":true},"hws":{"layout":"hot-water-shed","selector":".property-water-shed","name":"Hot Water Shed","solid":true},"yurt":{"layout":"yurt","selector":".scn-yurt","name":"Yurt","solid":true},"well":{"layout":"well","selector":".property-well","name":"Well","solid":true},"wagon":{"layout":"power-wagon","selector":".property-power-wagon","name":"Power Wagon","solid":true},"gen":{"layout":"generator","selector":".portable-generator","name":"Generator","solid":true},"genGas":{"layout":"generator-propane","selector":".farm-gas-tanks","name":"Generator propane","solid":true},"rv":{"layout":"rv","selector":".rvi-root","name":"RV","solid":true},"dcPanels":{"layout":"dc-panels","selector":".property-whs-dc-array","name":"Six DC solar panels","solid":true},"hwsSolar":{"layout":"yurt-panels","selector":".solar-array[data-bank=\"yurt\"] .solar-panels","name":"Hot Water Shed hillside solar","solid":true},"instant":{"layout":"instant-heater","selector":".property-extra.instant-water-heater","name":"Instant propane water heater","solid":true},"printRig":{"layout":"print-rig","selector":".load-group[data-pf-print-rig]","name":"Print Room rig","solid":true},"red":{"layout":"container-red","selector":".pf-container-red","name":"Red container","solid":true},"white":{"layout":"container-white","selector":".pf-container-white","name":"White container","solid":true},"van":{"layout":"van","selector":".tour-van","name":"Van","solid":true},"coops":{"layout":"coops","selector":".property-chicken-coops","name":"Chicken coops","solid":true},"dog":{"layout":"dog-house","selector":".property-dog-house","name":"Dog house","solid":true},"hwsLeft":{"selector":".property-yurt-inverter,.property-water-inverter","order":"left","name":"Left 36V inverter","solid":true,"inner":"rect"},"hwsRight":{"selector":".property-yurt-inverter,.property-water-inverter","order":"right","name":"Right 36V inverter","solid":true,"inner":"rect"},"heater240":{"selector":"#pf-hws-icons .pf-hws-240v","name":"240V water heater","solid":true},"heaterDC":{"selector":"#pf-hws-icons .pf-hws-dc","name":"DC water heater","solid":true},"yurtWall":{"selector":".scn-yurt .scn-yurt-wall","name":"Yurt wall"},"yurtPanel":{"selector":".tour-yurt-subpanel","name":"Yurt subpanel"},"yurtRig":{"selector":".load-group:has(.load-box[data-load=\"yr\"]) .custom-load-icon","name":"Yurt rig","solid":true},"mainPanel":{"selector":".property-breaker-panel[aria-label=\"Power Station main panel\"]","name":"Power Station main panel","mounted":true},"printPanel":{"selector":".property-breaker-panel[aria-label=\"Print Room subpanel\"]","name":"Print Room subpanel","mounted":true},"barnPanel":{"selector":".property-breaker-panel[aria-label=\"Rabbit barn subpanel\"]","name":"Rabbit barn subpanel","mounted":true},"stationGround":{"selector":"[data-field=\"station-ground\"]","name":"Power Station ground solar array","solid":true},"stationClimb":{"selector":".property-climbing-panels","name":"Power Station climbing-wall solar array","solid":true}},"connections":[{"id":"hill90-inverter1","selectors":["#pf-wildcat-eg4-wires [data-wire=\"hill90-inverter1\"] path"],"from":"hill90","to":"inv1","circuit":"hill"},{"id":"hill90-controllers","selectors":["#pf-wildcat-eg4-wires [data-wire=\"hill90-controllers\"] path"],"from":"hill90","to":"cc1","circuit":"hill"},{"id":"hill90-controller2","selectors":["#pf-wildcat-eg4-wires [data-wire=\"hill90-controller2\"] path"],"from":"cc1","to":"cc2","circuit":"hill-controllers","note":"Continuation of the hillside feed between the two HV charge controllers."},{"id":"ground30-inverter2","selectors":["#pf-wildcat-eg4-wires [data-wire=\"ground30-inverter2\"] path"],"from":"ground30","to":"inv2"},{"id":"power-transfer","selectors":["#property-transfer-conduit","#p-xfer",".property-trench-bed",".property-trench-flow"],"from":"inv1","to":"ps","circuit":"transfer","heavy":true,"fromSides":["bottom","left"],"toSides":["right","top"]},{"id":"hws-left-yurt-subpanel","selectors":[".pf-hws-inverter-rig"],"from":"hwsLeft","to":"yurtPanel","underDeck":true,"fromSides":["bottom"]},{"id":"yurt-subpanel-rig","selectors":[".tour-yurt-subpanel-rig"],"from":"yurtPanel","to":"yurtRig","restore":true},{"id":"hws-battery-yurt-inverter","selectors":[".property-yurt-inverter-feed"],"from":"hws","to":"hwsLeft","fromSides":["right"],"toSides":["left"]},{"id":"station-ground-solar","selectors":[".tour-dc-station-ground"],"from":"stationGround","to":"ps","fromSides":["left","bottom"],"toSides":["top","right"]},{"id":"station-climbing-solar","selectors":[".tour-dc-station-climbing"],"from":"stationClimb","to":"ps","fromSides":["left","bottom"],"toSides":["top"]},{"id":"station-hws-charger","selectors":["#p-chg"],"from":"ps","to":"hws"},{"id":"station-yurt","selectors":["#p-ps-ho"],"from":"ps","to":"yurtWall"},{"id":"station-print-panel","selectors":[".property-distribution-0"],"from":"mainPanel","to":"printPanel"},{"id":"print-panel-barn","selectors":[".property-distribution-1"],"from":"printPanel","to":"barnPanel","restore":true,"fromSides":["right","bottom"],"toSides":["top","left"]},{"id":"print-room-rig","selectors":["#p-ps-pr"],"from":"pr","to":"printRig"},{"id":"station-rv","selectors":[".property-distribution-rv",".property-distribution-rv-flow"],"from":"ps","to":"rv"},{"id":"generator-station","selectors":["#farm-gas-path","#pf-generator-power-station-2323 path"],"from":"gen","to":"ps"},{"id":"well-yurt","selectors":[".property-well-yurt"],"from":"well","to":"yurt"},{"id":"well-hws","selectors":[".pf-hws-cold-water"],"from":"well","to":"hws"},{"id":"hot-instant","selectors":[".property-plumbing [data-source='instant']"],"from":"instant","to":"yurtWall","plumbing":true},{"id":"hot-tank","selectors":[".property-plumbing [data-source='tank']"],"from":"heater240","to":"yurtWall","plumbing":true}],"hideDuplicates":[{"selector":"#pf-wildcat-eg4-wires [data-wire=\"hill90-trunk\"]","reason":"Redundant partial trunk; each hillside branch now runs directly from the 90 panels."},{"selector":"#pf-wildcat-eg4-wires [data-wire=\"inverter1-transfer\"]","reason":"Redundant stub; the Power Transfer trench now starts directly at Wildcat one."},{"selector":".tour-dc-hws-30","reason":"Duplicate legacy feeder; 30 panels connect to Wildcat two."},{"selector":".tour-dc-wildcat-upper","reason":"Duplicate legacy feeder; 90 panels connect to Wildcat one and both HV charge controllers."}]}</script>
+<script id="pf-wires-connect-script">(function(){
+"use strict";
+if(window.pfWires)return;
+var P=JSON.parse(document.getElementById("pf-wires-connect-data").textContent);
+var NS="http://www.w3.org/2000/svg";
+var clones=new Map();
+var busy=false,cache=new Map(),lastSignature="",routes={},drawn=new Map(),original=new Map();
+var api={apply:draw,state:{}};
+var styleCache=new Map();
+function cssOf(e){var c=styleCache.get(e);if(!c){c=window.getComputedStyle(e);styleCache.set(e,c);}return c;}
+window.pfWires=api;
+function arr(x){return Array.prototype.slice.call(x||[]);}
+function set(e,k,v){v=String(v);if(e.getAttribute(k)!==v){drawn.set(e,true);e.setAttribute(k,v);}}
+function style(e,k,v){if(e.style.getPropertyValue(k)!==v||e.style.getPropertyPriority(k)!=="important"){save(e);e.style.setProperty(k,v,"important");}}
+function remember(e,k){save(e);if(e.getAttribute(k)!=="1")e.setAttribute(k,"1");}
+function save(e){
+ if(original.has(e))return;
+ var o={attrs:{},style:e.getAttribute("style")};
+ ["data-pf-wire-source","data-pf-wire-hidden","data-pf-wire-restored","data-pf-wire"].forEach(function(k){o.attrs[k]=e.getAttribute(k);});
+ original.set(e,o);
+}
+function restoreAll(){
+ original.forEach(function(o,e){
+   ["data-pf-wire-hidden","data-pf-wire-source","data-pf-wire-restored","data-pf-wire"].forEach(function(k){
+     if(o.attrs[k]==null)e.removeAttribute(k);else e.setAttribute(k,o.attrs[k]);
+   });
+ });
+ original.clear();
+ var layer=document.getElementById("pf-wires-connect-layer");if(layer)layer.remove();
+ clones.clear();
+ routes={};cache.clear();lastSignature="";api.state={};
+}
+function visible(e,ignoreSelf){
+ if(!e)return false;
+ for(var a=e;a&&a.nodeType===1;a=a.parentElement){
+   if(ignoreSelf&&a===e)continue;
+   if(a.hasAttribute("data-pf-wire-hidden"))continue;
+   var c=cssOf(a);
+   if(c.display==="none"||c.visibility==="hidden"||+c.opacity===0)return false;
+ }
+ return true;
+}
+function draw(){
+ if(busy)return;
+ var svg=document.querySelector("#diagram svg.upper");
+ if(!svg||!window.pfAerialLayout||!window.pfAerialLayout.ready)return;
+ if(window.innerWidth<P.minViewportWidth){if(original.size)restoreAll();return;}
+ busy=true;styleCache=new Map();
+ var began=performance.now();
+ try{run(svg);}catch(err){console.error("Utility wiring",err);api.state={error:String(err),routes:routes};}
+ finally{busy=false;if(typeof css!=="undefined"&&css.sheet)css.sheet.disabled=false;api.lastMs=performance.now()-began;}
+}
+function run(svg){
+ var F=window.pfAerialLayout.frame(svg);
+ if(!(F.w>0&&F.h>0))return;
+ var L=null;
+ try{L=JSON.parse(document.getElementById("pf-aerial-layout-data").textContent);}catch(_){}
+ var B={},E={};
+ function box(e){
+   var b=e.getBoundingClientRect();
+   var x=b.left-F.x,y=b.top-F.y,w=b.width,h=b.height;
+   return {x:x,y:y,r:x+w,b:y+h,w:w,h:h,cx:x+w/2,cy:y+h/2};
+ }
+ function valid(e){if(!e)return false;var b=e.getBoundingClientRect();return b.width>.5&&b.height>.5;}
+ Object.keys(P.anchors).forEach(function(id){
+   var a=P.anchors[id],list;
+   var ld=a.layout&&L&&L.elements.filter(function(e){return e.id===a.layout;})[0];
+   if(a.order){
+     list=arr(svg.querySelectorAll(a.selector)).filter(valid);
+     list.sort(function(u,v){return u.getBoundingClientRect().left-v.getBoundingClientRect().left;});
+     list=a.order==="left"?list.slice(0,1):list.slice(-1);
+   }else{
+     list=arr(svg.querySelectorAll(a.selector));
+     if(ld){
+       var le=svg.querySelectorAll(ld.selector)[ld.index||0];
+       if(le){
+         var matching=list.filter(function(e){return e===le||le.contains(e);});
+         if(matching.length)list=matching;
+         else if(!list.length)list=[le];
+       }
+     }
+   }
+   var good=list.filter(function(e){return valid(e)&&visible(e);});
+   var el=good[0]||list.filter(valid)[0];
+   if(el){E[id]=el;B[id]=box(a.inner?(el.querySelector(a.inner)||el):el);}
+ });
+
+ function resolve(c){
+   if(c.clone)return resolve(P.connections.filter(function(x){return x.selectors[0].indexOf('[data-wire="'+c.clone+'"]')>=0;})[0]);
+   var out=[];
+   c.selectors.forEach(function(q){
+     var list=arr(svg.querySelectorAll(q)).filter(function(e){return !e.closest('#pf-wires-connect-layer');});
+     if(q===".property-yurt-inverter-feed")list=list.slice(0,1);
+     if(q===".tour-yurt-subpanel-rig"||q===".property-distribution-1")list=list.slice(0,1);
+     list.forEach(function(e){
+       if(out.indexOf(e)<0)out.push(e);
+       if(c.plumbing){
+         var prev=e.previousElementSibling,next=e.nextElementSibling;
+         if(prev&&prev.tagName==="path"&&!prev.hasAttribute("data-source")&&!prev.classList.contains("water-pipe"))out.push(prev);
+         if(next&&next.tagName==="path"&&next.classList.contains("water-flow"))out.push(next);
+       }
+     });
+   });
+   return out;
+ }
+ var targets={};
+ P.connections.forEach(function(c){targets[c.id]=resolve(c);});
+
+ // Geometry depends on normalized positions; scrolling therefore does not recompute routes.
+ var sig=Object.keys(B).sort().map(function(k){var b=B[k];return k+":"+[b.x/F.w*1000,b.y/F.h*1000,b.w/F.w*1000,b.h/F.h*1000].map(function(v){return v.toFixed(1);}).join(",");}).join(";")+"|"+Math.round(F.w)+"x"+Math.round(F.h);
+ sig+="|"+P.connections.map(function(c){return targets[c.id].length?1:0;}).join("");
+
+ var solids=Object.keys(B).filter(function(k){return P.anchors[k].solid;});
+ function inside(p,b,pad){
+   pad=pad||0;
+   return p[0]>b.x-pad+.05&&p[0]<b.r+pad-.05&&p[1]>b.y-pad+.05&&p[1]<b.b+pad-.05;
+ }
+ function containsCenter(outer,inner){
+   return inner.cx>outer.x+.5&&inner.cx<outer.r-.5&&inner.cy>outer.y+.5&&inner.cy<outer.b-.5;
+ }
+ function hosts(id){
+   var b=B[id];if(!b)return [];
+   return solids.filter(function(k){
+     if(k===id)return false;
+     var o=B[k];
+     if(P.anchors[id].mounted)return containsCenter(o,b);
+     // Inner yurt wall and subpanel are part of the yurt drawing.
+     if((id==="yurtWall"||id==="yurtPanel")&&k==="yurt")return true;
+     return false;
+   });
+ }
+ function clean(ps){
+   var out=[];
+   ps.forEach(function(p){
+     if(!p)return;
+     var n=out.length;
+     if(n&&Math.abs(out[n-1][0]-p[0])<.02&&Math.abs(out[n-1][1]-p[1])<.02)return;
+     out.push([p[0],p[1]]);
+     while(out.length>=3){
+       var a=out[out.length-3],b=out[out.length-2],c=out[out.length-1];
+       var cross=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+       var dot=(b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]);
+       if(Math.abs(cross)<.02&&dot>=0)out.splice(out.length-2,1);else break;
+     }
+   });
+   return out;
+ }
+ var gap=4,pad=1.5;
+ function ports(id,sides,other,offset){
+   var b=B[id];if(!b)return [];
+   var hs=hosts(id),base=b;
+   if(hs.length){
+     hs.sort(function(a,c){return B[c].w*B[c].h-B[a].w*B[a].h;});
+     base=B[hs[0]];
+   }
+   var out=[];
+   (sides||["left","right","top","bottom"]).forEach(function(side){
+     var fractions=base!==b?[null]:[.5];
+     if(base===b&&Math.max(b.w,b.h)>75)fractions=[.5,.25,.75];
+     fractions.forEach(function(f){
+       var p,o,inner=[];
+       var fx=f===null?Math.max(base.x+2,Math.min(base.r-2,b.cx)):base.x+base.w*f;
+       var fy=f===null?Math.max(base.y+2,Math.min(base.b-2,b.cy)):base.y+base.h*f;
+       if(side==="left"){p=[base.x,fy];o=[base.x-gap,fy];}
+       if(side==="right"){p=[base.r,fy];o=[base.r+gap,fy];}
+       if(side==="top"){p=[fx,base.y];o=[fx,base.y-gap];}
+       if(side==="bottom"){p=[fx,base.b];o=[fx,base.b+gap];}
+       if(base!==b){
+         var center=[b.cx,b.cy];
+         if(side==="left"||side==="right")inner=[center,[b.cx,p[1]],p];
+         else inner=[center,[p[0],b.cy],p];
+         inner=clean(inner);
+       }else inner=[p];
+       var blocked=false;
+       solids.forEach(function(k){
+         if(k===id||hs.indexOf(k)>=0)return;
+         if(inside(o,B[k],1))blocked=true;
+       });
+       if(o[0]<1||o[1]<1||o[0]>F.w-1||o[1]>F.h-1)blocked=true;
+       if(!blocked)out.push({p:p,o:o,inner:inner,blocked:false});
+       else out.push({p:p,o:o,inner:inner,blocked:true});
+     });
+   });
+   var good=out.filter(function(p){return !p.blocked;});
+   return good.length?good:out;
+ }
+ function fixed(p){return [{p:p,o:p,inner:[p]}];}
+
+ var occupied=[];
+ function overlap(a,b,c,d){
+   if(Math.abs(a[0]-b[0])<.1&&Math.abs(c[0]-d[0])<.1&&Math.abs(a[0]-c[0])<2.2)
+     return Math.max(0,Math.min(Math.max(a[1],b[1]),Math.max(c[1],d[1]))-Math.max(Math.min(a[1],b[1]),Math.min(c[1],d[1])));
+   if(Math.abs(a[1]-b[1])<.1&&Math.abs(c[1]-d[1])<.1&&Math.abs(a[1]-c[1])<2.2)
+     return Math.max(0,Math.min(Math.max(a[0],b[0]),Math.max(c[0],d[0]))-Math.max(Math.min(a[0],b[0]),Math.min(c[0],d[0])));
+   return 0;
+ }
+
+ function route(c,starts,ends,extraIgnore){
+   if(!starts.length||!ends.length)return null;
+   var ignore=new Set([c.from,c.to].concat(hosts(c.from),hosts(c.to),extraIgnore||[]));
+   // For mounted anchors, keep the host building as an obstacle: entry uses the prepared inner segment.
+   hosts(c.from).concat(hosts(c.to)).forEach(function(k){
+     if(k!==c.from&&k!==c.to&&(!extraIgnore||extraIgnore.indexOf(k)<0))ignore.delete(k);
+   });
+   // Solar subdivisions: the middle array's fields are separate obstacles.
+   var obs=solids.filter(function(k){return !ignore.has(k);}).map(function(k){
+     var b=B[k];return {id:k,x:b.x-pad,y:b.y-pad,r:b.r+pad,b:b.b+pad};
+   });
+   // Start/end equipment must also block routes that would pass through it.
+   [c.from,c.to].forEach(function(k){
+     if(B[k]&&P.anchors[k].solid){
+       var b=B[k];obs.push({id:k,x:b.x+.2,y:b.y+.2,r:b.r-.2,b:b.b-.2});
+     }
+   });
+
+   function blocked(a,b){
+     var x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
+     if(x0<0||y0<0||x1>F.w||y1>F.h)return true;
+     for(var i=0;i<obs.length;i++){
+       var o=obs[i];
+       if(x1>o.x+.1&&x0<o.r-.1&&y1>o.y+.1&&y0<o.b-.1)return true;
+     }
+     return false;
+   }
+   function cost(ps){
+     var total=0;
+     for(var i=1;i<ps.length;i++){
+       var a=ps[i-1],b=ps[i];
+       total+=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
+       if(i>1){
+         var z=ps[i-2];
+         if((Math.abs(z[0]-a[0])>.1)!==(Math.abs(a[0]-b[0])>.1))total+=12;
+       }
+       if(i>1){
+         var prevPoint=ps[i-2];
+         var dotBack=(a[0]-prevPoint[0])*(b[0]-a[0])+(a[1]-prevPoint[1])*(b[1]-a[1]);
+         if(dotBack<-.01)total+=80;
+       }
+       for(var j=0;j<occupied.length;j++){
+         var q=occupied[j],ov=overlap(a,b,q.a,q.b);
+         if(ov>0)total+=ov*(c.circuit&&c.circuit===q.circuit?-.55:.65);
+       }
+     }
+     return total;
+   }
+   function assemble(s,e,mid){
+     return clean(s.inner.concat([s.o],mid,[e.o],e.inner.slice().reverse()));
+   }
+   var best=null,bestCost=Infinity;
+   // Limit large-array port combinations by keeping direct-facing candidates.
+   starts.forEach(function(s){ends.forEach(function(e){
+     var a=s.o,b=e.o;
+     var mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+     var candidates=[
+       [a,[b[0],a[1]],b],
+       [a,[a[0],b[1]],b],
+       [a,[mx,a[1]],[mx,b[1]],b],
+       [a,[a[0],my],[b[0],my],b]
+     ];
+     if(Math.abs(a[0]-b[0])<.1||Math.abs(a[1]-b[1])<.1)candidates.push([a,b]);
+     candidates.forEach(function(mid){
+       mid=clean(mid);
+       if(mid.length===1)mid=[a,b];
+       for(var i=1;i<mid.length;i++)if(blocked(mid[i-1],mid[i]))return;
+       var ps=assemble(s,e,mid),v=cost(ps);
+       if(v<bestCost){bestCost=v;best=ps;}
+     });
+   });});
+
+   // A clear simple route is sufficient when it is reasonably short.
+   var direct=Infinity;
+   starts.forEach(function(s){ends.forEach(function(e){direct=Math.min(direct,Math.abs(s.o[0]-e.o[0])+Math.abs(s.o[1]-e.o[1]));});});
+   if(best&&bestCost<=direct+100)return best;
+
+   // Sparse orthogonal visibility grid around the current runtime obstacles.
+   var xs=[2,F.w-2],ys=[2,F.h-2];
+   obs.forEach(function(o){xs.push(o.x-2.5,o.r+2.5);ys.push(o.y-2.5,o.b+2.5);});
+   starts.concat(ends).forEach(function(p){xs.push(p.o[0]);ys.push(p.o[1]);});
+   function uniq(v,max){
+     v=v.filter(function(x){return x>=0&&x<=max;}).map(function(x){return +x.toFixed(3);}).sort(function(a,b){return a-b;});
+     return v.filter(function(x,i){return !i||Math.abs(x-v[i-1])>.02;});
+   }
+   xs=uniq(xs,F.w);ys=uniq(ys,F.h);
+   var nx=xs.length,ny=ys.length,N=nx*ny;
+   function nearest(v,x){var lo=0,hi=v.length-1;while(lo<hi){var m=(lo+hi)>>1;if(v[m]<x)lo=m+1;else hi=m;}if(lo>0&&Math.abs(v[lo-1]-x)<Math.abs(v[lo]-x))lo--;return lo;}
+   function idx(p){return nearest(ys,p[1])*nx+nearest(xs,p[0]);}
+   function point(i){return [xs[i%nx],ys[Math.floor(i/nx)]];}
+
+   // Mark blocked nodes and edges once.
+   var blockedNode=new Uint8Array(N);
+   for(var y=0;y<ny;y++)for(var x=0;x<nx;x++){
+     var px=xs[x],py=ys[y];
+     for(var oi=0;oi<obs.length;oi++){var o=obs[oi];if(px>o.x+.1&&px<o.r-.1&&py>o.y+.1&&py<o.b-.1){blockedNode[y*nx+x]=1;break;}}
+   }
+   var heap=[];
+   function push(item){heap.push(item);var i=heap.length-1;while(i>0){var p=(i-1)>>1;if(heap[p][0]<=item[0])break;heap[i]=heap[p];i=p;}heap[i]=item;}
+   function pop(){var top=heap[0],last=heap.pop();if(heap.length){var i=0;while(true){var l=i*2+1,r=l+1;if(l>=heap.length)break;var m=r<heap.length&&heap[r][0]<heap[l][0]?r:l;if(heap[m][0]>=last[0])break;heap[i]=heap[m];i=m;}heap[i]=last;}return top;}
+   var dist=new Float64Array(N*2);dist.fill(Infinity);
+   var prev=new Int32Array(N*2);prev.fill(-1);
+   var startOf=new Int16Array(N*2);startOf.fill(-1);
+   var targetMap=new Map();
+   ends.forEach(function(e,i){var n=idx(e.o);if(!targetMap.has(n))targetMap.set(n,i);});
+   function h(n){var x=xs[n%nx],y=ys[Math.floor(n/nx)],m=Infinity;for(var i=0;i<ends.length;i++){var d=Math.abs(x-ends[i].o[0])+Math.abs(y-ends[i].o[1]);if(d<m)m=d;}return m*.45;}
+   starts.forEach(function(s,i){var n=idx(s.o);for(var d=0;d<2;d++){var st=n*2+d;if(dist[st]>0){dist[st]=0;startOf[st]=i;push([h(n),0,st]);}}});
+   var found=-1,iterations=0;
+   while(heap.length&&iterations<90000){
+     var item=pop(),st=item[2];if(item[1]!==dist[st])continue;
+     iterations++;
+     var n=st>>1,d=st&1;
+     if(targetMap.has(n)){found=st;break;}
+     var x=n%nx,y=Math.floor(n/nx);
+     var neighbors=[];
+     if(x>0)neighbors.push([n-1,0]);if(x<nx-1)neighbors.push([n+1,0]);
+     if(y>0)neighbors.push([n-nx,1]);if(y<ny-1)neighbors.push([n+nx,1]);
+     for(var j=0;j<neighbors.length;j++){
+       var nn=neighbors[j][0],nd=neighbors[j][1];
+       if(blockedNode[nn]&&!targetMap.has(nn))continue;
+       var a=point(n),b=point(nn);
+       if(blocked(a,b))continue;
+       var len=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
+       var step=len+(prev[st]>=0&&d!==nd?12:0);
+       var ns=nn*2+nd,ndist=dist[st]+step;
+       if(ndist<dist[ns]){dist[ns]=ndist;prev[ns]=st;startOf[ns]=startOf[st];push([ndist+h(nn),ndist,ns]);}
+     }
+   }
+   if(found<0)return best;
+   var mid=[],cur=found;
+   while(cur>=0){mid.push(point(cur>>1));cur=prev[cur];}
+   mid.reverse();
+   var ps=assemble(starts[startOf[found]],ends[targetMap.get(found>>1)],mid);
+   if(!best||cost(ps)<bestCost)return ps;
+   return best;
+ }
+
+ function occupy(c,ps){
+   for(var i=1;i<ps.length;i++)occupied.push({a:ps[i-1],b:ps[i],circuit:c.circuit||c.id});
+ }
+
+ if(sig!==lastSignature){
+   routes={};
+   var missing=[];
+   P.connections.forEach(function(c){
+     if(!targets[c.id].length)return;
+     if(!B[c.from]||!B[c.to]){missing.push(c.id);return;}
+     var ps=null;
+     try{
+       if(c.underDeck&&B.yurt){
+         var Y=B.yurt,S=B.yurtPanel;
+         var under=[Math.max(Y.x+2,Math.min(Y.r-2,S.cx)),Y.b+6];
+         var approach=route({id:c.id,from:c.from,to:"__deck",circuit:c.circuit},ports(c.from),fixed(under));
+         if(approach)ps=clean(approach.concat([[under[0],S.cy],[S.cx,S.cy]]));
+       }else if(c.from==="yurtPanel"&&B.yurt){
+         var Y2=B.yurt,S2=B.yurtPanel;
+         var under2=[Math.max(Y2.x+2,Math.min(Y2.r-2,S2.cx)),Y2.b+6];
+         var rest=route({id:c.id,from:"__deck",to:c.to,circuit:c.circuit},fixed(under2),ports(c.to));
+         if(rest)ps=clean([[S2.cx,S2.cy],[under2[0],S2.cy],under2].concat(rest));
+       }else{
+         ps=route(c,ports(c.from,c.fromSides),ports(c.to,c.toSides));
+         if(!ps&&(c.fromSides||c.toSides))ps=route(c,ports(c.from),ports(c.to));
+       }
+     }catch(err){console.error("Utility route "+c.id,err);}
+     if(ps&&ps.length>1){
+       occupy(c,ps);
+       routes[c.id]=ps.map(function(p){return [p[0]/F.w,p[1]/F.h];});
+     }else missing.push(c.id);
+   });
+   api.state={missing:missing,routes:routes,anchors:{}};
+   lastSignature=sig;
+   api.computations=(api.computations||0)+1;
+ }
+ api.state.anchors={};
+ Object.keys(B).forEach(function(k){var b=B[k];api.state.anchors[k]=[b.x/F.w,b.y/F.h,b.w/F.w,b.h/F.h];});
+
+ var layer=svg.querySelector("#pf-wires-connect-layer");
+ if(!layer){
+   layer=document.createElementNS(NS,"g");
+   layer.id="pf-wires-connect-layer";
+   layer.setAttribute("pointer-events","none");
+ }
+
+ // Nest inside an existing layer so top-level scene child indexes and card positions stay unchanged.
+ var host=svg.querySelector(":scope > .property-distribution");
+ if(host){
+   if(layer.parentNode!==host){host.appendChild(layer);clones.forEach(function(copy){host.querySelector("#pf-wires-connect-layer").appendChild(copy);});}
+ }else if(layer.parentNode!==svg){
+   var card=svg.querySelector(":scope > .battery-bank");
+   if(card)svg.insertBefore(layer,card);else svg.appendChild(layer);
+ }
+ // WebKit can report an incorrect screen CTM after fitting portrait scenes.
+ var probes=[[0,0],[100,0],[0,100]].map(function(q){
+   var r=document.createElementNS(NS,"rect");
+   r.setAttribute("x",q[0]);r.setAttribute("y",q[1]);r.setAttribute("width",".01");r.setAttribute("height",".01");
+   r.setAttribute("fill","none");r.setAttribute("stroke","none");r.setAttribute("pointer-events","none");
+   layer.appendChild(r);var b=r.getBoundingClientRect();layer.removeChild(r);
+   return [b.left,b.top];
+ });
+ var lm=svg.createSVGMatrix();
+ lm.a=(probes[1][0]-probes[0][0])/100;lm.b=(probes[1][1]-probes[0][1])/100;
+ lm.c=(probes[2][0]-probes[0][0])/100;lm.d=(probes[2][1]-probes[0][1])/100;
+ lm.e=probes[0][0];lm.f=probes[0][1];
+ if(Math.abs(lm.a*lm.d-lm.b*lm.c)<1e-12)return;
+ var pending=[];
+ var inv=lm.inverse(),used=new Set();
+
+
+ P.connections.forEach(function(c){
+   var ps=routes[c.id];if(!ps)return;
+   var d=ps.map(function(p,i){
+     var q=svg.createSVGPoint();q.x=F.x+p[0]*F.w;q.y=F.y+p[1]*F.h;
+     q=q.matrixTransform(inv);
+     return (i?"L":"M")+q.x.toFixed(3)+","+q.y.toFixed(3);
+   }).join(" ");
+   targets[c.id].forEach(function(e,j){
+     var key=c.id+"-"+j;
+     var copy=clones.get(key);
+     if(!copy){
+       copy=document.createElementNS(NS,"path");
+       copy.setAttribute("data-pf-wire",c.id);
+       copy.setAttribute("fill","none");
+       copy.setAttribute("stroke-linecap","round");
+       copy.setAttribute("stroke-linejoin","round");
+       copy.setAttribute("vector-effect","non-scaling-stroke");
+       var title=document.createElementNS(NS,"title");
+       title.textContent=P.anchors[c.from].name+" → "+P.anchors[c.to].name;
+       copy.appendChild(title);
+       layer.appendChild(copy);clones.set(key,copy);
+     }
+     used.add(key);
+     function later(el,k,v){pending.push([el,k,v]);}
+     later(copy,"d",d);
+     var cs=cssOf(e),opacity=1,show=true;
+     for(var a=e;a&&a!==svg&&a.nodeType===1;a=a.parentElement){
+       var ac=a===e?cs:cssOf(a);
+       if(ac.display==="none"||ac.visibility==="hidden"){
+         if(!(c.restore&&a===e))show=false;
+       }
+       if(c.restore&&a===e)opacity*=.9;
+       else opacity*=parseFloat(ac.opacity||"1");
+       if(a.hasAttribute("data-pf-wire-hidden"))show=false;
+     }
+     var stroke=cs.stroke,sw=parseFloat(cs.strokeWidth)||1.5;
+     var em=e.getScreenCTM();
+     if(cs.vectorEffect!=="non-scaling-stroke"&&em){
+       var scale=Math.sqrt(Math.abs(em.a*em.d-em.b*em.c));
+       if(scale>0)sw*=scale;
+     }else if(cs.vectorEffect!=="non-scaling-stroke"){
+       var pm=e.parentNode&&e.parentNode.getScreenCTM&&e.parentNode.getScreenCTM();
+       if(pm)sw*=Math.sqrt(Math.abs(pm.a*pm.d-pm.b*pm.c))||1;
+     }
+     if(c.restore){
+       var base=c.id==="print-panel-barn"?svg.querySelector(".property-distribution-0"):svg.querySelector(".pf-hws-inverter-rig");
+       var bc=base?cssOf(base):null;
+       stroke=bc&&bc.stroke!=="none"?bc.stroke:"#d9d2ec";
+       sw=1.6;
+     }
+     if(c.id==="station-hws-charger"&&(stroke==="rgb(58, 65, 75)"||stroke==="none")){
+       // Preserve the original color; inactive charger state remains distinguishable.
+     }
+     if(!c.clone)remember(e,"data-pf-wire-source");
+     later(copy,"stroke",stroke||"#d9d2ec");
+     later(copy,"stroke-width",Math.max(.35,sw).toFixed(2));
+     later(copy,"stroke-opacity",c.restore?1:cs.strokeOpacity);
+     later(copy,"opacity",(show?opacity:0).toFixed(3));
+     later(copy,"visibility",show&&opacity>0?"visible":"hidden");
+     var dash=cs.strokeDasharray;
+     if(dash&&dash!=="none"){
+       var factor=1;
+       if(cs.vectorEffect!=="non-scaling-stroke"&&em)factor=Math.sqrt(Math.abs(em.a*em.d-em.b*em.c))||1;
+       var vals=dash.split(/[ ,]+/).map(parseFloat).filter(function(v){return isFinite(v);}).map(function(v){return +(v*factor).toFixed(2);});
+       later(copy,"stroke-dasharray",vals.join(" "));
+     }else if(copy.hasAttribute("stroke-dasharray"))copy.removeAttribute("stroke-dasharray");
+     if(e.id==="p-xfer"&&!copy.__tap){
+       copy.__tap=true;
+       copy.setAttribute("pointer-events","stroke");
+       copy.addEventListener("click",function(){
+         var src=svg.querySelector("#p-xfer");if(src)src.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window}));
+       });
+     }
+   });
+ });
+
+ pending.forEach(function(x){if(x[0].getAttribute(x[1])!==String(x[2]))x[0].setAttribute(x[1],String(x[2]));});
+ clones.forEach(function(copy,key){if(!used.has(key)){copy.remove();clones.delete(key);}});
+
+ // Hide a duplicate only when its replacement connections were successfully drawn.
+ var hideReady={
+   '#pf-wildcat-eg4-wires [data-wire="hill90-trunk"]':["hill90-inverter1","hill90-controllers"],
+   '#pf-wildcat-eg4-wires [data-wire="inverter1-transfer"]':["power-transfer"],
+   ".tour-dc-hws-30":["ground30-inverter2"],
+   ".tour-dc-wildcat-upper":["hill90-inverter1","hill90-controllers"]
+ };
+ P.hideDuplicates.forEach(function(h){
+   if(!(hideReady[h.selector]||[]).every(function(k){return !!routes[k];}))return;
+   arr(svg.querySelectorAll(h.selector)).forEach(function(e){
+     remember(e,"data-pf-wire-hidden");
+   });
+ });
+ var hideSelectors=[];
+ P.connections.forEach(function(c){
+   if(c.clone||!routes[c.id])return;
+   c.selectors.forEach(function(q){
+     if(q===".property-yurt-inverter-feed"||q===".tour-yurt-subpanel-rig"||q===".property-distribution-1")return;
+     hideSelectors.push(q);
+   });
+ });
+ P.hideDuplicates.forEach(function(h){
+   if((hideReady[h.selector]||[]).every(function(k){return !!routes[k];}))hideSelectors.push(h.selector);
+ });
+ var staticText='@media (min-width:'+P.minViewportWidth+'px){'+
+   '#diagram svg.upper [data-pf-wire-hidden="1"],#diagram svg.upper [data-pf-wire-source="1"]'+
+   hideSelectors.map(function(q){return ',#diagram svg.upper '+q+'';}).join('')+
+   '{clip-path:inset(100%)!important;-webkit-clip-path:inset(100%)!important;pointer-events:none!important}}';
+ if(css.textContent!==staticText)css.textContent=staticText;
+
+}
+
+var css=document.createElement("style");css.id="pf-wires-connect-style";
+css.textContent='@media (min-width:'+P.minViewportWidth+'px){'+
+ '#diagram svg.upper path[data-pf-wire-restored="1"]{display:inline!important;visibility:visible!important;opacity:.9!important;filter:none!important}'+
+ '#diagram svg.upper [data-pf-wire-hidden="1"],#diagram svg.upper [data-pf-wire-source="1"]{clip-path:inset(100%)!important;-webkit-clip-path:inset(100%)!important;pointer-events:none!important}}';
+document.head.appendChild(css);
+
+var wrapped=new WeakSet(),timer=null;
+function schedule(){
+ if(timer)return;
+ timer=setTimeout(function(){timer=null;draw();},60);
+}
+function install(){/* Polling avoids altering existing layout functions. */}
+function tick(){if(!document.hidden){install();draw();}}
+function start(){
+ install();draw();
+ [300,1000,2000,3500,5500,8000,10000].forEach(function(t){setTimeout(tick,t);});
+ setInterval(tick,750);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+window.addEventListener("resize",function(){setTimeout(tick,2200);});
+})();
+</script>
+<!-- pf-wires-connect:end -->
 </body>
 </html>
