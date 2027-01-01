@@ -974,6 +974,10 @@ html.pf-lite .pf-rain-1{display:none}
 }
 </style>
 <style id="pf-hide-coop-numbers">.pf-coop-numbers,.pf-coop-number,.pf-sized-coop-numbers,.pf-sized-coop-number{display:none!important}</style>
+<style id="pf-perf-steps">
+.tour-dc-active,.property-trench-flow,.property-distribution-flow,.water-flow{animation-timing-function:steps(6)!important}
+.pf-rain-layer,.scene-weather-rain,.scene-weather-clouds-a,.scene-weather-clouds-b{animation-timing-function:steps(12)!important}
+</style>
 </head>
 <body>
 <header class="hd"><div><h1>Power flow</h1><div class="t"><button class="refreshbtn" id="refreshbtn" type="button" aria-label="Refresh data" aria-busy="false" title="Tap to refresh data; hold to reload the page"><span id="refreshglyph" aria-hidden="true">↻</span><span>Refresh</span></button><span id="feed">Connecting to feed…</span><span id="stale" class="stale" role="status" hidden></span><button class="errpill nodata" id="pred-err-pill" type="button" title="Prediction error vs measured shunts (tap for details)">Err <span class="err-val">…</span></button><button class="reloadbtn" id="reloadbtn" type="button">Reload page</button></div></div><button class="tipbtn" id="tipbtn" type="button" aria-label="Display tips" aria-expanded="false" aria-controls="tip">i</button></header>
@@ -4729,7 +4733,7 @@ const bankNode = (key, n, title, sub) => {
       } else if (dir === "discharging") {
         const h = num(b.hours_to_empty);
         rt = "\u2193" + flowKw(rate) + (h != null ? " " + flowHours(h) : "");
-        rc = h != null && h <= 1.5 ? "#ff6b6b" : (h != null && h <= 3 ? "#ffb020" : "#58a6ff");
+        rc = h != null && h <= 1.5 ? "#ff6b6b" : (h != null && h <= 3 ? "#ffb020" : "#6cb4ff");
       } else { rt = "steady"; rc = "#8b949e"; }
     }
     if (b.post_generator_estimate && rate != null) {
@@ -17789,7 +17793,15 @@ function applyReadability(){
  }
 }
 
+var pfLayoutBusy=false;
 function layoutDiagram() {
+  if(pfLayoutBusy) return;
+  if(window.pfIphoneLabels&&window.pfIphoneLabels.beforeLayout){try{window.pfIphoneLabels.beforeLayout();}catch(e){}}
+  pfLayoutBusy=true;
+  try{ return layoutDiagramGuarded(); }
+  finally{ pfLayoutBusy=false; window.__pfLaidOut=true; window.__pfViewKey=[window.innerWidth, window.innerHeight].join("x"); if(window.pfIphoneLabels&&window.pfIphoneLabels.afterLayout){try{window.pfIphoneLabels.afterLayout();}catch(e){}} }
+}
+function layoutDiagramGuarded() {
    if(window.pfMotion)window.pfMotion.unmount();
    restoreReadability();
    try{return layoutDiagramBeforeReadability();}
@@ -18432,7 +18444,8 @@ function render(d) {
   var markup = svg.outerHTML;
   document.getElementById("legend").innerHTML = doc.querySelector(".lg").innerHTML;
   document.getElementById("foot").innerHTML = doc.querySelector(".ft").innerHTML;
-  if (markup !== lastSvg) {
+  var svgReplaced = markup !== lastSvg;
+  if (svgReplaced) {
     var top = document.importNode(svg, true);
     top.setAttribute("class", "upper");
     diagramFullView = top.getAttribute("viewBox").split(/\s+/).map(Number);
@@ -18443,9 +18456,14 @@ function render(d) {
     fitBudget(top);
     lastSvg = markup;
   }
-  layoutDiagram();
-  tickShedCountdowns();
-  scheduleLayout();
+  var sameViewport = window.__pfLaidOut && window.__pfViewKey === [window.innerWidth, window.innerHeight].join("x");
+  if (!(!svgReplaced && sameViewport)) {
+    layoutDiagram();
+    tickShedCountdowns();
+    scheduleLayout();
+  } else {
+    tickShedCountdowns();
+  }
 }
 
 
@@ -18857,6 +18875,8 @@ function tickShedCountdowns() {
 
 var layoutFrame = 0;
 function scheduleLayout() {
+  var key=[window.innerWidth, window.innerHeight].join("x");
+  if (window.__pfLaidOut && window.__pfViewKey === key && !(window.__pfForceLayout)) return;
   if (layoutFrame) cancelAnimationFrame(layoutFrame);
   layoutFrame = requestAnimationFrame(function() {
     layoutFrame = 0;
@@ -19129,7 +19149,7 @@ if (window.ResizeObserver){
  var lastDiagramSize="";
  new ResizeObserver(function(){
    var r=diagram.getBoundingClientRect();
-   var key=[Math.round(r.width),Math.round(r.height),window.innerWidth,window.innerHeight].join("x");
+   var key=[Math.round(r.width),window.innerWidth,window.innerHeight].join("x");
    if(key===lastDiagramSize)return;
    lastDiagramSize=key;
    scheduleLayout();
@@ -24305,6 +24325,9 @@ window.pfPreviewLayout={apply:apply,restore:restore};
   function relevant(m) {
     var t = m.target && m.target.nodeType === 1 ? m.target : (m.target && m.target.parentElement);
     if (t && t.closest && t.closest("[" + OWN + "]")) return false;
+    // Glow measurement briefly toggles display; quail/eyes animate. Do not rebuild roads for those.
+    if (m.type === "attributes" && m.attributeName === "display" && t && t.closest && t.closest(".pf-yurt-glow, .pf-yg-lite")) return false;
+    if (t && t.closest && t.closest("#pf-quail-covey, #pf-lurk-eyes, #pf-james-1454-layer, .pf-dog-v2")) return false;
     if (m.type === "childList") {
       var nodes = arr(m.addedNodes).concat(arr(m.removedNodes));
       return nodes.some(function (e) {
@@ -26160,6 +26183,1280 @@ window.pfPreviewLayout={apply:apply,restore:restore};
   };
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
   else init();
+})();
+
+</script>
+<script id="pf-james-1454-script">
+/* James 2:48 + 2:54 layout overrides. Runs after earlier scene patches. */
+(function () {
+  "use strict";
+  if (window.pfJames1454) return;
+  var NS = "http://www.w3.org/2000/svg";
+  var saved = [];
+  var applying = false;
+  function box(e) {
+    var r = e.getBoundingClientRect();
+    return {x:r.left, y:r.top, r:r.right, b:r.bottom, w:r.width, h:r.height, cx:r.left+r.width/2, cy:r.top+r.height/2};
+  }
+  function set(e, a, v) {
+    if (!e) return;
+    saved.push({e:e, a:a, v:e.getAttribute(a)});
+    if (v === null) e.removeAttribute(a); else e.setAttribute(a, String(v));
+  }
+  function shift(e, dx, dy) {
+    if (!e || !e.parentNode || !e.parentNode.getScreenCTM) return;
+    if (Math.abs(dx) < 0.2 && Math.abs(dy) < 0.2) return;
+    var p = e.parentNode.getScreenCTM();
+    if (!p || Math.abs(p.a * p.d - p.b * p.c) < 1e-12) return;
+    var m = e.ownerSVGElement.createSVGMatrix();
+    m.a = 1; m.d = 1; m.e = dx; m.f = dy;
+    var l = p.inverse().multiply(m).multiply(p);
+    set(e, "transform", "matrix(" + [l.a, l.b, l.c, l.d, l.e, l.f].join(" ") + ") " + (e.getAttribute("transform") || ""));
+  }
+  function moveTo(e, x, y) {
+    if (!e) return;
+    var b = box(e);
+    if (!b.w && !b.h) return;
+    shift(e, x - b.x, y - b.y);
+  }
+  function hide(e) { if (e) set(e, "display", "none"); }
+  function restore() {
+    for (var i = saved.length - 1; i >= 0; i--) {
+      var c = saved[i];
+      if (c.v === null) c.e.removeAttribute(c.a); else c.e.setAttribute(c.a, c.v);
+    }
+    saved = [];
+    var old = document.getElementById("pf-james-1454-layer");
+    if (old) old.remove();
+    var g = document.getElementById("pf-james-garden");
+    if (g) g.remove();
+  }
+  function userPoint(svg, x, y) {
+    var m = svg.getScreenCTM();
+    var pt = svg.createSVGPoint();
+    pt.x = x; pt.y = y;
+    return pt.matrixTransform(m.inverse());
+  }
+  function pathScreen(svg, parent, pts, stroke, width, opacity) {
+    var d = pts.map(function (p, i) {
+      var u = userPoint(svg, p[0], p[1]);
+      return (i ? "L" : "M") + u.x.toFixed(1) + " " + u.y.toFixed(1);
+    }).join(" ");
+    var el = document.createElementNS(NS, "path");
+    el.setAttribute("d", d);
+    el.setAttribute("fill", "none");
+    el.setAttribute("stroke", stroke);
+    el.setAttribute("stroke-width", String(width));
+    el.setAttribute("stroke-linecap", "round");
+    el.setAttribute("stroke-linejoin", "round");
+    el.setAttribute("opacity", String(opacity == null ? 0.92 : opacity));
+    parent.appendChild(el);
+    return el;
+  }
+  function road(svg, parent, pts, w) {
+    pathScreen(svg, parent, pts, "#6d5940", w + 3, 0.85);
+    pathScreen(svg, parent, pts, "#bea477", w, 0.94);
+  }
+  function fitViewport() {
+    var svg = document.querySelector("#diagram svg.upper");
+    if (!svg || window.innerWidth < 650) return;
+    var bottom = document.getElementById("power-bottom");
+    if (!bottom) return;
+    var sr = svg.getBoundingClientRect();
+    var limit = bottom.getBoundingClientRect().top - 3;
+    var avail = limit - sr.top;
+    if (svg.dataset.pfFit === "1" && svg.dataset.pfFitScale) {
+      // Measurements after a transform are already scaled; undo before deciding.
+      svg.style.transform = "";
+      svg.dataset.pfFit = "0";
+      sr = svg.getBoundingClientRect();
+      avail = limit - sr.top;
+    }
+    if (avail < 200 || sr.height <= avail + 1) return;
+    var scale = avail / sr.height;
+    svg.style.transformOrigin = "top center";
+    svg.style.transform = "scale(" + scale.toFixed(4) + ")";
+    svg.dataset.pfFit = "1";
+    svg.dataset.pfFitScale = String(scale);
+    var diagram = document.getElementById("diagram");
+    if (diagram) diagram.style.overflow = "hidden";
+  }
+  function apply() {
+    if (applying) return;
+    applying = true;
+    try {
+      restore();
+      fitViewport();
+      var svg = document.querySelector("#diagram svg.upper");
+      if (!svg || !svg.getScreenCTM || !svg.getScreenCTM()) return;
+      var phone = window.innerWidth < 650;
+      var sr = box(svg);
+      var k = phone ? sr.w / 744 : 1;
+
+      var hwsCard = svg.querySelector('.battery-bank[data-bank="yurt"]');
+      var wcCard = svg.querySelector('.battery-bank[data-bank="wildcat"]');
+      var psCard = svg.querySelector('.battery-bank[data-bank="printroom"]');
+      var shed = svg.querySelector(".property-water-shed");
+      var print = svg.querySelector(".property-print-shed");
+      var ps = svg.querySelector(".property-power-shed");
+      var well = svg.querySelector(".property-well");
+      var trailer = svg.querySelector(".property-wildcat-fifthwheel");
+      var info = svg.querySelector(".pf-solar-info");
+      var enc = svg.querySelector(".property-animal-perimeter");
+      var barn = svg.querySelector(".property-rabbits-shed");
+      var sink = svg.querySelector(".property-barn-sink");
+      var cooler = svg.querySelector(".tour-swamp-cooler");
+      var heater = svg.querySelector(".tour-barn-heater");
+      var dogHouse = svg.querySelector(".property-dog-house");
+      var containers = svg.querySelector(".pf-positions-v2-containers");
+      var van = svg.querySelector(".tour-van");
+
+      // D. Swap HWS card up and the shed scenery down.
+      if (hwsCard && shed) {
+        var cb = box(hwsCard), sb = box(shed);
+        var cardUp = Math.max(0, cb.y - (sr.y + (phone ? 78 : 86) * (phone ? 1 : 1)));
+        if (!phone) cardUp = Math.min(cardUp, 48);
+        else cardUp = Math.min(Math.max(0, cb.y - (sr.y + 70)), 70);
+        shift(hwsCard, 0, -cardUp);
+        var cb2 = box(hwsCard);
+        var shedDown = (cb2.b + (phone ? 6 : 10)) - sb.y;
+        if (shedDown > 4) {
+          var scenery = [];
+          var sels = [".property-water-shed", ".instant-water-heater", ".tour-instant-propane", ".whi-tank", ".tour-dc-water-tank", ".property-water-inverter", ".property-water-power"];
+          sels.forEach(function (q) {
+            Array.prototype.forEach.call(svg.querySelectorAll(q), function (e) {
+              var b = box(e);
+              if (b.w > 1 && b.x < sr.x + sr.w * 0.48 && b.b < cb.b + 8) scenery.push(e);
+            });
+          });
+          scenery.forEach(function (e) { shift(e, 0, shedDown); });
+        }
+      }
+
+      // F. Wildcat card up. PS card down so the array and climbing wall show.
+      if (wcCard) {
+        var wb = box(wcCard);
+        var up = Math.min(phone ? 8 : 12, Math.max(0, wb.y - (sr.y + 4)));
+        shift(wcCard, 0, -up);
+      }
+      if (trailer) shift(trailer, phone ? 16 : 32, 0);
+
+      var array = svg.querySelector('.solar-array[data-bank="printroom"] > .solar-panels');
+      if (psCard && array) {
+        var ab = box(array), pb = box(psCard);
+        var targetTop = ab.b + (phone ? 8 : 12);
+        shift(psCard, 0, targetTop - pb.y);
+      }
+      if (info && psCard) {
+        var ib = box(info), pc = box(psCard);
+        // Keep the info panel from covering the enclosure; tuck it left of the PS card if needed.
+        if (enc) {
+          var eb = box(enc);
+          if (ib.b > eb.y - 4 || ib.y < pc.b - 2) {
+            var nx = Math.max(sr.x + 8, pc.x - ib.w - 8);
+            var ny = pc.y + 8;
+            if (enc && ny + ib.h > box(enc).y - 4) ny = Math.max(pc.b + 4, box(enc).y - ib.h - 4);
+            shift(info, nx - ib.x, ny - ib.y);
+          }
+        }
+      }
+
+      // E. Print Room back toward the lower right, PS shed just behind and left of it, well left of PS.
+      if (print) {
+        var pr = box(print);
+        var encb = enc ? box(enc) : null;
+        var barnEl = svg.querySelector(".property-rabbits-shed");
+        var barnBox = barnEl ? box(barnEl) : null;
+        var px = barnBox ? barnBox.x - pr.w - (phone ? 10 : 18) : (encb ? encb.x - pr.w - 80 : sr.x + sr.w * 0.36);
+        var py = encb ? encb.b - pr.h - (phone ? 4 : 8) : sr.b - pr.h - 80;
+        // Keep it above the bottom road.
+        py = Math.min(py, sr.b - pr.h - (phone ? 70 : 110));
+        moveTo(print, px, py);
+        var printLabel = Array.prototype.filter.call(svg.querySelectorAll("text"), function (t) {
+          return (t.textContent || "").trim() === "Print Room";
+        })[0];
+        if (printLabel) {
+          var pl = box(printLabel), np = box(print);
+          shift(printLabel, np.x - pl.x, np.b + 2 - pl.y);
+        }
+      }
+      if (ps && print) {
+        var psb = box(ps), prb = box(print);
+        moveTo(ps, prb.x - psb.w - (phone ? 6 : 12), prb.y - psb.h - (phone ? 4 : 8));
+        var psLabel = Array.prototype.filter.call(svg.querySelectorAll("text"), function (t) {
+          return (t.textContent || "").trim() === "Power Station" && box(t).x < sr.x + sr.w * 0.55;
+        })[0];
+        if (psLabel) {
+          var lb = box(psLabel), nb = box(ps);
+          shift(psLabel, nb.r + 3 - lb.x, nb.cy - lb.h / 2 - lb.y);
+        }
+      }
+      if (well && ps) {
+        var wel = box(well), psn = box(ps);
+        moveTo(well, psn.x - wel.w - (phone ? 6 : 10), psn.cy - wel.h / 2);
+      }
+
+      // I. Containers diagonal beside the bottom road.
+      if (containers) {
+        var kids = Array.prototype.filter.call(containers.children, function (e) { return /container/.test(e.getAttribute("class") || ""); });
+        var roadY = sr.b - (phone ? 28 : 42);
+        var baseX = sr.x + sr.w * (phone ? 0.16 : 0.18);
+        kids.forEach(function (c, i) {
+          var b = box(c);
+          var x = baseX + i * (b.w * 0.72);
+          var y = roadY - b.h - i * (phone ? 8 : 14);
+          moveTo(c, x, y);
+        });
+      }
+
+      // H. Van stays where it is parked left of the yurt; shift far-left road slightly right by redraw.
+      // White rectangle left of enclosure.
+      Array.prototype.forEach.call(svg.querySelectorAll(".property-distribution-1"), hide);
+
+      // Barn: counterclockwise so the door faces up and right; sink on swamp-cooler side.
+      if (barn) {
+        var bb = box(barn);
+        var cx = bb.cx, cy = bb.cy;
+        var u = userPoint(svg, cx, cy);
+        set(barn, "transform", "rotate(-28 " + u.x.toFixed(2) + " " + u.y.toFixed(2) + ") " + (barn.getAttribute("transform") || ""));
+      }
+      if (sink && barn && cooler) {
+        var sb2 = box(sink), cool = box(cooler), bn = box(barn);
+        moveTo(sink, Math.max(cool.x - 2, bn.r - sb2.w - 2), cool.b - sb2.h + 2);
+      }
+      if (heater && barn) {
+        var hb = box(heater), bn2 = box(barn), cool2 = cooler ? box(cooler) : bn2;
+        moveTo(heater, cool2.r + 2, bn2.b - hb.h - 2);
+      }
+      if (dogHouse) shift(dogHouse, phone ? 8 : 16, phone ? -6 : -12);
+
+      // Garden behind coop 3, upper-middle of the enclosure.
+      if (enc) {
+        var eg = box(enc);
+        var gx = eg.x + eg.w * 0.42;
+        var gy = eg.y + eg.h * 0.16;
+        var gw = eg.w * 0.16;
+        var gh = eg.h * 0.16;
+        var garden = document.createElementNS(NS, "g");
+        garden.setAttribute("id", "pf-james-garden");
+        var rect = document.createElementNS(NS, "rect");
+        var a = userPoint(svg, gx, gy), c = userPoint(svg, gx + gw, gy + gh);
+        rect.setAttribute("x", a.x); rect.setAttribute("y", a.y);
+        rect.setAttribute("width", Math.abs(c.x - a.x)); rect.setAttribute("height", Math.abs(c.y - a.y));
+        rect.setAttribute("fill", "#6f8f45"); rect.setAttribute("fill-opacity", "0.55");
+        rect.setAttribute("stroke", "#d7c7a2"); rect.setAttribute("stroke-width", "1.2");
+        rect.setAttribute("stroke-dasharray", "3 2");
+        garden.appendChild(rect);
+        svg.appendChild(garden);
+      }
+
+      // Roads.
+      Array.prototype.forEach.call(svg.querySelectorAll(".pf-roads-v2, .scn-footpath"), function (e) { set(e, "display", "none"); });
+      Array.prototype.forEach.call(svg.querySelectorAll("path"), function (e) {
+        if (e.closest && e.closest("#pf-james-1454-layer")) return;
+        var st = getComputedStyle(e).stroke;
+        if (st === "rgb(190, 164, 119)" || st === "rgb(109, 89, 64)") set(e, "display", "none");
+      });
+      var layer = document.createElementNS(NS, "g");
+      layer.setAttribute("id", "pf-james-1454-layer");
+      var before = svg.querySelector(".property-buildings") || svg.querySelector(".battery-bank");
+      if (before && before.parentNode === svg) svg.insertBefore(layer, before); else svg.appendChild(layer);
+      var sw = phone ? 6.5 : 10;
+      var leftX = sr.x + (phone ? 16 : 34); // shifted slightly right
+      var rightX = sr.r - (phone ? 6 : 12);
+      var bottomY = sr.b - (phone ? 16 : 24);
+      var yurt = svg.querySelector(".scn-yurt");
+      var yb = yurt ? box(yurt) : null;
+      var frontY = yb ? yb.b + (phone ? 8 : 14) : sr.y + sr.h * 0.52;
+      var midY = frontY;
+      // Bottom road, RV side, entrance joins the road going up.
+      road(svg, layer, [
+        [rightX - 4, bottomY],
+        [sr.x + sr.w * 0.55, bottomY],
+        [sr.x + sr.w * 0.28, bottomY],
+        [leftX + 16, bottomY - 6],
+        [leftX, bottomY - 26],
+        [leftX, frontY + 40],
+        [leftX + 8, frontY]
+      ], sw);
+      // Left road sweeps and continues horizontally across the middle to the far-right road.
+      road(svg, layer, [
+        [leftX + 8, frontY],
+        [yb ? yb.x - 6 : leftX + 40, frontY],
+        [yb ? yb.cx : sr.x + sr.w * 0.3, frontY],
+        [sr.x + sr.w * 0.48, midY],
+        [sr.x + sr.w * 0.7, midY],
+        [rightX, midY]
+      ], sw);
+      // Top-left road kept: up the left and across under the header, coming down before the middle.
+      road(svg, layer, [
+        [leftX, frontY - 20],
+        [leftX + 2, sr.y + sr.h * 0.22],
+        [leftX + 10, sr.y + (phone ? 28 : 36)],
+        [sr.x + sr.w * 0.28, sr.y + (phone ? 22 : 28)],
+        [sr.x + sr.w * 0.42, sr.y + (phone ? 26 : 34)],
+        [sr.x + sr.w * 0.46, sr.y + sr.h * 0.16]
+      ], sw * 0.8);
+      // Wildcat loop around the upper solar array, not connected down the old vertical piece.
+      road(svg, layer, [
+        [sr.x + sr.w * 0.50, sr.y + (phone ? 24 : 30)],
+        [sr.x + sr.w * 0.62, sr.y + (phone ? 20 : 26)],
+        [sr.x + sr.w * 0.74, sr.y + (phone ? 28 : 36)],
+        [rightX - 8, sr.y + sr.h * 0.16],
+        [rightX, sr.y + sr.h * 0.24],
+        [rightX - 18, sr.y + sr.h * 0.30],
+        [sr.x + sr.w * 0.78, sr.y + sr.h * 0.28]
+      ], sw * 0.72);
+      // Far-right vertical road down to the bottom road.
+      road(svg, layer, [
+        [rightX, sr.y + sr.h * 0.22],
+        [rightX, midY],
+        [rightX, bottomY - 16],
+        [rightX - 10, bottomY]
+      ], sw * 0.8);
+      // Driveway passes behind the containers and comes up around to the Print Room.
+      if (print) {
+        var pp = box(print);
+        var cont = containers ? box(containers) : null;
+        var behindY = cont ? cont.y - (phone ? 8 : 14) : bottomY - 50;
+        road(svg, layer, [
+          [leftX + 4, bottomY - 8],
+          [sr.x + sr.w * 0.22, behindY],
+          [pp.x - 10, behindY],
+          [pp.x - 6, pp.b + 8],
+          [pp.cx, pp.b + 4]
+        ], sw * 0.75);
+      }
+
+      if (hwsCard) {
+        var hc = box(hwsCard);
+        Array.prototype.forEach.call(svg.querySelectorAll("text"), function (t) {
+          var tx = (t.textContent || "").trim();
+          if (!/Instant H2O|DC solar tank|240V|36V inverter|DC panels/i.test(tx)) return;
+          var tb = box(t);
+          if (tb.w && tb.b > hc.y - 4 && tb.y < hc.b + 28 && tb.x < hc.r && tb.r > hc.x) shift(t, 0, hc.b + 4 - tb.y);
+        });
+      }
+      // Separate Print Room and Power Station labels.
+      var labs = Array.prototype.slice.call(svg.querySelectorAll("text"));
+      var prLab = labs.filter(function (t) { return (t.textContent || "").trim() === "Print Room"; })[0];
+      var psLabs = labs.filter(function (t) { return (t.textContent || "").trim() === "Power Station" && box(t).w > 2 && box(t).x < sr.x + sr.w * 0.62; });
+      if (print && prLab) { var prb2 = box(print), plb = box(prLab); shift(prLab, prb2.cx - plb.cx, prb2.b + 2 - plb.y); }
+      if (ps && psLabs.length) { var psb2 = box(ps); psLabs.forEach(function (t) { var tb = box(t); shift(t, psb2.cx - tb.cx, psb2.b + 2 - tb.y); }); }
+      if (phone) fixPhoneLabels(svg);
+    } catch (e) {
+      try { console.error("james 1454", e); } catch (_) {}
+    } finally {
+      applying = false;
+    }
+  }
+  function fixPhoneLabels(svg) {
+    var texts = Array.prototype.slice.call(svg.querySelectorAll("text"));
+    var fridge = texts.filter(function (t) { return /RV fridge/i.test(t.textContent || ""); });
+    if (fridge.length > 1) {
+      fridge.sort(function (a, b) { return box(a).y - box(b).y; });
+      for (var i = 1; i < fridge.length; i++) shift(fridge[i], 0, box(fridge[i - 1]).b + 2 - box(fridge[i]).y);
+    }
+    texts.forEach(function (t) {
+      var s = (t.textContent || "").trim();
+      if (s === "Print Room" || s === "Generator off") {
+        var b = box(t);
+        var sr = box(svg);
+        if (s === "Print Room" && b.y > sr.b - 8) hide(t);
+      }
+    });
+    var farm = texts.filter(function (t) { return /Farm-wide solar/i.test(t.textContent || ""); })[0];
+    var red = svg.querySelector(".pf-container-red");
+    if (farm && red) {
+      var fb = box(farm), rb = box(red);
+      if (rb.b > fb.y && rb.y < fb.b && rb.r > fb.x && rb.x < fb.r) shift(red, 0, fb.y - rb.b - 3);
+    }
+  }
+  function schedule() {
+    setTimeout(apply, 60);
+  }
+  function wrap(obj, name) {
+    if (!obj || typeof obj[name] !== "function" || obj[name].__pfJames1454) return;
+    var prev = obj[name];
+    var fn = function () {
+      var out = prev.apply(this, arguments);
+      try { apply(); } catch (e) {}
+      return out;
+    };
+    fn.__pfJames1454 = true;
+    obj[name] = fn;
+  }
+  function install() {
+    wrap(window.pfPreviewLayout, "apply");
+    wrap(window.pfMotion, "mount");
+    wrap(window.pfRoadsV2, "apply");
+    wrap(window.pfDogV2, "apply");
+    apply();
+  }
+  window.pfJames1454 = {apply: apply, restore: restore};
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install);
+  else install();
+  setTimeout(install, 500);
+  setTimeout(apply, 1600);
+  setTimeout(apply, 2800);
+  window.addEventListener("resize", schedule);
+})();
+
+</script>
+<style id="pf-perf-pause">html.pf-anim-paused #diagram *, html.pf-anim-paused .pf-rain-layer{animation-play-state:paused!important}</style>
+<script id="pf-wildlife-fence-script">
+/* Clamp wildlife against a cached SVG-unit fence during draw. No polling. */
+(function(){
+  "use strict";
+  if (window.pfWildlifeFence && window.pfWildlifeFence.clamped) return;
+  var NS = "http://www.w3.org/2000/svg";
+  var fenceCache = null;
+  var fenceSvg = null;
+  var quailTimer = 0;
+  var lastChase = 0;
+  var eyesPlaced = false;
+
+  function cacheFence(svg){
+    if (fenceCache && fenceSvg === svg && fenceCache.w > 0) return fenceCache;
+    var f = svg.querySelector(".pf-enc2-fence") || svg.querySelector(".property-animal-perimeter");
+    if (!f || !f.getBBox) return null;
+    var b;
+    try { b = f.getBBox(); } catch (e) { return null; }
+    if (!b || !b.width) return null;
+    fenceSvg = svg;
+    fenceCache = {x:b.x, y:b.y, r:b.x+b.width, b:b.y+b.height, w:b.width, h:b.height};
+    return fenceCache;
+  }
+  function pointOf(el){
+    var tr = el.getAttribute("transform") || "";
+    var m = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)/.exec(tr);
+    if (m) return {x:+m[1], y:+m[2]};
+    try {
+      var b = el.getBBox();
+      return {x:b.x+b.width/2, y:b.y+b.height};
+    } catch (e) { return null; }
+  }
+  function inside(p, f){
+    return p.x > f.x+2 && p.x < f.r-2 && p.y > f.y+2 && p.y < f.b-2;
+  }
+  function pushOut(el, p, f){
+    var opts = [
+      {x:f.x-6, y:p.y},
+      {x:f.r+6, y:p.y},
+      {x:p.x, y:f.y-6},
+      {x:p.x, y:f.b+6}
+    ];
+    opts.sort(function(a,b){ return Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y); });
+    var q = opts[0];
+    var tr = el.getAttribute("transform") || "";
+    if (/translate\(/.test(tr)) {
+      el.setAttribute("transform", tr.replace(/translate\(\s*[-\d.]+[ ,]+[-\d.]+\s*\)/, "translate("+q.x.toFixed(2)+","+q.y.toFixed(2)+")"));
+    } else {
+      el.setAttribute("transform", "translate("+q.x.toFixed(2)+","+q.y.toFixed(2)+") " + tr);
+    }
+  }
+  function chase(){
+    var now = performance.now();
+    if (now - lastChase < 4000) return;
+    lastChase = now;
+    try { if (window.pfDogV2 && window.pfDogV2.start) window.pfDogV2.start("left", "raccoon"); } catch (e) {}
+  }
+  function clampElement(el, svg){
+    if (!el || (el.closest && el.closest("#pf-quail-covey"))) return;
+    var f = cacheFence(svg);
+    if (!f) return;
+    var p = pointOf(el);
+    if (!p) return;
+    if (inside(p, f)) { pushOut(el, p, f); chase(); }
+  }
+  function clampAnimal(a){
+    var svg = document.querySelector("#diagram svg.upper");
+    if (!svg || !a) return;
+    var el = a.g || (a.pf && a.pf.s && a.pf.s.el);
+    if (el && el.namespaceURI === NS) clampElement(el, svg);
+    else if (a.g) clampElement(a.g, svg);
+  }
+  function hookDraw(){
+    var api = window.pfMotion;
+    if (!api || typeof api.drawAnimal !== "function" || api.drawAnimal.__pfFenceClamp) return;
+    var orig = api.drawAnimal;
+    var wrapped = function(a){
+      var out = orig.apply(this, arguments);
+      try { clampAnimal(a); } catch (e) {}
+      return out;
+    };
+    wrapped.__pfFenceClamp = true;
+    api.drawAnimal = wrapped;
+  }
+  function placeEyes(){
+    var svg = document.querySelector("#diagram svg.upper");
+    if (!svg) return;
+    var f = cacheFence(svg);
+    var tree = svg.querySelector(".property-oak-barn") || svg.querySelector(".property-live-oak");
+    if (!f || !tree || !tree.getBBox) return;
+    var tb;
+    try { tb = tree.getBoundingClientRect(); } catch (e) { return; }
+    if (!tb || !tb.width) return;
+    var eyes = document.getElementById("pf-lurk-eyes");
+    if (!eyes) {
+      eyes = document.createElementNS(NS, "g");
+      eyes.setAttribute("id", "pf-lurk-eyes");
+      eyes.setAttribute("pointer-events", "none");
+      eyes.innerHTML = "<circle class='pf-lurk-eye' cx='0' cy='0' r='1.6' fill='#f6e27a'/><circle class='pf-lurk-eye' cx='5' cy='0' r='1.6' fill='#f6e27a'/>";
+      var before = svg.querySelector(".battery-bank");
+      if (before) svg.insertBefore(eyes, before); else svg.appendChild(eyes);
+    }
+    var fenceBox = (svg.querySelector(".pf-enc2-fence") || svg.querySelector(".property-animal-perimeter")).getBoundingClientRect();
+    var sx = Math.min(tb.x + tb.width * 0.28, fenceBox.left - 6);
+    var sy = tb.y + tb.height * 0.42;
+    var sr = svg.getBoundingClientRect();
+    var vb = (svg.getAttribute("viewBox") || "0 0 1000 1000").trim().split(/[\s,]+/).map(Number);
+    var sc = sr.width / vb[2];
+    var x = vb[0] + (sx - sr.left) / sc;
+    var y = vb[1] + (sy - sr.top) / sc;
+    eyes.setAttribute("transform", "translate("+x.toFixed(1)+" "+y.toFixed(1)+")");
+    if (!document.getElementById("pf-lurk-eyes-style")) {
+      var st = document.createElement("style");
+      st.id = "pf-lurk-eyes-style";
+      st.textContent = "#pf-lurk-eyes .pf-lurk-eye{animation:pfLurkBlink 3.2s steps(2,end) infinite} @keyframes pfLurkBlink{0%,86%,100%{opacity:1} 90%,96%{opacity:0}}";
+      document.head.appendChild(st);
+    }
+    eyesPlaced = true;
+  }
+  function spawnQuail(){
+    if (document.hidden) return;
+    var svg = document.querySelector("#diagram svg.upper");
+    if (!svg || document.getElementById("pf-quail-covey")) return;
+    var f = cacheFence(svg);
+    if (!f) return;
+    var n = 5 + Math.floor(Math.random()*5);
+    var g = document.createElementNS(NS, "g");
+    g.setAttribute("id", "pf-quail-covey");
+    g.setAttribute("pointer-events", "none");
+    g.setAttribute("opacity", "0.75");
+    var html = "";
+    for (var i=0;i<n;i++){
+      html += "<g transform='translate("+(-i*8)+" 0) scale(0.32)'><ellipse cx='0' cy='-4' rx='6' ry='4' fill='#a99b7d'/><circle cx='4' cy='-8' r='2.4' fill='#a99b7d'/><path d='M4 -10 Q6 -15 8 -11' stroke='#493e32' fill='none' stroke-width='1.2'/></g>";
+    }
+    g.innerHTML = html;
+    var before = svg.querySelector(".battery-bank");
+    if (before) svg.insertBefore(g, before); else svg.appendChild(g);
+    var y = f.b + 18;
+    var x0 = Math.max(20, f.x - 180);
+    var x1 = f.x - 16;
+    var start = performance.now();
+    var dur = 10000;
+    var last = 0;
+    function step(now){
+      if (!g.isConnected) return;
+      if (document.hidden) { requestAnimationFrame(step); return; }
+      if (now - last < 32) { requestAnimationFrame(step); return; }
+      last = now;
+      var t = Math.min(1, (now-start)/dur);
+      var x = x0 + (x1-x0)*t;
+      g.setAttribute("transform", "translate("+x.toFixed(1)+" "+y.toFixed(1)+")");
+      if (t < 1) requestAnimationFrame(step); else g.remove();
+    }
+    requestAnimationFrame(step);
+  }
+  function quailLoop(){
+    spawnQuail();
+    quailTimer = setTimeout(quailLoop, 32000 + Math.random()*24000);
+  }
+  function invalidate(){ fenceCache = null; eyesPlaced = false; }
+  function boot(){
+    hookDraw();
+    placeEyes();
+  }
+  document.addEventListener("visibilitychange", function(){
+    document.documentElement.classList.toggle("pf-anim-paused", document.hidden);
+  });
+  window.addEventListener("resize", function(){ invalidate(); setTimeout(boot, 400); });
+  window.pfWildlifeFence = {scan:boot, spawnQuail:spawnQuail, clamped:true, cache:function(){return fenceCache;}};
+  setTimeout(boot, 2500);
+  setTimeout(boot, 7000);
+  setTimeout(quailLoop, 8000);
+  // Later patches (dog_v2) can replace drawAnimal and drop the clamp. Re-hook cheaply, no layout reads.
+  setInterval(function(){ if (!document.hidden) hookDraw(); if (!document.getElementById("pf-lurk-eyes")) placeEyes(); }, 4000);
+})();
+
+</script>
+
+<script id="pf-iphone-labels-script">
+/* SJ Solar Farm: one-time correction of the lower scene labels.
+   Inline as the last script before </body>. Measures once, then writes one stylesheet. */
+(function () {
+  "use strict";
+  if (window.pfIphoneLabels) return;
+
+  var NS = "http://www.w3.org/2000/svg";
+  var style = null, marked = [], moved = [], serial = 0, applied = false;
+  var watcher = null;
+
+  // Passive notifications only from corrected elements and their immediate parents.
+  // Existing internal timers can run without going through the public layout hooks.
+  function watch(svg) {
+    if (!window.MutationObserver) return;
+    if (!watcher) watcher = new MutationObserver(function (records) {
+      var changed = records.some(function (m) {
+        if (m.type === "attributes") {
+          return m.oldValue !== m.target.getAttribute(m.attributeName);
+        }
+        var nodes = arr(m.removedNodes);
+        return nodes.some(function (node) {
+          if (node.nodeType !== 1 || node.id === "pf-iphone-labels-front") return false;
+          if (marked.indexOf(node) >= 0) return true;
+          if (node.matches && node.matches(".pf-positions-v2-containers,.solar-harvest,.rv-fridge-indicator")) return true;
+          return marked.some(function (e) { return node.contains(e); });
+        });
+      });
+      if (!changed || !status.afterLayout) return;
+      status.beforeLayout();
+      status.afterLayout();
+    });
+    watcher.disconnect();
+    var parents = new Set();
+    marked.forEach(function(e){
+      watcher.observe(e,{attributes:true,attributeOldValue:true,attributeFilter:["transform","x","y","display"]});
+      if(e.parentElement && e.parentElement !== svg) parents.add(e.parentElement);
+    });
+    parents.forEach(function(e){
+      watcher.observe(e,{childList:true,attributes:true,attributeOldValue:true,attributeFilter:["transform"]});
+    });
+    watcher.observe(svg,{childList:true,attributes:true,attributeOldValue:true,attributeFilter:["viewBox"]});
+    watcher.observe(document.getElementById("diagram") || svg.parentElement,{childList:true});
+  }
+  var status = {runs: 0, lastMs: 0, lastReason: ""};
+  window.pfIphoneLabels = status;
+
+  function arr(x) { return Array.prototype.slice.call(x || []); }
+  function txt(e) { return ((e && e.textContent) || "").replace(/\s+/g, " ").trim(); }
+  function make(x, y, w, h) { return {x:x, y:y, r:x+w, b:y+h, w:w, h:h, cx:x+w/2, cy:y+h/2}; }
+  function at(b, x, y) { return make(x, y, b.w, b.h); }
+  function overlap(a, b, pad) {
+    if (!a || !b) return 0;
+    pad = pad || 0;
+    var w = Math.min(a.r, b.r) - Math.max(a.x, b.x) + pad;
+    var h = Math.min(a.b, b.b) - Math.max(a.y, b.y) + pad;
+    return w > 0 && h > 0 ? w * h : 0;
+  }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(v, Math.max(lo, hi))); }
+  function n(v) { return +v.toFixed(4); }
+
+  function reset() {
+    if (watcher) watcher.disconnect();
+    if (style) style.textContent = "";
+    moved.slice().reverse().forEach(function (m) {
+      if (m.e.isConnected && m.parent && m.parent.isConnected && m.e.parentNode !== m.parent) {
+        m.parent.insertBefore(m.e, m.next && m.next.parentNode === m.parent ? m.next : null);
+      }
+    });
+    moved = [];
+    marked.forEach(function (e) { e.removeAttribute("data-pf-ilabel"); });
+    marked = [];
+    var old = document.getElementById("pf-iphone-labels-front");
+    if (old) old.remove();
+  }
+
+  function apply(reason) {
+    var started = performance.now();
+    var svg = document.querySelector("#diagram svg.upper");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "pf-iphone-labels-style";
+      document.head.appendChild(style);
+    }
+    reset();
+    var hideCss = "#diagram svg.upper .property-distribution-1{display:none!important;visibility:hidden!important}";
+    if (!svg) { style.textContent = hideCss; return; }
+
+    // Read phase: all geometry is collected before any positional writes.
+    var boxes = new Map(), visibility = new Map(), matrices = new Map();
+    function box(e) {
+      if (!e) return null;
+      if (!boxes.has(e)) {
+        var r = e.getBoundingClientRect();
+        boxes.set(e, make(r.left, r.top, r.width, r.height));
+      }
+      return boxes.get(e);
+    }
+    function shown(e) {
+      if (!e) return false;
+      if (e === svg) return true;
+      if (!visibility.has(e)) {
+        var c = getComputedStyle(e);
+        var v = c.display !== "none" && Number(c.opacity) > 0.01;
+        if (v && e.parentElement && svg.contains(e.parentElement)) v = shown(e.parentElement);
+        visibility.set(e, v);
+      }
+      return visibility.get(e);
+    }
+    function visible(e) {
+      if (!e || !svg.contains(e) || e.closest("defs,mask,clipPath,pattern,symbol")) return false;
+      if (!shown(e)) return false;
+      var b = box(e);
+      return !!(b && (b.w > 0 || b.h > 0) && getComputedStyle(e).visibility !== "hidden");
+    }
+    function first(sel) { return arr(svg.querySelectorAll(sel)).filter(visible)[0] || null; }
+    function matrix(e) {
+      var p = e && e.parentNode;
+      if (!p || !p.getScreenCTM) return null;
+      if (!matrices.has(p)) matrices.set(p, p.getScreenCTM());
+      return matrices.get(p);
+    }
+
+    var sr = box(svg);
+    if (!sr.w || !sr.h) { style.textContent = hideCss; return; }
+    var phone = Math.min(window.innerWidth, window.innerHeight) < 650 || window.innerWidth < 650;
+    var texts = arr(svg.querySelectorAll("text")).filter(function (e) {
+      return txt(e) && visible(e);
+    });
+    function find(re) { return texts.filter(function (e) { return re.test(txt(e)); }); }
+
+    var legend = first(".readable-line-legend");
+    var lower = first(".shed-panel .shed-node") || first(".shed-node");
+    var harvest = find(/^Farm-wide solar/i)[0] || null;
+    var harvestGroup = harvest && harvest.closest(".solar-harvest");
+    var harvestValue = harvestGroup ? arr(harvestGroup.querySelectorAll(".solar-harvest-value")).filter(visible)[0] : null;
+    var rvLabels = find(/^RV fridge/i);
+    var rvFridge = rvLabels.filter(function (e) { return !!e.closest(".rv-fridge-indicator"); })[0] || rvLabels[0] || null;
+    var rvPower = first(".rv-power-label");
+    var advisories = find(/^Unplug RV fridge/i);
+    var prints = find(/^Print Room$/i).filter(function (e) { return !e.closest(".battery-bank,.shed-panel"); });
+    var printLabel = prints[0] || null;
+    var print = first(".property-print-shed");
+    var rv = first(".rv-fridge-indicator .rvi-root");
+    var generators = arr(svg.querySelectorAll(".portable-generator")).filter(visible);
+    var generator = generators[0] || first(".farm-gas-building");
+    var genLabel = arr(svg.querySelectorAll(".farm-gas-label")).filter(function (e) {
+      return e.tagName.toLowerCase() === "text" && visible(e) && /^generator/i.test(txt(e));
+    })[0] || find(/^generator\s*(off|on|[·:])/i)[0] || null;
+    var propane = arr(svg.querySelectorAll("text.farm-gas-label")).filter(function (e) {
+      return visible(e) && /^propane/i.test(txt(e));
+    })[0] || null;
+    var containers = arr(svg.querySelectorAll(".pf-positions-v2-container")).filter(visible);
+    var containerGroup = first(".pf-positions-v2-containers");
+    var barn = first(".property-rabbits-shed");
+
+    var left = sr.x + 4, right = sr.r - 4;
+    var top = sr.y + 4;
+    var bottom = sr.b - 3;
+    if (legend) bottom = Math.min(bottom, box(legend).y - 3);
+    else if (lower) {
+      var lb = box(lower);
+      // The lower information panel starts below the main scene.
+      if (!harvest || lb.y > box(harvest).cy - 30) bottom = Math.min(bottom, lb.y - 3);
+      else if (harvest) bottom = Math.min(bottom, Math.max(box(harvest).b + 2, lb.y));
+    }
+
+    // Capture movement matrices while still reading.
+    var advisoryInfo = advisories.map(function (e) {
+      var row = e.closest(".shed-row");
+      var rect = row && row.querySelector(":scope > rect");
+      var value = row && row.querySelector(".shed-value");
+      var saving = row && row.querySelector(".shed-saving");
+      return {e:e, rect:rect && visible(rect) ? box(rect) : null,
+              value:value && visible(value) ? box(value) : null,
+              saving:saving && visible(saving) ? box(saving) : null};
+    });
+
+    var targets = [rvFridge, rvPower, printLabel, genLabel, propane, harvest, harvestValue, containerGroup]
+      .concat(containers, advisories, rvLabels).filter(Boolean);
+    targets.forEach(function (e) { box(e); matrix(e); });
+    var svgMatrix = svg.getScreenCTM();
+
+    var current = new Map();
+    texts.forEach(function (e) { current.set(e, box(e)); });
+    containers.forEach(function (e) { current.set(e, box(e)); });
+    function get(e) { return current.has(e) ? current.get(e) : box(e); }
+    var planned = new Map();
+    function put(e, x, y) {
+      if (!e) return;
+      var b = get(e);
+      var nb = at(b, x, y);
+      current.set(e, nb);
+      planned.set(e, nb);
+    }
+
+    // 1a. Return the savings advisory to its own row in the lower panel.
+    advisoryInfo.forEach(function (info) {
+      var e = info.e, b = get(e);
+      if (info.rect) {
+        var r = info.rect;
+        var inside = b.x >= r.x - 1 && b.r <= r.r + 1 && b.y >= r.y - 1 && b.b <= r.b + 1;
+        if (!inside) {
+          var x = info.saving ? info.saving.x : r.x + 6;
+          var y = info.value ? info.value.y : r.y + 5;
+          put(e, clamp(x, r.x + 3, r.r - b.w - 3), clamp(y, r.y + 3, r.b - b.h - 3));
+        }
+      }
+    });
+
+    // 2a. Keep the daily harvest row together along the bottom of the main scene.
+    if (harvest) {
+      var hb = get(harvest), vb = harvestValue ? get(harvestValue) : null;
+      var span = hb.w + (vb ? vb.w : 0);
+      var gap = 8;
+      var hx = clamp(hb.x, left, right - hb.w);
+      var hy = hb.y;
+      if (hy + hb.h > bottom) hy = bottom - hb.h;
+      if (phone) {
+        hy = Math.min(hy, bottom - hb.h);
+        hx = left;
+      }
+      if (rv) {
+        var rvBox = box(rv);
+        var candidate = at(hb, hx, hy);
+        if (overlap(candidate, rvBox, 2)) {
+          var rightOfRv = rvBox.r + 6;
+          var valueLeft = phone ? right - (vb ? vb.w : 0) : (vb ? vb.x : right);
+          if (rightOfRv + hb.w + gap <= valueLeft) hx = rightOfRv;
+        }
+      }
+      put(harvest, hx, hy);
+      if (vb) {
+        var vx = right - vb.w, vy = hy + (hb.h - vb.h) / 2;
+        if (!phone) {
+          vx = clamp(vb.x, hx + hb.w + gap, right - vb.w);
+        } else if (span + gap <= right - left) {
+          vx = right - vb.w;
+        }
+        put(harvestValue, vx, vy);
+      }
+    }
+
+    function insideScene(b) {
+      return b.x >= left - .5 && b.r <= right + .5 && b.y >= top - .5 && b.b <= bottom + .5;
+    }
+    function scoreText(e, b, ignore) {
+      var score = 0;
+      texts.forEach(function (t) {
+        if (t === e || (ignore && ignore.indexOf(t) >= 0)) return;
+        var tb = get(t);
+        if (tb.b < b.y - 2 || tb.y > b.b + 2) return;
+        var o = overlap(b, tb, 1);
+        if (o) score += 1000 + o * 30;
+      });
+      return score;
+    }
+    function outsideScore(b) {
+      var dx = Math.max(0, left - b.x) + Math.max(0, b.r - right);
+      var dy = Math.max(0, top - b.y) + Math.max(0, b.b - bottom);
+      return (dx + dy) * 2000;
+    }
+
+    // Choose among a small, fixed set of nearby candidate positions.
+    function choose(e, candidates, opts) {
+      if (!e) return null;
+      opts = opts || {};
+      var b = get(e), best = null, bestScore = Infinity;
+      candidates.forEach(function (c, i) {
+        if (!c) return;
+        var x = clamp(c[0], left, right - b.w);
+        var y = opts.unbounded ? c[1] : clamp(c[1], top, bottom - b.h);
+        var cb = at(b, x, y);
+        var cost = i * (opts.order || 3) + scoreText(e, cb, opts.ignore) + (opts.unbounded ? 0 : outsideScore(cb));
+        if (Math.abs(x - c[0]) + Math.abs(y - c[1]) > .5) cost += 120;
+        if (opts.extra) cost += opts.extra(cb);
+        if (cost < bestScore) { bestScore = cost; best = cb; }
+      });
+      if (best) put(e, best.x, best.y);
+      return best;
+    }
+
+    // 3. Keep Print Room beside its building and inside the main scene.
+    if (printLabel) {
+      var pb = get(printLabel), P = print ? box(print) : null;
+      if (P) {
+        var printCurrentNear = insideScene(pb) &&
+          pb.r >= P.x - 12 && pb.x <= P.r + 12 && pb.b >= P.y - pb.h - 4 && pb.y <= P.b + 8;
+        choose(printLabel, [
+          printCurrentNear && !scoreText(printLabel, pb) ? [pb.x, pb.y] : null,
+          [P.cx - pb.w / 2, P.y - pb.h - 2],
+          [P.cx - pb.w / 2, P.b + 2],
+          [P.r + 4, P.cy - pb.h / 2],
+          [P.x - pb.w - 4, P.cy - pb.h / 2],
+          [P.x, P.y - pb.h - 2],
+          [P.r - pb.w, P.b + 2],
+          [pb.x, pb.y],
+          [P.r + 4, P.y - pb.h - 2],
+          [P.r + 4, P.b + 2],
+          [P.x - pb.w - 4, P.y - pb.h - 2],
+          [P.cx - pb.w / 2, P.y - 2 * pb.h - 5],
+          [P.cx - pb.w / 2, P.cy - pb.h / 2]
+        ]);
+      } else {
+        put(printLabel, clamp(pb.x, left, right - pb.w), clamp(pb.y, top, bottom - pb.h));
+      }
+    }
+
+    // 4. Attach the generator status to the generator itself.
+    if (genLabel && generator) {
+      var G = box(generator), gb = get(genLabel);
+      var generatorInLower = G.cy > bottom;
+      if (!generatorInLower) {
+        choose(genLabel, [
+          [G.cx - gb.w / 2, G.y - gb.h - 3],
+          [G.r + 4, G.cy - gb.h / 2],
+          [G.x - gb.w - 4, G.cy - gb.h / 2],
+          [G.cx - gb.w / 2, G.b + 3],
+          [G.x, G.y - gb.h - 3],
+          [G.r - gb.w, G.y - gb.h - 3],
+          [G.r + 4, G.y - gb.h / 2],
+          [G.x - gb.w - 4, G.b - gb.h],
+          [G.cx - gb.w / 2, G.cy - gb.h / 2]
+        ], {order:12, ignore:propane ? [propane] : [], extra:function (cb) {
+          return propane ? overlap(cb, get(propane), 1) * 2 : 0;
+        }});
+      } else {
+        // In the current portrait layout the generator drawing can be below the legend.
+        // Keep its label immediately beside it, without drawing over other data.
+        var lowerGen = [
+          [G.x, G.y - gb.h - 3],
+          [G.x - gb.w - 4, G.cy - gb.h / 2],
+          [G.r + 4, G.cy - gb.h / 2],
+          [G.x, G.b + 3],
+          [G.x - gb.w - 4, G.y],
+          [G.cx - gb.w / 2, G.cy - gb.h / 2]
+        ];
+        choose(genLabel, lowerGen, {unbounded:true, order:12, ignore:propane ? [propane] : [], extra:function (cb) {
+          return cb.y < bottom + 2 ? 100000 : 0;
+        }});
+      }
+      // Keep the propane reading beside the generator status as part of the same group.
+      if (propane) {
+        var ng = get(genLabel), pp = get(propane);
+        var near = Math.abs(pp.cy - G.cy) < G.h + 40 && Math.abs(pp.cx - G.cx) < G.w + pp.w;
+        var close = overlap(pp, make(ng.x-5,ng.y+1,ng.w+10,Math.max(1,ng.h-2))) > 0;
+        if (!near || close || overlap(pp, ng, 1) || scoreText(propane, pp, [propane]) > 0) {
+          var pc = [
+            [ng.x, ng.y - pp.h - 2],
+            [ng.x, ng.b + 2],
+            [ng.r + 6, ng.cy - pp.h / 2],
+            [ng.x - pp.w - 6, ng.cy - pp.h / 2],
+            [G.r + 4, G.cy - pp.h / 2],
+            [G.x - pp.w - 4, G.cy - pp.h / 2],
+            [G.cx - pp.w / 2, G.b + 3],
+            [G.cx - pp.w / 2, G.y - pp.h - 3],
+            [pp.x, pp.y]
+          ];
+          if (!generatorInLower) choose(propane, [pc[2],pc[0],pc[1]].concat(pc.slice(3)), {order:8, extra:function(cb){
+              var g = get(genLabel);
+              return overlap(cb, make(g.x-5,g.y,g.w+10,g.h)) * 100;
+            }});
+          else {
+            // Local score for the lower area, where the main-scene boundary does not apply.
+            var bestP = null, bestPS = Infinity;
+            pc.forEach(function (c, i) {
+              var cb = at(pp, clamp(c[0], left, right - pp.w), c[1]);
+              var s = i * 8 + scoreText(propane, cb);
+              if (cb.y < bottom + 2) s += 100000;
+              if (legend) s += overlap(cb, box(legend)) * 100;
+              if (s < bestPS) { bestPS = s; bestP = cb; }
+            });
+            if (bestP) put(propane, bestP.x, bestP.y);
+          }
+        }
+      }
+    }
+
+    // Existing RV labels are retained if they already form a readable group.
+    var keepRv = false;
+    (function () {
+      var existing = [rvPower].concat(rvLabels).filter(Boolean);
+      if (!existing.length || !rv) return;
+      var rr = box(rv);
+      keepRv = existing.every(function (e, i) {
+        var b = get(e);
+        if (!insideScene(b) || b.b > (harvest ? get(harvest).y - 2 : bottom)) return false;
+        if (b.b < rr.y - 65 || b.x > rr.r + 30) return false;
+        if (scoreText(e, b, existing)) return false;
+        return existing.every(function(o,j){
+          if(i===j)return true;
+          var ob=get(o);
+          var verticalGap=Math.max(0,Math.max(b.y,ob.y)-Math.min(b.b,ob.b));
+          return !overlap(b,ob,1) && verticalGap<=12;
+        });
+      });
+    })();
+
+    // 1b. Arrange the RV's status and power as separate, non-overlapping labels.
+    var group = [];
+    if (rvPower) group.push(rvPower);
+    rvLabels.forEach(function (e) { if (group.indexOf(e) < 0) group.push(e); });
+    advisories.forEach(function (e) {
+      var b = get(e);
+      // Only treat the advisory as a scene label if it could not return to its dashboard row.
+      if (b.y < bottom && group.indexOf(e) < 0) group.push(e);
+    });
+    var rvAreaBottom = harvest ? Math.min(bottom, get(harvest).y - 3) : bottom;
+    if (group.length && !keepRv) {
+      var R = rv ? box(rv) : get(rvFridge || group[0]);
+      var horizontalW = group.reduce(function (s, e) { return s + get(e).w; }, 0) + (group.length - 1) * 8;
+      var horizontalH = Math.max.apply(null, group.map(function (e) { return get(e).h; }));
+      var verticalW = Math.max.apply(null, group.map(function (e) { return get(e).w; }));
+      var verticalH = group.reduce(function (s, e) { return s + get(e).h; }, 0) + (group.length - 1) * 4;
+      var arrangements = [], options = [];
+      if (horizontalW <= right - left) arrangements.push({horizontal:true, w:horizontalW, h:horizontalH});
+      arrangements.push({horizontal:false, w:verticalW, h:verticalH});
+
+      arrangements.forEach(function (a, ai) {
+        var positions = [
+          [R.x, R.y - a.h - 2],
+          [left, R.y - a.h - 2],
+          [R.r + 5, R.cy - a.h / 2],
+          [left, rvAreaBottom - a.h],
+          [R.r + 5, R.y - a.h - 2],
+          [R.x, R.y - a.h - 20],
+          [left, R.y - a.h - 36],
+          [R.r + 5, R.b - a.h],
+          [R.r + 5, rvAreaBottom - a.h],
+          [R.x, R.b + 2],
+          [left, R.y],
+          [R.r + 60, R.y - a.h - 2],
+          [R.x, R.y - a.h - 54],
+          [R.r + 5, R.y - a.h - 20]
+        ];
+        positions.forEach(function (p, pi) {
+          var x = clamp(p[0], left, right - a.w);
+          var y = clamp(p[1], top, rvAreaBottom - a.h);
+          var placements = [], cursor = 0;
+          group.forEach(function (e) {
+            var eb = get(e);
+            var q = a.horizontal ? at(eb, x + cursor, y + (a.h - eb.h) / 2) : at(eb, x, y + cursor);
+            cursor += (a.horizontal ? eb.w : eb.h) + (a.horizontal ? 10 : 4);
+            placements.push({e:e, b:q});
+          });
+          var cost = pi * 5 + (a.horizontal ? 18 : 0);
+          placements.forEach(function (q) { cost += scoreText(q.e, q.b, group); });
+          var whole = make(x, y, a.w, a.h);
+          if (rv) cost += overlap(whole, R) * 1.5;
+          placements.forEach(function(q){
+            containers.forEach(function(c){
+              if(overlap(q.b,get(c))>0)cost+=120;
+            });
+          });
+          options.push({cost:cost, placements:placements});
+        });
+      });
+      options.sort(function (a, b) { return a.cost - b.cost; });
+      if (options.length) options[0].placements.forEach(function (q) { put(q.e, q.b.x, q.b.y); });
+    }
+
+    // 2b. Keep the shipping containers together on their lower pad.
+    // Only lift them enough to clear the harvest row.
+    if (containers.length && harvest) {
+      var harvestItems=[harvest,harvestValue].filter(Boolean);
+      var lift=0;
+      containers.forEach(function(e){
+        var cb=get(e);
+        harvestItems.forEach(function(t){
+          var tb=get(t);
+          if(overlap(cb,tb)>0) lift=Math.max(lift,cb.b-(tb.y-3));
+        });
+      });
+      if(lift>.2){
+        containers.forEach(function(e){
+          var cb=get(e);
+          put(e,cb.x,cb.y-lift);
+        });
+      }
+    }
+
+    // Scenery stays where it is painted unless it still covers corrected data.
+    // In that case, cut a static opening in that scenery instead of reparenting live labels.
+    var masking = [];
+    var dataTargets = [rvFridge, rvPower, printLabel, genLabel, propane, harvest, harvestValue]
+      .concat(rvLabels).filter(function (e, i, a) { return e && a.indexOf(e) === i; });
+    var scenery = containers.concat(rv ? [rv] : []).filter(function (e, i, a) { return a.indexOf(e) === i; });
+    scenery.forEach(function (e) {
+      var eb = get(e);
+      var hits = dataTargets.filter(function (t) {
+        if (t === e || e.contains(t)) return false;
+        return overlap(eb, get(t), 1) > 0 &&
+          !!(t.compareDocumentPosition(e) & 4); // scenery follows (and paints over) the text
+      });
+      if (!hits.length) return;
+      var own = e.getScreenCTM();
+      if (!own) return;
+      masking.push({e:e, m:own, hits:hits.map(get)});
+    });
+
+    // Write phase.
+    var css = [hideCss];
+    function mark(e) {
+      var id = e.getAttribute("data-pf-ilabel");
+      if (!id) {
+        id = String(++serial);
+        e.setAttribute("data-pf-ilabel", id);
+        marked.push(e);
+      }
+      return '#diagram svg.upper [data-pf-ilabel="' + id + '"]';
+    }
+
+    if (masking.length) {
+      var defs = document.createElementNS(NS, "defs");
+      defs.setAttribute("id", "pf-iphone-labels-front");
+      masking.forEach(function (item, idx) {
+        var e = item.e, old = box(e), now = get(e);
+        var dx = now.x - old.x, dy = now.y - old.y;
+        var inv = item.m.inverse();
+        function local(x, y) {
+          var pt = svg.createSVGPoint();
+          pt.x = x - dx; pt.y = y - dy;
+          return pt.matrixTransform(inv);
+        }
+        function addRect(mask, b, fill, pad) {
+          var pts = [[b.x-pad,b.y-pad],[b.r+pad,b.y-pad],[b.r+pad,b.b+pad],[b.x-pad,b.b+pad]];
+          var path = document.createElementNS(NS, "path");
+          path.setAttribute("d", pts.map(function (q, i) {
+            var p = local(q[0],q[1]);
+            return (i ? "L" : "M") + n(p.x) + " " + n(p.y);
+          }).join(" ") + " Z");
+          path.setAttribute("fill",fill);
+          mask.appendChild(path);
+        }
+        var id = "pf-iphone-label-mask-" + idx;
+        var mask = document.createElementNS(NS, "mask");
+        mask.setAttribute("id",id);
+        mask.setAttribute("maskUnits","userSpaceOnUse");
+        var corners = [[old.x-20,old.y-20],[old.r+20,old.y-20],[old.r+20,old.b+20],[old.x-20,old.b+20]]
+          .map(function(q){var pt=svg.createSVGPoint();pt.x=q[0];pt.y=q[1];return pt.matrixTransform(inv);});
+        var mx=Math.min.apply(null,corners.map(function(p){return p.x;}));
+        var my=Math.min.apply(null,corners.map(function(p){return p.y;}));
+        var Mr=Math.max.apply(null,corners.map(function(p){return p.x;}));
+        var Mb=Math.max.apply(null,corners.map(function(p){return p.y;}));
+        mask.setAttribute("x",n(mx));mask.setAttribute("y",n(my));
+        mask.setAttribute("width",n(Mr-mx));mask.setAttribute("height",n(Mb-my));
+        addRect(mask,now,"white",20);
+        item.hits.forEach(function(h){addRect(mask,h,"black",2);});
+        defs.appendChild(mask);
+        css.push(mark(e)+"{mask:url(#"+id+")!important;-webkit-mask:url(#"+id+")!important}");
+      });
+      svg.appendChild(defs);
+    }
+
+    planned.forEach(function (nb, e) {
+      var old = box(e), dx = nb.x - old.x, dy = nb.y - old.y;
+      if (Math.abs(dx) < .2 && Math.abs(dy) < .2) return;
+      var p = matrix(e);
+      if (!p) return;
+      var det = p.a * p.d - p.b * p.c;
+      if (Math.abs(det) < 1e-12) return;
+      var lx = (p.d * dx - p.c * dy) / det;
+      var ly = (-p.b * dx + p.a * dy) / det;
+      css.push(mark(e) + "{translate:" + n(lx) + "px " + n(ly) + "px!important}");
+    });
+    style.textContent = css.join("\n");
+    applied = true;
+    watch(svg);
+    status.runs++;
+    status.lastReason = reason;
+    status.lastMs = +(performance.now() - started).toFixed(1);
+  }
+
+  function run(reason) {
+    try { apply(reason); }
+    catch (err) { console.error("iphone labels", err); }
+  }
+
+  // Follow only layouts that already exist. Coalesce nested or consecutive calls
+  // into one microtask before the browser paints; never schedule a full layout.
+  var depth = 0, enabled = false, pending = false;
+  function clearForLayout() {
+    if (applied) {
+      reset();
+      applied = false;
+    }
+  }
+  function queue() {
+    if (pending) return;
+    pending = true;
+    Promise.resolve().then(function () {
+      if (!pending) return;
+      pending = false;
+      run("layout");
+    });
+  }
+  function copyFlags(from,to) {
+    Object.keys(from).forEach(function(key){
+      try { to[key]=from[key]; } catch(e) {}
+    });
+    to.__pfIphoneLabels=true;
+  }
+  function hook(obj, name) {
+    if (!obj || typeof obj[name] !== "function") return;
+    var previous = obj[name];
+    if (previous.__pfIphoneLabels) return;
+    var wrapped = function () {
+      if (!enabled) return previous.apply(this, arguments);
+      depth++;
+      if (depth === 1) clearForLayout();
+      try { return previous.apply(this, arguments); }
+      finally {
+        depth--;
+        if (depth === 0) queue();
+      }
+    };
+    copyFlags(previous,wrapped);
+    obj[name] = wrapped;
+  }
+  function installHooks() {
+    // layoutDiagram is private to the page script in the current preview.
+    // pfMotion.unmount/mount bracket that same layout and are publicly available.
+    if (typeof window.layoutDiagram === "function") {
+      hook(window,"layoutDiagram");
+    } else if (window.pfMotion) {
+      hook(window.pfMotion,"unmount");
+      hook(window.pfMotion,"mount");
+    }
+    hook(window.pfPreviewLayout, "apply");
+    hook(window.pfJames1454, "apply");
+    hook(window.pfRoadsV2, "apply");
+    hook(window.pfPositionsV2, "apply");
+    hook(window.pfPositionsV2, "refresh");
+  }
+
+  // Optional direct integration: call beforeLayout() at the start of layoutDiagram
+  // and afterLayout() after it completes.
+  status.beforeLayout=function(){if(enabled)clearForLayout();};
+  status.afterLayout=function(){if(enabled)queue();};
+
+  function orientation() {
+    return window.innerWidth > window.innerHeight ? "landscape" : "portrait";
+  }
+  function orientationKey() {
+    var o = window.screen && window.screen.orientation;
+    return orientation() + "|" + (o && o.type ? o.type : (typeof window.orientation === "number" ? window.orientation : ""));
+  }
+  var lastOrientation = orientationKey();
+  var orientationTimer = 0;
+  var initialPending = true;
+  function onOrientation() {
+    var now = orientationKey();
+    if (now === lastOrientation) return;
+    lastOrientation = now;
+    if (orientationTimer || initialPending) return;
+    orientationTimer = setTimeout(function () {
+      orientationTimer = 0;
+      run("orientation");
+    }, 700);
+  }
+
+  function start() {
+    setTimeout(function () {
+      initialPending = false;
+      run("initial");
+      installHooks();
+      enabled = true;
+    }, 1500);
+  }
+  window.addEventListener("orientationchange", onOrientation);
+  if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+    window.screen.orientation.addEventListener("change", onOrientation);
+  }
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start, {once:true});
 })();
 
 </script>
