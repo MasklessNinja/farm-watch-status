@@ -27627,6 +27627,26 @@ window.pfPreviewLayout={apply:apply,restore:restore};
       }
     }
 
+    if (phone && rvFridge && rvPower) {
+      var crossRoad = svg.querySelector('#pf-james-1454-layer .pf-scene-lane-edge[data-road="driveway"]');
+      if (crossRoad && window.pfAerialLayout && window.pfAerialLayout.frame) {
+        var crossFrame = window.pfAerialLayout.frame(svg);
+        var crossMatrix = crossRoad.getScreenCTM();
+        var layoutData = JSON.parse(document.getElementById("pf-aerial-layout-data").textContent);
+        var crossDrive = layoutData.elements.filter(function(e){return e.id === "road-driveway";})[0];
+        if (crossMatrix && crossDrive) {
+          var crossY = crossDrive.scene.phone[16][1];
+          var halfRoad = Number(crossRoad.getAttribute("stroke-width")) * Math.hypot(crossMatrix.c, crossMatrix.d) / 2;
+          var crossTop = crossFrame.y + crossY * crossFrame.h - halfRoad;
+          var rvX = crossFrame.x + .11 * crossFrame.w;
+          var fridgeHeight = get(rvFridge).h;
+          var fridgeTop = crossTop - 3 - fridgeHeight;
+          put(rvFridge, rvX, fridgeTop);
+          put(rvPower, rvX, fridgeTop - 1 - get(rvPower).h);
+        }
+      }
+    }
+
     // Scenery stays where it is painted unless it still covers corrected data.
     // In that case, cut a static opening in that scenery instead of reparenting live labels.
     var masking = [];
@@ -28957,6 +28977,7 @@ function apply(){
 
   enforceApprovedPositions(svg); drawWaterHeaterDetails(svg); placeWildcat2321(svg); restoreWildcatSolar2321(svg);
   levelContainers(svg);
+  keepPhoneRvLabelsAboveRoad(svg);
   svg.setAttribute("data-pf-aerial-layout","1");
   ready=true;
  }catch(err){
@@ -29612,6 +29633,27 @@ function drawWaterHeaterDetails(svg){
  put("pf-hws-wires",wires,propaneTop);
  put("pf-hws-icons",icons,propaneTop);
  }catch(err){console.error("Hot Water Shed details",err);}
+}
+function keepPhoneRvLabelsAboveRoad(svg){
+ if(!svg||key()!=="phone")return;
+ var F=frame(svg),road=svg.querySelector('#pf-james-1454-layer .pf-scene-lane-edge[data-road="driveway"]');
+ var power=svg.querySelector(".rv-power-label");
+ var fridge=arr(svg.querySelectorAll(".rv-fridge-indicator text")).filter(function(t){return /^RV fridge/i.test(t.textContent.trim());})[0];
+ var drive=L.elements.filter(function(e){return e.id==="road-driveway";})[0];
+ if(!road||!power||!fridge||!drive)return;
+ var m=road.getScreenCTM();if(!m)return;
+ var half=Number(road.getAttribute("stroke-width"))*Math.hypot(m.c,m.d)/2;
+ var roadTop=F.y+drive.scene.phone[16][1]*F.h-half;
+ var fb=fridge.getBoundingClientRect(),x=F.x+.11*F.w;
+ var fy=roadTop-3-fb.height;
+ var pb=power.getBoundingClientRect(),py=fy-1-pb.height;
+ [[power,py],[fridge,fy]].forEach(function(pair){
+   var t=pair[0],bb=t.getBoundingClientRect(),y=pair[1];
+   if(bb.width<1||bb.height<1)return;
+   if(Math.abs(bb.left-x)>.3||Math.abs(bb.top-y)>.3)screenTransform(t,[1,0,0,1,x-bb.left,y-bb.top]);
+   var after=t.getBoundingClientRect();
+   labelPositions.set(t,[(after.left-F.x)/F.w,(after.top-F.y)/F.h]);
+ });
 }
 function schedule(){
  if(timer)return;
