@@ -28714,7 +28714,7 @@ function roads(svg){
  layer.setAttribute("pointer-events","none");
  var sx=Math.hypot(I[0],I[1])*F.w/1000;
  [false,true].forEach(function(surface){
-  L.elements.filter(function(e){return e.type==="road";}).forEach(function(r){
+  L.elements.filter(function(e){return e.type==="road";}).concat(k==="tablet"?[{road:"yurt-parking-pad-road",width:10,scene:{tablet:[[0.398,0.45326],[0.47054,0.46126]]}}]:[]).forEach(function(r){
    var pts=r.scene[k].map(function(p){
     var x=F.x+p[0]*F.w,y=F.y+p[1]*F.h;
     return [I[0]*x+I[2]*y+I[4],I[1]*x+I[3]*y+I[5]];
