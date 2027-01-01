@@ -28343,7 +28343,7 @@ if(window.pfAerialLayout)return;
       var ty = 3*u*u*(s.c1[1]-s.a[1]) + 6*u*t*(s.c2[1]-s.c1[1]) + 3*t*t*(s.b[1]-s.c2[1]);
       clips.push('<path d="M0 -2.3V2.3" transform="translate(' + n(px) + ' ' + n(py) + ') rotate(' + n(Math.atan2(ty, tx) * 180 / Math.PI) + ') scale(' + n(scale) + ')"/>');
     }
-    function esc(v) { return String(v).replace(/&/g, "&amp;").replace(/"/g, "&amp;amp;quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function esc(v) { return String(v).replace(/&/g, "\u0026amp;").replace(/"/g, "\u0026quot;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;"); }
     var color = esc(o.color || "#3b3730");
     function line(stroke, width, extra) {
       return '<path d="' + d + '" fill="none" stroke="' + stroke + '" stroke-width="' + n(width * scale) + '" stroke-linecap="round" stroke-linejoin="round"' + (extra || '') + '/>';
