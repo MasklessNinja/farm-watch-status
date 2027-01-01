@@ -32059,5 +32059,69 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 window.addEventListener("resize",function(){setTimeout(apply,500);});
 })();
 </script>
+<script id="pf-driveway-reroute-1107">
+(function(){
+"use strict";
+var SHIFT=0.022;
+var busy=false;
+function tablet(){return window.innerWidth>=650;}
+function nums(d){
+ var m=(d||"").match(/-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi)||[];
+ var out=[];
+ for(var i=0;i+1<m.length;i+=2) out.push([+m[i],+m[i+1]]);
+ return out;
+}
+function pathD(pts){
+ return pts.map(function(p,i){return (i?"L":"M")+p[0].toFixed(2)+" "+p[1].toFixed(2);}).join(" ");
+}
+function apply(){
+ if(busy||!tablet())return;
+ var layer=document.getElementById("pf-james-1454-layer");
+ if(!layer||layer.getAttribute("data-pf-driveway-1107")==="1")return;
+ var mids=[].slice.call(layer.querySelectorAll('[data-road="middle"]'));
+ var verts=[].slice.call(layer.querySelectorAll('[data-road="vertical-branch"]'));
+ var stubs=[].slice.call(layer.querySelectorAll('[data-road="parking-connection"]'));
+ if(!mids.length||!verts.length||!stubs.length)return;
+ busy=true;
+ try{
+  var dx=SHIFT*1000;
+  var vp=nums(verts[0].getAttribute("d"));
+  var right0=nums(mids[0].getAttribute("d"));
+  var driveY=right0[right0.length-1][1];
+  var shifted=[right0[right0.length-1][0]-dx, driveY];
+  var wantY=driveY-29.1;
+  var start=null;
+  for(var i=0;i<vp.length-1;i++){
+   var a=vp[i], b=vp[i+1];
+   if((wantY-a[1])*(wantY-b[1])<=0 && a[1]!==b[1]){
+    var tt=(wantY-a[1])/(b[1]-a[1]);
+    start=[a[0]+(b[0]-a[0])*tt, wantY];
+    break;
+   }
+  }
+  if(!start) start=[vp[1][0], vp[1][1]];
+  mids.forEach(function(e){
+   var pts=nums(e.getAttribute("d"));
+   var left=pts[0];
+   e.setAttribute("d", pathD([left, shifted, start]));
+  });
+  // Keep the named stub path on the main diagonal so the road stays connected,
+  // while the short side stub itself is no longer drawn beside the DC panels.
+  var hideA=vp[vp.length-1];
+  var hideB=vp[vp.length-2]||vp[0];
+  stubs.forEach(function(e){
+   e.setAttribute("d", pathD([hideB, hideA]));
+  });
+  layer.setAttribute("data-pf-driveway-1107","1");
+  window.pfDrivewayReroute1107={shifted:shifted, start:start, left:right0[0]};
+ } finally { busy=false; }
+}
+function schedule(){setTimeout(apply,300);setTimeout(apply,1200);setTimeout(apply,3000);setTimeout(apply,6000);setTimeout(apply,10000);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",schedule);else schedule();
+window.addEventListener("resize",function(){setTimeout(apply,400);});
+var mo=new MutationObserver(function(){apply();});
+mo.observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
