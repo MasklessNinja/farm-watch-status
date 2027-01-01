@@ -22926,9 +22926,9 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     }
     var separation=Math.min(90*ck,Math.max(50*ck,available-88*ck));
     var c1y=bottomRoad-(phone?35:62);
-    // Put the white container slightly behind the red one.
-    container(cx0,c1y,true,-9);
-    container(cx0+separation,c1y+(phone?7:12),false,-9);
+    // The white container, closer to the rabbit barn, is on the right.
+    container(cx0,c1y,false,-9);
+    container(cx0+separation,c1y+(phone?7:12),true,-9);
 
     // Embankment along the lower pad, above the bottom road.
     var emb=layer("pf-positions-v2-pad",one(".property-buildings")||firstCard);
@@ -26624,7 +26624,7 @@ window.pfPreviewLayout={apply:apply,restore:restore};
       }
     });
     var farm = texts.filter(function (t) { return /Farm-wide solar/i.test(t.textContent || ""); })[0];
-    var red = svg.querySelector(".pf-container-red");
+    var red = svg.querySelector(".pf-positions-v2-containers > .pf-positions-v2-container:nth-child(2)");
     if (farm && red) {
       var fb = box(farm), rb = box(red);
       if (rb.b > fb.y && rb.y < fb.b && rb.r > fb.x && rb.x < fb.r) shift(red, 0, fb.y - rb.b - 3);
