@@ -26314,6 +26314,252 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     });
   }
 
+  function drawJamesRoads(svg) {
+    if (!svg) return;
+    var sr = box(svg);
+    if (!sr.w || !sr.h) return;
+    var phone = window.innerWidth < 650;
+    var u = sr.w / 1000;
+    function get(sel) {
+      var e = svg.querySelector(sel);
+      if (!e) return null;
+      var b = box(e);
+      return b.w || b.h ? b : null;
+    }
+    var oldLayer = document.getElementById("pf-james-1454-layer");
+
+    // WebKit's screen CTM can disagree with the rendered SVG after fitting.
+    var probe = document.createElementNS(NS, "rect");
+    probe.setAttribute("x", "0"); probe.setAttribute("y", "0");
+    probe.setAttribute("width", "1000"); probe.setAttribute("height", "1000");
+    probe.setAttribute("fill", "none"); probe.setAttribute("stroke", "none");
+    svg.appendChild(probe);
+    var pr = probe.getBoundingClientRect();
+    svg.removeChild(probe);
+    if (!pr.width || !pr.height) return;
+    function local(p) {
+      return [(p[0] - pr.left) * 1000 / pr.width, (p[1] - pr.top) * 1000 / pr.height];
+    }
+
+    var yb = get(".scn-yurt"), eb = get(".property-animal-perimeter");
+    var pp = get(".property-print-shed"), barn = get(".property-rabbits-shed");
+    var cont = get(".pf-positions-v2-containers"), van = get(".tour-van");
+    var wild = get(".property-wildcat-fifthwheel");
+    var ab = get('.solar-array[data-bank="wildcat"] > .solar-panels') || get('.solar-array[data-bank="wildcat"]');
+    var harvest = null;
+    Array.prototype.some.call(svg.querySelectorAll("text"), function (t) {
+      if (/^Farm-wide solar harvested today$/.test(t.textContent.trim())) {
+        var hb = box(t);
+        if (hb.w && (!eb || hb.y >= eb.b)) { harvest = hb; return true; }
+      }
+      return false;
+    });
+
+    var base = eb ? eb.b : sr.b - 70 * u;
+    if (barn) base = Math.max(base, barn.b);
+    if (cont && eb && cont.y > eb.y) base = Math.max(base, cont.b);
+    var bottomY = base + 27 * u;
+    if (harvest && harvest.y > base) bottomY = base + (harvest.y - base) * 0.48;
+    var leftX = sr.x + 44 * u;
+    var rightX = eb ? Math.min(sr.r - 5 * u, Math.max((eb.r + sr.r) / 2, eb.r + 5 * u)) : sr.r - 15 * u;
+    if (rightX > sr.r - 4 * u) rightX = sr.r - 4 * u;
+
+    var midY = yb ? yb.b + 28 * u : sr.y + sr.h * 0.5;
+    if (wild) midY = Math.max(midY, wild.b + 28 * u);
+
+    var network = [];
+    function add(name, pts, width) { network.push({name:name, pts:pts, width:width}); }
+    function atY(pts, y) {
+      for (var i = 0; i < pts.length - 1; i++) {
+        var a = pts[i], b = pts[i + 1];
+        if ((a[1] <= y && b[1] >= y) || (a[1] >= y && b[1] <= y)) {
+          var f = b[1] === a[1] ? 0 : (y - a[1]) / (b[1] - a[1]);
+          return [a[0] + (b[0] - a[0]) * f, y];
+        }
+      }
+      return pts[0].slice();
+    }
+
+    // One front street, with the entrance on the RV side.
+    var entrance = [sr.x + 95 * u, bottomY];
+    add("front", [[sr.x + 8 * u, bottomY], entrance, [rightX, bottomY], [sr.r - 3 * u, bottomY]], 14);
+
+    // The left road continues from the entrance up to the middle road.
+    var middleStart = [yb ? Math.max(leftX + 150 * u, yb.x - 12 * u) : sr.x + 190 * u, midY];
+    var trunk = [[leftX, bottomY - 100 * u], [leftX + 8 * u, midY + 75 * u]];
+    var printY = pp ? pp.b + 24 * u : (bottomY + midY) / 2;
+    printY = Math.max(trunk[1][1], Math.min(trunk[0][1], printY));
+    var printJoin = atY(trunk, printY);
+    var behindY = cont ? cont.y - 15 * u : printY;
+    var driveStartY = Math.max(trunk[1][1], Math.min(trunk[0][1], Math.min(bottomY - 45 * u, behindY + 45 * u)));
+    var driveStart = atY(trunk, driveStartY);
+    var left = [
+      entrance,
+      [sr.x + 65 * u, bottomY - 9 * u],
+      [sr.x + 48 * u, bottomY - 35 * u],
+      trunk[0]
+    ].concat([driveStart, printJoin].sort(function (a, b) { return b[1] - a[1]; }));
+    left.push(trunk[1]);
+    left.push([leftX + 18 * u, midY + 42 * u]);
+    left.push([leftX + 48 * u, midY + 17 * u]);
+    left.push([leftX + 90 * u, midY + 3 * u]);
+    left.push(middleStart);
+    add("left", left, 13);
+
+    // Keep the middle road continuous from the left sweep to the right-side road.
+    var middle = [middleStart, [rightX, midY]];
+    if (van && van.cx > middleStart[0] && van.cx < rightX - 100 * u) {
+      middle = [middleStart, [van.x, van.b], [van.cx, van.b], [van.r, van.b], [Math.min(van.r + 100 * u, rightX), midY], [rightX, midY]];
+    }
+    add("middle", middle, 13);
+
+    // Upper loop in front of the solar array and back across below it.
+    var loopTop = ab ? ab.b + 25 * u : sr.y + 160 * u;
+    var hills = get(".scn-enclosing-hills");
+    if (hills) loopTop = Math.max(loopTop, hills.y + 25 * u);
+    loopTop = Math.min(loopTop, midY - 100 * u);
+    var loopReturn = loopTop + Math.min(145 * u, (midY - loopTop) * 0.48);
+    var upperCard = get('.battery-bank[data-bank="wildcat"]');
+    if (upperCard && upperCard.b < midY - 65 * u) {
+      loopReturn = Math.max(loopReturn, Math.min(upperCard.b + 65 * u, midY - 100 * u));
+    }
+    var lx = ab ? ab.x - 35 * u : sr.x + 490 * u;
+    var rx = ab ? Math.min(ab.r + 65 * u, rightX - 75 * u) : sr.x + 870 * u;
+    var approachY = midY;
+    var startX = Math.max(middleStart[0] + 35 * u, lx - 125 * u);
+    for (var si = 0; si < middle.length - 1; si++) {
+      var sa = middle[si], sb = middle[si + 1];
+      if (startX >= sa[0] && startX <= sb[0] && sb[0] !== sa[0]) {
+        approachY = sa[1] + (sb[1] - sa[1]) * (startX - sa[0]) / (sb[0] - sa[0]);
+        break;
+      }
+    }
+    var loopStart = [startX, approachY];
+    var returnJoin = [lx - 12 * u, loopReturn];
+    var outer = [rx + 18 * u, (loopTop + loopReturn) / 2];
+    add("upper-loop", [
+      loopStart,
+      [loopStart[0] + 12 * u, approachY - 8 * u],
+      [loopStart[0] + 40 * u, approachY - 30 * u],
+      [lx - 25 * u, (approachY + loopReturn) / 2],
+      returnJoin,
+      [lx, loopTop + 35 * u],
+      [lx + 30 * u, loopTop + 4 * u],
+      [lx + 80 * u, loopTop],
+      [(lx + rx) / 2, loopTop],
+      [rx - 35 * u, loopTop],
+      [rx, loopTop + 15 * u],
+      outer,
+      [rx, loopReturn - 15 * u],
+      [rx - 40 * u, loopReturn],
+      [(lx + rx) / 2, loopReturn + 12 * u],
+      [lx + 45 * u, loopReturn + 5 * u],
+      returnJoin
+    ], 10);
+    var rightTop = [rightX, outer[1] + 55 * u];
+    add("upper-right", [outer, [rx + 55 * u, outer[1] + 8 * u], [rightX - 12 * u, rightTop[1] - 22 * u], rightTop], 10);
+    add("right", [rightTop, [rightX, midY], [rightX, bottomY]], 10);
+
+    // Driveway behind the fixed containers, continuing past the front of the Print Room.
+    var behindRoute = [driveStart];
+    if (cont) {
+      behindRoute.push([Math.max(leftX + 22 * u, cont.x - 30 * u), behindY + 12 * u]);
+      behindRoute.push([cont.x + 10 * u, behindY + 3 * u]);
+      behindRoute.push([(cont.x + cont.r) / 2, (box(svg.querySelector(".pf-positions-v2-container")).y + box(svg.querySelectorAll(".pf-positions-v2-container")[1] || svg.querySelector(".pf-positions-v2-container")).y) / 2 - 12 * u]);
+      behindRoute.push([cont.r - 5 * u, behindY + 5 * u]);
+    }
+    function acrossFromPrint(pts) {
+      pts.push([pp.x - 12 * u, printY]);
+      pts.push([pp.cx, printY]);
+      pts.push([pp.r + 20 * u, printY]);
+      if (eb && printY > eb.y - 15 * u && printY < eb.b + 15 * u) {
+        var above = eb.y - 22 * u;
+        pts.push([eb.x - 45 * u, printY]);
+        pts.push([eb.x - 22 * u, above + 12 * u]);
+        pts.push([eb.x + 10 * u, above]);
+        pts.push([rightX, above]);
+      } else {
+        pts.push([sr.x + 700 * u, printY]);
+        pts.push([rightX, printY]);
+      }
+      return pts;
+    }
+    if (pp) {
+      if (cont && cont.y < printY) {
+        // Sweep directly in front of the Print Room and continue to the right.
+        add("print-front", acrossFromPrint([
+          printJoin,
+          [leftX + 40 * u, printY - 2 * u],
+          [leftX + 110 * u, printY]
+        ]), 11);
+        // The driveway behind the containers continues up and joins the middle road.
+        var joinX = Math.min(cont.r + 20 * u, pp.cx);
+        var join = [joinX, midY];
+        for (var mi = 0; mi < middle.length - 1; mi++) {
+          var ma = middle[mi], mb = middle[mi + 1];
+          if (joinX >= ma[0] && joinX <= mb[0] && mb[0] !== ma[0]) {
+            join[1] = ma[1] + (mb[1] - ma[1]) * (joinX - ma[0]) / (mb[0] - ma[0]);
+            middle.splice(mi + 1, 0, join);
+            break;
+          }
+        }
+        behindRoute.push([cont.r + 12 * u, behindY - 5 * u]);
+        behindRoute.push([joinX + 25 * u, (behindY + join[1]) / 2]);
+        behindRoute.push([joinX + 12 * u, join[1] + (behindY - join[1]) * 0.15]);
+        behindRoute.push(join);
+        add("driveway", behindRoute, 10);
+      } else {
+        var printStart = [printJoin[0], printJoin[1]];
+        var printRoute = [printStart, [leftX + 75 * u, printY + 3 * u]];
+        add("print-front", acrossFromPrint(printRoute), 11);
+        if (cont) {
+          // Continue behind the lower containers and curve back to a connected junction.
+          var driveEndX = eb ? Math.min(eb.x - 45 * u, (pp.r + eb.x) / 2) : pp.r + 40 * u;
+          // Connect to the print-front road between the Print Room and the enclosure.
+          var connection = [pp.r + 20 * u, printY];
+          behindRoute.push([Math.max(cont.r + 12 * u, driveEndX), behindY - 10 * u]);
+          behindRoute.push([connection[0] + 12 * u, (behindY + printY) / 2]);
+          behindRoute.push(connection);
+          add("driveway", behindRoute, 10);
+        }
+      }
+    }
+
+    var layer = document.createElementNS(NS, "g");
+    layer.setAttribute("id", "pf-james-1454-layer");
+    layer.setAttribute("pointer-events", "none");
+    // Draw all edges first so junctions have a continuous road surface.
+    [false, true].forEach(function (surface) {
+      network.forEach(function (r) {
+        var pts = r.pts.map(local);
+        var d = "M" + pts[0][0].toFixed(2) + " " + pts[0][1].toFixed(2);
+        for (var i = 1; i < pts.length; i++) d += " L" + pts[i][0].toFixed(2) + " " + pts[i][1].toFixed(2);
+        var p = document.createElementNS(NS, "path");
+        p.setAttribute("d", d);
+        p.setAttribute("class", "pf-scene-lane" + (surface ? "" : "-edge"));
+        p.setAttribute("data-road", r.name);
+        p.setAttribute("fill", "none");
+        p.setAttribute("stroke", surface ? "#bea477" : "#6d5940");
+        p.setAttribute("stroke-width", String(r.width + (surface ? 0 : 4)));
+        p.setAttribute("stroke-linecap", "round");
+        p.setAttribute("stroke-linejoin", "round");
+        p.setAttribute("opacity", surface ? "0.94" : "0.85");
+        layer.appendChild(p);
+      });
+    });
+    if (!document.getElementById("pf-scene-road-style")) {
+      var style = document.createElement("style");
+      style.id = "pf-scene-road-style";
+      style.textContent = '#diagram svg.upper .pf-roads-v2 [class*="pf-roads-v2-"]:not(.pf-roads-v2-embankment):not([class*="embankment"]){display:none!important}' +
+        '#diagram svg.upper :is(.pf-preview-roads,.pf-main-roads,.pf-positions-v2-print-road,.pf-van-spot,.pf-entry-central,.pf-entry-central-edge,.tour-wildcat-roads,.tour-yurt-front,.tour-yurt-front-edge,.tour-yurt-parking-link,.tour-yurt-parking-link-edge,.property-bottom-road,.property-bottom-road-edge,.property-driveway,.property-driveway-edge,.property-driveway-spur,.property-driveway-spur-edge,.property-dirt-road){display:none!important}';
+      document.head.appendChild(style);
+    }
+    var before = svg.querySelector(".property-buildings") || svg.querySelector(".battery-bank");
+    if (oldLayer && oldLayer.parentNode) oldLayer.parentNode.replaceChild(layer, oldLayer);
+    else if (before && before.parentNode === svg) svg.insertBefore(layer, before);
+    else svg.appendChild(layer);
+  }
+
   function fitViewport() {
     var svg = document.querySelector("#diagram svg.upper");
     if (!svg || window.innerWidth < 650) return;
@@ -26522,68 +26768,7 @@ window.pfPreviewLayout={apply:apply,restore:restore};
         var st = getComputedStyle(e).stroke;
         if (st === "rgb(190, 164, 119)" || st === "rgb(109, 89, 64)") set(e, "display", "none");
       });
-      var layer = document.createElementNS(NS, "g");
-      layer.setAttribute("id", "pf-james-1454-layer");
-      var before = svg.querySelector(".property-buildings") || svg.querySelector(".battery-bank");
-      if (before && before.parentNode === svg) svg.insertBefore(layer, before); else svg.appendChild(layer);
-      var sw = phone ? 6.5 : 10;
-      var leftX = sr.x + (phone ? 16 : 34); // shifted slightly right
-      var rightX = sr.r - (phone ? 6 : 12);
-      var bottomY = sr.b - (phone ? 16 : 24);
-      var yurt = svg.querySelector(".scn-yurt");
-      var yb = yurt ? box(yurt) : null;
-      var frontY = yb ? yb.b + (phone ? 8 : 14) : sr.y + sr.h * 0.52;
-      var midY = frontY;
-      // Bottom road, RV side, entrance joins the road going up.
-      road(svg, layer, [
-        [rightX - 4, bottomY],
-        [sr.x + sr.w * 0.55, bottomY],
-        [sr.x + sr.w * 0.28, bottomY],
-        [leftX + 16, bottomY - 6],
-        [leftX, bottomY - 26],
-        [leftX, frontY + 40],
-        [leftX + 8, frontY]
-      ], sw);
-      // Left road sweeps and continues horizontally across the middle to the far-right road.
-      road(svg, layer, [
-        [leftX + 8, frontY],
-        [yb ? yb.x - 6 : leftX + 40, frontY],
-        [yb ? yb.cx : sr.x + sr.w * 0.3, frontY],
-        [sr.x + sr.w * 0.48, midY],
-        [sr.x + sr.w * 0.7, midY],
-        [rightX, midY]
-      ], sw);
-      // Sky roads removed. Upper loop stays on the ground below the top arrays.
-      var arrayTop = svg.querySelector('.solar-array[data-bank="wildcat"] > .solar-panels') || svg.querySelector('.solar-array[data-bank="wildcat"]');
-      var arrayBottom = arrayTop ? box(arrayTop).b : sr.y + sr.h * 0.16;
-      var loopY = Math.max(arrayBottom + (phone ? 10 : 14), sr.y + sr.h * 0.20);
-      road(svg, layer, [
-        [sr.x + sr.w * 0.52, loopY],
-        [sr.x + sr.w * 0.66, loopY + (phone ? 4 : 6)],
-        [sr.x + sr.w * 0.80, loopY],
-        [rightX - 6, loopY + (phone ? 16 : 22)],
-        [rightX, loopY + (phone ? 36 : 48)]
-      ], sw * 0.72);
-      // Far-right vertical road down to the bottom road.
-      road(svg, layer, [
-        [rightX, sr.y + sr.h * 0.22],
-        [rightX, midY],
-        [rightX, bottomY - 16],
-        [rightX - 10, bottomY]
-      ], sw * 0.8);
-      // Driveway passes behind the containers and comes up around to the Print Room.
-      if (print) {
-        var pp = box(print);
-        var cont = containers ? box(containers) : null;
-        var behindY = cont ? cont.y - (phone ? 8 : 14) : bottomY - 50;
-        road(svg, layer, [
-          [leftX + 4, bottomY - 8],
-          [sr.x + sr.w * 0.22, behindY],
-          [pp.x - 10, behindY],
-          [pp.x - 6, pp.b + 8],
-          [pp.cx, pp.b + 4]
-        ], sw * 0.75);
-      }
+      drawJamesRoads(svg);
 
       if (hwsCard) {
         var hc = box(hwsCard);
@@ -26651,6 +26836,17 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     wrap(window.pfDogV2, "apply");
     apply();
   }
+  function refreshRoads() {
+    var svg = document.querySelector("#diagram svg.upper");
+    if (svg && document.getElementById("pf-james-1454-layer")) drawJamesRoads(svg);
+  }
+  function scheduleRoadRefresh() {
+    [1000, 3000, 4500, 6000, 8200].forEach(function (t) { setTimeout(refreshRoads, t); });
+  }
+  if (document.readyState === "complete") scheduleRoadRefresh();
+  else window.addEventListener("load", scheduleRoadRefresh, {once:true});
+  window.addEventListener("resize", function () { setTimeout(refreshRoads, 1600); });
+
   window.pfJames1454 = {apply: apply, restore: restore};
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install);
   else install();
