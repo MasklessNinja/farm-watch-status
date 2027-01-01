@@ -3134,6 +3134,7 @@ catch (e) { h = new Date().getHours(); }
 return h >= 22 || h < 7 ? 90 : 45;
 }
 function fvStaleCritical(age) { const l=fvStaleLimit(); return age > (l===90 ? 135 : 90); }
+function sjProtocol(d,t,l){const p=d&&d.protocol,c=!p||!p.name||p.name==="ALL CLEAR";let s=c?"🟢 All clear":(p.symbol||"")+" "+p.name;const a=t&&t!=="✓ All clear";if(l&&!c&&p.reason){let r=String(p.reason);if(r.includes(" + "))r=r.replace(/ for (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \w{3} \d{1,2}$/,"").replace(/ (Watch|Advisory)(?= \+ |$)/g,"");const n=a?26:34;if(r.length>n)r=r.slice(0,n).replace(/\s+\S*$/,"")+"…";s+=": "+r;}return s+(a?" · "+t:"");}
 function alertDisplay(data, ageMin) {
 let level = String(data.alert_level || "none");
 let text = String(data.alert_text || "");
@@ -17288,14 +17289,14 @@ function smallHead() {
  fwbText(h,"FARM",11,C.bright,true);
  h.addSpacer(4);
  if(family==="small") {
-   fwbText(h,alertInfo.text,8.5,alertInfo.color,true);
+   fwbText(h,sjProtocol(data,alertInfo.text,false),8.5,alertInfo.color,true);
    h.url=farmViewUrl(FARM_VIEW_ALERT);
  } else {
    const ts=header?fwbStrings(header):[];
    const btc=ts.find(t=>/^BTC /.test(t));
    if(btc)fwbText(h,btc,9,C.amber,true);
    h.addSpacer();
-   fwbText(h,alertInfo.text,9,alertInfo.color,true);
+   fwbText(h,sjProtocol(data,alertInfo.text,false),9,alertInfo.color,true);
  }
  h.addSpacer();
  const ts=header?fwbStrings(header):[];
@@ -17997,23 +17998,11 @@ alertBar.centerAlignContent();
 alertBar.backgroundColor = new Color(bothAlerts ? "#5C1A1B" : alert.bg);
 alertBar.cornerRadius = 8;
 alertBar.setPadding(3, 9, 3, 9);
-const minerUpd = minerUpdateInfo(data);
-if (minerUpd) {
-const muSlot = alertBar.addStack();
-muSlot.layoutHorizontally();
-muSlot.centerAlignContent();
-const muT = muSlot.addText("⬆");
-muT.font = fwbF(3,12);
-muT.textColor = new Color("#58A6FF");
-muT.lineLimit = 1;
-muSlot.url = minerUpdateTapUrl(minerUpd);
-alertBar.addSpacer(6);
-}
 if (bothAlerts) {
 const offlineSide = alertBar.addStack();
 offlineSide.layoutHorizontally();
 offlineSide.centerAlignContent();
-const offlineTxt = offlineSide.addText(alert.text);
+const offlineTxt = offlineSide.addText(sjProtocol(data,alert.text,fwbFamily==="large"));
 offlineTxt.font = fwbF(2,12);
 offlineTxt.textColor = alert.color;
 offlineTxt.lineLimit = 1;
@@ -18033,7 +18022,7 @@ trimSide.url = farmViewUrl(FARM_VIEW_ALERT);
 alertBar.addSpacer();
 } else {
 alertBar.addSpacer();
-const alertTxt = alertBar.addText(alert.text);
+const alertTxt = alertBar.addText(sjProtocol(data,alert.text,fwbFamily==="large"));
 alertTxt.font = fwbF(2,12);
 alertTxt.textColor = alert.color;
 alertTxt.lineLimit = 1;
@@ -18041,6 +18030,18 @@ alertTxt.minimumScaleFactor = 0.6;
 alertBar.addSpacer();
 const alertTap = dynamicAlertTap(data, alert, srStatus, feedAgeMin, cached);
 if (alertTap) alertBar.url = alertTap.url;
+}
+const minerUpd = minerUpdateInfo(data);
+if (minerUpd) {
+const muSlot = alertBar.addStack();
+muSlot.layoutHorizontally();
+muSlot.centerAlignContent();
+const muT = muSlot.addText("⬆");
+muT.font = fwbF(3,12);
+muT.textColor = new Color("#58A6FF");
+muT.lineLimit = 1;
+muSlot.url = minerUpdateTapUrl(minerUpd);
+alertBar.addSpacer(6);
 }
 const grokUsageShown = grokUsageText(data);
 if (grokUsageShown && grokUsageRunoutText(data)) {
