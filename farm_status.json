@@ -23,14 +23,14 @@
   "printroom_v_iso": "2027-01-01T08:34:51-08:00",
   "printroom_v_source": "shunt",
   "printroom_v_stale": false,
-  "Farm": "0 0.0PH $5 4PRL-\nn/a 2/17 W- 1.36",
-  "summary_line": "0 0.0PH $5 4PRL-\nn/a 2/17 W- 1.36",
+  "Farm": "0 0.0PH $6 4PRL-\nn/a 2/17 W- 1.36",
+  "summary_line": "0 0.0PH $6 4PRL-\nn/a 2/17 W- 1.36",
   "temps_line": "Yn/a PRn/a W1:n/a W2:n/a",
   "volts_line": "W:15% PR:20% Y:24%",
-  "daily_usd": 5.4,
-  "prl_24h": 4.1,
-  "prl_24h_exact": 4.07885369,
-  "prl_24h_basis": "herominers_rolling_24h_balance_plus_payments",
+  "daily_usd": 5.7,
+  "prl_24h": 4.3,
+  "prl_24h_exact": 4.2894848,
+  "prl_24h_basis": "herominers_actual_payouts_24h",
   "prl_price": 1.36,
   "prl_price_num": 1.36,
   "prl_sell_signal": false,
@@ -39,7 +39,7 @@
   "farm_used_kwh": 17,
   "farm_power_kw": 0.33,
   "wildcat_batt_kw": 0.6,
-  "slot_earnings": "$5/d",
+  "slot_earnings": "$6/d",
   "slot_rigs": "0/4 0.0P",
   "slot_yurt": "Y n/a",
   "slot_solar": "0.8kW",
@@ -48,7 +48,7 @@
   "slot_prl": "$1.36",
   "solar_line": "PV 0.8kW (1.2kWh) | W15% PR20%",
   "rigs_line": "0/4 0.0PH | Yn/a Pn/a Wn/a/n/a",
-  "earnings_line": "$5/d (4.1 PRL @ $1.36)",
+  "earnings_line": "$6/d (4.3 PRL @ $1.36)",
   "rigs": {
     "yurt": {
       "max_c": null,
@@ -82,8 +82,8 @@
       "hashrate_24h_avg_source": "hiveos",
       "earnings_share": 1.0,
       "earnings_basis": "hiveos_24h_avg_x_uptime",
-      "daily_usd": 5.4,
-      "prl_24h": 4.1,
+      "daily_usd": 5.7,
+      "prl_24h": 4.3,
       "sdge_daily_cost_usd": 7.4,
       "stop_kind": "intentional",
       "stop_reason": "hws_30pct",
@@ -1287,8 +1287,8 @@
     "from_pt": "8:55 AM",
     "mining": {
       "avg_ph": 0.517,
-      "prl": 4.1,
-      "usd": 5.4,
+      "prl": 4.3,
+      "usd": 5.7,
       "price": 1.36,
       "kwh": 17.0,
       "uptime_pct": 10.9,
@@ -1296,7 +1296,7 @@
       "eff_th_w": 0.73,
       "sdge_rate": 0.44,
       "sdge_cost": 7.4,
-      "earn_per_kwh": 0.318,
+      "earn_per_kwh": 0.335,
       "rigs": [
         {
           "k": "yurt",
@@ -1305,8 +1305,8 @@
           "up_pct": 74.1,
           "mode": "160W heat",
           "kwh": 16.6,
-          "prl": 4.1,
-          "usd": 5.4,
+          "prl": 4.3,
+          "usd": 5.7,
           "lost_usd": 9.22,
           "cause": "eco + hold",
           "cause_kind": "eco"
@@ -4396,6 +4396,6 @@
     "ok": true,
     "fails": 0,
     "warns": 1,
-    "checked_iso": "2027-01-01T08:55:54-08:00"
+    "checked_iso": "2027-01-01T08:57:36-08:00"
   }
 }
