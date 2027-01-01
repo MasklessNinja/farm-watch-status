@@ -21120,6 +21120,7 @@ checkForUpdate();
     }
   }
 
+
   function apply() {
     var svg=document.querySelector("#diagram svg.upper");
     if(!svg || !svg.getScreenCTM || !svg.getScreenCTM())return false;
@@ -26257,6 +26258,65 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     pathScreen(svg, parent, pts, "#6d5940", w + 3, 0.85);
     pathScreen(svg, parent, pts, "#bea477", w, 0.94);
   }
+  function separateBatteryReadings(svg) {
+    if (!svg || window.innerWidth < 650) return;
+    var sr = svg.getBoundingClientRect();
+    var vb = (svg.getAttribute("viewBox") || "0 0 1000 1000").trim().split(/[\s,]+/).map(Number);
+    var sc = sr.width / vb[2];
+    if (!(sc > 0)) return;
+    function bx(e) { var r = e.getBoundingClientRect(); return {x:r.left, y:r.top, r:r.right, b:r.bottom, w:r.width, h:r.height}; }
+    function shiftScreen(e, dx, dy) {
+      if (!e || (Math.abs(dx) < 0.4 && Math.abs(dy) < 0.4)) return;
+      var parent = e.parentNode;
+      // Convert screen delta into the element's parent user units.
+      var ux = dx / sc, uy = dy / sc;
+      try {
+        var pm = parent.getScreenCTM && parent.getScreenCTM();
+        if (pm && Math.abs(pm.a) > 1e-6) {
+          ux = dx / pm.a;
+          uy = dy / pm.d;
+        }
+      } catch (err) {}
+      e.setAttribute("transform", "translate(" + ux.toFixed(2) + " " + uy.toFixed(2) + ") " + (e.getAttribute("transform") || ""));
+    }
+    Array.prototype.forEach.call(svg.querySelectorAll(".battery-bank"), function (card) {
+      var pct = card.querySelector("text.battery-percent");
+      if (!pct) return;
+      var casing = card.querySelectorAll(".battery-casing > rect");
+      var cardBox = bx(casing.length > 1 ? casing[1] : card);
+      var pb = bx(pct);
+      if (pb.x < cardBox.x + 4) shiftScreen(pct, cardBox.x + 6 - pb.x, 0);
+      pb = bx(pct);
+      var others = Array.prototype.filter.call(card.querySelectorAll("text"), function (t) {
+        if (t === pct) return false;
+        var b = bx(t);
+        return b.w > 1 && b.h > 1;
+      });
+      others.forEach(function (t) {
+        var b = bx(t);
+        var overlaps = b.x < pb.r + 3 && b.r > pb.x - 3 && b.y < pb.b + 2 && b.b > pb.y - 2;
+        if (!overlaps) return;
+        var need = pb.r + 4 - b.x;
+        if (need > 0) shiftScreen(t, need, 0);
+        b = bx(t);
+        if (b.r > cardBox.r - 4) {
+          var fs = parseFloat(t.getAttribute("font-size") || getComputedStyle(t).fontSize) || 12;
+          var room = cardBox.r - 4 - b.x;
+          if (room > 8 && b.w > room) t.setAttribute("font-size", String(Math.max(7, fs * room / b.w)));
+          b = bx(t);
+          if (b.r > cardBox.r - 4) shiftScreen(t, cardBox.r - 4 - b.r, 0);
+        }
+      });
+      // If a reading still overlaps the percent, drop it below the percent.
+      others.forEach(function (t) {
+        var b = bx(t);
+        pb = bx(pct);
+        var overlaps = b.x < pb.r + 2 && b.r > pb.x - 2 && b.y < pb.b + 1 && b.b > pb.y - 1;
+        if (overlaps && b.y < pb.b) shiftScreen(t, 0, pb.b + 2 - b.y);
+      });
+    });
+  }
+
   function fitViewport() {
     var svg = document.querySelector("#diagram svg.upper");
     if (!svg || window.innerWidth < 650) return;
@@ -26280,6 +26340,16 @@ window.pfPreviewLayout={apply:apply,restore:restore};
     svg.dataset.pfFitScale = String(scale);
     var diagram = document.getElementById("diagram");
     if (diagram) diagram.style.overflow = "hidden";
+    compensateBatteryPercent(svg, scale);
+  }
+  function compensateBatteryPercent(svg, scale) {
+    if (!svg || !(scale > 0) || scale >= 0.999) return;
+    var inv = 1 / scale;
+    Array.prototype.forEach.call(svg.querySelectorAll("text.battery-percent"), function (t) {
+      var base = parseFloat(t.getAttribute("data-pf-pct-base") || t.getAttribute("font-size") || "74");
+      if (!t.getAttribute("data-pf-pct-base")) t.setAttribute("data-pf-pct-base", String(base));
+      t.setAttribute("font-size", String(base * inv));
+    });
   }
   function apply() {
     if (applying) return;
